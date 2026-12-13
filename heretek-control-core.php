@@ -3,7 +3,7 @@
  * Plugin Name:       Heretek Control Core
  * Plugin URI:        https://github.com/Heretek-AI/heretek-control-core
  * Description:       Autonomous Model Context Protocol (MCP) server connecting site builders, themes, and content management to AI assistants (Claude, Cursor, ChatGPT, Antigravity).
- * Version:           3.23.3
+ * Version:           3.23.4
  * Requires at least: 6.9
  * Tested up to:      7.1
  * Requires PHP:      8.1
@@ -218,7 +218,7 @@ if ( EMCP_Tools_Migration::is_legacy_plugin_active() ) {
 }
 
 // Plugin constants.
-define( 'EMCP_TOOLS_VERSION', '3.23.3' );
+define( 'EMCP_TOOLS_VERSION', '3.23.4' );
 define( 'HERETEK_CONTROL_CORE_VERSION', EMCP_TOOLS_VERSION );
 define( 'EMCP_TOOLS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'HERETEK_CONTROL_CORE_DIR', EMCP_TOOLS_DIR );
