@@ -1,0 +1,66 @@
+.eui-templates-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--eui-space-3, 12px);
+	align-items: center;
+	justify-content: space-between;
+	margin-block-end: var(--eui-space-4, 16px);
+}
+
+.eui-templates-cats {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--eui-space-2, 8px);
+}
+
+.eui-templates-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+	gap: var(--eui-space-3, 12px);
+}
+
+.eui-template-card {
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	gap: var(--eui-space-3, 12px);
+}
+
+.eui-template-head {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: var(--eui-space-2, 8px);
+}
+
+.eui-template-title {
+	margin: 0;
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.eui-template-desc {
+	margin: var(--eui-space-2, 8px) 0 0;
+	font-size: 13px;
+	line-height: 1.5;
+	color: var(--eui-text-secondary, #3f3f46);
+}
+
+.eui-template-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--eui-space-2, 8px);
+}
+
+.eui-template-form {
+	display: flex;
+	flex-direction: column;
+	gap: var(--eui-space-3, 12px);
+}
+
+.eui-drawer-actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: var(--eui-space-2, 8px);
+	margin-block-start: var(--eui-space-2, 8px);
+}

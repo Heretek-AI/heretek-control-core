@@ -21,6 +21,9 @@ class EMCP_Tools_AI_Chat_Controller {
 		if ( ! class_exists( 'EMCP_Tools_AI_Chat_Module' ) || ! EMCP_Tools_AI_Chat_Module::is_enabled() ) {
 			return;
 		}
+		if ( class_exists( 'EMCP_Tools_Admin_AI_Chat_Data' ) ) {
+			EMCP_Tools_Admin_AI_Chat_Data::register_routes();
+		}
 		register_rest_route(
 			'emcp/v1',
 			'/chat',

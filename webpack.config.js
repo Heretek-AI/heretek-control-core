@@ -35,6 +35,9 @@ module.exports = {
 		'screen-memory': './admin-src/screens/memory/index.js',
 		'screen-skills': './admin-src/screens/skills/index.js',
 		'screen-backup': './admin-src/screens/backup/index.js',
+		'screen-ai-chat': './admin-src/screens/ai-chat/index.js',
+		'screen-templates': './admin-src/screens/templates/index.js',
+		'screen-sandbox-export': './admin-src/screens/sandbox-export/index.js',
 	},
 	output: {
 		...defaultConfig.output,
