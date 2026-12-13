@@ -103,9 +103,16 @@ export function AiChatScreen( { data } ) {
 				method: 'POST',
 				data: { messages: nextMessages },
 			} );
+			const anthropicText =
+				Array.isArray( res.content ) &&
+				res.content[ 0 ] &&
+				res.content[ 0 ].text
+					? res.content[ 0 ].text
+					: '';
 			const reply =
 				res.reply ||
-				res.content ||
+				( 'string' === typeof res.content ? res.content : '' ) ||
+				anthropicText ||
 				( res.choices &&
 					res.choices[ 0 ] &&
 					res.choices[ 0 ].message &&
@@ -204,7 +211,9 @@ export function AiChatScreen( { data } ) {
 									{ ...fieldProps }
 									rows={ 3 }
 									value={ prompt }
-									onChange={ setPrompt }
+									onChange={ ( event ) =>
+										setPrompt( event.target.value )
+									}
 									placeholder={ __(
 										'Ask anything about your site, pages, or widgets…',
 										'emcp-tools'
@@ -246,17 +255,28 @@ export function AiChatScreen( { data } ) {
 						</Field>
 						<Field label={ __( 'Model', 'emcp-tools' ) }>
 							{ ( fieldProps ) => (
-								<Select
-									{ ...fieldProps }
-									value={ form.model }
-									options={ modelOptions }
-									onChange={ ( val ) =>
-										setForm( ( f ) => ( {
-											...f,
-											model: val,
-										} ) )
-									}
-								/>
+								<>
+									<TextInput
+										{ ...fieldProps }
+										list="emcp-ai-chat-models"
+										value={ form.model }
+										onChange={ ( event ) =>
+											setForm( ( f ) => ( {
+												...f,
+												model: event.target.value,
+											} ) )
+										}
+										placeholder="gpt-4o"
+									/>
+									<datalist id="emcp-ai-chat-models">
+										{ modelOptions.map( ( opt ) => (
+											<option
+												key={ opt.value }
+												value={ opt.value }
+											/>
+										) ) }
+									</datalist>
+								</>
 							) }
 						</Field>
 						{ 'custom' === form.provider ||
@@ -266,10 +286,11 @@ export function AiChatScreen( { data } ) {
 									<TextInput
 										{ ...fieldProps }
 										value={ form.customEndpoint }
-										onChange={ ( val ) =>
+										onChange={ ( event ) =>
 											setForm( ( f ) => ( {
 												...f,
-												customEndpoint: val,
+												customEndpoint:
+													event.target.value,
 											} ) )
 										}
 										placeholder="http://localhost:11434/v1/chat/completions"
@@ -283,10 +304,10 @@ export function AiChatScreen( { data } ) {
 									{ ...fieldProps }
 									type="password"
 									value={ form.apiKey }
-									onChange={ ( val ) =>
+									onChange={ ( event ) =>
 										setForm( ( f ) => ( {
 											...f,
-											apiKey: val,
+											apiKey: event.target.value,
 										} ) )
 									}
 									placeholder={

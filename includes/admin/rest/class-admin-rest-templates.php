@@ -87,6 +87,10 @@ final class EMCP_Tools_Admin_REST_Templates extends EMCP_Tools_Admin_REST_Contro
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function apply( $request ) {
+		if ( ! EMCP_Tools_Admin_Templates_Data::ensure_pro_templates() ) {
+			return new WP_Error( 'templates_unavailable', __( 'Templates service is not available.', 'emcp-tools' ), array( 'status' => 503 ) );
+		}
+
 		$category = sanitize_key( (string) $request->get_param( 'category' ) );
 		$slug     = sanitize_key( (string) $request->get_param( 'slug' ) );
 		$post_id  = (int) $request->get_param( 'postId' );
@@ -96,8 +100,10 @@ final class EMCP_Tools_Admin_REST_Templates extends EMCP_Tools_Admin_REST_Contro
 			return new WP_Error( 'invalid_template', __( 'Template category and slug are required.', 'emcp-tools' ), array( 'status' => 400 ) );
 		}
 
-		if ( $post_id <= 0 ) {
-			$tpl     = EMCP_Tools_Pro_Templates::find_template( $category, $slug );
+		$tpl       = EMCP_Tools_Pro_Templates::find_template( $category, $slug );
+		$is_bricks = is_array( $tpl ) && 'bricks' === strtolower( (string) ( $tpl['builder'] ?? '' ) );
+
+		if ( $post_id <= 0 && ! $is_bricks ) {
 			$default = is_array( $tpl ) ? (string) ( $tpl['title'] ?? $tpl['name'] ?? $slug ) : $slug;
 			$post_id = wp_insert_post(
 				array(
@@ -117,10 +123,15 @@ final class EMCP_Tools_Admin_REST_Templates extends EMCP_Tools_Admin_REST_Contro
 			return $result;
 		}
 
+		$final_post_id = $post_id;
+		if ( is_array( $result ) && ! empty( $result['post_id'] ) ) {
+			$final_post_id = (int) $result['post_id'];
+		}
+
 		return new WP_REST_Response(
 			array(
-				'postId'  => $post_id,
-				'editUrl' => get_edit_post_link( $post_id, 'raw' ),
+				'postId'  => $final_post_id,
+				'editUrl' => $final_post_id > 0 ? get_edit_post_link( $final_post_id, 'raw' ) : '',
 				'result'  => $result,
 			)
 		);
@@ -133,6 +144,10 @@ final class EMCP_Tools_Admin_REST_Templates extends EMCP_Tools_Admin_REST_Contro
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function import( $request ) {
+		if ( ! EMCP_Tools_Admin_Templates_Data::ensure_pro_templates() ) {
+			return new WP_Error( 'templates_unavailable', __( 'Templates service is not available.', 'emcp-tools' ), array( 'status' => 503 ) );
+		}
+
 		$category = sanitize_key( (string) $request->get_param( 'category' ) );
 		$slug     = sanitize_key( (string) $request->get_param( 'slug' ) );
 

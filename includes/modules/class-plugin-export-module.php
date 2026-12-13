@@ -48,5 +48,8 @@ final class EMCP_Tools_Plugin_Export_Module extends EMCP_Tools_Module {
 		if ( '' !== $exporter ) {
 			require_once $exporter;
 		}
+		if ( is_admin() && class_exists( 'EMCP_Tools_Plugin_Exporter' ) ) {
+			add_action( 'admin_post_emcp_tools_download_sandbox_export', array( 'EMCP_Tools_Plugin_Exporter', 'handle_download' ) );
+		}
 	}
 }

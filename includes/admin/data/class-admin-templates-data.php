@@ -24,15 +24,34 @@ final class EMCP_Tools_Admin_Templates_Data {
 	}
 
 	/**
+	 * Ensure EMCP_Tools_Pro_Templates is loaded on REST requests.
+	 *
+	 * @return bool
+	 */
+	public static function ensure_pro_templates(): bool {
+		if ( class_exists( 'EMCP_Tools_Pro_Templates' ) ) {
+			return true;
+		}
+		if ( class_exists( 'EMCP_Tools_Pro_Loader' ) ) {
+			$path = EMCP_Tools_Pro_Loader::path( 'includes/admin/class-pro-templates.php' );
+			if ( '' !== $path && is_readable( $path ) ) {
+				require_once $path;
+			}
+		}
+		return class_exists( 'EMCP_Tools_Pro_Templates' );
+	}
+
+	/**
 	 * Append template entries to the command palette library.
 	 *
 	 * @param array $items Existing palette items.
 	 * @return array
 	 */
 	public static function append_palette_items( array $items ): array {
-		$bundle = class_exists( 'EMCP_Tools_Pro_Templates' )
-			? EMCP_Tools_Pro_Templates::index_bundle()
-			: null;
+		if ( ! self::ensure_pro_templates() ) {
+			return $items;
+		}
+		$bundle = EMCP_Tools_Pro_Templates::index_bundle();
 		if ( ! is_array( $bundle ) || empty( $bundle['categories'] ) ) {
 			return $items;
 		}
@@ -46,10 +65,10 @@ final class EMCP_Tools_Admin_Templates_Data {
 					continue;
 				}
 				$items[] = array(
-					'type'     => 'template',
-					'title'    => (string) ( $tpl['title'] ?? $tpl['name'] ?? $slug ),
-					'category' => $cat_name,
-					'url'      => $base_url . '&category=' . rawurlencode( $cat_slug ) . '&template=' . rawurlencode( $slug ),
+					'kind'  => 'template',
+					'label' => (string) ( $tpl['title'] ?? $tpl['name'] ?? $slug ),
+					'hint'  => $cat_name,
+					'url'   => $base_url . '&category=' . rawurlencode( $cat_slug ) . '&template=' . rawurlencode( $slug ),
 				);
 			}
 		}
@@ -67,11 +86,12 @@ final class EMCP_Tools_Admin_Templates_Data {
 		$category = sanitize_key( (string) ( $query['category'] ?? '' ) );
 		$page     = max( 1, (int) ( $query['page'] ?? 1 ) );
 
-		$bundle = class_exists( 'EMCP_Tools_Pro_Templates' )
-			? EMCP_Tools_Pro_Templates::index_bundle()
-			: null;
-		if ( ! is_array( $bundle ) && class_exists( 'EMCP_Tools_Pro_Templates' ) ) {
-			$bundle = EMCP_Tools_Pro_Templates::get_bundle();
+		$bundle = null;
+		if ( self::ensure_pro_templates() ) {
+			$bundle = EMCP_Tools_Pro_Templates::index_bundle();
+			if ( ! is_array( $bundle ) ) {
+				$bundle = EMCP_Tools_Pro_Templates::get_bundle();
+			}
 		}
 
 		$categories = array();

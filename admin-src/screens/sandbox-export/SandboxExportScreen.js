@@ -124,7 +124,9 @@ export function SandboxExportScreen( { data } ) {
 								<TextInput
 									{ ...fieldProps }
 									value={ name }
-									onChange={ setName }
+									onChange={ ( event ) =>
+										setName( event.target.value )
+									}
 									required
 								/>
 							) }
@@ -134,7 +136,9 @@ export function SandboxExportScreen( { data } ) {
 								<TextInput
 									{ ...fieldProps }
 									value={ slug }
-									onChange={ setSlug }
+									onChange={ ( event ) =>
+										setSlug( event.target.value )
+									}
 									required
 								/>
 							) }
@@ -156,12 +160,12 @@ export function SandboxExportScreen( { data } ) {
 						</Button>
 					</form>
 
-					{ exported && exported.url ? (
+					{ exported && exported.downloadUrl ? (
 						<div className="eui-export-result">
 							<div>{ exported.filename }</div>
 							<a
 								className="eui-btn eui-btn--secondary eui-btn--sm"
-								href={ exported.url }
+								href={ exported.downloadUrl }
 							>
 								{ __( 'Download ZIP', 'emcp-tools' ) }
 							</a>

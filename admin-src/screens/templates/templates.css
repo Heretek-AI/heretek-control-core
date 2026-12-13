@@ -64,3 +64,11 @@
 	gap: var(--eui-space-2, 8px);
 	margin-block-start: var(--eui-space-2, 8px);
 }
+
+.eui-templates-pager {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--eui-space-3, 12px);
+	margin-block-start: var(--eui-space-4, 16px);
+}

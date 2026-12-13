@@ -59,13 +59,31 @@ class EMCP_Tools_AI_Chat_Controller {
 			$endpoint = $providers[ $provider_key ]['endpoint'];
 		}
 
-		$payload  = array(
-			'model'    => $model,
-			'messages' => array_merge(
-				array( array( 'role' => 'system', 'content' => EMCP_Tools_AI_Chat_Prompt::build() ) ),
-				$messages
-			),
-		);
+		$system_prompt = EMCP_Tools_AI_Chat_Prompt::build();
+		if ( 'anthropic' === $provider_key ) {
+			$anthropic_messages = array_values(
+				array_filter(
+					$messages,
+					static function ( $msg ): bool {
+						return is_array( $msg ) && in_array( (string) ( $msg['role'] ?? '' ), array( 'user', 'assistant' ), true );
+					}
+				)
+			);
+			$payload = array(
+				'model'      => $model,
+				'max_tokens' => 4096,
+				'system'     => $system_prompt,
+				'messages'   => $anthropic_messages,
+			);
+		} else {
+			$payload = array(
+				'model'    => $model,
+				'messages' => array_merge(
+					array( array( 'role' => 'system', 'content' => $system_prompt ) ),
+					$messages
+				),
+			);
+		}
 
 		$headers = array(
 			'Content-Type' => 'application/json',

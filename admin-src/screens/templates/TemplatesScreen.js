@@ -1,4 +1,4 @@
-import { useMemo, useState } from '@wordpress/element';
+import { useCallback, useEffect, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import {
 	Badge,
@@ -25,34 +25,60 @@ const API = '/emcp-tools/v1/admin/templates';
  * @param {Object} props.data Boot payload from EMCP_Tools_Admin_Templates_Data.
  */
 export function TemplatesScreen( { data } ) {
+	const [ state, setState ] = useState( data );
 	const [ category, setCategory ] = useState( '' );
 	const [ search, setSearch ] = useState( '' );
+	const [ page, setPage ] = useState( data.page || 1 );
 	const [ busy, setBusy ] = useState( false );
 	const [ applyTarget, setApplyTarget ] = useState( null );
 	const [ pageTitle, setPageTitle ] = useState( '' );
+	const didMount = useRef( false );
 	const toast = useToast();
 
-	const categories = useMemo(
-		() => data.categories || [],
-		[ data.categories ]
+	const categories = state.categories || [];
+	const items = state.items || [];
+	const totalPages = Math.max( 1, Number( state.pages || 1 ) );
+
+	const fetchPage = useCallback(
+		async ( nextCategory, nextSearch, nextPage ) => {
+			setBusy( true );
+			try {
+				const params = new URLSearchParams();
+				if ( nextCategory ) {
+					params.set( 'category', nextCategory );
+				}
+				if ( nextSearch.trim() ) {
+					params.set( 'search', nextSearch.trim() );
+				}
+				params.set( 'page', String( nextPage ) );
+				const res = await request( `${ API }?${ params.toString() }` );
+				setState( res );
+			} catch ( e ) {
+				toast.error( errorMessage( e ) );
+			} finally {
+				setBusy( false );
+			}
+		},
+		[ toast ]
 	);
 
-	const items = useMemo( () => {
-		const q = search.trim().toLowerCase();
-		return ( data.items || [] ).filter( ( item ) => {
-			if ( category && item.category !== category ) {
-				return false;
-			}
-			if ( ! q ) {
-				return true;
-			}
-			return (
-				( item.title || '' ).toLowerCase().includes( q ) ||
-				( item.description || '' ).toLowerCase().includes( q ) ||
-				( item.slug || '' ).toLowerCase().includes( q )
-			);
-		} );
-	}, [ data.items, category, search ] );
+	useEffect( () => {
+		if ( ! didMount.current ) {
+			didMount.current = true;
+			return;
+		}
+		fetchPage( category, search, page );
+	}, [ category, search, page, fetchPage ] );
+
+	const selectCategory = ( nextCat ) => {
+		setCategory( nextCat );
+		setPage( 1 );
+	};
+
+	const handleSearch = ( nextSearch ) => {
+		setSearch( nextSearch );
+		setPage( 1 );
+	};
 
 	const openApply = ( tpl ) => {
 		setApplyTarget( tpl );
@@ -119,9 +145,9 @@ export function TemplatesScreen( { data } ) {
 				<div className="eui-templates-cats">
 					<FilterChip
 						label={ __( 'All', 'emcp-tools' ) }
-						count={ data.total || ( data.items || [] ).length }
+						count={ state.total || items.length }
 						active={ '' === category }
-						onClick={ () => setCategory( '' ) }
+						onClick={ () => selectCategory( '' ) }
 					/>
 					{ categories.map( ( cat ) => (
 						<FilterChip
@@ -129,14 +155,14 @@ export function TemplatesScreen( { data } ) {
 							label={ cat.name }
 							count={ cat.count }
 							active={ cat.slug === category }
-							onClick={ () => setCategory( cat.slug ) }
+							onClick={ () => selectCategory( cat.slug ) }
 						/>
 					) ) }
 				</div>
 				<SearchInput
 					label={ __( 'Filter templates', 'emcp-tools' ) }
 					value={ search }
-					onChange={ setSearch }
+					onChange={ handleSearch }
 					placeholder={ __( 'Filter templates…', 'emcp-tools' ) }
 				/>
 			</div>
@@ -150,48 +176,85 @@ export function TemplatesScreen( { data } ) {
 					) }
 				/>
 			) : (
-				<div className="eui-templates-grid">
-					{ items.map( ( tpl ) => (
-						<Card
-							key={ `${ tpl.category }/${ tpl.slug }` }
-							className="eui-template-card"
-						>
-							<div>
-								<div className="eui-template-head">
-									<h2 className="eui-template-title">
-										{ tpl.title }
-									</h2>
-									<Badge tone="neutral">
-										{ tpl.categoryLabel || tpl.category }
-									</Badge>
+				<>
+					<div className="eui-templates-grid">
+						{ items.map( ( tpl ) => (
+							<Card
+								key={ `${ tpl.category }/${ tpl.slug }` }
+								className="eui-template-card"
+							>
+								<div>
+									<div className="eui-template-head">
+										<h2 className="eui-template-title">
+											{ tpl.title }
+										</h2>
+										<Badge tone="neutral">
+											{ tpl.categoryLabel ||
+												tpl.category }
+										</Badge>
+									</div>
+									{ tpl.description ? (
+										<p className="eui-template-desc">
+											{ tpl.description }
+										</p>
+									) : null }
 								</div>
-								{ tpl.description ? (
-									<p className="eui-template-desc">
-										{ tpl.description }
-									</p>
-								) : null }
-							</div>
-							<div className="eui-template-actions">
-								<Button
-									size="sm"
-									variant="primary"
-									disabled={ busy }
-									onClick={ () => openApply( tpl ) }
-								>
-									{ __( 'Create Draft Page', 'emcp-tools' ) }
-								</Button>
-								<Button
-									size="sm"
-									variant="secondary"
-									disabled={ busy }
-									onClick={ () => importToLibrary( tpl ) }
-								>
-									{ __( 'Import to Library', 'emcp-tools' ) }
-								</Button>
-							</div>
-						</Card>
-					) ) }
-				</div>
+								<div className="eui-template-actions">
+									<Button
+										size="sm"
+										variant="primary"
+										disabled={ busy }
+										onClick={ () => openApply( tpl ) }
+									>
+										{ __(
+											'Create Draft Page',
+											'emcp-tools'
+										) }
+									</Button>
+									<Button
+										size="sm"
+										variant="secondary"
+										disabled={ busy }
+										onClick={ () => importToLibrary( tpl ) }
+									>
+										{ __(
+											'Import to Library',
+											'emcp-tools'
+										) }
+									</Button>
+								</div>
+							</Card>
+						) ) }
+					</div>
+
+					{ totalPages > 1 ? (
+						<div className="eui-templates-pager">
+							<Button
+								size="sm"
+								variant="secondary"
+								disabled={ busy || page <= 1 }
+								onClick={ () =>
+									setPage( ( p ) => Math.max( 1, p - 1 ) )
+								}
+							>
+								{ __( 'Previous', 'emcp-tools' ) }
+							</Button>
+							<span>{ `${ page } / ${ totalPages }` }</span>
+							<Button
+								size="sm"
+								variant="secondary"
+								disabled={ busy || page >= totalPages }
+								onClick={ () =>
+									setPage( ( p ) =>
+										Math.min( totalPages, p + 1 )
+									)
+								}
+							>
+								{ __( 'Next', 'emcp-tools' ) }
+							</Button>
+						</div>
+					) : null }
+				</>
 			) }
 
 			<Drawer
@@ -205,7 +268,9 @@ export function TemplatesScreen( { data } ) {
 							<TextInput
 								{ ...fieldProps }
 								value={ pageTitle }
-								onChange={ setPageTitle }
+								onChange={ ( event ) =>
+									setPageTitle( event.target.value )
+								}
 								required
 							/>
 						) }

@@ -51,13 +51,21 @@ describe( 'AiChatScreen', () => {
 		expect( await axe( container ) ).toHaveNoViolations();
 	} );
 
-	it( 'saves provider settings via POST', async () => {
+	it( 'saves provider settings with custom model and types message without crashing', async () => {
 		apiFetch.mockResolvedValueOnce( sampleData );
 		render(
 			<AppProviders>
 				<AiChatScreen data={ sampleData } />
 			</AppProviders>
 		);
+		const messageBox = screen.getByLabelText( 'Message' );
+		await userEvent.type( messageBox, 'Hello site' );
+		expect( messageBox ).toHaveValue( 'Hello site' );
+
+		const modelInput = screen.getByLabelText( 'Model' );
+		await userEvent.clear( modelInput );
+		await userEvent.type( modelInput, 'my-local-model' );
+
 		await userEvent.click(
 			screen.getByRole( 'button', { name: 'Save Settings' } )
 		);
@@ -65,6 +73,9 @@ describe( 'AiChatScreen', () => {
 		expect( apiFetch.mock.calls[ 0 ][ 0 ] ).toMatchObject( {
 			path: '/emcp-tools/v1/admin/ai-chat/settings',
 			method: 'POST',
+			data: expect.objectContaining( {
+				model: 'my-local-model',
+			} ),
 		} );
 	} );
 } );

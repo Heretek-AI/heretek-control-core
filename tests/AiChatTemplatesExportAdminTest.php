@@ -58,22 +58,31 @@ final class AiChatTemplatesExportAdminTest extends TestCase {
 			'my-exported-suite',
 			array(
 				array(
+					'id'    => 10,
 					'kind'  => 'widget',
 					'slug'  => 'hero-card',
 					'title' => 'Hero Card',
+				),
+				array(
+					'id'    => 11,
+					'kind'  => 'widget',
+					'slug'  => 'hero-card',
+					'title' => 'Hero Card!',
 				),
 			)
 		);
 
 		$this->assertStringContainsString( 'Plugin Name: My Exported Suite', $php );
 		$this->assertStringContainsString( "defined( 'EMCP_TOOLS_VERSION' )", $php );
-		$this->assertStringContainsString( 'widget-hero-card.php', $php );
+		$this->assertStringContainsString( 'widget-10-hero-card.php', $php );
+		$this->assertStringContainsString( 'widget-11-hero-card.php', $php );
 
 		$redacted = EMCP_Tools_Plugin_Exporter::strip_secrets(
-			"get_option('emcp_ai_chat_key_enc'); \$api_key = 'sk-123';"
+			"\$k = get_option('emcp_ai_chat_key_enc'); \$api_key = 'sk-1234567890abcdef';"
 		);
+		$this->assertStringContainsString( '$api_key = \'\';', $redacted );
+		$this->assertStringNotContainsString( 'sk-1234567890abcdef', $redacted );
 		$this->assertStringNotContainsString( 'emcp_ai_chat_key_enc', $redacted );
-		$this->assertStringContainsString( 'REDACTED_SECRET', $redacted );
 
 		$export_payload = EMCP_Tools_Admin_Sandbox_Export_Data::payload();
 		$this->assertArrayHasKey( 'items', $export_payload );

@@ -42,10 +42,11 @@ describe( 'SandboxExportScreen', () => {
 		expect( await axe( container ) ).toHaveNoViolations();
 	} );
 
-	it( 'builds a plugin ZIP via POST', async () => {
+	it( 'builds a plugin ZIP via POST and renders authenticated download link', async () => {
 		apiFetch.mockResolvedValueOnce( {
-			filename: 'emcp-exported-sandbox-20261213.zip',
-			url: 'https://example.test/emcp-exported-sandbox.zip',
+			filename: 'emcp-exported-sandbox.zip',
+			downloadUrl:
+				'https://example.test/wp-admin/admin-post.php?action=emcp_tools_download_sandbox_export&token=abc',
 			count: 1,
 			size: 4096,
 		} );
@@ -54,6 +55,10 @@ describe( 'SandboxExportScreen', () => {
 				<SandboxExportScreen data={ sampleData } />
 			</AppProviders>
 		);
+		const nameInput = screen.getByLabelText( 'Plugin Name' );
+		await userEvent.clear( nameInput );
+		await userEvent.type( nameInput, 'Custom Export' );
+
 		await userEvent.click(
 			screen.getByRole( 'button', { name: 'Build Plugin ZIP' } )
 		);
@@ -61,6 +66,13 @@ describe( 'SandboxExportScreen', () => {
 		expect( apiFetch.mock.calls[ 0 ][ 0 ] ).toMatchObject( {
 			path: '/emcp-tools/v1/admin/sandbox/export',
 			method: 'POST',
+			data: expect.objectContaining( { name: 'Custom Export' } ),
 		} );
+		expect(
+			await screen.findByRole( 'link', { name: 'Download ZIP' } )
+		).toHaveAttribute(
+			'href',
+			'https://example.test/wp-admin/admin-post.php?action=emcp_tools_download_sandbox_export&token=abc'
+		);
 	} );
 } );
