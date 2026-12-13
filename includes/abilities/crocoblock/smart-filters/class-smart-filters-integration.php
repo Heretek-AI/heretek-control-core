@@ -40,3 +40,7 @@ final class EMCP_Tools_Smart_Filters_Integration extends EMCP_Tools_Plugin_Integ
 		return new WP_Error( 'invalid_operation', __( 'Unsupported JetSmartFilters read operation.', 'emcp-tools' ), array( 'status' => 400 ) );
 	}
 }
+
+if ( ! class_exists( 'EMCP_Tools_JetSmartFilters_Integration' ) ) {
+	class_alias( 'EMCP_Tools_Smart_Filters_Integration', 'EMCP_Tools_JetSmartFilters_Integration' );
+}

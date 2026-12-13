@@ -90,4 +90,24 @@ final class Tier2AndEcosystemIntegrationsTest extends TestCase {
 			$this->assertArrayHasKey( 'active', $setup );
 		}
 	}
+
+	public function test_runtime_boot_contracts_exist_on_all_wired_classes(): void {
+		$boot_classes = array(
+			EMCP_Tools_Flatsome_Writer::class,
+			EMCP_Tools_WPBakery_History::class,
+			EMCP_Tools_Ultimate_Member_Writer::class,
+			EMCP_Tools_Flamingo_Writer::class,
+			EMCP_Tools_FunnelKit_History::class,
+			EMCP_Tools_Page_Text_History::class,
+			EMCP_Tools_Polylang_History::class,
+			EMCP_Tools_Polylang_Sync_Guard::class,
+			EMCP_Tools_Translatepress_History::class,
+			EMCP_Tools_Translatepress_Render_Guard::class,
+		);
+
+		foreach ( $boot_classes as $class ) {
+			$this->assertTrue( method_exists( $class, 'boot' ), "Missing boot() on {$class}" );
+		}
+		$this->assertTrue( class_exists( 'EMCP_Tools_JetSmartFilters_Integration' ) );
+	}
 }

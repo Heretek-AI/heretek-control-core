@@ -31,6 +31,12 @@ final class EMCP_Tools_Beaver_Document {
 		}
 		update_post_meta( $post_id, self::META_DATA, $nodes );
 		update_post_meta( $post_id, self::META_ENABLED, '1' );
+		if ( class_exists( 'FLBuilderModel' ) && method_exists( 'FLBuilderModel', 'delete_layout_cache_for_post' ) ) {
+			FLBuilderModel::delete_layout_cache_for_post( $post_id );
+		}
+		if ( function_exists( 'do_action' ) ) {
+			do_action( 'fl_builder_after_save_layout', $post_id, true, $nodes, array() );
+		}
 		return $nodes;
 	}
 }

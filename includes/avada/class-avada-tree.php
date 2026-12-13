@@ -35,13 +35,16 @@ final class EMCP_Tools_Avada_Tree {
 		if ( $post_id <= 0 || ! function_exists( 'wp_update_post' ) ) {
 			return new WP_Error( 'invalid_post_id', __( 'A valid post_id is required.', 'emcp-tools' ), array( 'status' => 400 ) );
 		}
-		$res = wp_update_post( array( 'ID' => $post_id, 'post_content' => $content ), true );
+		$slashed = function_exists( 'wp_slash' ) ? wp_slash( $content ) : $content;
+		$res     = wp_update_post( array( 'ID' => $post_id, 'post_content' => $slashed ), true );
 		if ( is_wp_error( $res ) ) {
 			return $res;
 		}
+		$active = true;
 		if ( function_exists( 'update_post_meta' ) ) {
-			update_post_meta( $post_id, self::META_STATUS, 'active' );
+			$meta_ok = update_post_meta( $post_id, self::META_STATUS, 'active' );
+			$active  = false !== $meta_ok || ( function_exists( 'get_post_meta' ) && 'active' === get_post_meta( $post_id, self::META_STATUS, true ) );
 		}
-		return array( 'post_id' => $post_id, 'active' => true );
+		return array( 'post_id' => $post_id, 'active' => $active );
 	}
 }

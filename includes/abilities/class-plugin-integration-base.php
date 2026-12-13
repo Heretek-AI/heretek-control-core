@@ -14,6 +14,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 abstract class EMCP_Tools_Plugin_Integration_Base {
 
+	/**
+	 * Registered ability slugs for this instance.
+	 *
+	 * @var string[]
+	 */
+	protected $registered_abilities = array();
+
 	abstract protected static function plugin_slug(): string;
 
 	abstract protected static function plugin_label(): string;
@@ -23,11 +30,10 @@ abstract class EMCP_Tools_Plugin_Integration_Base {
 	}
 
 	public function get_ability_names(): array {
-		$slug = static::plugin_slug();
-		return array(
-			'emcp-tools/' . $slug . '-read',
-			'emcp-tools/' . $slug . '-write',
-		);
+		if ( ! empty( $this->registered_abilities ) ) {
+			return $this->registered_abilities;
+		}
+		return array( 'emcp-tools/' . static::plugin_slug() . '-read' );
 	}
 
 	public function check_read_permission(): bool {
@@ -74,7 +80,9 @@ abstract class EMCP_Tools_Plugin_Integration_Base {
 			)
 		);
 
+		$this->registered_abilities = array( 'emcp-tools/' . $slug . '-read' );
 		if ( ! empty( $write_ops ) ) {
+			$this->registered_abilities[] = 'emcp-tools/' . $slug . '-write';
 			emcp_tools_register_ability(
 				'emcp-tools/' . $slug . '-write',
 				array(

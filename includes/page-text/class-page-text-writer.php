@@ -26,7 +26,14 @@ final class EMCP_Tools_Page_Text_Writer {
 		$count   = 0;
 		$updated = str_replace( $search, $replace, $before, $count );
 		if ( ! $dry_run && $count > 0 && function_exists( 'wp_update_post' ) ) {
-			wp_update_post( array( 'ID' => $post_id, 'post_content' => $updated ) );
+			$slashed = function_exists( 'wp_slash' ) ? wp_slash( $updated ) : $updated;
+			$res     = wp_update_post( array( 'ID' => $post_id, 'post_content' => $slashed ), true );
+			if ( is_wp_error( $res ) ) {
+				return $res;
+			}
+			if ( class_exists( 'EMCP_Tools_Page_Text_History' ) ) {
+				EMCP_Tools_Page_Text_History::record( $post_id, $before );
+			}
 		}
 		return array(
 			'post_id'      => $post_id,

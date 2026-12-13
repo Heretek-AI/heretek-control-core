@@ -27,7 +27,8 @@ final class EMCP_Tools_Thrive_Content {
 		if ( $post_id <= 0 || ! function_exists( 'update_post_meta' ) ) {
 			return new WP_Error( 'invalid_post_id', __( 'A valid post_id is required.', 'emcp-tools' ), array( 'status' => 400 ) );
 		}
-		update_post_meta( $post_id, self::META_UPDATED, $html );
+		$slashed = function_exists( 'wp_slash' ) ? wp_slash( $html ) : $html;
+		update_post_meta( $post_id, self::META_UPDATED, $slashed );
 		return array( 'post_id' => $post_id, 'saved' => true );
 	}
 }

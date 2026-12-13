@@ -18,7 +18,8 @@ final class EMCP_Tools_WPBakery_Saver {
 		if ( $post_id <= 0 || ! function_exists( 'wp_update_post' ) ) {
 			return new WP_Error( 'invalid_post_id', __( 'A valid post_id is required.', 'emcp-tools' ), array( 'status' => 400 ) );
 		}
-		$res = wp_update_post( array( 'ID' => $post_id, 'post_content' => $content ), true );
+		$slashed = function_exists( 'wp_slash' ) ? wp_slash( $content ) : $content;
+		$res     = wp_update_post( array( 'ID' => $post_id, 'post_content' => $slashed ), true );
 		return is_wp_error( $res ) ? $res : array( 'post_id' => $post_id, 'saved' => true );
 	}
 }

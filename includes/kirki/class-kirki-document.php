@@ -23,11 +23,15 @@ final class EMCP_Tools_Kirki_Document {
 	}
 
 	public static function set_mod( string $key, $value ): bool {
-		$clean = sanitize_key( $key );
-		if ( '' === $clean || ! function_exists( 'set_theme_mod' ) ) {
+		$clean = preg_replace( '/[^A-Za-z0-9_.-]/', '', $key );
+		if ( ! is_string( $clean ) || '' === $clean || ! function_exists( 'set_theme_mod' ) ) {
 			return false;
 		}
-		set_theme_mod( $clean, is_scalar( $value ) ? sanitize_text_field( (string) $value ) : $value );
+		$sanitized = is_scalar( $value ) ? sanitize_text_field( (string) $value ) : $value;
+		set_theme_mod( $clean, $sanitized );
+		if ( function_exists( 'get_theme_mod' ) ) {
+			return get_theme_mod( $clean ) === $sanitized;
+		}
 		return true;
 	}
 }

@@ -18,6 +18,13 @@ final class EMCP_Tools_Ultimate_Member_Api {
 	}
 
 	public static function active(): bool {
-		return class_exists( 'UM' ) || defined( 'um_url' );
+		if ( ! class_exists( 'UM' ) && ! defined( 'um_url' ) ) {
+			return false;
+		}
+		$ver = defined( 'ultimatemember_version' ) ? (string) ultimatemember_version : '';
+		if ( '' !== $ver && class_exists( 'EMCP_Tools_Version_Gate' ) ) {
+			return EMCP_Tools_Version_Gate::accepts( $ver, self::TESTED_VERSION );
+		}
+		return true;
 	}
 }

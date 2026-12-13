@@ -11,6 +11,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class EMCP_Tools_Ultimate_Member_Writer {
 
+	public static function boot(): void {}
+
 	public static function update_options( array $updates ): array {
 		$cur = (array) get_option( 'um_options', array() );
 		foreach ( $updates as $k => $v ) {

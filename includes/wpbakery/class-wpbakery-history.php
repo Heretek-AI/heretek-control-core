@@ -14,12 +14,17 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class EMCP_Tools_WPBakery_History {
 
+	public static function boot(): void {}
+
 	public static function record( int $post_id, string $before_content ): void {
 		if ( class_exists( 'EMCP_Tools_Change_Log' ) && method_exists( 'EMCP_Tools_Change_Log', 'record' ) ) {
 			EMCP_Tools_Change_Log::record(
-				'wpbakery',
-				'update-page',
-				array( 'post_id' => $post_id, 'before' => $before_content )
+				array(
+					'type'      => 'wpbakery',
+					'action'    => 'update-page',
+					'object_id' => $post_id,
+					'before'    => $before_content,
+				)
 			);
 		}
 	}

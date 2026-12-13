@@ -18,6 +18,12 @@ final class EMCP_Tools_Flamingo_Api {
 	}
 
 	public static function active(): bool {
-		return class_exists( 'Flamingo_Contact' ) || defined( 'FLAMINGO_VERSION' );
+		if ( ! class_exists( 'Flamingo_Contact' ) && ! defined( 'FLAMINGO_VERSION' ) ) {
+			return false;
+		}
+		if ( defined( 'FLAMINGO_VERSION' ) && class_exists( 'EMCP_Tools_Version_Gate' ) ) {
+			return EMCP_Tools_Version_Gate::accepts( (string) FLAMINGO_VERSION, self::TESTED_VERSION );
+		}
+		return true;
 	}
 }
