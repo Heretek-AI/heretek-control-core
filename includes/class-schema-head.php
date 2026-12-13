@@ -1,0 +1,137 @@
+<?php
+/**
+ * Page-head JSON-LD store (rebuilt 3.23.0 fork).
+ *
+ * Placement "head" stores JSON-LD on the post and prints it in the
+ * page head, so any post type (booking plugin property pages
+ * included) can carry schema. Placement "widget" stays with the
+ * SEO abilities' managed HTML widget. Every write is undoable
+ * through History type schema-head.
+ *
+ * @package EMCP_Tools
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+class EMCP_Tools_Schema_Head {
+
+	const TYPE = 'schema-head';
+
+	/** Post meta key holding the JSON-LD string. */
+	const META_KEY = '_emcp_schema_head_jsonld';
+
+	private static $booted = false;
+
+	/** Wire head printing and undo routing once. */
+	public static function boot(): void {
+		if ( self::$booted ) {
+			return;
+		}
+		self::$booted = true;
+
+		add_action( 'wp_head', array( __CLASS__, 'print_for_post' ), 5 );
+		add_filter( 'emcp_tools_change_apply_rollback', array( __CLASS__, 'filter_apply' ), 10, 3 );
+	}
+
+	/** Print the stored JSON-LD for the queried post, when any. */
+	public static function print_for_post(): void {
+		if ( ! function_exists( 'get_queried_object_id' ) || ! function_exists( 'get_post_meta' ) ) {
+			return;
+		}
+		$post_id = (int) get_queried_object_id();
+		if ( $post_id <= 0 ) {
+			return;
+		}
+		$jsonld = self::get( $post_id );
+		if ( '' === $jsonld ) {
+			return;
+		}
+		echo '<script type="application/ld+json">' . "\n" . $jsonld . "\n" . '</script>' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- stored JSON-LD, validated before saving.
+	}
+
+	/** Stored JSON-LD for a post, or ''. */
+	public static function get( int $post_id ): string {
+		if ( ! function_exists( 'get_post_meta' ) ) {
+			return '';
+		}
+		$v = get_post_meta( $post_id, self::META_KEY, true );
+		return is_string( $v ) ? $v : '';
+	}
+
+	/**
+	 * Store or clear head JSON-LD, undoably.
+	 *
+	 * @param int         $post_id Post id.
+	 * @param string|null $jsonld  JSON-LD to store, or null/'' to remove.
+	 * @param string      $summary History summary.
+	 * @return true|WP_Error
+	 */
+	public static function put( int $post_id, $jsonld, string $summary ) {
+		if ( ! function_exists( 'get_post_meta' ) || ! function_exists( 'update_post_meta' ) || ! function_exists( 'delete_post_meta' ) ) {
+			return new WP_Error( 'schema_head_unavailable', __( 'Post meta is unavailable.', 'emcp-tools' ) );
+		}
+
+		$before = self::get( $post_id );
+		$after  = null === $jsonld ? '' : (string) $jsonld;
+
+		if ( $before === $after ) {
+			return true;
+		}
+
+		if ( '' === $after ) {
+			delete_post_meta( $post_id, self::META_KEY );
+		} else {
+			update_post_meta( $post_id, self::META_KEY, $after );
+		}
+
+		if ( class_exists( 'EMCP_Tools_Change_Log' ) ) {
+			EMCP_Tools_Change_Log::record( array(
+				'domain'   => 'seo',
+				'action'   => 'schema-head',
+				'target'   => '#' . $post_id,
+				'summary'  => $summary,
+				'rollback' => array(
+					'type'       => self::TYPE,
+					'post_id'    => $post_id,
+					'before'     => $before,
+					'after_hash' => md5( $after ),
+				),
+			) );
+		}
+
+		return true;
+	}
+
+	/**
+	 * Route schema-head undo.
+	 *
+	 * @param true|WP_Error|null $result Incoming result.
+	 * @param array              $rb     Rollback ref.
+	 * @param bool               $force  Force flag.
+	 * @return true|WP_Error|null
+	 */
+	public static function filter_apply( $result, array $rb, bool $force = false ) {
+		if ( null !== $result || self::TYPE !== ( $rb['type'] ?? '' ) ) {
+			return $result;
+		}
+		$post_id = (int) ( $rb['post_id'] ?? 0 );
+		$before  = isset( $rb['before'] ) ? (string) $rb['before'] : '';
+		if ( $post_id <= 0 ) {
+			return new WP_Error( 'rollback_failed', __( 'Cannot undo this schema change.', 'emcp-tools' ) );
+		}
+		if ( ! $force && isset( $rb['after_hash'] ) && md5( self::get( $post_id ) ) !== (string) $rb['after_hash'] ) {
+			return new WP_Error(
+				'conflict',
+				__( 'This page schema changed since the edit. Pass force to overwrite anyway.', 'emcp-tools' )
+			);
+		}
+		if ( '' === $before ) {
+			delete_post_meta( $post_id, self::META_KEY );
+		} else {
+			update_post_meta( $post_id, self::META_KEY, $before );
+		}
+		return true;
+	}
+}

@@ -76,6 +76,7 @@ class EMCP_Tools_Seo_Abilities {
 			'emcp-tools/extract-keywords-from-content',
 			'emcp-tools/generate-meta-tags',
 			'emcp-tools/generate-schema-markup',
+			'emcp-tools/list-page-schema',
 		);
 	}
 
@@ -90,6 +91,7 @@ class EMCP_Tools_Seo_Abilities {
 		$this->register_extract_keywords();
 		$this->register_generate_meta_tags();
 		$this->register_generate_schema_markup();
+		$this->register_list_page_schema();
 	}
 
 	/**
@@ -353,12 +355,21 @@ class EMCP_Tools_Seo_Abilities {
 						'post_id'     => array( 'type' => 'integer' ),
 						'schema_type' => array(
 							'type'        => 'string',
-							'enum'        => array( 'auto', 'Article', 'LocalBusiness', 'FAQPage', 'Service', 'Product' ),
-							'description' => __( 'Schema type, or "auto" to infer.', 'emcp-tools' ),
+							'enum'        => array( 'auto', 'Article', 'LocalBusiness', 'FAQPage', 'Service', 'Product', 'VacationRental' ),
+							'description' => __( 'Schema type, or "auto" to infer. VacationRental follows Google vacation rental guide and lists missing required fields instead of writing incomplete markup.', 'emcp-tools' ),
 						),
 						'business'    => array(
 							'type'        => 'object',
-							'description' => __( 'NAP for LocalBusiness: { name, street, locality, region, postal_code, country, phone, url, price_range }.', 'emcp-tools' ),
+							'description' => __( 'NAP for LocalBusiness: { name, street, locality, region, postal_code, country, phone, url, price_range }. For VacationRental pass { name, identifier, images[], latitude, longitude, occupancy, contains_place, address }.', 'emcp-tools' ),
+						),
+						'placement'   => array(
+							'type'        => 'string',
+							'enum'        => array( 'widget', 'head' ),
+							'description' => __( 'Where apply:true stores the JSON-LD: widget (managed HTML widget, Elementor pages) or head (post meta printed in wp_head, any post type). Default widget.', 'emcp-tools' ),
+						),
+						'force'       => array(
+							'type'        => 'boolean',
+							'description' => __( 'Write even when the same schema type or rating markup already exists on the page. Default false: the tool refuses with what it found.', 'emcp-tools' ),
 						),
 						'faqs'        => array(
 							'type'        => 'array',
@@ -421,15 +432,114 @@ class EMCP_Tools_Seo_Abilities {
 				$result['notes'][] = __( 'No JSON-LD was generated, so nothing was injected.', 'emcp-tools' );
 				return $result;
 			}
-			$injected = $this->inject_schema( $post_id, $result['jsonld'] );
-			if ( is_wp_error( $injected ) ) {
-				return $injected;
+
+			// Duplicate check: refuse when the same type (or rating markup) is already there.
+			if ( empty( $input['force'] ) && class_exists( 'EMCP_Tools_Schema_Inspector' ) ) {
+				$existing = EMCP_Tools_Schema_Inspector::for_post( $post_id );
+				$type     = (string) ( $result['detected_type'] ?? '' );
+				if ( EMCP_Tools_Schema_Inspector::has_duplicate( $existing['blocks'], $type )
+					|| EMCP_Tools_Schema_Inspector::has_duplicate( $existing['blocks'], 'AggregateRating' ) ) {
+					return new \WP_Error(
+						'schema_duplicate',
+						sprintf(
+							/* translators: %s: schema type */
+							__( 'This page already has %s (or rating) schema from %s. Call list-page-schema to inspect it, or pass force:true to write anyway.', 'emcp-tools' ),
+							$type,
+							implode( ', ', $existing['sources'] ) ?: 'another source'
+						)
+					);
+				}
 			}
-			$result['applied']    = true;
-			$result['element_id'] = $injected;
+
+			$placement = isset( $input['placement'] ) ? (string) $input['placement'] : 'widget';
+			if ( 'head' === $placement ) {
+				if ( ! class_exists( 'EMCP_Tools_Schema_Head' ) ) {
+					return new \WP_Error( 'schema_head_unavailable', __( 'Head placement is unavailable in this build.', 'emcp-tools' ) );
+				}
+				$stored = EMCP_Tools_Schema_Head::put( $post_id, $result['jsonld'], sprintf(
+					/* translators: %s: schema type */
+					__( 'Stored %s schema in page head', 'emcp-tools' ),
+					$result['detected_type']
+				) );
+				if ( is_wp_error( $stored ) ) {
+					return $stored;
+				}
+				$result['applied']    = true;
+				$result['element_id'] = '';
+				$result['placement']  = 'head';
+			} else {
+				$injected = $this->inject_schema( $post_id, $result['jsonld'] );
+				if ( is_wp_error( $injected ) ) {
+					return $injected;
+				}
+				$result['applied']    = true;
+				$result['element_id'] = $injected;
+				$result['placement']  = 'widget';
+			}
 		}
 
 		return $result;
+	}
+
+	private function register_list_page_schema(): void {
+		emcp_tools_register_ability(
+			'emcp-tools/list-page-schema',
+			array(
+				'label'               => __( 'List Page Schema', 'emcp-tools' ),
+				'description'         => __( 'Lists the JSON-LD on a published page with its types, rating markup and source, so new schema is not added twice. Read-only.', 'emcp-tools' ),
+				'category'            => 'emcp-tools',
+				'execute_callback'    => array( $this, 'execute_list_page_schema' ),
+				'permission_callback' => array( $this, 'check_read_permission' ),
+				'input_schema'        => array(
+					'type'       => 'object',
+					'properties' => array(
+						'post_id' => array( 'type' => 'integer', 'description' => __( 'Post to inspect.', 'emcp-tools' ) ),
+					),
+					'required'   => array( 'post_id' ),
+				),
+				'output_schema'       => array(
+					'type'       => 'object',
+					'properties' => array(
+						'post_id' => array( 'type' => 'integer' ),
+						'blocks'  => array( 'type' => 'array' ),
+						'sources' => array( 'type' => 'array' ),
+					),
+				),
+				'meta'                => array(
+					'annotations'  => array( 'readonly' => true, 'destructive' => false, 'idempotent' => true ),
+					'show_in_rest' => true,
+				),
+			)
+		);
+	}
+
+	public function execute_list_page_schema( $input ) {
+		if ( ! $this->has_access() ) {
+			return new \WP_Error( 'no_license', __( 'A valid EMCP Tools Pro license is required.', 'emcp-tools' ) );
+		}
+		$post_id = isset( $input['post_id'] ) ? absint( $input['post_id'] ) : 0;
+		if ( $post_id <= 0 ) {
+			return new \WP_Error( 'missing_post_id', __( 'A valid post_id is required.', 'emcp-tools' ) );
+		}
+		if ( ! class_exists( 'EMCP_Tools_Schema_Inspector' ) ) {
+			return new \WP_Error( 'schema_inspector_unavailable', __( 'The schema inspector is unavailable in this build.', 'emcp-tools' ) );
+		}
+		$found = EMCP_Tools_Schema_Inspector::for_post( $post_id );
+		$blocks = array();
+		foreach ( $found['blocks'] as $block ) {
+			$blocks[] = array(
+				'source'     => $block['source'] ?? 'unknown',
+				'types'      => $block['types'],
+				'has_rating' => $block['has_rating'],
+				'valid'      => $block['valid'],
+				'json'       => $block['valid'] ? null : $block['json'],
+			);
+		}
+		return array(
+			'post_id' => $post_id,
+			'blocks'  => $blocks,
+			'sources' => $found['sources'],
+		);
 	}
 
 	/**
@@ -892,6 +1002,73 @@ class EMCP_Tools_Seo_Abilities {
 					'name'        => $name,
 					'description' => (string) ( $seo['description'] ?? '' ),
 				);
+				break;
+
+			case 'VacationRental':
+				// Google vacation rental guide: identifier, 8+ images,
+				// coordinates to 5 decimal places, occupancy. Missing
+				// fields are listed, never silently invented.
+				$rental   = $business;
+				$missing  = array();
+				$images   = isset( $rental['images'] ) && is_array( $rental['images'] ) ? $rental['images'] : array();
+				$lat      = isset( $rental['latitude'] ) && is_numeric( $rental['latitude'] ) ? (float) $rental['latitude'] : null;
+				$lng      = isset( $rental['longitude'] ) && is_numeric( $rental['longitude'] ) ? (float) $rental['longitude'] : null;
+				$occupancy = isset( $rental['occupancy'] ) && is_numeric( $rental['occupancy'] ) ? (int) $rental['occupancy'] : 0;
+
+				if ( '' === trim( (string) ( $rental['identifier'] ?? '' ) ) ) {
+					$missing[] = 'identifier';
+				}
+				if ( count( $images ) < 8 ) {
+					$missing[] = sprintf(
+						/* translators: %d: number of images provided */
+						__( 'images (%d provided, 8 or more required)', 'emcp-tools' ),
+						count( $images )
+					);
+				}
+				if ( null === $lat || null === $lng ) {
+					$missing[] = 'latitude and longitude';
+				}
+				if ( $occupancy <= 0 ) {
+					$missing[] = 'occupancy';
+				}
+				if ( $missing ) {
+					$notes[] = sprintf(
+						/* translators: %s: comma-separated missing fields */
+						__( 'VacationRental is missing required fields: %s. Google will not show rich results until they are supplied.', 'emcp-tools' ),
+						implode( ', ', $missing )
+					);
+				}
+
+				$schema = array(
+					'@context'    => 'https://schema.org',
+					'@type'       => 'VacationRental',
+					'name'        => (string) ( $rental['name'] ?? $name ),
+					'description' => (string) ( $rental['description'] ?? ( $seo['description'] ?? '' ) ),
+					'identifier'  => (string) ( $rental['identifier'] ?? '' ),
+					'image'       => array_values( $images ),
+				);
+				if ( null !== $lat && null !== $lng ) {
+					$schema['geo'] = array(
+						'@type'     => 'GeoCoordinates',
+						'latitude'  => round( $lat, 5 ),
+						'longitude' => round( $lng, 5 ),
+					);
+				}
+				if ( $occupancy > 0 ) {
+					$schema['containsPlace'] = array(
+						'@type'          => 'Accommodation',
+						'numberOfBedrooms' => isset( $rental['bedrooms'] ) ? (int) $rental['bedrooms'] : null,
+						'occupancy'      => array(
+							'@type'    => 'QuantitativeValue',
+							'value'    => $occupancy,
+							'unitCode' => 'C62',
+						),
+					);
+					$schema['containsPlace'] = array_filter( $schema['containsPlace'] );
+				}
+				if ( ! empty( $rental['address'] ) && is_array( $rental['address'] ) ) {
+					$schema['address'] = array_merge( array( '@type' => 'PostalAddress' ), $rental['address'] );
+				}
 				break;
 
 			case 'Article':
