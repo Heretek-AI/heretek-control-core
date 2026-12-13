@@ -88,17 +88,13 @@ final class EMCP_Tools_Bricks_Integration extends EMCP_Tools_Builder_Integration
 	 * @return array<string, mixed>|WP_Error
 	 */
 	public function execute_write( array $input ) {
-		$op = sanitize_key( (string) ( $input['operation'] ?? '' ) );
-		if ( 'update-page' !== $op ) {
-			return new WP_Error( 'invalid_operation', __( 'Unsupported Bricks write operation.', 'emcp-tools' ), array( 'status' => 400 ) );
-		}
-		$post_id = (int) ( $input['post_id'] ?? 0 );
-		$perm    = self::require_edit_post( $post_id );
-		if ( is_wp_error( $perm ) ) {
-			return $perm;
-		}
-		$area  = sanitize_key( (string) ( $input['area'] ?? 'content' ) );
-		$saved = EMCP_Tools_Bricks_Tree::save_elements( $post_id, (array) ( $input['elements'] ?? array() ), $area );
-		return is_wp_error( $saved ) ? $saved : array( 'post_id' => $post_id, 'area' => $area, 'elements' => $saved );
+		return self::handle_update_page(
+			$input,
+			static function ( int $post_id, array $req ) {
+				$area  = sanitize_key( (string) ( $req['area'] ?? 'content' ) );
+				$saved = EMCP_Tools_Bricks_Tree::save_elements( $post_id, (array) ( $req['elements'] ?? array() ), $area );
+				return is_wp_error( $saved ) ? $saved : array( 'post_id' => $post_id, 'area' => $area, 'elements' => $saved );
+			}
+		);
 	}
 }

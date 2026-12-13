@@ -173,6 +173,26 @@ abstract class EMCP_Tools_Builder_Integration_Base {
 	}
 
 	/**
+	 * Handle a standard `update-page` write operation with a custom saver callback.
+	 *
+	 * @param array<string, mixed> $input Input.
+	 * @param callable             $saver `fn(int $post_id, array $input): array|WP_Error`.
+	 * @return array<string, mixed>|WP_Error
+	 */
+	protected static function handle_update_page( array $input, callable $saver ) {
+		$op = sanitize_key( (string) ( $input['operation'] ?? '' ) );
+		if ( 'update-page' !== $op ) {
+			return new WP_Error( 'invalid_operation', __( 'Unsupported builder write operation.', 'emcp-tools' ), array( 'status' => 400 ) );
+		}
+		$post_id = (int) ( $input['post_id'] ?? 0 );
+		$perm    = self::require_edit_post( $post_id );
+		if ( is_wp_error( $perm ) ) {
+			return $perm;
+		}
+		return $saver( $post_id, $input );
+	}
+
+	/**
 	 * Validate post_id and edit_post capability for writes.
 	 *
 	 * @param int $post_id Post ID.

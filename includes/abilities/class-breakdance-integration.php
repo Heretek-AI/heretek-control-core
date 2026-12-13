@@ -81,16 +81,12 @@ final class EMCP_Tools_Breakdance_Integration extends EMCP_Tools_Builder_Integra
 	 * @return array<string, mixed>|WP_Error
 	 */
 	public function execute_write( array $input ) {
-		$op = sanitize_key( (string) ( $input['operation'] ?? '' ) );
-		if ( 'update-page' !== $op ) {
-			return new WP_Error( 'invalid_operation', __( 'Unsupported Breakdance write operation.', 'emcp-tools' ), array( 'status' => 400 ) );
-		}
-		$post_id = (int) ( $input['post_id'] ?? 0 );
-		$perm    = self::require_edit_post( $post_id );
-		if ( is_wp_error( $perm ) ) {
-			return $perm;
-		}
-		$saved = EMCP_Tools_Breakdance_Tree::save_tree( $post_id, (array) ( $input['tree'] ?? array() ) );
-		return is_wp_error( $saved ) ? $saved : array( 'post_id' => $post_id, 'tree' => $saved );
+		return self::handle_update_page(
+			$input,
+			static function ( int $post_id, array $req ) {
+				$saved = EMCP_Tools_Breakdance_Tree::save_tree( $post_id, (array) ( $req['tree'] ?? array() ) );
+				return is_wp_error( $saved ) ? $saved : array( 'post_id' => $post_id, 'tree' => $saved );
+			}
+		);
 	}
 }
