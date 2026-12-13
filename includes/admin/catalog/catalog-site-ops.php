@@ -207,5 +207,13 @@ function emcp_tools_catalog_site_ops(): array {
 				'emcp-tools/list-content-exports'  => array( 'label' => __( 'List Content Exports', 'emcp-tools' ), 'description' => __( 'List the mirror files on disk.', 'emcp-tools' ), 'badges' => array( 'read-only' ) ),
 			),
 		),
+		'gsap'             => array(
+			'platform' => 'modules',
+			'label' => __( 'GSAP Animations', 'emcp-tools' ),
+			'tools' => array(
+				'emcp-tools/gsap-read'  => array( 'label' => __( 'GSAP Read', 'emcp-tools' ),  'description' => __( 'Inspect GSAP plugin catalog, runtime settings, and post animations.', 'emcp-tools' ), 'badges' => array( 'read-only' ) ),
+				'emcp-tools/gsap-write' => array( 'label' => __( 'GSAP Write', 'emcp-tools' ), 'description' => __( 'Update GSAP runtime settings or attach/remove scroll and entrance animations.', 'emcp-tools' ), 'badges' => array() ),
+			),
+		),
 	);
 }
