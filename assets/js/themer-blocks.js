@@ -213,7 +213,7 @@
 			// The attribute's registered default: shown when the value is unset,
 			// and restored by the control's Reset button.
 			var type = props.name && wp.blocks.getBlockType( props.name );
-			var fallback = type && type.attributes && type.attributes[ key ] ? type.attributes[ key ].default : undefined;
+			var fallback = type?.attributes && type.attributes[ key ] ? type.attributes[ key ].default : undefined;
 			return el( RangeControl, {
 				key: key,
 				label: def.label,

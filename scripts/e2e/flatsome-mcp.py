@@ -39,6 +39,9 @@ def theme(op, args=None, write=False):
         params.setdefault('operation_id', str(uuid.uuid4()))
     return call('flatsome-theme-' + ('write' if write else 'read'), {'operation': op, 'arguments': params})
 
+JSON_EXT = '.json'
+
+
 def discover():
     context = call('flatsome-get-context')
     assert context['site_url'] == 'https://elementor-mcp.test'
@@ -52,13 +55,13 @@ def discover():
     (EVIDENCE / 'coverage.json').write_text(json.dumps(catalog, indent=2), encoding='utf-8')
     for name in ['section','row','column','grid','group','heading','text','button','image','accordion','accordion-item','icon','list','slider','slide','tabs','tab','products']:
         schema = call('flatsome-get-block-schema', {'name': 'flatsome/' + name})
-        (EVIDENCE / ('schema-' + name + '.json')).write_text(json.dumps(schema, indent=2), encoding='utf-8')
+        (EVIDENCE / ('schema-' + name + JSON_EXT)).write_text(json.dumps(schema, indent=2), encoding='utf-8')
         print('schema', name, schema['registered'], schema['writable'], flush=True)
     supports = call('flatsome-get-block-supports')
     (EVIDENCE / 'supports.json').write_text(json.dumps(supports, indent=2), encoding='utf-8')
     for name in supports['names']:
         data = call('flatsome-get-block-supports', {'name': name})
-        (EVIDENCE / ('support-' + name.replace('/', '-') + '.json')).write_text(json.dumps(data, indent=2), encoding='utf-8')
+        (EVIDENCE / ('support-' + name.replace('/', '-') + JSON_EXT)).write_text(json.dumps(data, indent=2), encoding='utf-8')
     media = call('list-media', {'per_page': 30})
     (EVIDENCE / 'media.json').write_text(json.dumps(media, indent=2), encoding='utf-8')
     print('MCP discovery complete', flush=True)

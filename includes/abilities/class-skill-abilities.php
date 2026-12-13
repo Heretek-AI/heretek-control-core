@@ -119,7 +119,7 @@ class EMCP_Tools_Skill_Abilities {
 		$search = strtolower( trim( (string) ( $args['search'] ?? '' ) ) );
 
 		$skills = array();
-		foreach ( $all as $slug => $meta ) {
+		foreach ( $all as $meta ) {
 			if ( '' !== $search ) {
 				$haystack = strtolower( $meta['slug'] . ' ' . $meta['name'] . ' ' . $meta[self::STR_DESCRIPTION] );
 				if ( false === strpos( $haystack, $search ) ) {

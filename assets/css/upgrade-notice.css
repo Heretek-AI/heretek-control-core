@@ -210,9 +210,6 @@
 	padding: 20px 140px 20px 28px;
 }
 .emcp-sale__in > * { min-width: 0; }
-.emcp-sale__brand { grid-area: brand; }
-.emcp-sale__badge { grid-area: badge; }
-.emcp-sale__deals { grid-area: deals; }
 .emcp-sale__foot {
 	grid-area: foot;
 	display: flex;
@@ -224,6 +221,7 @@
 	border-top: 1px solid #312e81;
 }
 .emcp-sale__brand {
+	grid-area: brand;
 	display: flex;
 	align-items: center;
 	gap: 10px;
@@ -253,7 +251,7 @@
 	text-transform: uppercase;
 	color: #a5b4fc;
 }
-.emcp-sale__badge { display: flex; align-items: center; gap: 10px; }
+.emcp-sale__badge { grid-area: badge; display: flex; align-items: center; gap: 10px; }
 .emcp-sale__bf {
 	display: flex;
 	flex-direction: column;
@@ -283,6 +281,7 @@
 .emcp-sale__flame text { font-size: 11px; font-weight: 800; fill: #fff; font-family: inherit; }
 
 .emcp-sale__deals {
+	grid-area: deals;
 	display: flex;
 	align-items: center;
 	flex-wrap: wrap;
@@ -371,6 +370,17 @@
 	transform: translateY(-8px);
 	transition: opacity 0.25s ease, transform 0.25s ease;
 	pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.emcp-sale__flame,
+	.emcp-sale__colon {
+		animation: none;
+	}
+	.emcp-sale__cta span[aria-hidden],
+	.emcp-sale.is-dismissed {
+		transition: none;
+	}
 }
 
 @keyframes emcp-sale-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.15; } }

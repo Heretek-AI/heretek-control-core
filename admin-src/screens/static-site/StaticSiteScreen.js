@@ -281,7 +281,7 @@ export function StaticSiteScreen( { data } ) {
 			owner: owner.current,
 			epoch,
 			onProgress: ( v ) => {
-				setRun( v && v.generation && 'done' !== v.phase ? v : null );
+				setRun( v?.generation && 'done' !== v.phase ? v : null );
 				log( logMessage( v ) );
 			},
 			onDone: async ( outcome, payload ) => {
@@ -313,7 +313,7 @@ export function StaticSiteScreen( { data } ) {
 				if ( 'cancelled' === outcome ) {
 					log( __( 'Cancelled.', 'emcp-tools' ) );
 					toast.info(
-						payload && payload.refunded
+						payload?.refunded
 							? __(
 									'Cancelled. The generation was returned to your allowance.',
 									'emcp-tools'
@@ -365,8 +365,7 @@ export function StaticSiteScreen( { data } ) {
 			setRun( view );
 			log( logMessage( view ) );
 			if (
-				view &&
-				view.generation &&
+				view?.generation &&
 				[ 'reserved', 'running' ].includes( view.cloud )
 			) {
 				drive( view, view.epoch );
@@ -387,11 +386,10 @@ export function StaticSiteScreen( { data } ) {
 				method: 'POST',
 				data: { generation: run.generation },
 			} );
-			setRun( view && view.generation ? view : null );
+			setRun( view?.generation ? view : null );
 			log( logMessage( view ) );
 			if (
-				view &&
-				view.generation &&
+				view?.generation &&
 				view.owner === owner.current &&
 				[ 'reserved', 'running' ].includes( view.cloud )
 			) {
@@ -590,7 +588,7 @@ export function StaticSiteScreen( { data } ) {
 	const a = state.allowance;
 	const exhausted = a && a.remaining <= 0;
 	const mine = run && run.owner === owner.current;
-	const active = run && run.generation;
+	const active = run?.generation;
 	const canGenerate =
 		state.connected &&
 		a &&

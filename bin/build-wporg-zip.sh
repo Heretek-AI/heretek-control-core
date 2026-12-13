@@ -96,7 +96,7 @@ cd "${DIST_DIR}/staging"
 zip -q -r "${ZIP_PATH}" "${PLUGIN_SLUG}"
 
 echo "=== [5/5] Pre-Flight Archive Inspection ==="
-if [ ! -f "${ZIP_PATH}" ]; then
+if [[ ! -f "${ZIP_PATH}" ]]; then
   echo "ERROR: Archive was not created!" >&2
   exit 1
 fi

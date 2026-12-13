@@ -30,26 +30,8 @@ class EMCP_Tools_AI_Chat_Module extends EMCP_Tools_Module {
 		return 'pro';
 	}
 
-	public function default_active(): bool {
-		// On by default (matches the documented Pro default). The module is a
-		// true kill switch now: disabling it stops the REST route and the editor
-		// FAB. Admins who prefer privacy-by-default can turn it off on Modules.
-		return true;
-	}
-
-	public function is_available(): bool {
-		return true;
-	}
-
 	public static function is_enabled(): bool {
-		$active = (array) get_option( self::OPTION_ACTIVE, array() );
-		return in_array( 'ai-chat', $active, true ) || in_array( 'ai_chat', $active, true );
-	}
-
-	public function register(): void {
-		// The REST route is gated on is_enabled() inside the controller's
-		// rest_api_init hook; the editor bridges gate their own enqueues. A
-		// disabled module therefore exposes no chat surface.
+		return self::is_module_enabled( 'ai-chat' ) || self::is_module_enabled( 'ai_chat' );
 	}
 
 	public function render_settings(): void {

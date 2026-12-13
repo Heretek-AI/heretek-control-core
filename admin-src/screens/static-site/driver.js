@@ -41,7 +41,7 @@ export function driveBuild( {
 				if ( stopped ) {
 					return;
 				}
-				const code = e && e.code;
+				const code = e?.code;
 				if ( 'busy' === code ) {
 					delay = 1500;
 					continue;

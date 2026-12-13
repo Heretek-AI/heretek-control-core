@@ -297,7 +297,7 @@ class EMCP_Tools_Pro_Templates {
 		if ( ! self::template_in_category( $manifest, $category_slug, $template_slug ) ) {
 			return null;
 		}
-		foreach ( $manifest['items'] as $hash => $keys ) {
+		foreach ( $manifest['items'] as $keys ) {
 			$json = '';
 			foreach ( (array) $keys as $key ) {
 				$part = get_transient( (string) $key );

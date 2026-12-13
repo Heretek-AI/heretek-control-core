@@ -167,7 +167,7 @@
 
 .eui-frame-nav__item {
 	color: var(--emcp-text-2) !important;
-	transition: all 0.15s ease !important;
+	transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease !important;
 }
 
 .eui-frame-nav__item:hover:not(.is-active) {
@@ -177,14 +177,14 @@
 
 .eui-frame-nav__item.is-active {
 	background: rgba(220, 38, 38, 0.18) !important;
-	color: #f87171 !important;
+	color: #fecaca !important;
 	border-inline-start: 3px solid #dc2626 !important;
 	font-weight: 600 !important;
 }
 
 .eui-frame-nav__count {
 	background: rgba(220, 38, 38, 0.25) !important;
-	color: #fca5a5 !important;
+	color: #fecaca !important;
 }
 
 /* =========================================================================

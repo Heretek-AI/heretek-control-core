@@ -744,7 +744,6 @@ class EMCP_Tools_PHP_Snippet_Validator {
 			// (->name), static call (::name), or a definition (function name / new).
 			if ( T_STRING === $id && $next && null === $next['id'] && '(' === $next['text'] ) {
 				$prev_id   = $prev ? $prev['id'] : null;
-				$prev_text = $prev ? $prev['text'] : '';
 				$is_member = ( T_OBJECT_OPERATOR === $prev_id ) || ( T_DOUBLE_COLON === $prev_id )
 					|| ( defined( 'T_NULLSAFE_OBJECT_OPERATOR' ) && T_NULLSAFE_OBJECT_OPERATOR === $prev_id );
 				$is_def    = ( T_FUNCTION === $prev_id ) || ( T_NEW === $prev_id );
@@ -827,7 +826,6 @@ class EMCP_Tools_PHP_Snippet_Validator {
 						? sprintf( __( "Wrap it in if ( ! function_exists( '%s' ) ) { ... }, or pass a closure straight to add_action() or add_filter().", 'emcp-tools' ), $named['text'] )
 						: __( 'Guard it with class_exists() (or interface_exists(), trait_exists()), or move it into a plugin.', 'emcp-tools' )
 				);
-				continue;
 			}
 		}
 	}

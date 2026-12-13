@@ -49,23 +49,13 @@ class EMCP_Tools_Templates_Module extends EMCP_Tools_Module {
 		return 'layout-grid';
 	}
 
-	public function default_active(): bool {
-		return true;
-	}
-
 	/** Requires an active Pro license. */
 	public function is_available(): bool {
-		return function_exists( 'emcp_tools_fs' ) && emcp_tools_fs()->can_use_premium_code();
+		return $this->has_pro_license();
 	}
 
 	/** The dedicated Templates admin tab is the config surface. */
 	public function settings_url(): string {
-		return admin_url( 'admin.php?page=' . EMCP_Tools_Admin::PAGE_SLUG . '-templates' );
+		return $this->admin_tab_url( 'templates' );
 	}
-
-	/** No overlay settings; the feature lives on its admin tab. */
-	public function render_settings(): void {}
-
-	/** Tab-only feature — the admin class gates the tab; nothing to wire here. */
-	public function register(): void {}
 }

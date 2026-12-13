@@ -78,7 +78,7 @@ if ( $emcp_tools_has_pro && defined( 'EMCP_TOOLS_DIR' ) ) {
 
 	<?php if ( $emcp_tools_has_pro ) : ?>
 
-		<div class="elementor-mcp-coming-soon" role="status">
+		<output class="elementor-mcp-coming-soon">
 			<span class="elementor-mcp-coming-soon__icon" aria-hidden="true">
 				<svg viewBox="0 0 20 20" width="16" height="16" xmlns="http://www.w3.org/2000/svg"><path fill="currentColor" d="M10 18a8 8 0 100-16 8 8 0 000 16zm.75-12.75a.75.75 0 00-1.5 0v5.5a.75.75 0 00.34.628l3.75 2.5a.75.75 0 10.82-1.255L10.75 10.4V5.25z"/></svg>
 			</span>
@@ -86,7 +86,7 @@ if ( $emcp_tools_has_pro && defined( 'EMCP_TOOLS_DIR' ) ) {
 				<strong><?php esc_html_e( 'Quick install:', 'emcp-tools' ); ?></strong>
 				<?php esc_html_e( 'Click the download button above, then follow the guide for your AI client below. The zip contains three skill folders (emcp-skills, emcp-performance, emcp-security) — copy each into your client\'s skills/rules directory the same way; paths listed per platform.', 'emcp-tools' ); ?>
 			</div>
-		</div>
+		</output>
 
 		<?php if ( ! empty( $emcp_tools_verticals ) ) : ?>
 			<div class="elementor-mcp-skills-packs">
@@ -235,7 +235,7 @@ if ( $emcp_tools_has_pro && defined( 'EMCP_TOOLS_DIR' ) ) {
 				<h3><?php esc_html_e( 'Unlock the EMCP Agent Skill', 'emcp-tools' ); ?></h3>
 				<p><?php esc_html_e( 'Pre-written Agent Skill that teaches Claude and other compatible AI clients exactly how to build Elementor pages through the MCP tools — design rules, kit-first workflow, responsive controls, the full review loop. One install per machine.', 'emcp-tools' ); ?></p>
 				<a href="<?php echo esc_url( $emcp_tools_upgrade_url ); ?>" class="button button-primary elementor-mcp-prompts-cta-btn" target="_blank" rel="noopener noreferrer">
-					<svg viewBox="0 0 20 20" width="16" height="16" xmlns="http://www.w3.org/2000/svg"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+					<svg viewBox="0 0 20 20" width="16" height="16" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
 					<?php esc_html_e( 'Upgrade to Pro', 'emcp-tools' ); ?>
 				</a>
 			</div>

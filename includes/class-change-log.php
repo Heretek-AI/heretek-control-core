@@ -994,11 +994,10 @@ class EMCP_Tools_Change_Log {
 			}
 			return new WP_Error( 'rollback_audit_failed', __( 'The target was restored and marked rolled back, but the rollback activity entry could not be saved.', 'emcp-tools' ) );
 		}
-		$out = array(
-			self::STR_ROLLED_BACK  => $id,
-			'compensating' => $comp,
+		return array(
+			self::STR_ROLLED_BACK => $id,
+			'compensating'        => $comp,
 		);
-		return $out;
 	}
 
 	/**

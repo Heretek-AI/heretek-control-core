@@ -101,7 +101,7 @@ class EMCP_Tools_OAuth_Bearer {
 	 * @return string Token, or '' if the header is not a Bearer credential.
 	 */
 	public static function parse_bearer( string $header ): string {
-		if ( preg_match( '/\A[ \t]*Bearer[ \t]+([A-Za-z0-9\-._~+\/]+=*)[ \t]*\z/i', $header, $m ) ) {
+		if ( preg_match( '/\A[ \t]*Bearer[ \t]+([\w\-._~+\/]+=*)[ \t]*\z/i', $header, $m ) ) {
 			return $m[1];
 		}
 		return '';

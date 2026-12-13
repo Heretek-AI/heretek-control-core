@@ -46,9 +46,7 @@ export function steps( view ) {
 		( [ id ] ) => ! ( view && 'pages' === view.mode && 'discover' === id )
 	);
 	const finished = view && 'done' === view.phase;
-	const at = list.findIndex(
-		( [ id ] ) => id === STEP_OF[ view && view.phase ]
-	);
+	const at = list.findIndex( ( [ id ] ) => id === STEP_OF[ view?.phase ] );
 	return list.map( ( [ id, label ], i ) => {
 		let status = 'todo';
 		if ( finished || ( at >= 0 && i < at ) ) {

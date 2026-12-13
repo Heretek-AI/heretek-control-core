@@ -411,6 +411,9 @@
 	left: auto;
 	margin-top: var(--emcp-dots-offset, 16px);
 	text-align: center;
+	/* The dots bar spans the full width; only the bullets take clicks, so on short
+	 * cards it never swallows a click meant for an arrow. */
+	pointer-events: none;
 }
 .emcp-loop--carousel.dots-inside > .emcp-loop__dots.swiper-pagination {
 	position: absolute;
@@ -419,15 +422,8 @@
 	right: 0;
 	margin: 0;
 }
-/* The dots bar spans the full width; only the bullets take clicks, so on short
- * cards it never swallows a click meant for an arrow. */
-.emcp-loop--carousel > .emcp-loop__dots.swiper-pagination {
-	pointer-events: none;
-}
 .emcp-loop--carousel > .emcp-loop__dots .swiper-pagination-bullet {
 	pointer-events: auto;
-}
-.emcp-loop--carousel > .emcp-loop__dots .swiper-pagination-bullet {
 	width: var(--emcp-dot-size, 8px);
 	height: var(--emcp-dot-size, 8px);
 	margin: 0 calc(var(--emcp-dot-gap, 8px) / 2);

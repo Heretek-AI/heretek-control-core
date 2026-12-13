@@ -136,7 +136,7 @@ export function SnippetsScreen( { data } ) {
 					codeEditor={ data.codeEditor }
 					onClose={ () => setEditing( null ) }
 					onSave={ async ( fields ) => {
-						const id = editing && editing.id ? editing.id : 0;
+						const id = editing?.id ? editing.id : 0;
 						const res = await h.write(
 							'save',
 							`/emcp-tools/v1/admin/sandbox/snippets${

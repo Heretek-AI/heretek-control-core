@@ -37,13 +37,31 @@ abstract class EMCP_Tools_Module {
 	abstract public function tier(): string;
 
 	/** Whether the module is on by default (seeded once via the defaults marker). */
-	abstract public function default_active(): bool;
+	public function default_active(): bool {
+		return true;
+	}
 
 	/** Wire the module's hooks. Called by the registry only when active + available. */
-	abstract public function register(): void;
+	public function register(): void {}
 
 	/** Render the module's settings/knobs inside its card (shown when active). */
-	abstract public function render_settings(): void;
+	public function render_settings(): void {}
+
+	/** Check whether the Pro Freemius licence is active. */
+	protected function has_pro_license(): bool {
+		return function_exists( 'emcp_tools_fs' ) && emcp_tools_fs()->can_use_premium_code();
+	}
+
+	/** Build an admin tab URL under the plugin's parent page slug. */
+	protected function admin_tab_url( string $suffix ): string {
+		return admin_url( 'admin.php?page=' . EMCP_Tools_Admin::PAGE_SLUG . '-' . $suffix );
+	}
+
+	/** Static helper for modules whose abilities gate on the active-modules option. */
+	protected static function is_module_enabled( string $id ): bool {
+		$active = (array) get_option( self::OPTION_ACTIVE, array() );
+		return in_array( $id, $active, true );
+	}
 
 	/**
 	 * Dependency/capability probe. Override to gate on server features.

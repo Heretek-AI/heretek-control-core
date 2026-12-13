@@ -3,8 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { AppProviders } from '@emcp/ui';
 import { ChipCarousel } from './ChipCarousel';
 
-const fs = require( 'fs' );
-const path = require( 'path' );
+const fs = require( 'node:fs' );
+const path = require( 'node:path' );
 
 /**
  * jsdom lays nothing out: give the row a width, a content width and a

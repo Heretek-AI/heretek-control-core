@@ -162,7 +162,7 @@
 		if ( 'function' === typeof win.URL ) {
 			try {
 				return stripHash( new win.URL( url, ( win.location && win.location.href ) || undefined ).href );
-			} catch ( e ) {
+			} catch   {
 				return stripHash( url );
 			}
 		}
@@ -206,7 +206,7 @@
 		var x;
 		try {
 			x = new win.URL( String( u ), win.location.href );
-		} catch ( e ) {
+		} catch   {
 			return null;
 		}
 		if ( ( 'http:' !== x.protocol && 'https:' !== x.protocol ) || x.origin !== win.location.origin ) {
@@ -582,7 +582,7 @@
 		if ( st.swiper?.destroy ) {
 			try {
 				st.swiper.destroy( true, true );
-			} catch ( e ) {}
+			} catch   {}
 		}
 		el.classList.remove( 'is-ready' );
 		st.dead = true;
@@ -759,7 +759,7 @@
 			list.forEach( function ( e ) {
 				try {
 					ef.elementsHandler.runReadyTrigger( e );
-				} catch ( err ) {}
+				} catch   {}
 			} );
 		} );
 	}
@@ -801,7 +801,7 @@
 		}
 		try {
 			target.focus( { preventScroll: true } );
-		} catch ( e ) {
+		} catch   {
 			target.focus();
 		}
 	}
@@ -812,7 +812,7 @@
 		}
 		try {
 			el.focus( { preventScroll: true } );
-		} catch ( e ) {
+		} catch   {
 			el.focus();
 		}
 	}
@@ -1015,7 +1015,7 @@
 				// A transient failure gets one quiet retry; after that, or for
 				// a request the server refused, the visitor gets a message, a
 				// retry button and a link to the next page.
-				if ( isRetryable( err && err.status ) && ! st.autoRetried ) {
+				if ( isRetryable( err?.status ) && ! st.autoRetried ) {
 					st.autoRetried = true;
 					autoRetry( st, page, mode );
 					return;
@@ -1086,7 +1086,7 @@
 		var target;
 		try {
 			target = new win.URL( href, win.location.href );
-		} catch ( e ) {
+		} catch   {
 			return false;
 		}
 		if ( target.origin !== win.location.origin ) {
@@ -1136,7 +1136,7 @@
 				if ( win.history && win.history.replaceState && sameDocumentPath( el, href ) ) {
 					try {
 						win.history.replaceState( win.history.state, '', normalize( href ) );
-					} catch ( e ) {}
+					} catch   {}
 				}
 				renderNav( el, nav, data.page, data.max_pages );
 				if ( el.getBoundingClientRect().top < 0 ) {
@@ -1204,7 +1204,7 @@
 		var raw;
 		try {
 			raw = JSON.parse( el.getAttribute( 'data-emcp-carousel' ) || '{}' );
-		} catch ( e ) {
+		} catch   {
 			raw = {};
 		}
 		var opts = sanitizeSwiperOptions( raw );

@@ -64,9 +64,9 @@
 				}),
 				success: function(res) {
 					$('.emcp-loading').remove();
-					var reply = (res && res.choices && res.choices[0] && res.choices[0].message) ?
+					var reply = (res?.choices && res.choices[0] && res.choices[0].message) ?
 						res.choices[0].message.content :
-						(res && res.content && res.content[0] ? res.content[0].text : 'Response received.');
+						(res?.content && res.content[0] ? res.content[0].text : 'Response received.');
 					messagesContainer.append('<div class="emcp-msg emcp-msg-assistant">' + $('<div>').text(reply).html() + '</div>');
 					messagesContainer.scrollTop(messagesContainer[0].scrollHeight);
 				},

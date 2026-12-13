@@ -24,7 +24,7 @@
 
 	function selectorKey( object ) {
 		var i = ( object || '' ).indexOf( ':' );
-		return i === -1 ? ( object || '' ) : object.substring( 0, i );
+		return i === -1 ? ( object || '' ) : object.slice( 0, Math.max(0, i === undefined ? Infinity : i) );
 	}
 
 	/** Find the {group, sub} whose selector matches (broad) or whose object pattern matches (specific). */
@@ -82,11 +82,11 @@
 
 	function loadFromJson() {
 		var data = {};
-		try { data = JSON.parse( $json.val() || '{}' ); } catch ( e ) { data = {}; }
+		try { data = JSON.parse( $json.val() || '{}' ); } catch   { data = {}; }
 		state.priority = parseInt( data.priority, 10 ) || 0;
 		state.rows = [];
-		( data.include || [] ).forEach( function ( r ) { addRowFromObject( 'include', r && r.object ); } );
-		( data.exclude || [] ).forEach( function ( r ) { addRowFromObject( 'exclude', r && r.object ); } );
+		( data.include || [] ).forEach( function ( r ) { addRowFromObject( 'include', r?.object ); } );
+		( data.exclude || [] ).forEach( function ( r ) { addRowFromObject( 'exclude', r?.object ); } );
 		if ( ! state.rows.length ) { state.rows.push( blankRow() ); }
 	}
 
@@ -94,8 +94,8 @@
 	function reconcileRows() {
 		var sc = schema();
 		if ( ! sc ) { state.rows = []; return; }
-		var groups = sc.groups.map( function ( g ) { return g.value; } );
-		state.rows = state.rows.filter( function ( r ) { return groups.includes(r.group); } );
+		var groups = new Set(sc.groups.map( function ( g ) { return g.value; } ));
+		state.rows = state.rows.filter( function ( r ) { return groups.has(r.group); } );
 		if ( ! state.rows.length ) { state.rows.push( blankRow() ); }
 	}
 
@@ -188,7 +188,7 @@
 			q: q
 		} ).done( function ( resp ) {
 			$results.empty();
-			var items = ( resp && resp.data && resp.data.items ) || [];
+			var items = ( resp?.data && resp.data.items ) || [];
 			items.forEach( function ( it ) {
 				$( '<a href="#" class="emcp-cond-result"></a>' ).text( it.label ).on( 'click', function ( e ) {
 					e.preventDefault();

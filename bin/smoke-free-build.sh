@@ -9,8 +9,11 @@ PHP="/f/laragon/bin/php/php-8.4.15-nts-Win32-vs17-x64/php.exe"
 TMP="$(mktemp -d)"
 cp -r "$PLUGIN_DIR/." "$TMP/"
 while read -r p; do
-	[ -z "$p" ] && continue
-	case "$p" in \#*) continue;; esac
+	[[ -z "$p" ]] && continue
+	case "$p" in
+		\#*) continue ;;
+		*) ;;
+	esac
 	rm -rf "${TMP:?}/$p"
 done < "$PLUGIN_DIR/pro-manifest.txt"
 find "$TMP" -name '*.php' -not -path '*/vendors/*' -not -path '*/pro/*' -print0 \

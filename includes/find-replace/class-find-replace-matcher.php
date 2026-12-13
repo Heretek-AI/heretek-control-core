@@ -159,8 +159,7 @@ class EMCP_Tools_Find_Replace_Matcher {
 		}
 		$start  = max( 0, $pos - $radius );
 		$before = $start > 0 ? '…' : '';
-		$after  = '…' ;
-		$out    = $before . mb_substr( $text, $start, $radius * 2 + mb_strlen( $find, 'UTF-8' ), 'UTF-8' ) . $after;
-		return $out;
+		$after  = '…';
+		return $before . mb_substr( $text, $start, $radius * 2 + mb_strlen( $find, 'UTF-8' ), 'UTF-8' ) . $after;
 	}
 }

@@ -48,18 +48,8 @@ class EMCP_Tools_Prompts_Module extends EMCP_Tools_Module {
 		return 'lightbulb';
 	}
 
-	public function default_active(): bool {
-		return true;
-	}
-
 	/** The dedicated Prompts admin tab is the config surface. */
 	public function settings_url(): string {
-		return admin_url( 'admin.php?page=' . EMCP_Tools_Admin::PAGE_SLUG . '-prompts' );
+		return $this->admin_tab_url( 'prompts' );
 	}
-
-	/** No overlay settings; the feature lives on its admin tab. */
-	public function render_settings(): void {}
-
-	/** Tab-only feature — the admin class gates the tab; nothing to wire here. */
-	public function register(): void {}
 }
