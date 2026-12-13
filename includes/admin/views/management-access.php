@@ -25,7 +25,7 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 		<input type="hidden" name="version" value="<?php echo (int) $policy['version']; ?>">
 		<?php wp_nonce_field( EMCP_Tools_Management_Access_Admin::ACTION ); ?>
 		<fieldset <?php disabled( $locked ); ?>>
-		<fieldset><legend><strong><?php esc_html_e( 'Who can manage EMCP Tools?', 'emcp-tools' ); ?></strong></legend>
+		<fieldset><legend><strong><?php esc_html_e( 'Who can manage Heretek Control Core?', 'emcp-tools' ); ?></strong></legend>
 			<p><label><input type="radio" name="mode" value="all_admins" <?php checked( $policy['mode'], 'all_admins' ); ?>> <?php esc_html_e( 'All current administrators (default)', 'emcp-tools' ); ?></label></p>
 			<p><label><input type="radio" name="mode" value="allowlist" <?php checked( $policy['mode'], 'allowlist' ); ?>> <?php esc_html_e( 'Only the listed administrators', 'emcp-tools' ); ?></label></p>
 		</fieldset>

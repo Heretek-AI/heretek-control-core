@@ -4,7 +4,11 @@
    literal here (--emcp-scrollbar in tokens.css). */
 html:has(.eui-frame) {
 	scrollbar-width: thin;
-	scrollbar-color: #c7c9fb transparent;
+	scrollbar-color: #323542 transparent;
+}
+
+#wpbody-content:has(.eui-frame) {
+	background: #0c0d10;
 }
 
 .eui-frame {
@@ -639,8 +643,9 @@ a.eui-frame-user:focus-visible {
 	inline-size: 32px;
 	block-size: 32px;
 	border-radius: 50%;
-	background: var(--emcp-dark);
-	color: var(--emcp-surface);
+	background: var(--emcp-surface-2);
+	color: var(--emcp-ink);
+	border: 1px solid var(--emcp-border);
 	font-size: 12px;
 	font-weight: 700;
 }

@@ -866,10 +866,6 @@ class EMCP_Tools_Bootstrap {
 		// order: AI-chat page init, then the emcp_tools_fs()-gated Pro handlers.
 		EMCP_Tools_Pro_Loader::load_admin();
 		EMCP_Tools_Pro_Loader::wire_admin_hooks();
-
-		require_once EMCP_TOOLS_DIR . 'includes/admin/class-upgrade-notice.php';
-		( new EMCP_Tools_Upgrade_Notice() )->init();
-
 	}
 
 	/**

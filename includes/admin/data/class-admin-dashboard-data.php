@@ -314,55 +314,14 @@ final class EMCP_Tools_Admin_Dashboard_Data {
 		return $out;
 	}
 
-	/** Three featured video guides. */
+	/** Three featured video guides (removed). */
 	public static function videos(): array {
-		$list = array(
-			array( 'Build a Full WordPress Site Without Touching Elementor', self::STR_WP_ACADEMY, 'KkOioXKT_Eo' ),
-			array( 'Create Elementor Landing Pages FAST with Claude and MCP Server', self::STR_WP_ACADEMY, 'tXCpGa-hqxk' ),
-			array( 'How to Use Elementor MCP with Open Models (DeepSeek, Kimi, MiniMax)', self::STR_WP_ACADEMY, 'wAEJORy5eek' ),
-		);
-		$out  = array();
-		foreach ( $list as $v ) {
-			$out[] = array(
-				'title'   => $v[0],
-				'channel' => $v[1],
-				'url'     => 'https://www.youtube.com/watch?v=' . rawurlencode( $v[2] ),
-				// Shipped with the plugin so the Dashboard makes no request to YouTube.
-				'thumb'   => EMCP_TOOLS_URL . 'assets/img/videos/' . rawurlencode( $v[2] ) . '.jpg',
-			);
-		}
-		return $out;
+		return array();
 	}
 
-	/** Help & resources links. */
+	/** Help & resources links (removed). */
 	public static function help(): array {
-		return array(
-			array(
-				'icon'  => 'scroll-text',
-				'title' => __( 'Documentation', 'emcp-tools' ),
-				'desc'  => __( 'Guides and reference for every feature', 'emcp-tools' ),
-				'url'   => 'https://emcptools.com/docs',
-			),
-			array(
-				'icon'  => 'life-buoy',
-				'title' => __( 'Ticket support', 'emcp-tools' ),
-				'desc'  => __( 'Stuck? Open a ticket with our team', 'emcp-tools' ),
-				'url'   => 'https://support.msrbuilds.com/',
-			),
-			array(
-				'icon'  => 'message-square',
-				'title' => __( 'Community', 'emcp-tools' ),
-				'desc'  => __( 'Share builds, get tips', 'emcp-tools' ),
-				'url'   => 'https://www.facebook.com/groups/emcptools',
-			),
-			array(
-				'icon'  => 'gift',
-				'title' => __( 'Changelog', 'emcp-tools' ),
-				/* translators: %s: plugin version. */
-				'desc'  => sprintf( __( 'What\'s new in %s', 'emcp-tools' ), EMCP_TOOLS_VERSION ),
-				'url'   => admin_url( self::STR_ADMIN_PHP_PAGE . EMCP_Tools_Admin::PAGE_SLUG . '-changelog' ),
-			),
-		);
+		return array();
 	}
 
 	/** Items for "Needs your attention" (spec 9.7). */

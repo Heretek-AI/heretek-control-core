@@ -15,10 +15,8 @@ import {
 	CloudPanel,
 	Features,
 	HealthStrip,
-	Help,
 	MostUsed,
 	RecentChanges,
-	Videos,
 } from './parts';
 
 const API = '/emcp-tools/v1/admin/dashboard';
@@ -173,10 +171,6 @@ export function DashboardScreen( { data } ) {
 			</div>
 			<CloudPanel cloud={ data.cloud } />
 			<Features items={ data.features } />
-			<div className="emcp-dash__row">
-				<Videos items={ data.videos } tutorials={ data.tutorials } />
-				<Help items={ data.help } />
-			</div>
 		</div>
 	);
 }

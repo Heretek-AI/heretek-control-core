@@ -122,12 +122,6 @@ final class EMCP_Tools_Admin_Locked {
 				__( 'Priority support', 'emcp-tools' ),
 			),
 		);
-		return array_merge(
-			$card,
-			array(
-				'upgrade_url' => function_exists( 'emcp_tools_upgrade_url' ) ? (string) emcp_tools_upgrade_url() : 'https://emcptools.com/pricing',
-				'compare_url' => 'https://emcptools.com/pricing',
-			)
-		);
+		return $card;
 	}
 }

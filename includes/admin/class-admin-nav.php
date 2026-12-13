@@ -62,14 +62,6 @@ final class EMCP_Tools_Admin_Nav {
 		}
 		$this->entries = array_values( (array) apply_filters( 'emcp_tools_admin_nav', $this->entries ) );
 
-		$this->footer[] = array(
-			'id'       => 'help',
-			'label'    => __( 'Get help', 'emcp-tools' ),
-			'icon'     => 'life-buoy',
-			'url'      => 'https://emcptools.com/docs',
-			'external' => true,
-			'badge'    => null,
-		);
 		if ( in_array( 'changelog', $visible_tabs, true ) ) {
 			$this->footer[] = array(
 				'id'       => 'changelog',
@@ -78,36 +70,6 @@ final class EMCP_Tools_Admin_Nav {
 				'url'      => self::url( 'changelog' ),
 				'external' => false,
 				'badge'    => __( 'New', 'emcp-tools' ),
-			);
-		}
-		if ( ! empty( $links['account'] ) ) {
-			$this->footer[] = array(
-				'id'       => 'account',
-				'label'    => __( 'Account', 'emcp-tools' ),
-				'icon'     => 'circle-user',
-				'url'      => (string) $links['account'],
-				'external' => false,
-				'badge'    => null,
-			);
-		}
-		if ( ! empty( $links['upgrade'] ) ) {
-			$this->footer[] = array(
-				'id'       => 'upgrade',
-				'label'    => __( 'Upgrade to Pro', 'emcp-tools' ),
-				'icon'     => 'crown',
-				'url'      => (string) $links['upgrade'],
-				'external' => true,
-				'badge'    => null,
-			);
-		}
-		if ( $affiliate ) {
-			$this->footer[] = array(
-				'id'       => 'affiliate',
-				'label'    => __( 'Affiliate', 'emcp-tools' ),
-				'icon'     => 'dollar-sign',
-				'url'      => admin_url( 'admin.php?page=' . self::SLUG . '-affiliation' ),
-				'external' => false,
-				'badge'    => null,
 			);
 		}
 	}

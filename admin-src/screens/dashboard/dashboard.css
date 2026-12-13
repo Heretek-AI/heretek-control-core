@@ -463,7 +463,7 @@ a.emcp-dash__cell:hover .emcp-dash__health-text strong {
 	padding: 1px 6px;
 	border-radius: var(--emcp-r-pill);
 	background: var(--emcp-primary-strong);
-	color: #fff;
+	color: var(--emcp-surface);
 	font-size: 10px;
 	font-weight: 700;
 	text-transform: uppercase;

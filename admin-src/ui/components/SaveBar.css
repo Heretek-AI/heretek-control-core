@@ -12,8 +12,9 @@
 	padding-block: 10px;
 	padding-inline: 18px 12px;
 	border-radius: var(--emcp-r-md);
-	background: var(--emcp-dark);
-	color: var(--emcp-surface);
+	background: var(--emcp-surface-2);
+	color: var(--emcp-ink);
+	border: 1px solid var(--emcp-border);
 	box-shadow: var(--emcp-shadow-savebar);
 	animation: eui-savebar-in 0.2s ease-out;
 }

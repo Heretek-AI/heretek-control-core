@@ -9,7 +9,6 @@ import {
 	Notice,
 	PageHeader,
 	Pagination,
-	ProBanner,
 	SearchInput,
 	errorMessage,
 	request,
@@ -172,31 +171,6 @@ export function PromptsScreen( { data: initial } ) {
 						data.error
 					) }
 				</Notice>
-			) }
-			{ ! data.licensed && (
-				<ProBanner
-					id="prompts"
-					title={ __(
-						'Get 100+ premium prompts with EMCP Pro',
-						'emcp-tools'
-					) }
-					text={ sprintf(
-						/* translators: %d: number of free sample prompts. */
-						_n(
-							'You are using %d free sample. Pro unlocks the full library, each prompt a complete brief your AI builds from, ready to customize.',
-							'You are using %d free samples. Pro unlocks the full library, each prompt a complete brief your AI builds from, ready to customize.',
-							all,
-							'emcp-tools'
-						),
-						all
-					) }
-					points={ [
-						__( '50 landing pages', 'emcp-tools' ),
-						__( '50 complete websites', 'emcp-tools' ),
-						__( '20 categories, kept in sync', 'emcp-tools' ),
-					] }
-					url={ data.upgradeUrl }
-				/>
 			) }
 			<h2 className="eui-visually-hidden">
 				{ __( 'Prompt library', 'emcp-tools' ) }
