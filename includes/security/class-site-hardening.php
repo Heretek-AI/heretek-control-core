@@ -25,7 +25,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Site_Hardening {
 
-	/** Option that holds the enabled toggles: { toggle => true }. Autoloaded. */
+	private const STR_DISABLE_XMLRPC = 'disable_xmlrpc';
+    private const STR_BLOCK_USER_ENUMERATION = 'block_user_enumeration';
+    /** Option that holds the enabled toggles: { toggle => true }. Autoloaded. */
 	const OPTION = 'emcp_tools_hardening';
 
 	/** The toggles harden-site accepts, in display order. */
@@ -323,13 +325,13 @@ class EMCP_Tools_Site_Hardening {
 				self::$enabled = array();
 				return;
 			}
-			if ( self::on( 'disable_xmlrpc' ) ) {
+			if ( self::on( self::STR_DISABLE_XMLRPC ) ) {
 				self::wire_xmlrpc();
 			}
 			if ( self::on( 'hide_wp_version' ) ) {
 				self::wire_version();
 			}
-			if ( self::on( 'block_user_enumeration' ) ) {
+			if ( self::on( self::STR_BLOCK_USER_ENUMERATION ) ) {
 				self::wire_users();
 			}
 			if ( self::on( 'hide_php_errors' ) ) {
@@ -407,7 +409,7 @@ class EMCP_Tools_Site_Hardening {
 	 * @return mixed
 	 */
 	public static function filter_xmlrpc_methods( $methods ) {
-		return is_array( $methods ) && self::on( 'disable_xmlrpc' ) ? self::strip_pingback_methods( $methods ) : $methods;
+		return is_array( $methods ) && self::on( self::STR_DISABLE_XMLRPC ) ? self::strip_pingback_methods( $methods ) : $methods;
 	}
 
 	/**
@@ -415,7 +417,7 @@ class EMCP_Tools_Site_Hardening {
 	 * @return mixed
 	 */
 	public static function filter_headers( $headers ) {
-		return is_array( $headers ) && self::on( 'disable_xmlrpc' ) ? self::strip_pingback_header( $headers ) : $headers;
+		return is_array( $headers ) && self::on( self::STR_DISABLE_XMLRPC ) ? self::strip_pingback_header( $headers ) : $headers;
 	}
 
 	/**
@@ -426,7 +428,7 @@ class EMCP_Tools_Site_Hardening {
 	 * @return mixed
 	 */
 	public static function filter_pingback_url( $url, $show = '' ) {
-		return ( 'pingback_url' === $show && self::on( 'disable_xmlrpc' ) ) ? '' : $url;
+		return ( 'pingback_url' === $show && self::on( self::STR_DISABLE_XMLRPC ) ) ? '' : $url;
 	}
 
 	/**
@@ -447,7 +449,7 @@ class EMCP_Tools_Site_Hardening {
 	 * @return mixed
 	 */
 	public static function filter_rest_endpoints( $endpoints ) {
-		if ( ! is_array( $endpoints ) || ! self::on( 'block_user_enumeration' ) ) {
+		if ( ! is_array( $endpoints ) || ! self::on( self::STR_BLOCK_USER_ENUMERATION ) ) {
 			return $endpoints;
 		}
 		$allowed = self::may_list_users( current_user_can( 'list_users' ), current_user_can( 'edit_posts' ) );
@@ -456,7 +458,7 @@ class EMCP_Tools_Site_Hardening {
 
 	/** Send a logged-out ?author=N lookup to the home page (302). */
 	public static function maybe_redirect_author(): void {
-		if ( ! self::on( 'block_user_enumeration' ) ) {
+		if ( ! self::on( self::STR_BLOCK_USER_ENUMERATION ) ) {
 			return;
 		}
 		$query_vars = ( isset( $GLOBALS['wp'] ) && is_object( $GLOBALS['wp'] ) && is_array( $GLOBALS['wp']->query_vars ) ) ? $GLOBALS['wp']->query_vars : array();
@@ -476,7 +478,7 @@ class EMCP_Tools_Site_Hardening {
 	 * @return mixed
 	 */
 	public static function filter_sitemap_provider( $provider, $name = '' ) {
-		return ( 'users' === $name && self::on( 'block_user_enumeration' ) ) ? false : $provider;
+		return ( 'users' === $name && self::on( self::STR_BLOCK_USER_ENUMERATION ) ) ? false : $provider;
 	}
 
 	/**
@@ -484,6 +486,6 @@ class EMCP_Tools_Site_Hardening {
 	 * @return mixed
 	 */
 	public static function filter_oembed_data( $data ) {
-		return is_array( $data ) && self::on( 'block_user_enumeration' ) ? self::strip_oembed_author( $data ) : $data;
+		return is_array( $data ) && self::on( self::STR_BLOCK_USER_ENUMERATION ) ? self::strip_oembed_author( $data ) : $data;
 	}
 }

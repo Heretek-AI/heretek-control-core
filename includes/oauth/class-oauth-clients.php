@@ -19,7 +19,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_OAuth_Clients {
 
-	/**
+	private const STR_ERROR_DESCRIPTION = 'error_description';
+    private const STR_INVALID_CLIENT_METADATA = 'invalid_client_metadata';
+    private const STR_CLIENT_NAME = 'client_name';
+    private const STR_REDIRECT_URIS = 'redirect_uris';
+    private const STR_REMOTE_ADDR = 'REMOTE_ADDR';
+    private const STR_INVALID_REDIRECT_URI = 'invalid_redirect_uri';
+    /**
 	 * Register the REST route.
 	 */
 	/** Hard bounds on a public (unauthenticated) registration. */
@@ -68,7 +74,7 @@ class EMCP_Tools_OAuth_Clients {
 	public static function handle_register( $request ) {
 		if ( self::register_rate_limited() ) {
 			return new WP_REST_Response(
-				array( 'error' => 'temporarily_unavailable', 'error_description' => 'Too many registration requests. Try again later.' ),
+				array( 'error' => 'temporarily_unavailable', self::STR_ERROR_DESCRIPTION => 'Too many registration requests. Try again later.' ),
 				429
 			);
 		}
@@ -76,7 +82,7 @@ class EMCP_Tools_OAuth_Clients {
 		// sidestepped by changing source address, this cannot.
 		if ( self::unauthorized_at_capacity() ) {
 			return new WP_REST_Response(
-				array( 'error' => 'temporarily_unavailable', 'error_description' => 'Registration is temporarily closed. Try again later.' ),
+				array( 'error' => 'temporarily_unavailable', self::STR_ERROR_DESCRIPTION => 'Registration is temporarily closed. Try again later.' ),
 				503
 			);
 		}
@@ -89,22 +95,22 @@ class EMCP_Tools_OAuth_Clients {
 		if ( is_wp_error( $result ) ) {
 			return new WP_REST_Response(
 				array(
-					'error'             => 'invalid_client_metadata',
-					'error_description' => $result->get_error_message(),
+					'error'             => self::STR_INVALID_CLIENT_METADATA,
+					self::STR_ERROR_DESCRIPTION => $result->get_error_message(),
 				),
 				400
 			);
 		}
 
 		$client = EMCP_Tools_OAuth_Store::create_client(
-			$result['client_name'],
-			$result['redirect_uris'],
+			$result[self::STR_CLIENT_NAME],
+			$result[self::STR_REDIRECT_URIS],
 			get_current_user_id()
 		);
 		if ( is_wp_error( $client ) ) {
 			self::log_register( 'failed' );
 			return new WP_REST_Response(
-				array( 'error' => 'server_error', 'error_description' => 'The registration could not be saved. Try again.' ),
+				array( 'error' => 'server_error', self::STR_ERROR_DESCRIPTION => 'The registration could not be saved. Try again.' ),
 				500
 			);
 		}
@@ -113,8 +119,8 @@ class EMCP_Tools_OAuth_Clients {
 		return new WP_REST_Response(
 			array(
 				'client_id'                  => $client['client_id'],
-				'client_name'                => $client['client_name'],
-				'redirect_uris'              => $client['redirect_uris'],
+				self::STR_CLIENT_NAME                => $client[self::STR_CLIENT_NAME],
+				self::STR_REDIRECT_URIS              => $client[self::STR_REDIRECT_URIS],
 				'token_endpoint_auth_method' => 'none',
 				'grant_types'                => array( 'authorization_code', 'refresh_token' ),
 				'response_types'             => array( 'code' ),
@@ -132,7 +138,7 @@ class EMCP_Tools_OAuth_Clients {
 	 * @return bool True when the caller is over budget.
 	 */
 	public static function client_ip(): string {
-		$remote = isset( $_SERVER['REMOTE_ADDR'] ) && is_string( $_SERVER['REMOTE_ADDR'] ) ? filter_var( wp_unslash( $_SERVER['REMOTE_ADDR'] ), FILTER_VALIDATE_IP ) : false;
+		$remote = isset( $_SERVER[self::STR_REMOTE_ADDR] ) && is_string( $_SERVER[self::STR_REMOTE_ADDR] ) ? filter_var( wp_unslash( $_SERVER[self::STR_REMOTE_ADDR] ), FILTER_VALIDATE_IP ) : false;
 		$remote = false === $remote ? '' : $remote;
 		/**
 		 * Reverse proxies whose forwarded client-IP headers may be believed.
@@ -229,39 +235,39 @@ class EMCP_Tools_OAuth_Clients {
 	 * @return array{client_name:string,redirect_uris:string[]}|WP_Error
 	 */
 	public static function validate_registration( array $body ) {
-		$uris = $body['redirect_uris'] ?? null;
+		$uris = $body[self::STR_REDIRECT_URIS] ?? null;
 		if ( ! is_array( $uris ) || array() === $uris ) {
-			return new WP_Error( 'invalid_redirect_uri', 'redirect_uris is required and must be a non-empty array.' );
+			return new WP_Error( self::STR_INVALID_REDIRECT_URI, 'redirect_uris is required and must be a non-empty array.' );
 		}
 		// Registration is public by design (RFC 7591), so bound what one caller can
 		// persist BEFORE any database work: unbounded names/URI arrays let an
 		// unauthenticated caller grow the table faster than cleanup reclaims it.
 		if ( count( $uris ) > self::MAX_REDIRECT_URIS ) {
-			return new WP_Error( 'invalid_redirect_uri', 'Too many redirect_uris.' );
+			return new WP_Error( self::STR_INVALID_REDIRECT_URI, 'Too many redirect_uris.' );
 		}
 
 		$clean = array();
 		foreach ( $uris as $uri ) {
 			if ( ! is_string( $uri ) || strlen( $uri ) > self::MAX_REDIRECT_URI_LEN || ! self::is_allowed_redirect_uri( $uri ) ) {
-				return new WP_Error( 'invalid_redirect_uri', 'Each redirect_uri must be an absolute https URL (or an http loopback address).' );
+				return new WP_Error( self::STR_INVALID_REDIRECT_URI, 'Each redirect_uri must be an absolute https URL (or an http loopback address).' );
 			}
 			$clean[] = $uri;
 		}
 
-		$name = ( isset( $body['client_name'] ) && is_string( $body['client_name'] ) && '' !== trim( $body['client_name'] ) )
-			? trim( $body['client_name'] )
+		$name = ( isset( $body[self::STR_CLIENT_NAME] ) && is_string( $body[self::STR_CLIENT_NAME] ) && '' !== trim( $body[self::STR_CLIENT_NAME] ) )
+			? trim( $body[self::STR_CLIENT_NAME] )
 			: 'MCP Client';
 		if ( strlen( $name ) > self::MAX_CLIENT_NAME ) {
-			return new WP_Error( 'invalid_client_metadata', 'client_name is too long.' );
+			return new WP_Error( self::STR_INVALID_CLIENT_METADATA, 'client_name is too long.' );
 		}
 		$clean = array_values( array_unique( $clean ) );
 		if ( strlen( $name ) + strlen( (string) wp_json_encode( $clean ) ) > self::MAX_METADATA_BYTES ) {
-			return new WP_Error( 'invalid_client_metadata', 'Client metadata is too large.' );
+			return new WP_Error( self::STR_INVALID_CLIENT_METADATA, 'Client metadata is too large.' );
 		}
 
 		return array(
-			'client_name'   => $name,
-			'redirect_uris' => $clean,
+			self::STR_CLIENT_NAME   => $name,
+			self::STR_REDIRECT_URIS => $clean,
 		);
 	}
 

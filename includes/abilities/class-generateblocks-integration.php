@@ -10,7 +10,8 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 class EMCP_Tools_GenerateBlocks_Integration extends EMCP_Tools_Theme_Integration {
 
-	public function id(): string { return 'generateblocks'; }
+	private const STR_GENERATEBLOCKS_DEFAULTS = 'generateblocks_defaults';
+    public function id(): string { return 'generateblocks'; }
 	public function label(): string { return 'GenerateBlocks'; }
 	public function is_available(): bool { return defined( 'GENERATEBLOCKS_VERSION' ); }
 
@@ -28,13 +29,13 @@ class EMCP_Tools_GenerateBlocks_Integration extends EMCP_Tools_Theme_Integration
 	}
 
 	public function op_get_defaults( array $args = array() ) {
-		return array( 'defaults' => get_option( 'generateblocks_defaults', array() ) );
+		return array( 'defaults' => get_option( self::STR_GENERATEBLOCKS_DEFAULTS, array() ) );
 	}
 
 	public function op_update_defaults( array $args ) {
 		$vals = (array) ( $args['defaults'] ?? array() );
-		$cur  = (array) get_option( 'generateblocks_defaults', array() );
-		update_option( 'generateblocks_defaults', array_merge( $cur, $vals ) );
+		$cur  = (array) get_option( self::STR_GENERATEBLOCKS_DEFAULTS, array() );
+		update_option( self::STR_GENERATEBLOCKS_DEFAULTS, array_merge( $cur, $vals ) );
 		return array( 'success' => true );
 	}
 }

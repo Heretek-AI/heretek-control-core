@@ -27,7 +27,11 @@ defined( 'ABSPATH' ) || exit;
 
 class EMCP_Tools_Migrate_Targets {
 
-	const DB_VERSION        = 1;
+	private const STR_TARGET_URL = 'target_url';
+    private const STR_CONNECTOR_VERSION = 'connector_version';
+    private const STR_CONFIRMED_AT = 'confirmed_at';
+    private const STR_CREATED_AT = 'created_at';
+    const DB_VERSION        = 1;
 	const DB_VERSION_OPTION = 'emcp_tools_migrate_targets_db_version';
 	const SELECT_ALL        = 'SELECT * FROM ';
 
@@ -92,7 +96,7 @@ class EMCP_Tools_Migrate_Targets {
 		self::ensure();
 
 		$label      = sanitize_text_field( (string) ( $data['label'] ?? '' ) );
-		$target_url = esc_url_raw( trim( (string) ( $data['target_url'] ?? '' ) ) );
+		$target_url = esc_url_raw( trim( (string) ( $data[self::STR_TARGET_URL] ?? '' ) ) );
 		$secret     = (string) ( $data['secret'] ?? '' );
 
 		if ( '' === $label ) {
@@ -119,13 +123,13 @@ class EMCP_Tools_Migrate_Targets {
 			self::table(),
 			array(
 				'label'             => $label,
-				'target_url'        => $target_url,
+				self::STR_TARGET_URL        => $target_url,
 				'endpoint'          => self::normalize_endpoint( $target_url ),
 				'secret_cipher'     => $cipher,
 				'site_url'          => sanitize_text_field( (string) ( $data['site_url'] ?? '' ) ),
-				'connector_version' => sanitize_text_field( (string) ( $data['connector_version'] ?? '' ) ),
-				'confirmed_at'      => $now,
-				'created_at'        => $now,
+				self::STR_CONNECTOR_VERSION => sanitize_text_field( (string) ( $data[self::STR_CONNECTOR_VERSION] ?? '' ) ),
+				self::STR_CONFIRMED_AT      => $now,
+				self::STR_CREATED_AT        => $now,
 			),
 			array( '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' )
 		);
@@ -197,12 +201,12 @@ class EMCP_Tools_Migrate_Targets {
 		return array(
 			'id'                => (int) $row['id'],
 			'label'             => (string) $row['label'],
-			'target_url'        => (string) $row['target_url'],
+			self::STR_TARGET_URL        => (string) $row[self::STR_TARGET_URL],
 			'endpoint'          => (string) $row['endpoint'],
 			'site_url'          => (string) $row['site_url'],
-			'connector_version' => (string) $row['connector_version'],
-			'confirmed_at'      => (string) $row['confirmed_at'],
-			'created_at'        => (string) $row['created_at'],
+			self::STR_CONNECTOR_VERSION => (string) $row[self::STR_CONNECTOR_VERSION],
+			self::STR_CONFIRMED_AT      => (string) $row[self::STR_CONFIRMED_AT],
+			self::STR_CREATED_AT        => (string) $row[self::STR_CREATED_AT],
 		);
 	}
 
@@ -263,10 +267,10 @@ class EMCP_Tools_Migrate_Targets {
 
 		$id = self::add( array(
 			'label'             => $label,
-			'target_url'        => $target_url,
+			self::STR_TARGET_URL        => $target_url,
 			'secret'            => $exchange['secret'],
 			'site_url'          => $exchange['site'],
-			'connector_version' => $exchange['version'],
+			self::STR_CONNECTOR_VERSION => $exchange['version'],
 		) );
 		if ( is_wp_error( $id ) ) {
 			return $id;

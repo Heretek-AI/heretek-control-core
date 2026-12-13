@@ -19,7 +19,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class EMCP_Tools_Pro_Skills {
 
-	/**
+	private const STR_EMCP_NONCE = '_emcp_nonce';
+    /**
 	 * Relative path (inside the plugin directory) to the skill source folder.
 	 * Folder contents get zipped and streamed.
 	 */
@@ -80,7 +81,7 @@ class EMCP_Tools_Pro_Skills {
 		return wp_nonce_url(
 			admin_url( 'admin-post.php?action=' . self::ACTION ),
 			self::ACTION,
-			'_emcp_nonce'
+			self::STR_EMCP_NONCE
 		);
 	}
 
@@ -92,8 +93,8 @@ class EMCP_Tools_Pro_Skills {
 	public function handle_download(): void {
 		// Nonce + cap check.
 		if (
-			! isset( $_GET['_emcp_nonce'] )
-			|| ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_emcp_nonce'] ) ), self::ACTION )
+			! isset( $_GET[self::STR_EMCP_NONCE] )
+			|| ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET[self::STR_EMCP_NONCE] ) ), self::ACTION )
 		) {
 			wp_die( esc_html__( 'Invalid request.', 'emcp-tools' ), '', array( 'response' => 403 ) );
 		}

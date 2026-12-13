@@ -22,7 +22,12 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Themer_Loop_Assets {
 
-	const SCRIPT          = 'emcp-themer-loop';
+	private const STR_WP_ENQUEUE_SCRIPTS = 'wp_enqueue_scripts';
+    private const STR_EMCP_TOOLS_URL = 'EMCP_TOOLS_URL';
+    private const STR_ASSETS_JS_THEMER_LOOP_JS = 'assets/js/themer-loop.js';
+    private const STR_ASSETS_CSS_THEMER_LOOP_CSS = 'assets/css/themer-loop.css';
+    private const STR_REGISTERED = 'registered';
+    const SCRIPT          = 'emcp-themer-loop';
 	const STYLE           = 'emcp-themer-loop';
 	const SWIPER_FALLBACK = 'emcp-swiper';
 	const SWIPER_VERSION  = '8.4.5';
@@ -70,7 +75,7 @@ class EMCP_Tools_Themer_Loop_Assets {
 	 * register() itself, after that guard has run.
 	 */
 	public static function init(): void {
-		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'register' ), 5 );
+		add_action( self::STR_WP_ENQUEUE_SCRIPTS, array( __CLASS__, 'register' ), 5 );
 		add_action( 'elementor/frontend/after_register_scripts', array( __CLASS__, 'register' ) );
 		add_action( 'elementor/editor/after_enqueue_scripts', array( __CLASS__, 'register' ) );
 		add_action( 'enqueue_block_editor_assets', array( __CLASS__, 'register' ) );
@@ -84,32 +89,32 @@ class EMCP_Tools_Themer_Loop_Assets {
 		self::$registered = true;
 
 		$dir = defined( 'EMCP_TOOLS_DIR' ) ? EMCP_TOOLS_DIR : '';
-		$url = defined( 'EMCP_TOOLS_URL' ) ? EMCP_TOOLS_URL : '';
+		$url = defined( self::STR_EMCP_TOOLS_URL ) ? EMCP_TOOLS_URL : '';
 		$fallback_ver = defined( 'EMCP_TOOLS_VERSION' ) ? EMCP_TOOLS_VERSION : '0';
 		$script_ver   = $fallback_ver;
 		$style_ver    = $fallback_ver;
 		if ( defined( 'WP_DEBUG' ) && WP_DEBUG && '' !== $dir ) {
-			if ( file_exists( $dir . 'assets/js/themer-loop.js' ) ) {
-				$script_ver = (string) filemtime( $dir . 'assets/js/themer-loop.js' );
+			if ( file_exists( $dir . self::STR_ASSETS_JS_THEMER_LOOP_JS ) ) {
+				$script_ver = (string) filemtime( $dir . self::STR_ASSETS_JS_THEMER_LOOP_JS );
 			}
-			if ( file_exists( $dir . 'assets/css/themer-loop.css' ) ) {
-				$style_ver = (string) filemtime( $dir . 'assets/css/themer-loop.css' );
+			if ( file_exists( $dir . self::STR_ASSETS_CSS_THEMER_LOOP_CSS ) ) {
+				$style_ver = (string) filemtime( $dir . self::STR_ASSETS_CSS_THEMER_LOOP_CSS );
 			}
 		}
 
 		// Each fallback is gated on its own Elementor handle: a `swiper`
 		// script does not guarantee a `swiper` style is registered too, and
 		// the reverse, so the two are decided independently.
-		if ( ! wp_script_is( 'swiper', 'registered' ) ) {
+		if ( ! wp_script_is( 'swiper', self::STR_REGISTERED ) ) {
 			wp_register_script( self::SWIPER_FALLBACK, $url . 'assets/lib/swiper/swiper-bundle.min.js', array(), self::SWIPER_VERSION, true );
 		}
-		if ( ! wp_style_is( 'swiper', 'registered' ) ) {
+		if ( ! wp_style_is( 'swiper', self::STR_REGISTERED ) ) {
 			wp_register_style( self::SWIPER_FALLBACK, $url . 'assets/lib/swiper/swiper-bundle.min.css', array(), self::SWIPER_VERSION );
 		}
 
-		wp_register_style( self::STYLE, $url . 'assets/css/themer-loop.css', array(), $style_ver );
+		wp_register_style( self::STYLE, $url . self::STR_ASSETS_CSS_THEMER_LOOP_CSS, array(), $style_ver );
 		self::$style_registered = true;
-		wp_register_script( self::SCRIPT, $url . 'assets/js/themer-loop.js', array(), $script_ver, true );
+		wp_register_script( self::SCRIPT, $url . self::STR_ASSETS_JS_THEMER_LOOP_JS, array(), $script_ver, true );
 		wp_localize_script( self::SCRIPT, 'emcpThemerLoop', self::localize_data() );
 	}
 
@@ -126,22 +131,22 @@ class EMCP_Tools_Themer_Loop_Assets {
 		}
 		self::$style_registered = true;
 		$dir = defined( 'EMCP_TOOLS_DIR' ) ? EMCP_TOOLS_DIR : '';
-		$url = defined( 'EMCP_TOOLS_URL' ) ? EMCP_TOOLS_URL : '';
+		$url = defined( self::STR_EMCP_TOOLS_URL ) ? EMCP_TOOLS_URL : '';
 		$ver = defined( 'EMCP_TOOLS_VERSION' ) ? EMCP_TOOLS_VERSION : '0';
-		if ( defined( 'WP_DEBUG' ) && WP_DEBUG && '' !== $dir && file_exists( $dir . 'assets/css/themer-loop.css' ) ) {
-			$ver = (string) filemtime( $dir . 'assets/css/themer-loop.css' );
+		if ( defined( 'WP_DEBUG' ) && WP_DEBUG && '' !== $dir && file_exists( $dir . self::STR_ASSETS_CSS_THEMER_LOOP_CSS ) ) {
+			$ver = (string) filemtime( $dir . self::STR_ASSETS_CSS_THEMER_LOOP_CSS );
 		}
-		wp_register_style( self::STYLE, $url . 'assets/css/themer-loop.css', array(), $ver );
+		wp_register_style( self::STYLE, $url . self::STR_ASSETS_CSS_THEMER_LOOP_CSS, array(), $ver );
 	}
 
 	/** @return string */
 	public static function swiper_handle(): string {
-		return wp_script_is( 'swiper', 'registered' ) ? 'swiper' : self::SWIPER_FALLBACK;
+		return wp_script_is( 'swiper', self::STR_REGISTERED ) ? 'swiper' : self::SWIPER_FALLBACK;
 	}
 
 	/** @return string */
 	public static function swiper_style_handle(): string {
-		return wp_style_is( 'swiper', 'registered' ) ? 'swiper' : self::SWIPER_FALLBACK;
+		return wp_style_is( 'swiper', self::STR_REGISTERED ) ? 'swiper' : self::SWIPER_FALLBACK;
 	}
 
 	/**
@@ -162,7 +167,7 @@ class EMCP_Tools_Themer_Loop_Assets {
 	 * @return string[] Zero or one handle.
 	 */
 	public static function swiper_depends( bool $style, bool $editor ): array {
-		$registered = $style ? wp_style_is( 'swiper', 'registered' ) : wp_script_is( 'swiper', 'registered' );
+		$registered = $style ? wp_style_is( 'swiper', self::STR_REGISTERED ) : wp_script_is( 'swiper', self::STR_REGISTERED );
 		if ( $registered ) {
 			return array( 'swiper' );
 		}
@@ -180,7 +185,7 @@ class EMCP_Tools_Themer_Loop_Assets {
 	public static function enqueue( bool $carousel ): void {
 		self::register();
 		if ( $carousel ) {
-			if ( did_action( 'wp_enqueue_scripts' ) ) {
+			if ( did_action( self::STR_WP_ENQUEUE_SCRIPTS ) ) {
 				self::enqueue_swiper();
 			} elseif ( ! self::$swiper_pending ) {
 				// A render before wp_head (a block theme renders its template
@@ -190,7 +195,7 @@ class EMCP_Tools_Themer_Loop_Assets {
 				// loads Elementor's Swiper would get two. Choose once the
 				// action has registered everything.
 				self::$swiper_pending = true;
-				add_action( 'wp_enqueue_scripts', array( __CLASS__, 'enqueue_swiper' ), 20 );
+				add_action( self::STR_WP_ENQUEUE_SCRIPTS, array( __CLASS__, 'enqueue_swiper' ), 20 );
 			}
 		}
 		wp_enqueue_style( self::STYLE );
@@ -205,11 +210,11 @@ class EMCP_Tools_Themer_Loop_Assets {
 	public static function enqueue_swiper(): void {
 		self::$swiper_pending = false;
 		self::register();
-		$url = defined( 'EMCP_TOOLS_URL' ) ? EMCP_TOOLS_URL : '';
-		if ( ! wp_script_is( 'swiper', 'registered' ) && ! wp_script_is( self::SWIPER_FALLBACK, 'registered' ) ) {
+		$url = defined( self::STR_EMCP_TOOLS_URL ) ? EMCP_TOOLS_URL : '';
+		if ( ! wp_script_is( 'swiper', self::STR_REGISTERED ) && ! wp_script_is( self::SWIPER_FALLBACK, self::STR_REGISTERED ) ) {
 			wp_register_script( self::SWIPER_FALLBACK, $url . 'assets/lib/swiper/swiper-bundle.min.js', array(), self::SWIPER_VERSION, true );
 		}
-		if ( ! wp_style_is( 'swiper', 'registered' ) && ! wp_style_is( self::SWIPER_FALLBACK, 'registered' ) ) {
+		if ( ! wp_style_is( 'swiper', self::STR_REGISTERED ) && ! wp_style_is( self::SWIPER_FALLBACK, self::STR_REGISTERED ) ) {
 			wp_register_style( self::SWIPER_FALLBACK, $url . 'assets/lib/swiper/swiper-bundle.min.css', array(), self::SWIPER_VERSION );
 		}
 		wp_enqueue_style( self::swiper_style_handle() );

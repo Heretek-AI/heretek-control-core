@@ -24,7 +24,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 /** @since 3.20.0 */
 class EMCP_Tools_DB_Change {
 
-	const TYPE = 'db-rows';
+	private const STR_STRTOLOWER = 'strtolower';
+    private const STR_BEFORE_ROWS = 'before_rows';
+    const TYPE = 'db-rows';
 
 	/** Most rows one write may touch. */
 	const CAP = 500;
@@ -141,8 +143,8 @@ class EMCP_Tools_DB_Change {
 		if ( ! $rows->transactional( $table ) ) {
 			return __( 'This table does not support transactions (it is not InnoDB), so History cannot lock its rows to undo the change safely.', 'emcp-tools' );
 		}
-		$written = array_map( 'strtolower', array_keys( (array) ( $args['data'] ?? array() ) ) );
-		$pk_lc   = array_map( 'strtolower', $pk );
+		$written = array_map( self::STR_STRTOLOWER, array_keys( (array) ( $args['data'] ?? array() ) ) );
+		$pk_lc   = array_map( self::STR_STRTOLOWER, $pk );
 		if ( 'update' === ( $args['op'] ?? '' ) && array_intersect( $written, $pk_lc ) ) {
 			return __( 'This update changes primary key values, so History cannot find the rows again to undo it.', 'emcp-tools' );
 		}
@@ -245,8 +247,8 @@ class EMCP_Tools_DB_Change {
 			$rb['post_id'] = (int) $args['post_id'];
 		}
 		$rb = class_exists( 'EMCP_Tools_Change_Recorder' )
-			? EMCP_Tools_Change_Recorder::attach_before( $rb, array( 'before_rows' => $before_rows ) )
-			: array_merge( $rb, array( 'before_rows' => $before_rows ) );
+			? EMCP_Tools_Change_Recorder::attach_before( $rb, array( self::STR_BEFORE_ROWS => $before_rows ) )
+			: array_merge( $rb, array( self::STR_BEFORE_ROWS => $before_rows ) );
 		$id = EMCP_Tools_Change_Log::record( self::entry( $args, $result, $rb ) );
 		if ( '' === $id ) {
 			return new WP_Error( 'not_recorded', __( 'History could not record this write, so it was cancelled and nothing changed. Try again.', 'emcp-tools' ) );
@@ -272,7 +274,7 @@ class EMCP_Tools_DB_Change {
 		$table  = (string) ( $rb['table'] ?? '' );
 		$keys   = (array) ( $rb['keys'] ?? array() );
 		$after  = (array) ( $rb['after'] ?? array() );
-		$before   = (array) ( $rb['before_rows'] ?? array() );
+		$before   = (array) ( $rb[self::STR_BEFORE_ROWS] ?? array() );
 		$volatile = (array) ( $rb['volatile'] ?? array() );
 		if ( '' === $table || count( $keys ) !== count( $after ) || count( $keys ) !== count( $before ) ) {
 			return new WP_Error( 'snapshot_incomplete', __( 'This database snapshot is incomplete and cannot restore the change.', 'emcp-tools' ) );
@@ -330,7 +332,7 @@ class EMCP_Tools_DB_Change {
 		if ( null === $row ) {
 			return '';
 		}
-		$skip = array_flip( array_map( 'strtolower', $volatile ) );
+		$skip = array_flip( array_map( self::STR_STRTOLOWER, $volatile ) );
 		$norm = array();
 		foreach ( $row as $col => $val ) {
 			if ( isset( $skip[ strtolower( (string) $col ) ] ) ) {

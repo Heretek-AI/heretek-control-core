@@ -22,7 +22,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Notifications {
 
-	/**
+	private const STR_NOTIFICATIONS = 'notifications';
+    private const STR_CREATED_AT = 'created_at';
+    /**
 	 * Transient key for the cached notification list.
 	 *
 	 * @var string
@@ -89,12 +91,12 @@ class EMCP_Tools_Notifications {
 		}
 
 		$body = json_decode( (string) wp_remote_retrieve_body( $response ), true );
-		if ( ! is_array( $body ) || ! isset( $body['notifications'] ) || ! is_array( $body['notifications'] ) ) {
+		if ( ! is_array( $body ) || ! isset( $body[self::STR_NOTIFICATIONS] ) || ! is_array( $body[self::STR_NOTIFICATIONS] ) ) {
 			return array();
 		}
 
 		$out = array();
-		foreach ( $body['notifications'] as $item ) {
+		foreach ( $body[self::STR_NOTIFICATIONS] as $item ) {
 			if ( ! is_array( $item ) || empty( $item['id'] ) ) {
 				continue;
 			}
@@ -106,7 +108,7 @@ class EMCP_Tools_Notifications {
 				'url'        => isset( $item['url'] ) ? esc_url_raw( (string) $item['url'] ) : '',
 				'cta'        => isset( $item['cta'] ) ? sanitize_text_field( (string) $item['cta'] ) : '',
 				'level'      => isset( $item['level'] ) ? sanitize_key( (string) $item['level'] ) : 'info',
-				'created_at' => isset( $item['created_at'] ) ? sanitize_text_field( (string) $item['created_at'] ) : '',
+				self::STR_CREATED_AT => isset( $item[self::STR_CREATED_AT] ) ? sanitize_text_field( (string) $item[self::STR_CREATED_AT] ) : '',
 			);
 		}
 

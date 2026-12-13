@@ -24,7 +24,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Access_Log_Search {
 
-	const CONSTANT = 'EMCP_TOOLS_ACCESS_LOG_DIR';
+	private const STR_COMPRESSED = 'compressed';
+    private const STR_MAX_SECONDS = 'max_seconds';
+    const CONSTANT = 'EMCP_TOOLS_ACCESS_LOG_DIR';
 	const OPTION   = 'emcp_tools_access_log_dir';
 
 	/** Most log files listed or searched in one call. */
@@ -144,7 +146,7 @@ class EMCP_Tools_Access_Log_Search {
 					'path'       => $path,
 					'size'       => (int) @filesize( $path ), // phpcs:ignore WordPress.PHP.NoSilencedErrors
 					'mtime'      => (int) @filemtime( $path ), // phpcs:ignore WordPress.PHP.NoSilencedErrors
-					'compressed' => EMCP_Tools_Access_Log_Parser::is_gzip_name( $name ),
+					self::STR_COMPRESSED => EMCP_Tools_Access_Log_Parser::is_gzip_name( $name ),
 				);
 				++$found;
 			}
@@ -222,7 +224,7 @@ class EMCP_Tools_Access_Log_Search {
 			'dir'        => $file['dir_label'],
 			'size'       => $file['size'],
 			'mtime'      => gmdate( 'c', $file['mtime'] ),
-			'compressed' => $file['compressed'],
+			self::STR_COMPRESSED => $file[self::STR_COMPRESSED],
 		);
 	}
 
@@ -272,7 +274,7 @@ class EMCP_Tools_Access_Log_Search {
 	public function search( array $files, array $filters ): array {
 		$state = array(
 			'started'   => microtime( true ),
-			'deadline'  => microtime( true ) + $filters['max_seconds'],
+			'deadline'  => microtime( true ) + $filters[self::STR_MAX_SECONDS],
 			'max_bytes' => $filters['max_mb'] * 1048576,
 			'bytes'     => 0,
 			'matches'   => array(),
@@ -309,7 +311,7 @@ class EMCP_Tools_Access_Log_Search {
 			'scan_meta'        => array(
 				'elapsed_ms'  => (int) round( ( microtime( true ) - $state['started'] ) * 1000 ),
 				'bytes_read'  => $state['bytes'],
-				'max_seconds' => $filters['max_seconds'],
+				self::STR_MAX_SECONDS => $filters[self::STR_MAX_SECONDS],
 				'max_mb'      => $filters['max_mb'],
 				'limit'       => $filters['limit'],
 			),
@@ -325,7 +327,7 @@ class EMCP_Tools_Access_Log_Search {
 	 * @return array|null Per-file stats, or null when the file cannot be opened.
 	 */
 	private function scan_file( array $file, array $filters, array &$state ): ?array {
-		$gz     = $file['compressed'];
+		$gz     = $file[self::STR_COMPRESSED];
 		$handle = $gz ? @gzopen( $file['path'], 'rb' ) : @fopen( $file['path'], 'rb' ); // phpcs:ignore WordPress.PHP.NoSilencedErrors, WordPress.WP.AlternativeFunctions.file_system_operations_fopen
 		if ( false === $handle ) {
 			return null;

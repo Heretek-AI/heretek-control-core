@@ -35,7 +35,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Sandbox_Cloud_Abilities {
 
-	/**
+	private const STR_EMCP_TOOLS_EXPORT_SANDBOX_ARTIFA = 'emcp-tools/export-sandbox-artifact';
+    private const STR_EMCP_TOOLS_IMPORT_SANDBOX_ARTIFA = 'emcp-tools/import-sandbox-artifact';
+    private const STR_DESCRIPTION = 'description';
+    private const STR_PROPERTIES = 'properties';
+    /**
 	 * Registered ability names.
 	 *
 	 * @var string[]
@@ -51,8 +55,8 @@ class EMCP_Tools_Sandbox_Cloud_Abilities {
 	 */
 	public function get_ability_names(): array {
 		return array(
-			'emcp-tools/export-sandbox-artifact',
-			'emcp-tools/import-sandbox-artifact',
+			self::STR_EMCP_TOOLS_EXPORT_SANDBOX_ARTIFA,
+			self::STR_EMCP_TOOLS_IMPORT_SANDBOX_ARTIFA,
 		);
 	}
 
@@ -121,33 +125,33 @@ class EMCP_Tools_Sandbox_Cloud_Abilities {
 	 * @since 3.7.0
 	 */
 	private function register_export_sandbox_artifact(): void {
-		$this->ability_names[] = 'emcp-tools/export-sandbox-artifact';
+		$this->ability_names[] = self::STR_EMCP_TOOLS_EXPORT_SANDBOX_ARTIFA;
 		emcp_tools_register_ability(
-			'emcp-tools/export-sandbox-artifact',
+			self::STR_EMCP_TOOLS_EXPORT_SANDBOX_ARTIFA,
 			array(
 				'label'               => __( 'Export Sandbox Artifact', 'emcp-tools' ),
-				'description'         => __( 'Exports a sandbox artifact (custom block, custom widget, or PHP snippet) as a portable, checksum-verified bundle suitable for sharing or cloud sync.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Exports a sandbox artifact (custom block, custom widget, or PHP snippet) as a portable, checksum-verified bundle suitable for sharing or cloud sync.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
 				'execute_callback'    => array( $this, 'execute_export' ),
 				'permission_callback' => array( $this, 'check_permission' ),
 				'input_schema'        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'kind' => array(
 							'type'        => 'string',
 							'enum'        => array( 'block', 'widget', 'snippet' ),
-							'description' => __( 'The kind of sandbox artifact to export.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'The kind of sandbox artifact to export.', 'emcp-tools' ),
 						),
 						'id'   => array(
 							'type'        => 'integer',
-							'description' => __( 'The artifact\'s local post ID.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'The artifact\'s local post ID.', 'emcp-tools' ),
 						),
 					),
 					'required'   => array( 'kind', 'id' ),
 				),
 				'output_schema'       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'bundle' => array( 'type' => 'object' ),
 					),
 				),
@@ -194,28 +198,28 @@ class EMCP_Tools_Sandbox_Cloud_Abilities {
 	 * @since 3.7.0
 	 */
 	private function register_import_sandbox_artifact(): void {
-		$this->ability_names[] = 'emcp-tools/import-sandbox-artifact';
+		$this->ability_names[] = self::STR_EMCP_TOOLS_IMPORT_SANDBOX_ARTIFA;
 		emcp_tools_register_ability(
-			'emcp-tools/import-sandbox-artifact',
+			self::STR_EMCP_TOOLS_IMPORT_SANDBOX_ARTIFA,
 			array(
 				'label'               => __( 'Import Sandbox Artifact', 'emcp-tools' ),
-				'description'         => __( 'Imports a portable sandbox-artifact bundle (custom block, custom widget, or PHP snippet) as a new local draft. The bundle is validated (schema version, checksum) before anything is written.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Imports a portable sandbox-artifact bundle (custom block, custom widget, or PHP snippet) as a new local draft. The bundle is validated (schema version, checksum) before anything is written.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
 				'execute_callback'    => array( $this, 'execute_import' ),
 				'permission_callback' => array( $this, 'check_permission' ),
 				'input_schema'        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'bundle' => array(
 							'type'        => 'object',
-							'description' => __( 'A bundle produced by export-sandbox-artifact.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'A bundle produced by export-sandbox-artifact.', 'emcp-tools' ),
 						),
 					),
 					'required'   => array( 'bundle' ),
 				),
 				'output_schema'       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'id' => array( 'type' => 'integer' ),
 					),
 				),

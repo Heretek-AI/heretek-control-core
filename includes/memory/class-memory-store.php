@@ -16,7 +16,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class EMCP_Tools_Memory_Store {
 
-	const POST_TYPE = 'emcp_memory';
+	private const STR_POST_STATUS = 'post_status';
+    private const STR_POST_TITLE = 'post_title';
+    private const STR_POST_CONTENT = 'post_content';
+    const POST_TYPE = 'emcp_memory';
 	const META_SEVERITY = '_emcp_severity';
 	const META_TARGET   = '_emcp_target';
 	const META_SESSION  = '_emcp_session';
@@ -78,9 +81,9 @@ class EMCP_Tools_Memory_Store {
 		$post_id = wp_insert_post(
 			array(
 				'post_type'    => self::POST_TYPE,
-				'post_status'  => 'pending',
-				'post_title'   => sanitize_text_field( $title ),
-				'post_content' => wp_kses_post( $content ),
+				self::STR_POST_STATUS  => 'pending',
+				self::STR_POST_TITLE   => sanitize_text_field( $title ),
+				self::STR_POST_CONTENT => wp_kses_post( $content ),
 			),
 			true
 		);
@@ -112,7 +115,7 @@ class EMCP_Tools_Memory_Store {
 		return (bool) wp_update_post(
 			array(
 				'ID'          => $post_id,
-				'post_status' => 'publish',
+				self::STR_POST_STATUS => 'publish',
 			)
 		);
 	}
@@ -140,7 +143,7 @@ class EMCP_Tools_Memory_Store {
 	public static function query( array $args = array() ): array {
 		$defaults = array(
 			'post_type'      => self::POST_TYPE,
-			'post_status'    => 'publish',
+			self::STR_POST_STATUS    => 'publish',
 			'posts_per_page' => 50,
 			'orderby'        => 'date',
 			'order'          => 'DESC',
@@ -162,7 +165,7 @@ class EMCP_Tools_Memory_Store {
 		return (bool) wp_update_post(
 			array(
 				'ID'          => $id,
-				'post_status' => $status,
+				self::STR_POST_STATUS => $status,
 			)
 		);
 	}
@@ -171,9 +174,9 @@ class EMCP_Tools_Memory_Store {
 		$post_id = wp_insert_post(
 			array(
 				'post_type'    => self::POST_TYPE,
-				'post_status'  => sanitize_key( $data['status'] ?? 'publish' ),
-				'post_title'   => sanitize_text_field( $data['title'] ?? '' ),
-				'post_content' => wp_kses_post( $data['body'] ?? '' ),
+				self::STR_POST_STATUS  => sanitize_key( $data['status'] ?? 'publish' ),
+				self::STR_POST_TITLE   => sanitize_text_field( $data['title'] ?? '' ),
+				self::STR_POST_CONTENT => wp_kses_post( $data['body'] ?? '' ),
 			),
 			true
 		);
@@ -196,13 +199,13 @@ class EMCP_Tools_Memory_Store {
 		}
 		$args = array( 'ID' => $id );
 		if ( isset( $data['body'] ) ) {
-			$args['post_content'] = wp_kses_post( $data['body'] );
+			$args[self::STR_POST_CONTENT] = wp_kses_post( $data['body'] );
 		}
 		if ( isset( $data['title'] ) ) {
-			$args['post_title'] = sanitize_text_field( $data['title'] );
+			$args[self::STR_POST_TITLE] = sanitize_text_field( $data['title'] );
 		}
 		if ( isset( $data['status'] ) ) {
-			$args['post_status'] = sanitize_key( $data['status'] );
+			$args[self::STR_POST_STATUS] = sanitize_key( $data['status'] );
 		}
 		wp_update_post( $args );
 		if ( isset( $data['type'] ) ) {
@@ -215,7 +218,7 @@ class EMCP_Tools_Memory_Store {
 		$posts = get_posts(
 			array(
 				'post_type'      => self::POST_TYPE,
-				'post_status'    => 'any',
+				self::STR_POST_STATUS    => 'any',
 				'posts_per_page' => -1,
 				'fields'         => 'ids',
 			)

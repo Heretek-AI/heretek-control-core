@@ -16,7 +16,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class EMCP_Tools_Amelia_Notification_Rules {
 
-	/** Columns EMCP may write on a notification row. */
+	private const STR_TRANSLATIONS = 'translations';
+    /** Columns EMCP may write on a notification row. */
 	const WRITABLE = array( 'subject', 'content', 'translations' );
 
 	/** SMS segment size for GSM-7; non-GSM text is measured in UCS-2. */
@@ -32,7 +33,7 @@ class EMCP_Tools_Amelia_Notification_Rules {
 	public static function validate( array $row, array $args ) {
 		$has_subject = array_key_exists( 'subject', $args );
 		$has_content = array_key_exists( 'content', $args );
-		$has_translations = array_key_exists( 'translations', $args );
+		$has_translations = array_key_exists( self::STR_TRANSLATIONS, $args );
 
 		if ( ! $has_subject && ! $has_content && ! $has_translations ) {
 			return new WP_Error(
@@ -67,13 +68,13 @@ class EMCP_Tools_Amelia_Notification_Rules {
 
 		if ( $has_translations ) {
 			$translations = self::merge_translations(
-				isset( $row['translations'] ) && is_array( $row['translations'] ) ? $row['translations'] : array(),
-				$args['translations']
+				isset( $row[self::STR_TRANSLATIONS] ) && is_array( $row[self::STR_TRANSLATIONS] ) ? $row[self::STR_TRANSLATIONS] : array(),
+				$args[self::STR_TRANSLATIONS]
 			);
 			if ( is_wp_error( $translations ) ) {
 				return $translations;
 			}
-			$merged['translations'] = $translations;
+			$merged[self::STR_TRANSLATIONS] = $translations;
 		}
 
 		return $merged;
@@ -418,7 +419,7 @@ class EMCP_Tools_Amelia_Notification_Rules {
 		if ( isset( $row['content'] ) && is_string( $row['content'] ) && '' !== $row['content'] ) {
 			$texts['content'] = $row['content'];
 		}
-		foreach ( (array) ( $row['translations'] ?? array() ) as $entry ) {
+		foreach ( (array) ( $row[self::STR_TRANSLATIONS] ?? array() ) as $entry ) {
 			if ( ! is_array( $entry ) ) {
 				continue;
 			}
@@ -469,7 +470,7 @@ class EMCP_Tools_Amelia_Notification_Rules {
 				$texts[] = $row[ $key ];
 			}
 		}
-		foreach ( (array) ( $row['translations'] ?? array() ) as $entry ) {
+		foreach ( (array) ( $row[self::STR_TRANSLATIONS] ?? array() ) as $entry ) {
 			if ( ! is_array( $entry ) ) {
 				continue;
 			}

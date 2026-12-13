@@ -19,7 +19,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Comic_Easel_Integration {
 
-	/**
+	private const STR_EMCP_TOOLS_COMIC_READ = 'emcp-tools/comic-read';
+    private const STR_EMCP_TOOLS_COMIC_WRITE = 'emcp-tools/comic-write';
+    private const STR_DESCRIPTION = 'description';
+    private const STR_PROPERTIES = 'properties';
+    /**
 	 * Check if Comic Easel is installed and active.
 	 *
 	 * @return bool
@@ -46,8 +50,8 @@ class EMCP_Tools_Comic_Easel_Integration {
 	 */
 	public function get_ability_names(): array {
 		return array(
-			'emcp-tools/comic-read',
-			'emcp-tools/comic-write',
+			self::STR_EMCP_TOOLS_COMIC_READ,
+			self::STR_EMCP_TOOLS_COMIC_WRITE,
 		);
 	}
 
@@ -59,10 +63,10 @@ class EMCP_Tools_Comic_Easel_Integration {
 		$write_names = array_keys( EMCP_Tools_Comic_Write_Operations::op_schema() );
 
 		emcp_tools_register_ability(
-			'emcp-tools/comic-read',
+			self::STR_EMCP_TOOLS_COMIC_READ,
 			array(
 				'label'               => __( 'Comic Easel Read', 'emcp-tools' ),
-				'description'         => sprintf(
+				self::STR_DESCRIPTION         => sprintf(
 					/* translators: %1$s: comma-separated operation names */
 					__( 'Read Comic Easel webcomics, multi-image strips (comic-html-below), source tracking (source_tweet_id, source_url), chapters, characters, and chronological navigation. Pass the `operation` you want plus its `arguments`. If you omit `operation`, the tool returns its full operations catalog (a large response); prefer fetching a single schema via `emcp-tools-list-skills` / `emcp-tools-get-skill` and reusing it. Read operations: %1$s.', 'emcp-tools' ),
 					implode( ', ', $read_names )
@@ -70,15 +74,15 @@ class EMCP_Tools_Comic_Easel_Integration {
 				'category'            => 'emcp-tools',
 				'input_schema'        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'operation' => array(
 							'type'        => 'string',
 							'enum'        => $read_names,
-							'description' => __( 'The read operation to run.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'The read operation to run.', 'emcp-tools' ),
 						),
 						'arguments' => array(
 							'type'        => 'object',
-							'description' => __( 'Arguments passed to the chosen operation (see the catalog returned when operation is omitted).', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Arguments passed to the chosen operation (see the catalog returned when operation is omitted).', 'emcp-tools' ),
 						),
 					),
 				),
@@ -93,10 +97,10 @@ class EMCP_Tools_Comic_Easel_Integration {
 		);
 
 		emcp_tools_register_ability(
-			'emcp-tools/comic-write',
+			self::STR_EMCP_TOOLS_COMIC_WRITE,
 			array(
 				'label'               => __( 'Comic Easel Write', 'emcp-tools' ),
-				'description'         => sprintf(
+				self::STR_DESCRIPTION         => sprintf(
 					/* translators: %1$s: comma-separated operation names */
 					__( 'Create, update, or delete Comic Easel webcomics, multi-image strips (comic-html-below), source tracking (source_tweet_id, source_url), chapters, and characters. Pass the `operation` you want plus its `arguments`. If you omit `operation`, the tool returns its full operations catalog (a large response); prefer fetching a single schema via `emcp-tools-list-skills` / `emcp-tools-get-skill` and reusing it. Write operations: %1$s. create-comic: status defaults to "publish" (pass "draft" to queue for review); backdate with date (ISO 8601 / Y-m-d H:i:s / unix timestamp); page 1 via featured_media_id/featured_media_url, pages 2..N via additional_images (attachment IDs or URLs); author via author_id or author (login/slug).', 'emcp-tools' ),
 					implode( ', ', $write_names )
@@ -104,15 +108,15 @@ class EMCP_Tools_Comic_Easel_Integration {
 				'category'            => 'emcp-tools',
 				'input_schema'        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'operation' => array(
 							'type'        => 'string',
 							'enum'        => $write_names,
-							'description' => __( 'The write operation to run.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'The write operation to run.', 'emcp-tools' ),
 						),
 						'arguments' => array(
 							'type'        => 'object',
-							'description' => __( 'Arguments passed to the chosen operation (see the catalog returned when operation is omitted).', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Arguments passed to the chosen operation (see the catalog returned when operation is omitted).', 'emcp-tools' ),
 						),
 					),
 				),
@@ -145,7 +149,7 @@ class EMCP_Tools_Comic_Easel_Integration {
 		foreach ( $spec as $name => $entry ) {
 			$schema   = (array) ( $entry['schema'] ?? array() );
 			$required = (array) ( $schema['required'] ?? array() );
-			$props    = (array) ( $schema['properties'] ?? array() );
+			$props    = (array) ( $schema[self::STR_PROPERTIES] ?? array() );
 			$args     = array();
 
 			foreach ( $props as $arg_name => $prop ) {
@@ -153,7 +157,7 @@ class EMCP_Tools_Comic_Easel_Integration {
 			}
 
 			$operations[ $name ] = array(
-				'description' => (string) ( $entry['description'] ?? $name ),
+				self::STR_DESCRIPTION => (string) ( $entry[self::STR_DESCRIPTION] ?? $name ),
 				'arguments'   => $args,
 				'required'    => $required,
 				'schema'      => $schema,
@@ -163,7 +167,7 @@ class EMCP_Tools_Comic_Easel_Integration {
 
 		return array(
 			'tool'        => $tool,
-			'description' => $description,
+			self::STR_DESCRIPTION => $description,
 			'operations'  => $operations,
 		);
 	}
@@ -261,7 +265,7 @@ class EMCP_Tools_Comic_Easel_Integration {
 
 			case '':
 				return $this->catalog(
-					'emcp-tools/comic-read',
+					self::STR_EMCP_TOOLS_COMIC_READ,
 					__( 'Read Comic Easel webcomics, multi-image strips, source tracking, chapters, and navigation.', 'emcp-tools' ),
 					EMCP_Tools_Comic_Read_Operations::op_schema()
 				);
@@ -315,7 +319,7 @@ class EMCP_Tools_Comic_Easel_Integration {
 
 			case '':
 				return $this->catalog(
-					'emcp-tools/comic-write',
+					self::STR_EMCP_TOOLS_COMIC_WRITE,
 					__( 'Create, update, or delete Comic Easel webcomics, multi-image strips, source metadata, and chapters.', 'emcp-tools' ),
 					EMCP_Tools_Comic_Write_Operations::op_schema()
 				);

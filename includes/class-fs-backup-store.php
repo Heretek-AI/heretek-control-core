@@ -29,7 +29,8 @@ defined( 'ABSPATH' ) || exit;
  */
 final class EMCP_Tools_FS_Backup_Store {
 
-	const PREFIX     = 'emcp-fs-backups-';
+	private const STR_INDEX_HTML = 'index.html';
+    const PREFIX     = 'emcp-fs-backups-';
 	const LEGACY_DIR = 'emcp-fs-backups';
 	const MARKER     = '.emcp-fs-backups';
 	const SUFFIX     = '.bak';
@@ -121,7 +122,7 @@ final class EMCP_Tools_FS_Backup_Store {
 			'.htaccess'   => EMCP_Tools_File_Quarantine::htaccess_rules(),
 			'web.config'  => EMCP_Tools_File_Quarantine::web_config_rules(),
 			'index.php'   => "<?php\n// Silence is golden.\n",
-			'index.html'  => '',
+			self::STR_INDEX_HTML  => '',
 		);
 		foreach ( $files as $name => $body ) {
 			if ( ! is_file( $dir . '/' . $name ) ) {
@@ -241,9 +242,9 @@ final class EMCP_Tools_FS_Backup_Store {
 			}
 		}
 		// Remove the old folder once only our guard files are left.
-		$left = array_diff( (array) scandir( $old ), array( '.', '..', '.htaccess', 'index.html', 'index.php' ) );
+		$left = array_diff( (array) scandir( $old ), array( '.', '..', '.htaccess', self::STR_INDEX_HTML, 'index.php' ) );
 		if ( empty( $left ) ) {
-			foreach ( array( '.htaccess', 'index.html', 'index.php' ) as $guard ) {
+			foreach ( array( '.htaccess', self::STR_INDEX_HTML, 'index.php' ) as $guard ) {
 				@unlink( $old . '/' . $guard ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
 			}
 			@rmdir( $old ); // phpcs:ignore WordPress.PHP.NoSilencedErrors

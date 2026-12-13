@@ -22,7 +22,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Migration {
 
-	/**
+	private const STR_EMCP_TOOLS_DISABLED_TOOLS = 'emcp_tools_disabled_tools';
+    /**
 	 * The legacy plugin's basename.
 	 */
 	const LEGACY_PLUGIN = 'elementor-mcp/elementor-mcp.php';
@@ -59,7 +60,7 @@ class EMCP_Tools_Migration {
 	 */
 	public static function migrate(): void {
 		$option_map = array(
-			'elementor_mcp_disabled_tools'   => 'emcp_tools_disabled_tools',
+			'elementor_mcp_disabled_tools'   => self::STR_EMCP_TOOLS_DISABLED_TOOLS,
 			'elementor_mcp_defaults_applied' => 'emcp_tools_defaults_applied',
 			'elementor_mcp_server_enabled'   => 'emcp_tools_server_enabled',
 		);
@@ -116,7 +117,7 @@ class EMCP_Tools_Migration {
 			return;
 		}
 
-		$disabled = get_option( 'emcp_tools_disabled_tools', array() );
+		$disabled = get_option( self::STR_EMCP_TOOLS_DISABLED_TOOLS, array() );
 		if ( is_array( $disabled ) && ! empty( $disabled ) ) {
 			$remapped = array();
 			foreach ( $disabled as $slug ) {
@@ -128,7 +129,7 @@ class EMCP_Tools_Migration {
 			}
 			$remapped = array_values( array_unique( $remapped ) );
 			if ( $remapped !== $disabled ) {
-				update_option( 'emcp_tools_disabled_tools', $remapped );
+				update_option( self::STR_EMCP_TOOLS_DISABLED_TOOLS, $remapped );
 			}
 		}
 

@@ -19,7 +19,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class EMCP_Tools_Find_Replace_Capture {
 
-	/** @var int|null Post being watched. */
+	private const STR_POST_CONTENT = 'post_content';
+    /** @var int|null Post being watched. */
 	private $post_id;
 
 	/** @var array<string,mixed> meta_key => stored value, this call only. */
@@ -54,8 +55,8 @@ class EMCP_Tools_Find_Replace_Capture {
 				}
 			}, 10, 4 ),
 			array( 'wp_insert_post_data', static function ( $data, $postarr ) use ( $self ) {
-				if ( isset( $postarr['ID'] ) && (int) $postarr['ID'] === $self->post_id && isset( $data['post_content'] ) ) {
-					$self->note_content( (string) $data['post_content'] );
+				if ( isset( $postarr['ID'] ) && (int) $postarr['ID'] === $self->post_id && isset( $data[self::STR_POST_CONTENT] ) ) {
+					$self->note_content( (string) $data[self::STR_POST_CONTENT] );
 				}
 				return $data;
 			}, 10, 2 ),
@@ -109,7 +110,7 @@ class EMCP_Tools_Find_Replace_Capture {
 
 	/** Values this call stored. */
 	public function stored(): array {
-		return array( 'meta' => $this->meta, 'post_content' => $this->content );
+		return array( 'meta' => $this->meta, self::STR_POST_CONTENT => $this->content );
 	}
 
 	/**
@@ -139,9 +140,9 @@ class EMCP_Tools_Find_Replace_Capture {
 		if ( $bytes['elementor_data'] !== $expect_data ) {
 			return false;
 		}
-		if ( null !== $stored['post_content'] && (string) $stored['post_content'] !== $expect_content ) {
+		if ( null !== $stored[self::STR_POST_CONTENT] && (string) $stored[self::STR_POST_CONTENT] !== $expect_content ) {
 			return false;
 		}
-		return $bytes['post_content'] === $expect_content;
+		return $bytes[self::STR_POST_CONTENT] === $expect_content;
 	}
 }

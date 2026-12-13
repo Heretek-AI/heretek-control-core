@@ -26,7 +26,11 @@ require_once __DIR__ . '/class-find-replace-capture.php';
 
 class EMCP_Tools_Find_Replace {
 
-	const PAGES_PER_CALL = 20;
+	private const STR_OCCURRENCES = 'occurrences';
+    private const STR_EMCP_TOOLS_CHANGE_LOG = 'EMCP_Tools_Change_Log';
+    private const STR_ELEMENTOR_DATA = 'elementor_data';
+    private const STR_POST_CONTENT = 'post_content';
+    const PAGES_PER_CALL = 20;
 
 	/** Widget setting keys treated as text. */
 	const TEXT_KEYS = array(
@@ -64,9 +68,13 @@ class EMCP_Tools_Find_Replace {
 				$skipped[] = array( 'post_id' => $post_id, 'reason' => 'out_of_scope' );
 				continue;
 			}
-			$can_read = class_exists( 'EMCP_Tools_Post_Read_Access' )
-				? EMCP_Tools_Post_Read_Access::can_read( $post_id )
-				: ( function_exists( 'current_user_can' ) ? current_user_can( 'read_post', $post_id ) : true );
+			if (class_exists( 'EMCP_Tools_Post_Read_Access' )) {
+                $can_read = EMCP_Tools_Post_Read_Access::can_read( $post_id );
+            } elseif (function_exists( 'current_user_can' )) {
+                $can_read = current_user_can( 'read_post', $post_id );
+            } else {
+                $can_read = true;
+            }
 			if ( false === $can_read ) {
 				$skipped[] = array( 'post_id' => $post_id, 'reason' => 'forbidden' );
 				continue;
@@ -95,7 +103,7 @@ class EMCP_Tools_Find_Replace {
 						'element_id'  => (string) ( $widget['id'] ?? '' ),
 						'widget_type' => (string) ( $widget['widgetType'] ?? '' ),
 						'setting'     => (string) $key,
-						'occurrences' => $count,
+						self::STR_OCCURRENCES => $count,
 						'excerpt'     => EMCP_Tools_Find_Replace_Matcher::excerpt( $text, $find ),
 						'atomic'      => $is_atomic,
 						'replaceable' => ! $is_atomic,
@@ -110,7 +118,7 @@ class EMCP_Tools_Find_Replace {
 			'counts'  => array(
 				'pages'       => count( $ids ),
 				'matches'     => count( $matches ),
-				'occurrences' => array_sum( array_column( $matches, 'occurrences' ) ),
+				self::STR_OCCURRENCES => array_sum( array_column( $matches, self::STR_OCCURRENCES ) ),
 			),
 		);
 	}
@@ -139,14 +147,14 @@ class EMCP_Tools_Find_Replace {
 			if ( empty( $match['replaceable'] ) ) {
 				continue;
 			}
-			$pages[ $match['post_id'] ] = ( $pages[ $match['post_id'] ] ?? 0 ) + (int) $match['occurrences'];
+			$pages[ $match['post_id'] ] = ( $pages[ $match['post_id'] ] ?? 0 ) + (int) $match[self::STR_OCCURRENCES];
 		}
 
 		$page_list = array();
 		foreach ( $pages as $post_id => $occurrences ) {
 			$page_list[] = array(
 				'post_id'     => (int) $post_id,
-				'occurrences' => (int) $occurrences,
+				self::STR_OCCURRENCES => (int) $occurrences,
 				'done'        => false,
 			);
 		}
@@ -306,9 +314,9 @@ class EMCP_Tools_Find_Replace {
 
 			$capture = new EMCP_Tools_Find_Replace_Capture();
 			$capture->start( $post_id );
-			$was_suppressed = class_exists( 'EMCP_Tools_Change_Log' ) ? EMCP_Tools_Change_Log::$suppress : false;
+			$was_suppressed = class_exists( self::STR_EMCP_TOOLS_CHANGE_LOG ) ? EMCP_Tools_Change_Log::$suppress : false;
 			try {
-				if ( class_exists( 'EMCP_Tools_Change_Log' ) ) {
+				if ( class_exists( self::STR_EMCP_TOOLS_CHANGE_LOG ) ) {
 					EMCP_Tools_Change_Log::$suppress = true;
 				}
 				$save = EMCP_Tools_Data::with_post_lease_held(
@@ -320,7 +328,7 @@ class EMCP_Tools_Find_Replace {
 			} catch ( Throwable $e ) {
 				return array( 'post_id' => $post_id, 'status' => 'failed', 'reason' => 'save_threw: ' . $e->getMessage() );
 			} finally {
-				if ( class_exists( 'EMCP_Tools_Change_Log' ) ) {
+				if ( class_exists( self::STR_EMCP_TOOLS_CHANGE_LOG ) ) {
 					EMCP_Tools_Change_Log::$suppress = $was_suppressed;
 				}
 				$capture->stop();
@@ -334,19 +342,19 @@ class EMCP_Tools_Find_Replace {
 
 			// Verify: stored bytes must match the data-layer-normalized tree.
 			$expected_tree = self::normalize_expected_tree( $new_tree );
-			$after_tree    = self::decode_tree( $after_bytes['elementor_data'] );
+			$after_tree    = self::decode_tree( $after_bytes[self::STR_ELEMENTOR_DATA] );
 			if ( null === $after_tree || ! self::trees_equal( $expected_tree, $after_tree ) ) {
 				// Not ours to put back unless capture proves it.
-				if ( ! $capture->is_ours( $after_bytes['elementor_data'], $after_bytes['post_content'] ) ) {
+				if ( ! $capture->is_ours( $after_bytes[self::STR_ELEMENTOR_DATA], $after_bytes[self::STR_POST_CONTENT] ) ) {
 					return array( 'post_id' => $post_id, 'status' => 'failed', 'reason' => 'verify_failed' );
 				}
 				// Put back: ambiguous attribution, restore the before bytes we can prove.
 				$put = EMCP_Tools_Find_Replace_Db::swap(
 					$post_id,
-					$after_bytes['elementor_data'],
-					$before_bytes['elementor_data'],
-					$after_bytes['post_content'],
-					$before_bytes['post_content']
+					$after_bytes[self::STR_ELEMENTOR_DATA],
+					$before_bytes[self::STR_ELEMENTOR_DATA],
+					$after_bytes[self::STR_POST_CONTENT],
+					$before_bytes[self::STR_POST_CONTENT]
 				);
 				return array(
 					'post_id' => $post_id,
@@ -356,7 +364,7 @@ class EMCP_Tools_Find_Replace {
 			}
 
 			$history_id = '';
-			if ( class_exists( 'EMCP_Tools_Change_Log' ) ) {
+			if ( class_exists( self::STR_EMCP_TOOLS_CHANGE_LOG ) ) {
 				$history_id = EMCP_Tools_Change_Log::record( array(
 					'domain'   => 'elementor',
 					'action'   => 'find-replace',
@@ -370,21 +378,21 @@ class EMCP_Tools_Find_Replace {
 					'rollback' => array(
 						'type'           => EMCP_Tools_Find_Replace_History::TYPE,
 						'post_id'        => $post_id,
-						'before_data'    => $before_bytes['elementor_data'],
-						'before_content' => $before_bytes['post_content'],
-						'after_data'     => $after_bytes['elementor_data'],
-						'after_content'  => $after_bytes['post_content'],
+						'before_data'    => $before_bytes[self::STR_ELEMENTOR_DATA],
+						'before_content' => $before_bytes[self::STR_POST_CONTENT],
+						'after_data'     => $after_bytes[self::STR_ELEMENTOR_DATA],
+						'after_content'  => $after_bytes[self::STR_POST_CONTENT],
 						'find'           => $find,
 					),
 				) );
 				if ( '' === $history_id && ! $was_suppressed ) {
-					$put = $capture->is_ours( $after_bytes['elementor_data'], $after_bytes['post_content'] )
+					$put = $capture->is_ours( $after_bytes[self::STR_ELEMENTOR_DATA], $after_bytes[self::STR_POST_CONTENT] )
 						? EMCP_Tools_Find_Replace_Db::swap(
 							$post_id,
-							$after_bytes['elementor_data'],
-							$before_bytes['elementor_data'],
-							$after_bytes['post_content'],
-							$before_bytes['post_content']
+							$after_bytes[self::STR_ELEMENTOR_DATA],
+							$before_bytes[self::STR_ELEMENTOR_DATA],
+							$after_bytes[self::STR_POST_CONTENT],
+							$before_bytes[self::STR_POST_CONTENT]
 						)
 						: new WP_Error( 'not_ours', 'Capture did not confirm ownership.' );
 					return array(
@@ -398,7 +406,7 @@ class EMCP_Tools_Find_Replace {
 			return array(
 				'post_id'     => $post_id,
 				'status'      => 'written',
-				'occurrences' => $total,
+				self::STR_OCCURRENCES => $total,
 				'history_id'  => $history_id,
 			);
 		} finally {
@@ -470,7 +478,7 @@ class EMCP_Tools_Find_Replace {
 	/** Decoded _elementor_data tree for a post, or null. */
 	private static function elementor_tree( int $post_id ): ?array {
 		$bytes = EMCP_Tools_Find_Replace_Db::read_bytes( $post_id );
-		return self::decode_tree( $bytes['elementor_data'] );
+		return self::decode_tree( $bytes[self::STR_ELEMENTOR_DATA] );
 	}
 
 	/** Decode stored bytes to a tree. */

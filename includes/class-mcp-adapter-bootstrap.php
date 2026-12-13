@@ -48,7 +48,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class EMCP_Tools_Adapter_Bootstrap {
 
-	/** The adapter's wordpress.org slug. */
+	private const STR_WP_MCP_CORE_MCPADAPTER = '\WP\MCP\Core\McpAdapter';
+    private const STR_WP_PLUGIN_DIR = 'WP_PLUGIN_DIR';
+    /** The adapter's wordpress.org slug. */
 	const SLUG = 'mcp-adapter';
 
 	/** The official plugin's basename when installed from wordpress.org. */
@@ -107,7 +109,7 @@ final class EMCP_Tools_Adapter_Bootstrap {
 			self::preload_namespace();
 		}
 
-		if ( ! class_exists( '\WP\MCP\Core\McpAdapter' ) ) {
+		if ( ! class_exists( self::STR_WP_MCP_CORE_MCPADAPTER ) ) {
 			self::$source = 'none';
 			return;
 		}
@@ -124,7 +126,7 @@ final class EMCP_Tools_Adapter_Bootstrap {
 		// only fires mcp_adapter_init; it registers no other plugin's tools.
 		if ( class_exists( '\WP\MCP\Plugin' ) ) {
 			\WP\MCP\Plugin::instance();
-		} elseif ( method_exists( '\WP\MCP\Core\McpAdapter', 'instance' ) ) {
+		} elseif ( method_exists( self::STR_WP_MCP_CORE_MCPADAPTER, 'instance' ) ) {
 			\WP\MCP\Core\McpAdapter::instance();
 		}
 	}
@@ -190,7 +192,7 @@ final class EMCP_Tools_Adapter_Bootstrap {
 	 */
 	public static function official(): array {
 		if ( null === self::$official ) {
-			$plugins      = defined( 'WP_PLUGIN_DIR' ) ? WP_PLUGIN_DIR : dirname( EMCP_TOOLS_DIR );
+			$plugins      = defined( self::STR_WP_PLUGIN_DIR ) ? WP_PLUGIN_DIR : dirname( EMCP_TOOLS_DIR );
 			self::$official = self::find_standalone( self::active_basenames(), $plugins );
 		}
 		return self::$official;
@@ -336,7 +338,7 @@ final class EMCP_Tools_Adapter_Bootstrap {
 	 * @return bool
 	 */
 	public static function is_loaded(): bool {
-		return class_exists( '\WP\MCP\Core\McpAdapter' );
+		return class_exists( self::STR_WP_MCP_CORE_MCPADAPTER );
 	}
 
 	/**
@@ -381,7 +383,7 @@ final class EMCP_Tools_Adapter_Bootstrap {
 	 * @since 3.21.0
 	 */
 	public static function installed_file(): string {
-		$plugins = defined( 'WP_PLUGIN_DIR' ) ? WP_PLUGIN_DIR : dirname( EMCP_TOOLS_DIR );
+		$plugins = defined( self::STR_WP_PLUGIN_DIR ) ? WP_PLUGIN_DIR : dirname( EMCP_TOOLS_DIR );
 		return is_readable( rtrim( $plugins, '/\\' ) . '/' . self::PLUGIN_FILE ) ? self::PLUGIN_FILE : '';
 	}
 
@@ -397,7 +399,7 @@ final class EMCP_Tools_Adapter_Bootstrap {
 	 */
 	public static function loaded_class_report(): array {
 		$critical = array(
-			'\WP\MCP\Core\McpAdapter',
+			self::STR_WP_MCP_CORE_MCPADAPTER,
 			'\WP\MCP\Core\McpServer',
 			'\WP\MCP\Transport\HttpTransport',
 			'\WP\MCP\Transport\Infrastructure\SessionManager',
@@ -483,7 +485,7 @@ final class EMCP_Tools_Adapter_Bootstrap {
 	 * @return array{file: string, version: string, ours: bool, plugin: string}
 	 */
 	public static function core_source(): array {
-		$class = '\WP\MCP\Core\McpAdapter';
+		$class = self::STR_WP_MCP_CORE_MCPADAPTER;
 		$file  = '';
 		$ver   = '';
 		if ( class_exists( $class, false ) ) {
@@ -494,7 +496,7 @@ final class EMCP_Tools_Adapter_Bootstrap {
 			}
 			$ver = defined( $class . '::VERSION' ) ? (string) constant( $class . '::VERSION' ) : '';
 		}
-		$plugins = defined( 'WP_PLUGIN_DIR' ) ? WP_PLUGIN_DIR : dirname( EMCP_TOOLS_DIR );
+		$plugins = defined( self::STR_WP_PLUGIN_DIR ) ? WP_PLUGIN_DIR : dirname( EMCP_TOOLS_DIR );
 		return self::source_from_file( $file, $plugins, self::adapter_dir(), $ver );
 	}
 }

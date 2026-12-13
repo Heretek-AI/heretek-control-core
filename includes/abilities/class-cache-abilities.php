@@ -13,7 +13,8 @@ defined( 'ABSPATH' ) || exit;
  */
 class EMCP_Tools_Cache_Abilities {
 
-	/** @var string[] */
+	private const STR_DESCRIPTION = 'description';
+    /** @var string[] */
 	private $ability_names = array();
 
 	/** @return string[] */
@@ -28,7 +29,7 @@ class EMCP_Tools_Cache_Abilities {
 			'emcp-tools/clear-cache',
 			array(
 				'label'               => __( 'Clear Cache', 'emcp-tools' ),
-				'description'         => __( 'Clears the caches this site uses so visitors see a change at once: Elementor CSS files, WP Rocket, LiteSpeed Cache, W3 Total Cache, WP Super Cache, WP Fastest Cache, Autoptimize, Breeze, SiteGround Speed Optimizer, WP-Optimize, Cache Enabler and Kinsta. Clears every layer it finds, or only the ones named in layers. Each layer reports purged, queued (purged on the next request), skipped or failed. Set object_cache: true to also flush the object cache. Content is not changed.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Clears the caches this site uses so visitors see a change at once: Elementor CSS files, WP Rocket, LiteSpeed Cache, W3 Total Cache, WP Super Cache, WP Fastest Cache, Autoptimize, Breeze, SiteGround Speed Optimizer, WP-Optimize, Cache Enabler and Kinsta. Clears every layer it finds, or only the ones named in layers. Each layer reports purged, queued (purged on the next request), skipped or failed. Set object_cache: true to also flush the object cache. Content is not changed.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
 				'execute_callback'    => array( $this, 'execute' ),
 				'permission_callback' => array( $this, 'check_permission' ),
@@ -38,11 +39,11 @@ class EMCP_Tools_Cache_Abilities {
 						'layers'       => array(
 							'type'        => 'array',
 							'items'       => array( 'type' => 'string' ),
-							'description' => __( 'Only these layer ids, such as elementor, wp-rocket, litespeed, kinsta. Default: every layer found.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Only these layer ids, such as elementor, wp-rocket, litespeed, kinsta. Default: every layer found.', 'emcp-tools' ),
 						),
 						'object_cache' => array(
 							'type'        => 'boolean',
-							'description' => __( 'Also flush the object cache (Redis, Memcached). Default false.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Also flush the object cache (Redis, Memcached). Default false.', 'emcp-tools' ),
 						),
 					),
 				),
@@ -110,7 +111,7 @@ class EMCP_Tools_Cache_Abilities {
 	public static function flag_schema(): array {
 		return array(
 			'type'        => 'boolean',
-			'description' => __( 'Clear the site caches after saving (see clear-cache), so visitors see the change at once. Default false.', 'emcp-tools' ),
+			self::STR_DESCRIPTION => __( 'Clear the site caches after saving (see clear-cache), so visitors see the change at once. Default false.', 'emcp-tools' ),
 		);
 	}
 }

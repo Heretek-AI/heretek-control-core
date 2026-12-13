@@ -21,7 +21,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_OAuth_Token {
 
-	const ACCESS_TTL    = 3600;    // 1 hour (default; see access_ttl()).
+	private const STR_REFRESH_TOKEN = 'refresh_token';
+    private const STR_TEMPORARILY_UNAVAILABLE = 'temporarily_unavailable';
+    private const STR_SERVER_ERROR = 'server_error';
+    private const STR_INVALID_GRANT = 'invalid_grant';
+    private const STR_INVALID_TARGET = 'invalid_target';
+    private const STR_REFRESH_ID = 'refresh_id';
+    const ACCESS_TTL    = 3600;    // 1 hour (default; see access_ttl()).
 	const REFRESH_TTL   = 2592000; // 30 days
 	const REFRESH_GRACE = 120;     // seconds a rotated refresh token stays usable (idempotent-refresh grace).
 
@@ -92,7 +98,7 @@ class EMCP_Tools_OAuth_Token {
 		if ( 'authorization_code' === $grant_type ) {
 			return self::exchange_code( $p );
 		}
-		if ( 'refresh_token' === $grant_type ) {
+		if ( self::STR_REFRESH_TOKEN === $grant_type ) {
 			return self::refresh( $p );
 		}
 		return self::error( 'unsupported_grant_type', 'Unsupported grant_type.' );
@@ -112,7 +118,7 @@ class EMCP_Tools_OAuth_Token {
 		$resource     = (string) ( $p['resource'] ?? '' );
 
 		if ( '' === $client_id || ! EMCP_Tools_OAuth_Store::acquire_client_token_lock( $client_id ) ) {
-			return self::error( 'temporarily_unavailable', 'Token exchange is temporarily busy. Please retry.', 503 );
+			return self::error( self::STR_TEMPORARILY_UNAVAILABLE, 'Token exchange is temporarily busy. Please retry.', 503 );
 		}
 
 		try {
@@ -128,7 +134,7 @@ class EMCP_Tools_OAuth_Token {
 			$bound_resource = (string) ( $payload['resource'] ?? EMCP_Tools_OAuth_Metadata::resource() );
 			$pair           = self::issue_pair( $client_id, (int) $payload['user_id'], (string) $payload['scopes'], $bound_resource );
 			if ( '' === $pair['access'] || '' === $pair['refresh'] ) {
-				return self::error( 'server_error', 'The authorization server could not persist the issued token. Please try again; if it persists, check the database and the site error log.', 500 );
+				return self::error( self::STR_SERVER_ERROR, 'The authorization server could not persist the issued token. Please try again; if it persists, check the database and the site error log.', 500 );
 			}
 			return new WP_REST_Response(
 				self::token_response( $pair['access'], $pair['refresh'], self::access_ttl(), (string) $payload['scopes'] ),
@@ -147,21 +153,21 @@ class EMCP_Tools_OAuth_Token {
 	 * @return WP_REST_Response
 	 */
 	private static function refresh( array $p ) {
-		$refresh_token = (string) ( $p['refresh_token'] ?? '' );
+		$refresh_token = (string) ( $p[self::STR_REFRESH_TOKEN] ?? '' );
 		$client_id     = (string) ( $p['client_id'] ?? '' );
 		$resource      = (string) ( $p['resource'] ?? '' );
 		if ( '' === $client_id || ! EMCP_Tools_OAuth_Store::acquire_client_token_lock( $client_id ) ) {
-			return self::error( 'temporarily_unavailable', 'Token rotation is temporarily busy. Please retry.', 503 );
+			return self::error( self::STR_TEMPORARILY_UNAVAILABLE, 'Token rotation is temporarily busy. Please retry.', 503 );
 		}
 
 		try {
 			$row = ( '' === $refresh_token ) ? null : EMCP_Tools_OAuth_Store::find_token( $refresh_token, 'refresh' );
 			if ( null === $row || ! hash_equals( (string) $row['client_id'], $client_id ) ) {
-				return self::error( 'invalid_grant', 'Refresh token is invalid or expired.' );
+				return self::error( self::STR_INVALID_GRANT, 'Refresh token is invalid or expired.' );
 			}
 			$bound_resource = (string) ( $row['resource'] ?? EMCP_Tools_OAuth_Metadata::resource() );
 			if ( ! EMCP_Tools_OAuth_Metadata::resource_matches( $bound_resource ) || ( '' !== $resource && ! hash_equals( EMCP_Tools_OAuth_Metadata::normalize_resource_uri( $bound_resource ), EMCP_Tools_OAuth_Metadata::normalize_resource_uri( $resource ) ) ) ) {
-				return self::error( 'invalid_target', 'Refresh token was not issued for this MCP server.' );
+				return self::error( self::STR_INVALID_TARGET, 'Refresh token was not issued for this MCP server.' );
 			}
 
 			$row_id = (int) $row['id'];
@@ -176,16 +182,16 @@ class EMCP_Tools_OAuth_Token {
 					EMCP_Tools_OAuth_Store::drop_unused_successor( $successor );
 				} else {
 					if ( false === EMCP_Tools_OAuth_Store::drop_retired_predecessors( $row_id ) ) {
-						return self::error( 'server_error', 'The authorization server could not retire previous refresh tokens. Please try again.', 500 );
+						return self::error( self::STR_SERVER_ERROR, 'The authorization server could not retire previous refresh tokens. Please try again.', 500 );
 					}
 				}
 				$pair = self::issue_pair( $client_id, (int) $row['user_id'], (string) $row['scopes'], $bound_resource );
 				if ( '' === $pair['access'] || '' === $pair['refresh'] ) {
-					return self::error( 'server_error', 'The authorization server could not persist the rotated token. Please try again; if it persists, check the database and the site error log.', 500 );
+					return self::error( self::STR_SERVER_ERROR, 'The authorization server could not persist the rotated token. Please try again; if it persists, check the database and the site error log.', 500 );
 				}
-				if ( ! EMCP_Tools_OAuth_Store::retire_refresh_until_successor_used( $row_id, $pair['refresh_id'], EMCP_Tools_Gateway_Credential::RETIRED_REFRESH_TTL ) ) {
-					EMCP_Tools_OAuth_Store::drop_unused_successor( (int) $pair['refresh_id'] );
-					return self::error( 'server_error', 'The authorization server could not complete token rotation. Please try again.', 500 );
+				if ( ! EMCP_Tools_OAuth_Store::retire_refresh_until_successor_used( $row_id, $pair[self::STR_REFRESH_ID], EMCP_Tools_Gateway_Credential::RETIRED_REFRESH_TTL ) ) {
+					EMCP_Tools_OAuth_Store::drop_unused_successor( (int) $pair[self::STR_REFRESH_ID] );
+					return self::error( self::STR_SERVER_ERROR, 'The authorization server could not complete token rotation. Please try again.', 500 );
 				}
 			} else {
 				// Rotate: retire the old refresh token, but (a) leave its bound access
@@ -195,7 +201,7 @@ class EMCP_Tools_OAuth_Token {
 				EMCP_Tools_OAuth_Store::rotate_out_refresh( $row_id, self::refresh_grace() );
 				$pair = self::issue_pair( $client_id, (int) $row['user_id'], (string) $row['scopes'], $bound_resource );
 				if ( '' === $pair['access'] || '' === $pair['refresh'] ) {
-					return self::error( 'server_error', 'The authorization server could not persist the rotated token. Please try again; if it persists, check the database and the site error log.', 500 );
+					return self::error( self::STR_SERVER_ERROR, 'The authorization server could not persist the rotated token. Please try again; if it persists, check the database and the site error log.', 500 );
 				}
 			}
 
@@ -222,7 +228,7 @@ class EMCP_Tools_OAuth_Token {
 				if ( null !== $row ) {
 					$client_id = (string) $row['client_id'];
 					if ( ! EMCP_Tools_OAuth_Store::acquire_client_token_lock( $client_id ) ) {
-						return self::error( 'temporarily_unavailable', 'Token revocation is busy. Please retry.', 503 );
+						return self::error( self::STR_TEMPORARILY_UNAVAILABLE, 'Token revocation is busy. Please retry.', 503 );
 					}
 					try {
 						// Re-read inside the same lock used by refresh rotation. A refresh
@@ -258,23 +264,23 @@ class EMCP_Tools_OAuth_Token {
 	 */
 	public static function validate_code_exchange( ?array $payload, string $client_id, string $redirect_uri, string $verifier, string $resource = '' ) {
 		if ( null === $payload ) {
-			return new WP_Error( 'invalid_grant', 'Authorization code is invalid or expired.' );
+			return new WP_Error( self::STR_INVALID_GRANT, 'Authorization code is invalid or expired.' );
 		}
 		if ( ! hash_equals( (string) ( $payload['client_id'] ?? '' ), $client_id ) ) {
-			return new WP_Error( 'invalid_grant', 'Client mismatch for this authorization code.' );
+			return new WP_Error( self::STR_INVALID_GRANT, 'Client mismatch for this authorization code.' );
 		}
 		if ( ! hash_equals( (string) ( $payload['redirect_uri'] ?? '' ), $redirect_uri ) ) {
-			return new WP_Error( 'invalid_grant', 'redirect_uri does not match the authorization request.' );
+			return new WP_Error( self::STR_INVALID_GRANT, 'redirect_uri does not match the authorization request.' );
 		}
 		if ( ! EMCP_Tools_OAuth_Util::verify_pkce( $verifier, (string) ( $payload['code_challenge'] ?? '' ), 'S256' ) ) {
-			return new WP_Error( 'invalid_grant', 'PKCE verification failed.' );
+			return new WP_Error( self::STR_INVALID_GRANT, 'PKCE verification failed.' );
 		}
 		$bound_resource = (string) ( $payload['resource'] ?? EMCP_Tools_OAuth_Metadata::resource() );
 		if ( ! EMCP_Tools_OAuth_Metadata::resource_matches( $bound_resource ) ) {
-			return new WP_Error( 'invalid_target', 'Authorization code was not issued for this MCP server.' );
+			return new WP_Error( self::STR_INVALID_TARGET, 'Authorization code was not issued for this MCP server.' );
 		}
 		if ( '' !== $resource && ! hash_equals( EMCP_Tools_OAuth_Metadata::normalize_resource_uri( $bound_resource ), EMCP_Tools_OAuth_Metadata::normalize_resource_uri( $resource ) ) ) {
-			return new WP_Error( 'invalid_target', 'resource does not match the authorization request.' );
+			return new WP_Error( self::STR_INVALID_TARGET, 'resource does not match the authorization request.' );
 		}
 		return true;
 	}
@@ -293,7 +299,7 @@ class EMCP_Tools_OAuth_Token {
 			'access_token'  => $access_token,
 			'token_type'    => 'Bearer',
 			'expires_in'    => $expires_in,
-			'refresh_token' => $refresh_token,
+			self::STR_REFRESH_TOKEN => $refresh_token,
 			'scope'         => $scope,
 		);
 	}
@@ -312,7 +318,7 @@ class EMCP_Tools_OAuth_Token {
 	 * @return array{access:string,refresh:string,refresh_id:int}
 	 */
 	private static function issue_pair( string $client_id, int $user_id, string $scope, string $resource ): array {
-		$failed  = array( 'access' => '', 'refresh' => '', 'refresh_id' => 0 );
+		$failed  = array( 'access' => '', 'refresh' => '', self::STR_REFRESH_ID => 0 );
 		$refresh = EMCP_Tools_OAuth_Store::issue_token( 'refresh', $client_id, $user_id, $scope, self::refresh_ttl( $client_id, $scope ), null, $resource );
 		if ( '' === $refresh['token'] ) {
 			return $failed;
@@ -321,7 +327,7 @@ class EMCP_Tools_OAuth_Token {
 		if ( '' === $access['token'] ) {
 			return $failed;
 		}
-		return array( 'access' => $access['token'], 'refresh' => $refresh['token'], 'refresh_id' => (int) $refresh['id'] );
+		return array( 'access' => $access['token'], 'refresh' => $refresh['token'], self::STR_REFRESH_ID => (int) $refresh['id'] );
 	}
 
 	/**

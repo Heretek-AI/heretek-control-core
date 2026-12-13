@@ -26,7 +26,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Unsplash_Client {
 
-	const API_BASE = 'https://api.unsplash.com';
+	private const STR_REDIRECTION = 'redirection';
+    private const STR_AUTHORIZATION = 'Authorization';
+    private const STR_CLIENT_ID = 'Client-ID ';
+    private const STR_DOWNLOAD_LOCATION = 'download_location';
+    const API_BASE = 'https://api.unsplash.com';
 	const TIMEOUT  = 15;
 	const OPTION   = 'emcp_tools_unsplash_access_key';
 
@@ -131,8 +135,8 @@ class EMCP_Tools_Unsplash_Client {
 			$download_location,
 			array(
 				'timeout'     => self::TIMEOUT,
-				'redirection' => 0,
-				'headers' => array( 'Authorization' => 'Client-ID ' . self::access_key() ),
+				self::STR_REDIRECTION => 0,
+				'headers' => array( self::STR_AUTHORIZATION => self::STR_CLIENT_ID . self::access_key() ),
 			)
 		);
 	}
@@ -163,8 +167,8 @@ class EMCP_Tools_Unsplash_Client {
 			$url,
 			array(
 				'timeout'     => self::TIMEOUT,
-				'redirection' => 0,
-				'headers' => array( 'Authorization' => 'Client-ID ' . self::access_key() ),
+				self::STR_REDIRECTION => 0,
+				'headers' => array( self::STR_AUTHORIZATION => self::STR_CLIENT_ID . self::access_key() ),
 			)
 		);
 		if ( is_wp_error( $response ) ) {
@@ -245,7 +249,7 @@ class EMCP_Tools_Unsplash_Client {
 			'foreign_landing_url' => isset( $links['html'] ) ? (string) $links['html'] : '',
 			// Not surfaced in the tool output schema; used internally to fire the
 			// Unsplash download trigger when the photo is sideloaded.
-			'download_location'   => isset( $links['download_location'] ) ? (string) $links['download_location'] : '',
+			self::STR_DOWNLOAD_LOCATION   => isset( $links[self::STR_DOWNLOAD_LOCATION] ) ? (string) $links[self::STR_DOWNLOAD_LOCATION] : '',
 		);
 	}
 
@@ -261,11 +265,11 @@ class EMCP_Tools_Unsplash_Client {
 			$url,
 			array(
 				'timeout'     => self::TIMEOUT,
-				'redirection' => 0,
+				self::STR_REDIRECTION => 0,
 				'user-agent' => 'Elementor-MCP/' . EMCP_TOOLS_VERSION . ' (WordPress/' . get_bloginfo( 'version' ) . ')',
 				'headers'    => array(
 					'Accept-Version' => 'v1',
-					'Authorization'  => 'Client-ID ' . self::access_key(),
+					self::STR_AUTHORIZATION  => self::STR_CLIENT_ID . self::access_key(),
 				),
 			)
 		);

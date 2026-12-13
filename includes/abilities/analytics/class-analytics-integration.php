@@ -19,7 +19,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Analytics_Integration {
 
-	/**
+	private const STR_EMCP_TOOLS_ANALYTICS_READ = 'emcp-tools/analytics-read';
+    private const STR_EMCP_TOOLS_ANALYTICS_WRITE = 'emcp-tools/analytics-write';
+    private const STR_DESCRIPTION = 'description';
+    private const STR_PROPERTIES = 'properties';
+    /**
 	 * Check if Heretek Analytics is active.
 	 *
 	 * @return bool
@@ -35,8 +39,8 @@ class EMCP_Tools_Analytics_Integration {
 	 */
 	public function get_ability_names(): array {
 		return array(
-			'emcp-tools/analytics-read',
-			'emcp-tools/analytics-write',
+			self::STR_EMCP_TOOLS_ANALYTICS_READ,
+			self::STR_EMCP_TOOLS_ANALYTICS_WRITE,
 		);
 	}
 
@@ -48,10 +52,10 @@ class EMCP_Tools_Analytics_Integration {
 		$write_names = array_keys( EMCP_Tools_Analytics_Write_Operations::op_schema() );
 
 		emcp_tools_register_ability(
-			'emcp-tools/analytics-read',
+			self::STR_EMCP_TOOLS_ANALYTICS_READ,
 			array(
 				'label'               => __( 'Heretek Analytics Read', 'emcp-tools' ),
-				'description'         => sprintf(
+				self::STR_DESCRIPTION         => sprintf(
 					/* translators: %1$s: comma-separated operation names */
 					__( 'Read GA4 telemetry, realtime active users, dashboard KPIs, comic character/chapter/author rankings, and custom dimension status from Heretek Analytics. Pass `operation` and `arguments`, or omit `operation` for the full schema catalog. Operations: %1$s.', 'emcp-tools' ),
 					implode( ', ', $read_names )
@@ -59,15 +63,15 @@ class EMCP_Tools_Analytics_Integration {
 				'category'            => 'emcp-tools',
 				'input_schema'        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'operation' => array(
 							'type'        => 'string',
 							'enum'        => $read_names,
-							'description' => __( 'The read operation to run.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'The read operation to run.', 'emcp-tools' ),
 						),
 						'arguments' => array(
 							'type'        => 'object',
-							'description' => __( 'Arguments passed to the chosen operation.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Arguments passed to the chosen operation.', 'emcp-tools' ),
 						),
 					),
 				),
@@ -82,10 +86,10 @@ class EMCP_Tools_Analytics_Integration {
 		);
 
 		emcp_tools_register_ability(
-			'emcp-tools/analytics-write',
+			self::STR_EMCP_TOOLS_ANALYTICS_WRITE,
 			array(
 				'label'               => __( 'Heretek Analytics Write', 'emcp-tools' ),
-				'description'         => sprintf(
+				self::STR_DESCRIPTION         => sprintf(
 					/* translators: %1$s: comma-separated operation names */
 					__( 'Provision GA4 custom dimensions, flush cached Heretek Analytics telemetry, and resolve duplicate gtag.js snippet conflicts. Pass `operation` and `arguments`, or omit `operation` for the full schema catalog. Operations: %1$s.', 'emcp-tools' ),
 					implode( ', ', $write_names )
@@ -93,15 +97,15 @@ class EMCP_Tools_Analytics_Integration {
 				'category'            => 'emcp-tools',
 				'input_schema'        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'operation' => array(
 							'type'        => 'string',
 							'enum'        => $write_names,
-							'description' => __( 'The write operation to run.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'The write operation to run.', 'emcp-tools' ),
 						),
 						'arguments' => array(
 							'type'        => 'object',
-							'description' => __( 'Arguments passed to the chosen operation.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Arguments passed to the chosen operation.', 'emcp-tools' ),
 						),
 					),
 				),
@@ -130,11 +134,15 @@ class EMCP_Tools_Analytics_Integration {
 		foreach ( $spec as $name => $entry ) {
 			$schema   = (array) ( $entry['schema'] ?? array() );
 			$required = (array) ( $schema['required'] ?? array() );
-			$props    = (array) ( $schema['properties'] ?? array() );
+			$props    = (array) ( $schema[self::STR_PROPERTIES] ?? array() );
 			$args     = array();
 
 			foreach ( $props as $arg_name => $prop ) {
-				$type = isset( $prop['type'] ) ? ( is_array( $prop['type'] ) ? implode( '|', $prop['type'] ) : (string) $prop['type'] ) : 'mixed';
+				if (isset( $prop['type'] )) {
+                    $type = is_array( $prop['type'] ) ? implode( '|', $prop['type'] ) : (string) $prop['type'];
+                } else {
+                    $type = 'mixed';
+                }
 				$hint = str_replace( 'integer', 'int', $type );
 				if ( ! empty( $prop['enum'] ) && is_array( $prop['enum'] ) ) {
 					$hint .= ' (enum: ' . implode( '|', $prop['enum'] ) . ')';
@@ -146,7 +154,7 @@ class EMCP_Tools_Analytics_Integration {
 			}
 
 			$operations[ $name ] = array(
-				'description' => (string) ( $entry['description'] ?? $name ),
+				self::STR_DESCRIPTION => (string) ( $entry[self::STR_DESCRIPTION] ?? $name ),
 				'arguments'   => $args,
 				'required'    => $required,
 				'schema'      => $schema,
@@ -156,7 +164,7 @@ class EMCP_Tools_Analytics_Integration {
 
 		return array(
 			'tool'        => $tool,
-			'description' => $description,
+			self::STR_DESCRIPTION => $description,
 			'operations'  => $operations,
 		);
 	}
@@ -191,7 +199,7 @@ class EMCP_Tools_Analytics_Integration {
 
 		if ( '' === $op ) {
 			return $this->catalog(
-				'emcp-tools/analytics-read',
+				self::STR_EMCP_TOOLS_ANALYTICS_READ,
 				__( 'Read GA4 telemetry, realtime active users, dashboard KPIs, and taxonomy rankings from Heretek Analytics.', 'emcp-tools' ),
 				EMCP_Tools_Analytics_Read_Operations::op_schema()
 			);
@@ -212,7 +220,7 @@ class EMCP_Tools_Analytics_Integration {
 
 		if ( '' === $op ) {
 			return $this->catalog(
-				'emcp-tools/analytics-write',
+				self::STR_EMCP_TOOLS_ANALYTICS_WRITE,
 				__( 'Provision GA4 custom dimensions, flush analytics cache, and resolve duplicate tag conflicts.', 'emcp-tools' ),
 				EMCP_Tools_Analytics_Write_Operations::op_schema()
 			);

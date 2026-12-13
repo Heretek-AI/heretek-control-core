@@ -23,7 +23,17 @@ require_once __DIR__ . '/class-code-snippets-boundary.php';
 
 class EMCP_Tools_Code_Snippets_Writer {
 
-	const TYPE = 'code-snippets-snippet';
+	private const STR_FILE_MODE_REFUSED = 'file_mode_refused';
+    private const STR_SNIPPET_READBACK_FAILED = 'snippet_readback_failed';
+    private const STR_CODE_SNIPPETS = 'code-snippets';
+    private const STR_SNIPPET_ID_REQUIRED = 'snippet_id_required';
+    private const STR_PASS_THE_SNIPPET_ID = 'Pass the snippet id.';
+    private const STR_SNIPPET_ACTIVE_REFUSED = 'snippet_active_refused';
+    private const STR_SNIPPET_LOCKED = 'snippet_locked';
+    private const STR_THIS_SNIPPET_IS_LOCKED_IN_CODE_S = 'This snippet is locked in Code Snippets.';
+    private const STR_CODE_SNIPPETS_BUSY = 'code_snippets_busy';
+    private const STR_ROLLBACK_FAILED = 'rollback_failed';
+    const TYPE = 'code-snippets-snippet';
 
 	/** Lease name for a snippet id (0 for creates). */
 	public static function lease_name( int $id ): string {
@@ -51,7 +61,7 @@ class EMCP_Tools_Code_Snippets_Writer {
 		}
 		if ( EMCP_Tools_Code_Snippets_Api::file_mode() ) {
 			return new WP_Error(
-				'file_mode_refused',
+				self::STR_FILE_MODE_REFUSED,
 				__( 'Code Snippets is running snippets from files. Writes are refused in file mode; switch back to database mode first.', 'emcp-tools' )
 			);
 		}
@@ -195,13 +205,13 @@ class EMCP_Tools_Code_Snippets_Writer {
 				$id = (int) $wpdb->insert_id;
 				$row = EMCP_Tools_Code_Snippets_Api::lock_row( $id );
 				if ( null === $row ) {
-					return new WP_Error( 'snippet_readback_failed', __( 'The snippet could not be read back after saving.', 'emcp-tools' ) );
+					return new WP_Error( self::STR_SNIPPET_READBACK_FAILED, __( 'The snippet could not be read back after saving.', 'emcp-tools' ) );
 				}
 				if ( ! empty( $row['active'] ) ) {
 					return new WP_Error( 'snippet_activated_refused', __( 'A new snippet must never start active.', 'emcp-tools' ) );
 				}
 					$history_id = EMCP_Tools_Change_Log::record( array(
-						'domain'   => 'code-snippets',
+						'domain'   => self::STR_CODE_SNIPPETS,
 						'action'   => 'create-snippet',
 						'target'   => '#' . $id,
 						'summary'  => sprintf(
@@ -237,11 +247,11 @@ class EMCP_Tools_Code_Snippets_Writer {
 	/** Update an existing snippet's editable fields (inactive drafts only). */
 	private static function update( int $id, array $args ) {
 		if ( $id <= 0 ) {
-			return new WP_Error( 'snippet_id_required', __( 'Pass the snippet id.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_SNIPPET_ID_REQUIRED, __( self::STR_PASS_THE_SNIPPET_ID, 'emcp-tools' ) );
 		}
 		return self::mutate( $id, 'edited', static function ( array $row ) use ( $args ) {
 			if ( 1 === (int) ( $row['active'] ?? 0 ) ) {
-				return new WP_Error( 'snippet_active_refused', __( 'Deactivate the snippet before editing it.', 'emcp-tools' ) );
+				return new WP_Error( self::STR_SNIPPET_ACTIVE_REFUSED, __( 'Deactivate the snippet before editing it.', 'emcp-tools' ) );
 			}
 			$fields = self::validate_fields( $args, $row );
 			if ( is_wp_error( $fields ) ) {
@@ -255,13 +265,13 @@ class EMCP_Tools_Code_Snippets_Writer {
 	/** Trash (active = -1) or untrash (active = 0) via native active column. */
 	private static function set_trashed( int $id, bool $trash ) {
 		if ( $id <= 0 ) {
-			return new WP_Error( 'snippet_id_required', __( 'Pass the snippet id.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_SNIPPET_ID_REQUIRED, __( self::STR_PASS_THE_SNIPPET_ID, 'emcp-tools' ) );
 		}
 		$mode = $trash ? 'trashed' : 'untrashed';
 		return self::mutate( $id, $mode, static function ( array $row ) use ( $trash ) {
 			$active = (int) ( $row['active'] ?? 0 );
 			if ( $trash && 1 === $active ) {
-				return new WP_Error( 'snippet_active_refused', __( 'Deactivate the snippet before trashing it.', 'emcp-tools' ) );
+				return new WP_Error( self::STR_SNIPPET_ACTIVE_REFUSED, __( 'Deactivate the snippet before trashing it.', 'emcp-tools' ) );
 			}
 			if ( $trash && -1 === $active ) {
 				return new WP_Error( 'snippet_already_trashed', __( 'The snippet is already in trash.', 'emcp-tools' ) );
@@ -276,11 +286,11 @@ class EMCP_Tools_Code_Snippets_Writer {
 	/** Permanent delete (direct SQL, inactive/trashed only). */
 	private static function delete( int $id ) {
 		if ( $id <= 0 ) {
-			return new WP_Error( 'snippet_id_required', __( 'Pass the snippet id.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_SNIPPET_ID_REQUIRED, __( self::STR_PASS_THE_SNIPPET_ID, 'emcp-tools' ) );
 		}
 		return self::mutate( $id, 'deleted', static function ( array $row ) {
 			if ( 1 === (int) ( $row['active'] ?? 0 ) ) {
-				return new WP_Error( 'snippet_active_refused', __( 'Deactivate the snippet before deleting it.', 'emcp-tools' ) );
+				return new WP_Error( self::STR_SNIPPET_ACTIVE_REFUSED, __( 'Deactivate the snippet before deleting it.', 'emcp-tools' ) );
 			}
 			return array( '__delete' => true );
 		} );
@@ -292,17 +302,17 @@ class EMCP_Tools_Code_Snippets_Writer {
 	 */
 	private static function deactivate( int $id ) {
 		if ( $id <= 0 ) {
-			return new WP_Error( 'snippet_id_required', __( 'Pass the snippet id.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_SNIPPET_ID_REQUIRED, __( self::STR_PASS_THE_SNIPPET_ID, 'emcp-tools' ) );
 		}
 		if ( EMCP_Tools_Code_Snippets_Api::is_locked( $id ) ) {
-			return new WP_Error( 'snippet_locked', __( 'This snippet is locked in Code Snippets.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_SNIPPET_LOCKED, __( self::STR_THIS_SNIPPET_IS_LOCKED_IN_CODE_S, 'emcp-tools' ) );
 		}
 		$lease = new EMCP_Tools_Lease();
 		$owner = self::owner();
 		$name  = self::lease_name( $id );
 		if ( ! $lease->acquire( $name, $owner, 120 ) ) {
 			return new WP_Error(
-				'code_snippets_busy',
+				self::STR_CODE_SNIPPETS_BUSY,
 				__( 'Another process is changing this snippet. Try again in a moment.', 'emcp-tools' ),
 				array( 'status' => 409 )
 			);
@@ -331,7 +341,7 @@ class EMCP_Tools_Code_Snippets_Writer {
 
 			if ( class_exists( 'EMCP_Tools_Change_Log' ) ) {
 				EMCP_Tools_Change_Log::record( array(
-					'domain'   => 'code-snippets',
+					'domain'   => self::STR_CODE_SNIPPETS,
 					'action'   => 'deactivate-snippet',
 					'target'   => '#' . $id,
 					'summary'  => sprintf(
@@ -368,7 +378,7 @@ class EMCP_Tools_Code_Snippets_Writer {
 
 		if ( ! $lease->acquire( $name, $owner, 120 ) ) {
 			return new WP_Error(
-				'code_snippets_busy',
+				self::STR_CODE_SNIPPETS_BUSY,
 				__( 'Another process is changing this snippet. Try again in a moment.', 'emcp-tools' ),
 				array( 'status' => 409 )
 			);
@@ -390,14 +400,14 @@ class EMCP_Tools_Code_Snippets_Writer {
 					// File mode and native lock rechecked inside the locks.
 					if ( EMCP_Tools_Code_Snippets_Api::file_mode() ) {
 						return new WP_Error(
-							'file_mode_refused',
+							self::STR_FILE_MODE_REFUSED,
 							__( 'Code Snippets is running snippets from files. Writes are refused in file mode.', 'emcp-tools' )
 						);
 					}
 					if ( EMCP_Tools_Code_Snippets_Api::is_locked( $id ) ) {
 						return new WP_Error(
-							'snippet_locked',
-							__( 'This snippet is locked in Code Snippets.', 'emcp-tools' )
+							self::STR_SNIPPET_LOCKED,
+							__( self::STR_THIS_SNIPPET_IS_LOCKED_IN_CODE_S, 'emcp-tools' )
 						);
 					}
 
@@ -462,15 +472,15 @@ class EMCP_Tools_Code_Snippets_Writer {
 						try {
 							$after = EMCP_Tools_Code_Snippets_Api::lock_row( $id );
 						} catch ( Throwable $e ) {
-							return new WP_Error( 'snippet_readback_failed', $e->getMessage() );
+							return new WP_Error( self::STR_SNIPPET_READBACK_FAILED, $e->getMessage() );
 						}
 						if ( null === $after ) {
-							return new WP_Error( 'snippet_readback_failed', __( 'The snippet could not be read back after saving.', 'emcp-tools' ) );
+							return new WP_Error( self::STR_SNIPPET_READBACK_FAILED, __( 'The snippet could not be read back after saving.', 'emcp-tools' ) );
 						}
 					}
 
 					$history_id = EMCP_Tools_Change_Log::record( array(
-						'domain'   => 'code-snippets',
+						'domain'   => self::STR_CODE_SNIPPETS,
 						'action'   => $mode . '-snippet',
 						'target'   => '#' . $id,
 						'summary'  => sprintf(
@@ -535,7 +545,7 @@ class EMCP_Tools_Code_Snippets_Writer {
 		$before = isset( $rb['before'] ) && is_array( $rb['before'] ) ? $rb['before'] : null;
 		$after  = array_key_exists( 'after', $rb ) ? $rb['after'] : null;
 		if ( $id <= 0 ) {
-			return new WP_Error( 'rollback_failed', __( 'Cannot undo this snippet change.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_ROLLBACK_FAILED, __( 'Cannot undo this snippet change.', 'emcp-tools' ) );
 		}
 
 		$held_by_history = class_exists( 'EMCP_Tools_Change_Log' ) && '' !== EMCP_Tools_Change_Log::rollback_lease_owner();
@@ -547,7 +557,7 @@ class EMCP_Tools_Code_Snippets_Writer {
 			$owner = self::owner();
 			if ( ! $lease->acquire( $name, $owner, 120 ) ) {
 				return new WP_Error(
-					'code_snippets_busy',
+					self::STR_CODE_SNIPPETS_BUSY,
 					__( 'Another process is changing this snippet. Try the undo again in a moment.', 'emcp-tools' ),
 					array( 'status' => 409 )
 				);
@@ -559,12 +569,12 @@ class EMCP_Tools_Code_Snippets_Writer {
 				static function () use ( $id, $mode, $before, $after, $force ) {
 					if ( EMCP_Tools_Code_Snippets_Api::file_mode() ) {
 						return new WP_Error(
-							'file_mode_refused',
+							self::STR_FILE_MODE_REFUSED,
 							__( 'Code Snippets is running snippets from files. Undo is refused in file mode.', 'emcp-tools' )
 						);
 					}
 					if ( EMCP_Tools_Code_Snippets_Api::is_locked( $id ) ) {
-						return new WP_Error( 'snippet_locked', __( 'This snippet is locked in Code Snippets.', 'emcp-tools' ) );
+						return new WP_Error( self::STR_SNIPPET_LOCKED, __( self::STR_THIS_SNIPPET_IS_LOCKED_IN_CODE_S, 'emcp-tools' ) );
 					}
 
 					try {
@@ -593,14 +603,14 @@ class EMCP_Tools_Code_Snippets_Writer {
 							// phpcs:ignore WordPress.DB.DirectDatabaseQuery
 							$ok = $wpdb->delete( $table, array( 'id' => $id ) );
 							if ( false === $ok || ! empty( $wpdb->last_error ) ) {
-								return new WP_Error( 'rollback_failed', ! empty( $wpdb->last_error ) ? $wpdb->last_error : __( 'Could not delete the created snippet.', 'emcp-tools' ) );
+								return new WP_Error( self::STR_ROLLBACK_FAILED, ! empty( $wpdb->last_error ) ? $wpdb->last_error : __( 'Could not delete the created snippet.', 'emcp-tools' ) );
 							}
 						}
 						EMCP_Tools_Code_Snippets_Api::clean_cache();
 						return true;
 					}
 					if ( null === $before ) {
-						return new WP_Error( 'rollback_failed', __( 'No before-image is stored for this undo.', 'emcp-tools' ) );
+						return new WP_Error( self::STR_ROLLBACK_FAILED, __( 'No before-image is stored for this undo.', 'emcp-tools' ) );
 					}
 					if ( 'deleted' === $mode ) {
 						$row = $before;
@@ -609,7 +619,7 @@ class EMCP_Tools_Code_Snippets_Writer {
 						// phpcs:ignore WordPress.DB.DirectDatabaseQuery
 						$ok = $wpdb->insert( $table, $row );
 						if ( false === $ok || ! empty( $wpdb->last_error ) ) {
-							return new WP_Error( 'rollback_failed', ! empty( $wpdb->last_error ) ? $wpdb->last_error : __( 'Could not restore the deleted snippet.', 'emcp-tools' ) );
+							return new WP_Error( self::STR_ROLLBACK_FAILED, ! empty( $wpdb->last_error ) ? $wpdb->last_error : __( 'Could not restore the deleted snippet.', 'emcp-tools' ) );
 						}
 						EMCP_Tools_Code_Snippets_Api::clean_cache();
 						return true;
@@ -620,7 +630,7 @@ class EMCP_Tools_Code_Snippets_Writer {
 					// phpcs:ignore WordPress.DB.DirectDatabaseQuery
 					$ok = $wpdb->update( $table, $row, array( 'id' => $id ) );
 					if ( false === $ok || ! empty( $wpdb->last_error ) ) {
-						return new WP_Error( 'rollback_failed', ! empty( $wpdb->last_error ) ? $wpdb->last_error : __( 'Could not restore the snippet row.', 'emcp-tools' ) );
+						return new WP_Error( self::STR_ROLLBACK_FAILED, ! empty( $wpdb->last_error ) ? $wpdb->last_error : __( 'Could not restore the snippet row.', 'emcp-tools' ) );
 					}
 					EMCP_Tools_Code_Snippets_Api::clean_cache();
 					return true;

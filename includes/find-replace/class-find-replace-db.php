@@ -17,7 +17,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class EMCP_Tools_Find_Replace_Db {
 
-	/** Meta key holding the Elementor tree. */
+	private const STR_ELEMENTOR_DATA = 'elementor_data';
+    private const STR_META_VALUE = 'meta_value';
+    private const STR_POST_CONTENT = 'post_content';
+    /** Meta key holding the Elementor tree. */
 	const META_KEY = '_elementor_data';
 
 	/**
@@ -57,8 +60,8 @@ class EMCP_Tools_Find_Replace_Db {
 
 		return array(
 			'meta_id'        => isset( $meta['meta_id'] ) ? (int) $meta['meta_id'] : null,
-			'elementor_data' => isset( $meta['meta_value'] ) ? (string) $meta['meta_value'] : null,
-			'post_content'   => isset( $post['post_content'] ) ? (string) $post['post_content'] : null,
+			self::STR_ELEMENTOR_DATA => isset( $meta[self::STR_META_VALUE] ) ? (string) $meta[self::STR_META_VALUE] : null,
+			self::STR_POST_CONTENT   => isset( $post[self::STR_POST_CONTENT] ) ? (string) $post[self::STR_POST_CONTENT] : null,
 		);
 	}
 
@@ -83,7 +86,7 @@ class EMCP_Tools_Find_Replace_Db {
 				return new WP_Error( 'meta_missing', __( 'This page has no _elementor_data row to restore.', 'emcp-tools' ) );
 			}
 			// Byte comparison in PHP; MySQL counts identical UPDATEs as 0 rows.
-			if ( (string) $rows['elementor_data'] !== $expect_data || (string) $rows['post_content'] !== $expect_content ) {
+			if ( (string) $rows[self::STR_ELEMENTOR_DATA] !== $expect_data || (string) $rows[self::STR_POST_CONTENT] !== $expect_content ) {
 				return new WP_Error(
 					'swap_refused',
 					__( 'The page changed since this write, so nothing was put back.', 'emcp-tools' )
@@ -121,7 +124,7 @@ class EMCP_Tools_Find_Replace_Db {
 				return new WP_Error( 'meta_missing', __( 'This page has no _elementor_data row to restore.', 'emcp-tools' ) );
 			}
 			if ( ! $force
-				&& ( (string) $rows['elementor_data'] !== $after_data || (string) $rows['post_content'] !== $after_content ) ) {
+				&& ( (string) $rows[self::STR_ELEMENTOR_DATA] !== $after_data || (string) $rows[self::STR_POST_CONTENT] !== $after_content ) ) {
 				return new WP_Error(
 					'conflict',
 					__( 'This page changed since the replacement. Pass force to overwrite anyway.', 'emcp-tools' )
@@ -141,12 +144,12 @@ class EMCP_Tools_Find_Replace_Db {
 	private static function write_bytes( int $post_id, int $meta_id, string $data, string $content ) {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		$wpdb->update( $wpdb->postmeta, array( 'meta_value' => $data ), array( 'meta_id' => $meta_id ) );
+		$wpdb->update( $wpdb->postmeta, array( self::STR_META_VALUE => $data ), array( 'meta_id' => $meta_id ) );
 		if ( $wpdb->last_error ) {
 			return new WP_Error( 'db_write_failed', $wpdb->last_error );
 		}
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		$wpdb->update( $wpdb->posts, array( 'post_content' => $content ), array( 'ID' => $post_id ) );
+		$wpdb->update( $wpdb->posts, array( self::STR_POST_CONTENT => $content ), array( 'ID' => $post_id ) );
 		if ( $wpdb->last_error ) {
 			return new WP_Error( 'db_write_failed', $wpdb->last_error );
 		}
@@ -169,7 +172,7 @@ class EMCP_Tools_Find_Replace_Db {
 			$c = $wpdb->get_var( $wpdb->prepare( "SELECT post_content FROM {$wpdb->posts} WHERE ID = %d", $post_id ) );
 			$content = is_string( $c ) ? $c : '';
 		}
-		return array( 'elementor_data' => $data, 'post_content' => $content );
+		return array( self::STR_ELEMENTOR_DATA => $data, self::STR_POST_CONTENT => $content );
 	}
 
 	/** Clear post, meta and Elementor caches for one post. */

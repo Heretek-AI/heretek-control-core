@@ -19,7 +19,12 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Themer_CPT {
 
-	const POST_TYPE = 'emcp_theme_template';
+	private const STR_MAP_META_CAP = 'map_meta_cap';
+    private const STR_ADMIN_NOTICES = 'admin_notices';
+    private const STR_GET_CURRENT_SCREEN = 'get_current_screen';
+    private const STR_P_DIV = '</p></div>';
+    private const STR_POST_STATUS = 'post_status';
+    const POST_TYPE = 'emcp_theme_template';
 
 	/** Slot types: they fill a page region and take display conditions. */
 	const SLOT_TYPES = array( 'header', 'footer', 'single', 'archive', 'search', '404' );
@@ -56,8 +61,8 @@ class EMCP_Tools_Themer_CPT {
 	 * whole menu is gated behind module status.
 	 */
 	public function register(): void {
-		add_filter( 'map_meta_cap', array( __CLASS__, 'map_template_caps' ), 5, 4 );
-		add_filter( 'map_meta_cap', array( __CLASS__, 'protect_php_backed_template' ), 10, 4 );
+		add_filter( self::STR_MAP_META_CAP, array( __CLASS__, 'map_template_caps' ), 5, 4 );
+		add_filter( self::STR_MAP_META_CAP, array( __CLASS__, 'protect_php_backed_template' ), 10, 4 );
 
 		register_post_type(
 			self::POST_TYPE,
@@ -80,7 +85,7 @@ class EMCP_Tools_Themer_CPT {
 				'rewrite'             => false,
 				'query_var'           => false,
 				'capability_type'     => self::CAPABILITY_TYPE,
-				'map_meta_cap'        => true,
+				self::STR_MAP_META_CAP        => true,
 				'supports'            => array( 'title', 'editor', 'author', 'custom-fields' ),
 				'labels'              => array(
 					'name'               => __( 'EMCP Themer', 'emcp-tools' ),
@@ -108,9 +113,9 @@ class EMCP_Tools_Themer_CPT {
 		// Native CPT-screen niceties: a Type column + the theme-adapter status notice.
 		add_filter( 'manage_' . self::POST_TYPE . '_posts_columns', array( $this, 'admin_columns' ) );
 		add_action( 'manage_' . self::POST_TYPE . '_posts_custom_column', array( $this, 'render_admin_column' ), 10, 2 );
-		add_action( 'admin_notices', array( $this, 'render_free_limits_notice' ) );
-		add_action( 'admin_notices', array( $this, 'render_adapter_notice' ) );
-		add_action( 'admin_notices', array( $this, 'render_type_mismatch_notice' ) );
+		add_action( self::STR_ADMIN_NOTICES, array( $this, 'render_free_limits_notice' ) );
+		add_action( self::STR_ADMIN_NOTICES, array( $this, 'render_adapter_notice' ) );
+		add_action( self::STR_ADMIN_NOTICES, array( $this, 'render_type_mismatch_notice' ) );
 
 		// Let Elementor offer "Edit with Elementor" on our CPT.
 		add_filter(
@@ -264,7 +269,7 @@ class EMCP_Tools_Themer_CPT {
 	 * the "Add New" wall, and states exactly what Pro unlocks.
 	 */
 	public function render_free_limits_notice(): void {
-		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		$screen = function_exists( self::STR_GET_CURRENT_SCREEN ) ? get_current_screen() : null;
 		if ( ! $screen || 'edit-' . self::POST_TYPE !== $screen->id ) {
 			return;
 		}
@@ -321,7 +326,7 @@ class EMCP_Tools_Themer_CPT {
 	 * Show the detected theme-adapter status as a notice on the CPT list screen.
 	 */
 	public function render_adapter_notice(): void {
-		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		$screen = function_exists( self::STR_GET_CURRENT_SCREEN ) ? get_current_screen() : null;
 		if ( ! $screen || 'edit-' . self::POST_TYPE !== $screen->id ) {
 			return;
 		}
@@ -332,9 +337,9 @@ class EMCP_Tools_Themer_CPT {
 				/* translators: %s: theme name */
 				esc_html__( 'EMCP Themer: your theme (%s) is directly supported, standalone headers & footers inject cleanly. Body templates (single/archive/search/404) work on every theme.', 'emcp-tools' ),
 				esc_html( (string) $theme )
-			) . '</p></div>';
+			) . self::STR_P_DIV;
 		} else {
-			echo '<div class="notice notice-warning"><p>' . esc_html__( 'EMCP Themer: body templates (single/archive/search/404) work on every theme. For standalone header/footer replacement your theme is not directly supported, add emcp_themer_location( \'header\' ) / emcp_themer_location( \'footer\' ) to your theme, or enable the full-page-takeover fallback (set the emcp_tools_module_themer_force_render option to 1).', 'emcp-tools' ) . '</p></div>';
+			echo '<div class="notice notice-warning"><p>' . esc_html__( 'EMCP Themer: body templates (single/archive/search/404) work on every theme. For standalone header/footer replacement your theme is not directly supported, add emcp_themer_location( \'header\' ) / emcp_themer_location( \'footer\' ) to your theme, or enable the full-page-takeover fallback (set the emcp_tools_module_themer_force_render option to 1).', 'emcp-tools' ) . self::STR_P_DIV;
 		}
 	}
 
@@ -346,7 +351,7 @@ class EMCP_Tools_Themer_CPT {
 	 * templates with no type (which never render).
 	 */
 	public function render_type_mismatch_notice(): void {
-		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		$screen = function_exists( self::STR_GET_CURRENT_SCREEN ) ? get_current_screen() : null;
 		if ( ! $screen || 'edit-' . self::POST_TYPE !== $screen->id || ! current_user_can( 'edit_posts' ) ) {
 			return;
 		}
@@ -354,7 +359,7 @@ class EMCP_Tools_Themer_CPT {
 		$query = new WP_Query(
 			array(
 				'post_type'      => self::POST_TYPE,
-				'post_status'    => array( 'publish', 'draft' ),
+				self::STR_POST_STATUS    => array( 'publish', 'draft' ),
 				'posts_per_page' => 200,
 				'no_found_rows'  => true,
 				'fields'         => 'ids',
@@ -387,7 +392,7 @@ class EMCP_Tools_Themer_CPT {
 				esc_html( $f['reason'] )
 			);
 		}
-		echo '</ul><p class="description">' . esc_html__( 'A template\'s "Template type" controls where it renders: a Single/Archive template fills the content area (keeping your theme header/footer), while a Header/Footer template replaces the theme\'s header/footer. Open the template to fix its type.', 'emcp-tools' ) . '</p></div>';
+		echo '</ul><p class="description">' . esc_html__( 'A template\'s "Template type" controls where it renders: a Single/Archive template fills the content area (keeping your theme header/footer), while a Header/Footer template replaces the theme\'s header/footer. Open the template to fix its type.', 'emcp-tools' ) . self::STR_P_DIV;
 	}
 
 	/**
@@ -585,7 +590,7 @@ class EMCP_Tools_Themer_CPT {
 		$ids = get_posts(
 			array(
 				'post_type'        => $pv['post_type'],
-				'post_status'      => 'publish',
+				self::STR_POST_STATUS      => 'publish',
 				'numberposts'      => 1,
 				'fields'           => 'ids',
 				'suppress_filters' => false,
@@ -670,7 +675,7 @@ class EMCP_Tools_Themer_CPT {
 		$q = new WP_Query(
 			array(
 				'post_type'      => self::POST_TYPE,
-				'post_status'    => array( 'publish', 'draft' ),
+				self::STR_POST_STATUS    => array( 'publish', 'draft' ),
 				'posts_per_page' => 1,
 				'fields'         => 'ids',
 				'meta_key'       => EMCP_Tools_Themer_Index::META_TYPE,

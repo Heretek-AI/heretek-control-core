@@ -20,7 +20,12 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Nav_Menu_Abilities {
 
-	/**
+	private const STR_DESCRIPTION = 'description';
+    private const STR_MISSING_MENU = 'missing_menu';
+    private const STR_CONTAINER_CLASS = 'container_class';
+    private const STR_MENU_CLASS = 'menu_class';
+    private const STR_THE_MENU_ARGUMENT_IS_REQUIRED = 'The "menu" argument is required.';
+    /**
 	 * All registered ability names.
 	 *
 	 * @var string[]
@@ -82,15 +87,15 @@ class EMCP_Tools_Nav_Menu_Abilities {
 			'emcp-tools/menu-read',
 			array(
 				'label'               => __( 'Menu Read', 'emcp-tools' ),
-				'description'         => __( 'Read WordPress nav menus: list menus, get a menu\'s nested item tree, list theme locations, and render a menu to HTML. Call with no "operation" to list the available read operations and their arguments, then call again with { operation, arguments }.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Read WordPress nav menus: list menus, get a menu\'s nested item tree, list theme locations, and render a menu to HTML. Call with no "operation" to list the available read operations and their arguments, then call again with { operation, arguments }.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
 				'execute_callback'    => array( $this, 'run_menu_read' ),
 				'permission_callback' => array( $this, 'check_permission' ),
 				'input_schema'        => array(
 					'type'       => 'object',
 					'properties' => array(
-						'operation' => array( 'type' => 'string', 'description' => __( 'The read operation to run. Omit to list operations. One of: list-menus, get-menu, list-locations, render.', 'emcp-tools' ) ),
-						'arguments' => array( 'type' => 'object', 'description' => __( 'Arguments for the chosen operation (see the catalog returned when operation is omitted).', 'emcp-tools' ) ),
+						'operation' => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'The read operation to run. Omit to list operations. One of: list-menus, get-menu, list-locations, render.', 'emcp-tools' ) ),
+						'arguments' => array( 'type' => 'object', self::STR_DESCRIPTION => __( 'Arguments for the chosen operation (see the catalog returned when operation is omitted).', 'emcp-tools' ) ),
 					),
 				),
 				'meta'                => array(
@@ -112,15 +117,15 @@ class EMCP_Tools_Nav_Menu_Abilities {
 			'emcp-tools/menu-write',
 			array(
 				'label'               => __( 'Menu Write', 'emcp-tools' ),
-				'description'         => __( 'Manage WordPress nav menus: create/rename/delete menus, assign theme locations, and add/update/delete/reorder items. Call with no "operation" to list the available write operations and their arguments, then call again with { operation, arguments }.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Manage WordPress nav menus: create/rename/delete menus, assign theme locations, and add/update/delete/reorder items. Call with no "operation" to list the available write operations and their arguments, then call again with { operation, arguments }.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
 				'execute_callback'    => array( $this, 'run_menu_write' ),
 				'permission_callback' => array( $this, 'check_permission' ),
 				'input_schema'        => array(
 					'type'       => 'object',
 					'properties' => array(
-						'operation' => array( 'type' => 'string', 'description' => __( 'The write operation to run. Omit to list operations. One of: create-menu, rename-menu, delete-menu, assign-location, unassign-location, add-item, update-item, delete-item, reorder-items.', 'emcp-tools' ) ),
-						'arguments' => array( 'type' => 'object', 'description' => __( 'Arguments for the chosen operation (see the catalog returned when operation is omitted).', 'emcp-tools' ) ),
+						'operation' => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'The write operation to run. Omit to list operations. One of: create-menu, rename-menu, delete-menu, assign-location, unassign-location, add-item, update-item, delete-item, reorder-items.', 'emcp-tools' ) ),
+						'arguments' => array( 'type' => 'object', self::STR_DESCRIPTION => __( 'Arguments for the chosen operation (see the catalog returned when operation is omitted).', 'emcp-tools' ) ),
 					),
 				),
 				'meta'                => array(
@@ -210,7 +215,7 @@ class EMCP_Tools_Nav_Menu_Abilities {
 			}
 			$list[] = array(
 				'operation'   => $name,
-				'description' => $op['desc'],
+				self::STR_DESCRIPTION => $op['desc'],
 			);
 		}
 		return array(
@@ -372,7 +377,7 @@ class EMCP_Tools_Nav_Menu_Abilities {
 				'url'         => (string) $item->url,
 				'target'      => (string) $item->target,
 				'classes'     => array_values( array_filter( (array) $item->classes ) ),
-				'description' => (string) $item->description,
+				self::STR_DESCRIPTION => (string) $item->description,
 				'xfn'         => (string) $item->xfn,
 				'parent'      => (int) $item->menu_item_parent,
 				'position'    => (int) $item->menu_order,
@@ -454,8 +459,8 @@ class EMCP_Tools_Nav_Menu_Abilities {
 			$raw                      = is_array( $args['classes'] ) ? implode( ' ', $args['classes'] ) : (string) $args['classes'];
 			$out['menu-item-classes'] = $this->sanitize_class_list( $raw );
 		}
-		if ( isset( $args['description'] ) ) {
-			$out['menu-item-description'] = sanitize_text_field( (string) $args['description'] );
+		if ( isset( $args[self::STR_DESCRIPTION] ) ) {
+			$out['menu-item-description'] = sanitize_text_field( (string) $args[self::STR_DESCRIPTION] );
 		}
 		if ( isset( $args['xfn'] ) ) {
 			$out['menu-item-xfn'] = sanitize_text_field( (string) $args['xfn'] );
@@ -497,7 +502,7 @@ class EMCP_Tools_Nav_Menu_Abilities {
 	 */
 	private function op_get_menu( array $args ) {
 		if ( ! isset( $args['menu'] ) || '' === $args['menu'] ) {
-			return new \WP_Error( 'missing_menu', __( 'The "menu" argument (id, slug, or name) is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_MENU, __( 'The "menu" argument (id, slug, or name) is required.', 'emcp-tools' ) );
 		}
 		$menu = $this->resolve_menu( $args['menu'] );
 		if ( is_wp_error( $menu ) ) {
@@ -536,7 +541,7 @@ class EMCP_Tools_Nav_Menu_Abilities {
 			}
 			$rows[] = array(
 				'location'    => (string) $slug,
-				'description' => (string) $label,
+				self::STR_DESCRIPTION => (string) $label,
 				'menu_id'     => $menu_id ? $menu_id : null,
 				'menu_name'   => $menu_name,
 			);
@@ -572,11 +577,11 @@ class EMCP_Tools_Nav_Menu_Abilities {
 			$container            = strtolower( trim( (string) $args['container'] ) );
 			$wp_args['container'] = ( '' === $container || 'false' === $container || '0' === $container || 'none' === $container ) ? false : sanitize_key( $container );
 		}
-		if ( isset( $args['container_class'] ) ) {
-			$wp_args['container_class'] = $this->sanitize_class_list( $args['container_class'] );
+		if ( isset( $args[self::STR_CONTAINER_CLASS] ) ) {
+			$wp_args[self::STR_CONTAINER_CLASS] = $this->sanitize_class_list( $args[self::STR_CONTAINER_CLASS] );
 		}
-		if ( isset( $args['menu_class'] ) ) {
-			$wp_args['menu_class'] = $this->sanitize_class_list( $args['menu_class'] );
+		if ( isset( $args[self::STR_MENU_CLASS] ) ) {
+			$wp_args[self::STR_MENU_CLASS] = $this->sanitize_class_list( $args[self::STR_MENU_CLASS] );
 		}
 		if ( isset( $args['menu_id'] ) ) {
 			$wp_args['menu_id'] = sanitize_html_class( (string) $args['menu_id'] );
@@ -621,7 +626,7 @@ class EMCP_Tools_Nav_Menu_Abilities {
 	 */
 	private function op_rename_menu( array $args ) {
 		if ( ! isset( $args['menu'] ) || '' === $args['menu'] ) {
-			return new \WP_Error( 'missing_menu', __( 'The "menu" argument is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_MENU, __( self::STR_THE_MENU_ARGUMENT_IS_REQUIRED, 'emcp-tools' ) );
 		}
 		$menu = $this->resolve_menu( $args['menu'] );
 		if ( is_wp_error( $menu ) ) {
@@ -650,7 +655,7 @@ class EMCP_Tools_Nav_Menu_Abilities {
 	 */
 	private function op_delete_menu( array $args ) {
 		if ( ! isset( $args['menu'] ) || '' === $args['menu'] ) {
-			return new \WP_Error( 'missing_menu', __( 'The "menu" argument is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_MENU, __( self::STR_THE_MENU_ARGUMENT_IS_REQUIRED, 'emcp-tools' ) );
 		}
 		$menu = $this->resolve_menu( $args['menu'] );
 		if ( is_wp_error( $menu ) ) {
@@ -674,7 +679,7 @@ class EMCP_Tools_Nav_Menu_Abilities {
 	 */
 	private function op_assign_location( array $args ) {
 		if ( ! isset( $args['menu'] ) || '' === $args['menu'] ) {
-			return new \WP_Error( 'missing_menu', __( 'The "menu" argument is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_MENU, __( self::STR_THE_MENU_ARGUMENT_IS_REQUIRED, 'emcp-tools' ) );
 		}
 		$menu = $this->resolve_menu( $args['menu'] );
 		if ( is_wp_error( $menu ) ) {
@@ -726,7 +731,7 @@ class EMCP_Tools_Nav_Menu_Abilities {
 	 */
 	private function op_add_item( array $args ) {
 		if ( ! isset( $args['menu'] ) || '' === $args['menu'] ) {
-			return new \WP_Error( 'missing_menu', __( 'The "menu" argument is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_MENU, __( self::STR_THE_MENU_ARGUMENT_IS_REQUIRED, 'emcp-tools' ) );
 		}
 		$menu = $this->resolve_menu( $args['menu'] );
 		if ( is_wp_error( $menu ) ) {
@@ -820,7 +825,7 @@ class EMCP_Tools_Nav_Menu_Abilities {
 			'menu-item-position'   => isset( $args['position'] ) ? (int) $args['position'] : (int) $existing->menu_order,
 			'menu-item-title'      => isset( $args['title'] ) ? sanitize_text_field( (string) $args['title'] ) : (string) $existing->post_title,
 			'menu-item-url'        => isset( $args['url'] ) ? esc_url_raw( (string) $args['url'] ) : (string) $existing->url,
-			'menu-item-description' => isset( $args['description'] ) ? sanitize_text_field( (string) $args['description'] ) : (string) $existing->description,
+			'menu-item-description' => isset( $args[self::STR_DESCRIPTION] ) ? sanitize_text_field( (string) $args[self::STR_DESCRIPTION] ) : (string) $existing->description,
 			'menu-item-target'     => isset( $args['target'] ) ? ( '_blank' === (string) $args['target'] ? '_blank' : '' ) : (string) $existing->target,
 			'menu-item-classes'    => isset( $args['classes'] ) ? $this->sanitize_class_list( is_array( $args['classes'] ) ? implode( ' ', $args['classes'] ) : (string) $args['classes'] ) : implode( ' ', (array) $existing->classes ),
 			'menu-item-xfn'        => isset( $args['xfn'] ) ? sanitize_text_field( (string) $args['xfn'] ) : (string) $existing->xfn,
@@ -851,7 +856,7 @@ class EMCP_Tools_Nav_Menu_Abilities {
 	 */
 	private function op_reorder_items( array $args ) {
 		if ( ! isset( $args['menu'] ) || '' === $args['menu'] ) {
-			return new \WP_Error( 'missing_menu', __( 'The "menu" argument is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_MENU, __( self::STR_THE_MENU_ARGUMENT_IS_REQUIRED, 'emcp-tools' ) );
 		}
 		$menu = $this->resolve_menu( $args['menu'] );
 		if ( is_wp_error( $menu ) ) {

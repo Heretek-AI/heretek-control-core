@@ -28,7 +28,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Kadence_Blocks_Integration extends EMCP_Tools_Theme_Integration {
 
-	protected function capabilities(): array {
+	private const STR_ATTRIBUTES = 'attributes';
+    private const STR_INCLUDE_PRO = 'include_pro';
+    private const STR_COUNT_ATTR = 'count_attr';
+    protected function capabilities(): array {
 		return array( 'supports_patterns' => true, 'supports_preview' => true, 'styles_model' => 'uniqueid' );
 	}
 
@@ -141,7 +144,7 @@ class EMCP_Tools_Kadence_Blocks_Integration extends EMCP_Tools_Theme_Integration
 		if ( ! EMCP_Tools_Kadence_Blocks_Catalog::is_known( $name ) ) {
 			return new WP_Error( 'unknown_block', sprintf( /* translators: %s: block name. */ __( 'Unknown Kadence block: %s', 'emcp-tools' ), $name ), array( 'status' => 404 ) );
 		}
-		$attrs    = ( isset( $input['attributes'] ) && is_array( $input['attributes'] ) ) ? $input['attributes'] : array();
+		$attrs    = ( isset( $input[self::STR_ATTRIBUTES] ) && is_array( $input[self::STR_ATTRIBUTES] ) ) ? $input[self::STR_ATTRIBUTES] : array();
 		$position = ( isset( $input['position'] ) && is_array( $input['position'] ) ) ? $input['position'] : array( 'mode' => 'append' );
 
 		$block  = $this->build_block( $name, $attrs );
@@ -183,12 +186,12 @@ class EMCP_Tools_Kadence_Blocks_Integration extends EMCP_Tools_Theme_Integration
 		}
 		if ( ! empty( $input['categories'] ) ) {
 			// Category discovery lists all category names by default (incl. pro).
-			$include_pro = array_key_exists( 'include_pro', $input ) ? ! empty( $input['include_pro'] ) : true;
+			$include_pro = array_key_exists( self::STR_INCLUDE_PRO, $input ) ? ! empty( $input[self::STR_INCLUDE_PRO] ) : true;
 			return array( 'categories' => EMCP_Tools_Kadence_Pattern_Library::categories( $include_pro ) );
 		}
 		$category    = isset( $input['category'] ) ? (string) $input['category'] : '';
 		$search      = isset( $input['search'] ) ? (string) $input['search'] : '';
-		$include_pro = ! empty( $input['include_pro'] );
+		$include_pro = ! empty( $input[self::STR_INCLUDE_PRO] );
 		$patterns    = EMCP_Tools_Kadence_Pattern_Library::list_patterns( $category, $search, $include_pro );
 		$out         = array(
 			'count'    => count( $patterns ),
@@ -313,7 +316,7 @@ class EMCP_Tools_Kadence_Blocks_Integration extends EMCP_Tools_Theme_Integration
 		foreach ( $keys as $k ) {
 			$params[] = array( 'name' => $k, 'default' => $real[ $k ] );
 		}
-		$entry['attributes']       = $params;
+		$entry[self::STR_ATTRIBUTES]       = $params;
 		$entry['total_attributes'] = count( $real );
 		if ( empty( $highlight ) && count( $real ) > count( $keys ) ) {
 			$entry['note'] = sprintf(
@@ -379,8 +382,8 @@ class EMCP_Tools_Kadence_Blocks_Integration extends EMCP_Tools_Theme_Integration
 		if ( ! empty( $structure['inner'] ) ) {
 			$tpl   = $structure['inner'];
 			$count = (int) ( $tpl['default_count'] ?? 1 );
-			if ( ! empty( $tpl['count_attr'] ) && isset( $attrs[ $tpl['count_attr'] ] ) && is_numeric( $attrs[ $tpl['count_attr'] ] ) ) {
-				$count = max( 1, (int) $attrs[ $tpl['count_attr'] ] );
+			if ( ! empty( $tpl[self::STR_COUNT_ATTR] ) && isset( $attrs[ $tpl[self::STR_COUNT_ATTR] ] ) && is_numeric( $attrs[ $tpl[self::STR_COUNT_ATTR] ] ) ) {
+				$count = max( 1, (int) $attrs[ $tpl[self::STR_COUNT_ATTR] ] );
 			}
 			for ( $i = 0; $i < $count; $i++ ) {
 				$inner_blocks[] = $this->build_block( (string) $tpl['child'], array() );

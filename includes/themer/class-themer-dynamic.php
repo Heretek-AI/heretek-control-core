@@ -22,7 +22,24 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Themer_Dynamic {
 
-	/** Tags an element may render as. */
+	private const STR_GET_THE_ARCHIVE_TITLE_PREFIX = 'get_the_archive_title_prefix';
+    private const STR_RETURN_EMPTY_STRING = '__return_empty_string';
+    private const STR_NAV_CLASS_EMCP_DYN_EMCP_DYN_BREA = '<nav class="emcp-dyn emcp-dyn-breadcrumbs" aria-label="Breadcrumb">';
+    private const STR_HOME_LABEL = 'home_label';
+    private const STR_SPAN_ARIA_CURRENT_PAGE = '<span aria-current="page">';
+    private const STR_CATEGORIES = 'categories';
+    private const STR_DESCRIPTION = 'description';
+    private const STR_DIV_CLASS_EMCP_DYN_EMCP_DYN_POST = '<div class="emcp-dyn emcp-dyn-post-content entry-content">';
+    private const STR_SHOW_IMAGE = 'show_image';
+    private const STR_SHOW_TITLE = 'show_title';
+    private const STR_SHOW_EXCERPT = 'show_excerpt';
+    private const STR_PAGINATION = 'pagination';
+    private const STR_FEATURED_IMAGE = 'featured-image';
+    private const STR_POST_EXCERPT = 'post-excerpt';
+    private const STR_POST_TITLE = 'post-title';
+    private const STR_ARCHIVE_TITLE = 'archive-title';
+    private const STR_SITE_TITLE = 'site-title';
+    /** Tags an element may render as. */
 	const TITLE_TAGS = array( 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'div', 'span', 'p' );
 
 	/**
@@ -147,9 +164,9 @@ class EMCP_Tools_Themer_Dynamic {
 		if ( empty( $args['show_prefix'] ) ) {
 			// WP 5.5+ exposes the "Category:" / "Tag:" / "Author:" prefix as a
 			// filterable string, the robust way to drop it.
-			add_filter( 'get_the_archive_title_prefix', '__return_empty_string' );
+			add_filter( self::STR_GET_THE_ARCHIVE_TITLE_PREFIX, self::STR_RETURN_EMPTY_STRING );
 			$title = get_the_archive_title();
-			remove_filter( 'get_the_archive_title_prefix', '__return_empty_string' );
+			remove_filter( self::STR_GET_THE_ARCHIVE_TITLE_PREFIX, self::STR_RETURN_EMPTY_STRING );
 		} else {
 			$title = get_the_archive_title();
 		}
@@ -170,7 +187,7 @@ class EMCP_Tools_Themer_Dynamic {
 	public static function breadcrumbs( array $args = array() ): string {
 		// Prefer a well-tested SEO-plugin breadcrumb if the site has one.
 		if ( function_exists( 'yoast_breadcrumb' ) ) {
-			$out = yoast_breadcrumb( '<nav class="emcp-dyn emcp-dyn-breadcrumbs" aria-label="Breadcrumb">', '</nav>', false );
+			$out = yoast_breadcrumb( self::STR_NAV_CLASS_EMCP_DYN_EMCP_DYN_BREA, '</nav>', false );
 			if ( is_string( $out ) && '' !== trim( $out ) ) {
 				return $out;
 			}
@@ -178,7 +195,7 @@ class EMCP_Tools_Themer_Dynamic {
 		if ( function_exists( 'rank_math_the_breadcrumbs' ) ) {
 			$out = do_shortcode( '[rank_math_breadcrumb]' );
 			if ( '' !== trim( (string) $out ) ) {
-				return '<nav class="emcp-dyn emcp-dyn-breadcrumbs" aria-label="Breadcrumb">' . $out . '</nav>';
+				return self::STR_NAV_CLASS_EMCP_DYN_EMCP_DYN_BREA . $out . '</nav>';
 			}
 		}
 		if ( function_exists( 'seopress_display_breadcrumbs' ) ) {
@@ -200,7 +217,7 @@ class EMCP_Tools_Themer_Dynamic {
 	 */
 	private static function fallback_breadcrumbs( array $args ): string {
 		$sep   = isset( $args['separator'] ) && '' !== $args['separator'] ? (string) $args['separator'] : '/';
-		$home  = isset( $args['home_label'] ) && '' !== $args['home_label'] ? (string) $args['home_label'] : __( 'Home', 'emcp-tools' );
+		$home  = isset( $args[self::STR_HOME_LABEL] ) && '' !== $args[self::STR_HOME_LABEL] ? (string) $args[self::STR_HOME_LABEL] : __( 'Home', 'emcp-tools' );
 		$crumb = array( '<a href="' . esc_url( home_url( '/' ) ) . '">' . esc_html( $home ) . '</a>' );
 
 		if ( is_singular() ) {
@@ -217,21 +234,21 @@ class EMCP_Tools_Themer_Dynamic {
 					$crumb[] = '<a href="' . esc_url( (string) get_post_type_archive_link( $type ) ) . '">' . esc_html( $obj->labels->name ) . '</a>';
 				}
 			}
-			$crumb[] = '<span aria-current="page">' . esc_html( get_the_title( $id ) ) . '</span>';
+			$crumb[] = self::STR_SPAN_ARIA_CURRENT_PAGE . esc_html( get_the_title( $id ) ) . '</span>';
 		} elseif ( is_archive() || is_home() ) {
-			$crumb[] = '<span aria-current="page">' . wp_kses_post( self::archive_title_text() ) . '</span>';
+			$crumb[] = self::STR_SPAN_ARIA_CURRENT_PAGE . wp_kses_post( self::archive_title_text() ) . '</span>';
 		} elseif ( is_search() ) {
 			/* translators: %s: search query */
-			$crumb[] = '<span aria-current="page">' . esc_html( sprintf( __( 'Search: %s', 'emcp-tools' ), get_search_query() ) ) . '</span>';
+			$crumb[] = self::STR_SPAN_ARIA_CURRENT_PAGE . esc_html( sprintf( __( 'Search: %s', 'emcp-tools' ), get_search_query() ) ) . '</span>';
 		} elseif ( is_404() ) {
-			$crumb[] = '<span aria-current="page">' . esc_html__( '404 Not Found', 'emcp-tools' ) . '</span>';
+			$crumb[] = self::STR_SPAN_ARIA_CURRENT_PAGE . esc_html__( '404 Not Found', 'emcp-tools' ) . '</span>';
 		}
 
 		$html = implode(
 			' <span class="emcp-dyn-sep" aria-hidden="true">' . esc_html( $sep ) . '</span> ',
 			$crumb
 		);
-		return '<nav class="emcp-dyn emcp-dyn-breadcrumbs" aria-label="Breadcrumb">' . $html . '</nav>';
+		return self::STR_NAV_CLASS_EMCP_DYN_EMCP_DYN_BREA . $html . '</nav>';
 	}
 
 	/**
@@ -240,9 +257,9 @@ class EMCP_Tools_Themer_Dynamic {
 	 * @return string
 	 */
 	private static function archive_title_text(): string {
-		add_filter( 'get_the_archive_title_prefix', '__return_empty_string' );
+		add_filter( self::STR_GET_THE_ARCHIVE_TITLE_PREFIX, self::STR_RETURN_EMPTY_STRING );
 		$title = get_the_archive_title();
-		remove_filter( 'get_the_archive_title_prefix', '__return_empty_string' );
+		remove_filter( self::STR_GET_THE_ARCHIVE_TITLE_PREFIX, self::STR_RETURN_EMPTY_STRING );
 		return wp_strip_all_tags( (string) $title );
 	}
 
@@ -257,7 +274,7 @@ class EMCP_Tools_Themer_Dynamic {
 		if ( ! $id ) {
 			return '';
 		}
-		$items = isset( $args['items'] ) && is_array( $args['items'] ) ? $args['items'] : array( 'date', 'author', 'categories' );
+		$items = isset( $args['items'] ) && is_array( $args['items'] ) ? $args['items'] : array( 'date', 'author', self::STR_CATEGORIES );
 		$out   = array();
 
 		foreach ( $items as $item ) {
@@ -269,7 +286,7 @@ class EMCP_Tools_Themer_Dynamic {
 					$author = (int) get_post_field( 'post_author', $id );
 					$out[]  = '<li class="emcp-dyn-meta-author"><a href="' . esc_url( (string) get_author_posts_url( $author ) ) . '">' . esc_html( (string) get_the_author_meta( 'display_name', $author ) ) . '</a></li>';
 					break;
-				case 'categories':
+				case self::STR_CATEGORIES:
 					$cats = get_the_category_list( ', ', '', $id );
 					if ( '' !== $cats ) {
 						$out[] = '<li class="emcp-dyn-meta-cats">' . wp_kses_post( $cats ) . '</li>';
@@ -285,6 +302,8 @@ class EMCP_Tools_Themer_Dynamic {
 					$count = (int) get_comments_number( $id );
 					$out[] = '<li class="emcp-dyn-meta-comments"><a href="' . esc_url( (string) get_comments_link( $id ) ) . '">' . esc_html( sprintf( /* translators: %s: number of comments. */ _n( '%s comment', '%s comments', $count, 'emcp-tools' ), number_format_i18n( $count ) ) ) . '</a></li>';
 					break;
+                default:
+                    break;
 			}
 		}
 
@@ -327,7 +346,7 @@ class EMCP_Tools_Themer_Dynamic {
 		$tag  = self::tag( (string) ( $args['tag'] ?? 'span' ), 'span' );
 		$html = '<' . $tag . ' class="emcp-dyn emcp-dyn-site-title"><a href="' . esc_url( home_url( '/' ) ) . '">' . esc_html( (string) get_bloginfo( 'name' ) ) . '</a></' . $tag . '>';
 		if ( ! empty( $args['show_tagline'] ) ) {
-			$desc = (string) get_bloginfo( 'description' );
+			$desc = (string) get_bloginfo( self::STR_DESCRIPTION );
 			if ( '' !== $desc ) {
 				$html .= '<span class="emcp-dyn emcp-dyn-site-tagline">' . esc_html( $desc ) . '</span>';
 			}
@@ -406,7 +425,7 @@ class EMCP_Tools_Themer_Dynamic {
 		}
 		// A password-protected post shows WordPress's password form until it is unlocked, as the_content() does.
 		if ( function_exists( 'post_password_required' ) && post_password_required( $id ) ) {
-			return '<div class="emcp-dyn emcp-dyn-post-content entry-content">' . get_the_password_form( $id ) . '</div>';
+			return self::STR_DIV_CLASS_EMCP_DYN_EMCP_DYN_POST . get_the_password_form( $id ) . '</div>';
 		}
 		// A post whose own content holds the Post Content block would render itself
 		// again and again; render each post once per nesting (other posts, such as
@@ -440,13 +459,13 @@ class EMCP_Tools_Themer_Dynamic {
 			$rendering_bricks = true;
 			try {
 				$content = \Bricks\Frontend::render_data( \Bricks\Database::get_data( $id, 'content' ), 'content' );
-				return '<div class="emcp-dyn emcp-dyn-post-content entry-content">' . $content . '</div>';
+				return self::STR_DIV_CLASS_EMCP_DYN_EMCP_DYN_POST . $content . '</div>';
 			} finally { $rendering_bricks = false; }
 		}
 		$content = get_post_field( 'post_content', $id );
 		$content = apply_filters( 'the_content', (string) $content );
 		$content = str_replace( ']]>', ']]&gt;', $content );
-		return '<div class="emcp-dyn emcp-dyn-post-content entry-content">' . $content . '</div>';
+		return self::STR_DIV_CLASS_EMCP_DYN_EMCP_DYN_POST . $content . '</div>';
 	}
 
 	/**
@@ -482,9 +501,9 @@ class EMCP_Tools_Themer_Dynamic {
 		$layout   = 'list' === ( $args['layout'] ?? 'grid' ) ? 'list' : 'grid';
 		$columns  = max( 1, min( 6, (int) ( $args['columns'] ?? 3 ) ) );
 		$defaults = array(
-			'show_image'   => true,
-			'show_title'   => true,
-			'show_excerpt' => true,
+			self::STR_SHOW_IMAGE   => true,
+			self::STR_SHOW_TITLE   => true,
+			self::STR_SHOW_EXCERPT => true,
 			'show_meta'    => true,
 			'show_more'    => true,
 		);
@@ -497,7 +516,7 @@ class EMCP_Tools_Themer_Dynamic {
 		if ( $main_is_archive && ! self::is_preview_context() ) {
 			$query    = $wp_query;
 			$own      = false;
-			$paginate = ! empty( $args['pagination'] );
+			$paginate = ! empty( $args[self::STR_PAGINATION] );
 		} else {
 			// Sample query for the editor/preview, honor optional query args so the
 			// preview can reflect a specific CPT / ordering / taxonomy term instead
@@ -570,17 +589,17 @@ class EMCP_Tools_Themer_Dynamic {
 	 */
 	private static function loop_card( array $args, string $more_text ): string {
 		$card = '<article class="emcp-dyn-card">';
-		if ( ! empty( $args['show_image'] ) && has_post_thumbnail() ) {
+		if ( ! empty( $args[self::STR_SHOW_IMAGE] ) && has_post_thumbnail() ) {
 			$card .= '<a class="emcp-dyn-card-media" href="' . esc_url( (string) get_permalink() ) . '">' . get_the_post_thumbnail( null, 'medium_large' ) . '</a>';
 		}
 		$card .= '<div class="emcp-dyn-card-body">';
 		if ( ! empty( $args['show_meta'] ) ) {
 			$card .= '<div class="emcp-dyn-card-meta">' . esc_html( (string) get_the_date() ) . '</div>';
 		}
-		if ( ! empty( $args['show_title'] ) ) {
+		if ( ! empty( $args[self::STR_SHOW_TITLE] ) ) {
 			$card .= '<h3 class="emcp-dyn-card-title"><a href="' . esc_url( (string) get_permalink() ) . '">' . esc_html( (string) get_the_title() ) . '</a></h3>';
 		}
-		if ( ! empty( $args['show_excerpt'] ) ) {
+		if ( ! empty( $args[self::STR_SHOW_EXCERPT] ) ) {
 			$card .= '<div class="emcp-dyn-card-excerpt">' . esc_html( wp_trim_words( (string) get_the_excerpt(), 24, '&hellip;' ) ) . '</div>';
 		}
 		if ( ! empty( $args['show_more'] ) ) {
@@ -643,7 +662,7 @@ class EMCP_Tools_Themer_Dynamic {
 	 * @return string
 	 */
 	private static function featured_image_markup( array $args = array() ): string {
-		$v = self::value( 'featured-image' )['value'];
+		$v = self::value( self::STR_FEATURED_IMAGE )['value'];
 		if ( empty( $v['id'] ) || '' === (string) $v['url'] ) {
 			return '';
 		}
@@ -666,7 +685,7 @@ class EMCP_Tools_Themer_Dynamic {
 	 * @return string
 	 */
 	private static function post_excerpt_markup( array $args = array() ): string {
-		$text = (string) self::value( 'post-excerpt' )['value'];
+		$text = (string) self::value( self::STR_POST_EXCERPT )['value'];
 		if ( '' === trim( $text ) ) {
 			return '';
 		}
@@ -685,22 +704,22 @@ class EMCP_Tools_Themer_Dynamic {
 		$type = $def['type'];
 
 		switch ( $key ) {
-			case 'post-title':
+			case self::STR_POST_TITLE:
 				$out = self::post_title_text();
 				break;
-			case 'archive-title':
+			case self::STR_ARCHIVE_TITLE:
 				$out = self::archive_title_text();
 				break;
-			case 'site-title':
+			case self::STR_SITE_TITLE:
 				$out = (string) get_bloginfo( 'name' );
 				break;
-			case 'description':
-				$out = (string) get_bloginfo( 'description' );
+			case self::STR_DESCRIPTION:
+				$out = (string) get_bloginfo( self::STR_DESCRIPTION );
 				break;
 			case 'site-logo':
 				$out = self::image_value( (int) get_theme_mod( 'custom_logo' ) );
 				break;
-			case 'post-excerpt':
+			case self::STR_POST_EXCERPT:
 				$id  = self::queried_id();
 				$out = $id ? (string) get_the_excerpt( $id ) : '';
 				break;
@@ -716,7 +735,7 @@ class EMCP_Tools_Themer_Dynamic {
 				$id  = self::queried_id();
 				$out = $id ? (string) $id : '';
 				break;
-			case 'featured-image':
+			case self::STR_FEATURED_IMAGE:
 				$id  = self::queried_id();
 				$out = self::image_value( $id ? (int) get_post_thumbnail_id( $id ) : 0, self::image_size( $args ) );
 				break;
@@ -816,43 +835,45 @@ class EMCP_Tools_Themer_Dynamic {
 	 */
 	public static function args_from( string $key, array $a ): array {
 		switch ( $key ) {
-			case 'post-title':
+			case self::STR_POST_TITLE:
 				return array( 'tag' => (string) ( $a['tag'] ?? 'h1' ), 'link' => ! empty( $a['link'] ) );
-			case 'archive-title':
+			case self::STR_ARCHIVE_TITLE:
 				return array( 'tag' => (string) ( $a['tag'] ?? 'h1' ), 'show_prefix' => ! empty( $a['showPrefix'] ) );
 			case 'breadcrumbs':
-				return array( 'separator' => (string) ( $a['separator'] ?? '/' ), 'home_label' => (string) ( $a['homeLabel'] ?? '' ) );
+				return array( 'separator' => (string) ( $a['separator'] ?? '/' ), self::STR_HOME_LABEL => (string) ( $a['homeLabel'] ?? '' ) );
 			case 'post-meta':
 				$items = array();
 				if ( ! empty( $a['showDate'] ) ) { $items[] = 'date'; }
 				if ( ! empty( $a['showAuthor'] ) ) { $items[] = 'author'; }
-				if ( ! empty( $a['showCategories'] ) ) { $items[] = 'categories'; }
+				if ( ! empty( $a['showCategories'] ) ) { $items[] = self::STR_CATEGORIES; }
 				if ( ! empty( $a['showTags'] ) ) { $items[] = 'tags'; }
 				if ( ! empty( $a['showComments'] ) ) { $items[] = 'comments'; }
 				return array( 'items' => $items );
 			case 'site-logo':
 				return array( 'max_width' => (int) ( $a['maxWidth'] ?? 0 ) );
-			case 'site-title':
+			case self::STR_SITE_TITLE:
 				return array( 'tag' => (string) ( $a['tag'] ?? 'span' ), 'show_tagline' => ! empty( $a['showTagline'] ) );
 			case 'nav-menu':
 				return array( 'menu' => (int) ( $a['menuId'] ?? 0 ) );
-			case 'description':
+			case self::STR_DESCRIPTION:
 				return array( 'length' => (int) ( $a['length'] ?? 0 ) );
 			case 'archive-loop':
 				return array(
 					'layout'       => (string) ( $a['layout'] ?? 'grid' ),
 					'columns'      => (int) ( $a['columns'] ?? 3 ),
-					'show_image'   => ! empty( $a['showImage'] ),
-					'show_title'   => ! empty( $a['showTitle'] ),
-					'show_excerpt' => ! empty( $a['showExcerpt'] ),
+					self::STR_SHOW_IMAGE   => ! empty( $a['showImage'] ),
+					self::STR_SHOW_TITLE   => ! empty( $a['showTitle'] ),
+					self::STR_SHOW_EXCERPT => ! empty( $a['showExcerpt'] ),
 					'show_meta'    => ! empty( $a['showMeta'] ),
 					'show_more'    => ! empty( $a['showMore'] ),
 					'more_text'    => (string) ( $a['moreText'] ?? '' ),
-					'pagination'   => ! empty( $a['pagination'] ),
+					self::STR_PAGINATION   => ! empty( $a[self::STR_PAGINATION] ),
 				);
 			case 'loop-grid':
 			case 'loop-carousel':
 				return EMCP_Tools_Themer_Loop_Block_Map::attributes_to_args( $key, $a );
+            default:
+                break;
 		}
 		return array();
 	}
@@ -866,9 +887,9 @@ class EMCP_Tools_Themer_Dynamic {
 	 */
 	public static function render( string $key, array $args = array() ): string {
 		switch ( $key ) {
-			case 'post-title':
+			case self::STR_POST_TITLE:
 				return self::post_title( $args );
-			case 'archive-title':
+			case self::STR_ARCHIVE_TITLE:
 				return self::archive_title( $args );
 			case 'breadcrumbs':
 				return self::breadcrumbs( $args );
@@ -876,19 +897,19 @@ class EMCP_Tools_Themer_Dynamic {
 				return self::post_meta( $args );
 			case 'site-logo':
 				return self::site_logo( $args );
-			case 'site-title':
+			case self::STR_SITE_TITLE:
 				return self::site_title( $args );
 			case 'nav-menu':
 				return self::nav_menu( $args );
-			case 'description':
+			case self::STR_DESCRIPTION:
 				return self::description( $args );
 			case 'post-content':
 				return self::post_content();
 			case 'archive-loop':
 				return self::archive_loop( $args );
-			case 'featured-image':
+			case self::STR_FEATURED_IMAGE:
 				return self::featured_image_markup( $args );
-			case 'post-excerpt':
+			case self::STR_POST_EXCERPT:
 				return self::post_excerpt_markup( $args );
 			case 'archive-posts':
 				return EMCP_Tools_Themer_Element_Archive_Posts::render( $args );
@@ -908,6 +929,8 @@ class EMCP_Tools_Themer_Dynamic {
 				return EMCP_Tools_Themer_Element_Loop_Grid::render( $args );
 			case 'loop-carousel':
 				return EMCP_Tools_Themer_Element_Loop_Carousel::render( $args );
+            default:
+                break;
 		}
 		return '';
 	}

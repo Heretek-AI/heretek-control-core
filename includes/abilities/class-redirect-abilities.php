@@ -23,7 +23,27 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Redirect_Abilities {
 
-	/**
+	private const STR_DESCRIPTION = 'description';
+    private const STR_EXECUTE_CALLBACK = 'execute_callback';
+    private const STR_PERMISSION_CALLBACK = 'permission_callback';
+    private const STR_CHECK_MANAGE_PERMISSION = 'check_manage_permission';
+    private const STR_INPUT_SCHEMA = 'input_schema';
+    private const STR_PROPERTIES = 'properties';
+    private const STR_OUTPUT_SCHEMA = 'output_schema';
+    private const STR_ANNOTATIONS = 'annotations';
+    private const STR_DESTRUCTIVE = 'destructive';
+    private const STR_IDEMPOTENT = 'idempotent';
+    private const STR_SHOW_IN_REST = 'show_in_rest';
+    private const STR_EMCP_TOOLS_REDIRECT_STORE = 'EMCP_Tools_Redirect_Store';
+    private const STR_UNAVAILABLE = 'unavailable';
+    private const STR_REDIRECT_STORE_UNAVAILABLE = 'Redirect store unavailable.';
+    private const STR_TARGET_POST_ID = 'target_post_id';
+    private const STR_STATUS_CODE = 'status_code';
+    private const STR_IGNORE_QUERY = 'ignore_query';
+    private const STR_EMCP_TOOLS_CHANGE_RECORDER = 'EMCP_Tools_Change_Recorder';
+    private const STR_SOURCE_PATH = 'source_path';
+    private const STR_SUGGESTION = 'suggestion';
+    /**
 	 * The suggestion queue option + cap.
 	 */
 	const SUGGESTIONS_OPTION = 'emcp_tools_redirect_suggestions';
@@ -75,26 +95,26 @@ class EMCP_Tools_Redirect_Abilities {
 			'emcp-tools/list-redirects',
 			array(
 				'label'               => __( 'List Redirects', 'emcp-tools' ),
-				'description'         => __( 'Lists the site\'s managed 301/302 redirects (source path → target, status code, enabled, hit count). Filter by enabled or a search string; paginated. Read-only.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Lists the site\'s managed 301/302 redirects (source path → target, status code, enabled, hit count). Filter by enabled or a search string; paginated. Read-only.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_list_redirects' ),
-				'permission_callback' => array( $this, 'check_manage_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_list_redirects' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_MANAGE_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'enabled'  => array( 'type' => 'boolean', 'description' => __( 'Filter by enabled state. Omit for all.', 'emcp-tools' ) ),
-						'search'   => array( 'type' => 'string', 'description' => __( 'Match source or target.', 'emcp-tools' ) ),
-						'per_page' => array( 'type' => 'integer', 'description' => __( '1-500. Default 100.', 'emcp-tools' ) ),
-						'page'     => array( 'type' => 'integer', 'description' => __( 'Default 1.', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'enabled'  => array( 'type' => 'boolean', self::STR_DESCRIPTION => __( 'Filter by enabled state. Omit for all.', 'emcp-tools' ) ),
+						'search'   => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Match source or target.', 'emcp-tools' ) ),
+						'per_page' => array( 'type' => 'integer', self::STR_DESCRIPTION => __( '1-500. Default 100.', 'emcp-tools' ) ),
+						'page'     => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'Default 1.', 'emcp-tools' ) ),
 					),
 				),
-				'output_schema'       => array( 'type' => 'object', 'properties' => array(
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object', self::STR_PROPERTIES => array(
 					'redirects' => array( 'type' => 'array', 'items' => array( 'type' => 'object' ) ),
 					'total'     => array( 'type' => 'integer' ),
 				) ),
 				'meta'                => array(
-					'annotations'  => array( 'readonly' => true, 'destructive' => false, 'idempotent' => true ),
-					'show_in_rest' => true,
+					self::STR_ANNOTATIONS  => array( 'readonly' => true, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => true ),
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -105,8 +125,8 @@ class EMCP_Tools_Redirect_Abilities {
 	 * @return array|WP_Error
 	 */
 	public function execute_list_redirects( $input ) {
-		if ( ! class_exists( 'EMCP_Tools_Redirect_Store' ) ) {
-			return new \WP_Error( 'unavailable', __( 'Redirect store unavailable.', 'emcp-tools' ) );
+		if ( ! class_exists( self::STR_EMCP_TOOLS_REDIRECT_STORE ) ) {
+			return new \WP_Error( self::STR_UNAVAILABLE, __( self::STR_REDIRECT_STORE_UNAVAILABLE, 'emcp-tools' ) );
 		}
 		$per_page = max( 1, min( 500, absint( $input['per_page'] ?? 100 ) ) );
 		$page     = max( 1, absint( $input['page'] ?? 1 ) );
@@ -133,27 +153,27 @@ class EMCP_Tools_Redirect_Abilities {
 			'emcp-tools/create-redirect',
 			array(
 				'label'               => __( 'Create Redirect', 'emcp-tools' ),
-				'description'         => __( 'Creates a 301/302 redirect from a source path to a target URL or post. Use this after deleting or renaming a page so the old URL still resolves. Warns (but allows) when the source shadows a live published page.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Creates a 301/302 redirect from a source path to a target URL or post. Use this after deleting or renaming a page so the old URL still resolves. Warns (but allows) when the source shadows a live published page.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_create_redirect' ),
-				'permission_callback' => array( $this, 'check_manage_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_create_redirect' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_MANAGE_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'source'         => array( 'type' => 'string', 'description' => __( 'The old path to redirect from, e.g. /old-page.', 'emcp-tools' ) ),
-						'target'         => array( 'type' => 'string', 'description' => __( 'Destination URL (absolute or site-relative). Provide this OR target_post_id.', 'emcp-tools' ) ),
-						'target_post_id' => array( 'type' => 'integer', 'description' => __( 'Destination post ID (its permalink is resolved live). Provide this OR target.', 'emcp-tools' ) ),
-						'status_code'    => array( 'type' => 'integer', 'enum' => array( 301, 302 ), 'description' => __( 'Default 301 (permanent).', 'emcp-tools' ) ),
-						'ignore_query'   => array( 'type' => 'boolean', 'description' => __( 'Match regardless of query string. Default true. False matches only the query string given in source (for example /page?ref=ad).', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'source'         => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'The old path to redirect from, e.g. /old-page.', 'emcp-tools' ) ),
+						'target'         => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Destination URL (absolute or site-relative). Provide this OR target_post_id.', 'emcp-tools' ) ),
+						self::STR_TARGET_POST_ID => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'Destination post ID (its permalink is resolved live). Provide this OR target.', 'emcp-tools' ) ),
+						self::STR_STATUS_CODE    => array( 'type' => 'integer', 'enum' => array( 301, 302 ), self::STR_DESCRIPTION => __( 'Default 301 (permanent).', 'emcp-tools' ) ),
+						self::STR_IGNORE_QUERY   => array( 'type' => 'boolean', self::STR_DESCRIPTION => __( 'Match regardless of query string. Default true. False matches only the query string given in source (for example /page?ref=ad).', 'emcp-tools' ) ),
 					),
 					'required'   => array( 'source' ),
 				),
-				'output_schema'       => array( 'type' => 'object', 'properties' => array(
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object', self::STR_PROPERTIES => array(
 					'redirect' => array( 'type' => 'object' ), 'warning' => array( 'type' => 'string' ),
 				) ),
 				'meta'                => array(
-					'annotations'  => array( 'readonly' => false, 'destructive' => false, 'idempotent' => false ),
-					'show_in_rest' => true,
+					self::STR_ANNOTATIONS  => array( 'readonly' => false, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => false ),
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -164,15 +184,15 @@ class EMCP_Tools_Redirect_Abilities {
 	 * @return array|WP_Error
 	 */
 	public function execute_create_redirect( $input ) {
-		if ( ! class_exists( 'EMCP_Tools_Redirect_Store' ) ) {
-			return new \WP_Error( 'unavailable', __( 'Redirect store unavailable.', 'emcp-tools' ) );
+		if ( ! class_exists( self::STR_EMCP_TOOLS_REDIRECT_STORE ) ) {
+			return new \WP_Error( self::STR_UNAVAILABLE, __( self::STR_REDIRECT_STORE_UNAVAILABLE, 'emcp-tools' ) );
 		}
 		$row = EMCP_Tools_Redirect_Store::create( array(
 			'source'         => (string) ( $input['source'] ?? '' ),
 			'target'         => isset( $input['target'] ) ? (string) $input['target'] : null,
-			'target_post_id' => isset( $input['target_post_id'] ) ? absint( $input['target_post_id'] ) : null,
-			'status_code'    => (int) ( $input['status_code'] ?? 301 ),
-			'ignore_query'   => array_key_exists( 'ignore_query', $input ) ? (bool) $input['ignore_query'] : true,
+			self::STR_TARGET_POST_ID => isset( $input[self::STR_TARGET_POST_ID] ) ? absint( $input[self::STR_TARGET_POST_ID] ) : null,
+			self::STR_STATUS_CODE    => (int) ( $input[self::STR_STATUS_CODE] ?? 301 ),
+			self::STR_IGNORE_QUERY   => array_key_exists( self::STR_IGNORE_QUERY, $input ) ? (bool) $input[self::STR_IGNORE_QUERY] : true,
 		) );
 		if ( is_wp_error( $row ) ) {
 			return $row;
@@ -180,16 +200,16 @@ class EMCP_Tools_Redirect_Abilities {
 		if ( ! is_array( $row ) ) {
 			return new \WP_Error( 'save_failed', __( 'The redirect could not be saved.', 'emcp-tools' ) );
 		}
-		if ( class_exists( 'EMCP_Tools_Change_Recorder' ) ) {
+		if ( class_exists( self::STR_EMCP_TOOLS_CHANGE_RECORDER ) ) {
 			EMCP_Tools_Change_Recorder::record_redirect(
 				'create',
 				array( 'id' => (int) $row['id'] ),
-				sprintf( 'Created redirect %s', $row['source_path'] ),
-				(string) $row['source_path']
+				sprintf( 'Created redirect %s', $row[self::STR_SOURCE_PATH] ),
+				(string) $row[self::STR_SOURCE_PATH]
 			);
 		}
 		$result = array( 'redirect' => $row );
-		$warn   = EMCP_Tools_Redirect_Store::shadow_warning( (string) $row['source_path'] );
+		$warn   = EMCP_Tools_Redirect_Store::shadow_warning( (string) $row[self::STR_SOURCE_PATH] );
 		if ( '' !== $warn ) {
 			$result['warning'] = $warn;
 		}
@@ -206,27 +226,27 @@ class EMCP_Tools_Redirect_Abilities {
 			'emcp-tools/update-redirect',
 			array(
 				'label'               => __( 'Update Redirect', 'emcp-tools' ),
-				'description'         => __( 'Updates an existing redirect by id. Only supplied fields change (source, target/target_post_id, status_code, ignore_query, enabled).', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Updates an existing redirect by id. Only supplied fields change (source, target/target_post_id, status_code, ignore_query, enabled).', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_update_redirect' ),
-				'permission_callback' => array( $this, 'check_manage_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_update_redirect' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_MANAGE_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'id'             => array( 'type' => 'integer', 'description' => __( 'Redirect id.', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'id'             => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'Redirect id.', 'emcp-tools' ) ),
 						'source'         => array( 'type' => 'string' ),
 						'target'         => array( 'type' => 'string' ),
-						'target_post_id' => array( 'type' => 'integer' ),
-						'status_code'    => array( 'type' => 'integer', 'enum' => array( 301, 302 ) ),
-						'ignore_query'   => array( 'type' => 'boolean' ),
+						self::STR_TARGET_POST_ID => array( 'type' => 'integer' ),
+						self::STR_STATUS_CODE    => array( 'type' => 'integer', 'enum' => array( 301, 302 ) ),
+						self::STR_IGNORE_QUERY   => array( 'type' => 'boolean' ),
 						'enabled'        => array( 'type' => 'boolean' ),
 					),
 					'required'   => array( 'id' ),
 				),
-				'output_schema'       => array( 'type' => 'object', 'properties' => array( 'redirect' => array( 'type' => 'object' ) ) ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object', self::STR_PROPERTIES => array( 'redirect' => array( 'type' => 'object' ) ) ),
 				'meta'                => array(
-					'annotations'  => array( 'readonly' => false, 'destructive' => false, 'idempotent' => true ),
-					'show_in_rest' => true,
+					self::STR_ANNOTATIONS  => array( 'readonly' => false, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => true ),
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -237,8 +257,8 @@ class EMCP_Tools_Redirect_Abilities {
 	 * @return array|WP_Error
 	 */
 	public function execute_update_redirect( $input ) {
-		if ( ! class_exists( 'EMCP_Tools_Redirect_Store' ) ) {
-			return new \WP_Error( 'unavailable', __( 'Redirect store unavailable.', 'emcp-tools' ) );
+		if ( ! class_exists( self::STR_EMCP_TOOLS_REDIRECT_STORE ) ) {
+			return new \WP_Error( self::STR_UNAVAILABLE, __( self::STR_REDIRECT_STORE_UNAVAILABLE, 'emcp-tools' ) );
 		}
 		$id    = absint( $input['id'] ?? 0 );
 		$prior = EMCP_Tools_Redirect_Store::get( $id );
@@ -246,7 +266,7 @@ class EMCP_Tools_Redirect_Abilities {
 			return new \WP_Error( 'not_found', __( 'Redirect not found.', 'emcp-tools' ) );
 		}
 		$patch = array();
-		foreach ( array( 'source', 'target', 'target_post_id', 'status_code', 'ignore_query', 'enabled' ) as $k ) {
+		foreach ( array( 'source', 'target', self::STR_TARGET_POST_ID, self::STR_STATUS_CODE, self::STR_IGNORE_QUERY, 'enabled' ) as $k ) {
 			if ( array_key_exists( $k, $input ) ) {
 				$patch[ $k ] = $input[ $k ];
 			}
@@ -255,12 +275,12 @@ class EMCP_Tools_Redirect_Abilities {
 		if ( is_wp_error( $row ) ) {
 			return $row;
 		}
-		if ( class_exists( 'EMCP_Tools_Change_Recorder' ) ) {
+		if ( class_exists( self::STR_EMCP_TOOLS_CHANGE_RECORDER ) ) {
 			EMCP_Tools_Change_Recorder::record_redirect(
 				'update',
 				array( 'row' => $prior ),
-				sprintf( 'Updated redirect %s', $row['source_path'] ),
-				(string) $row['source_path']
+				sprintf( 'Updated redirect %s', $row[self::STR_SOURCE_PATH] ),
+				(string) $row[self::STR_SOURCE_PATH]
 			);
 		}
 		return array( 'redirect' => $row );
@@ -276,21 +296,21 @@ class EMCP_Tools_Redirect_Abilities {
 			'emcp-tools/delete-redirect',
 			array(
 				'label'               => __( 'Delete Redirect', 'emcp-tools' ),
-				'description'         => __( 'Deletes a redirect by id. Reversible from the History tab. Destructive.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Deletes a redirect by id. Reversible from the History tab. Destructive.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_delete_redirect' ),
-				'permission_callback' => array( $this, 'check_manage_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_delete_redirect' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_MANAGE_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array( 'id' => array( 'type' => 'integer', 'description' => __( 'Redirect id.', 'emcp-tools' ) ) ),
+					self::STR_PROPERTIES => array( 'id' => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'Redirect id.', 'emcp-tools' ) ) ),
 					'required'   => array( 'id' ),
 				),
-				'output_schema'       => array( 'type' => 'object', 'properties' => array(
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object', self::STR_PROPERTIES => array(
 					'success' => array( 'type' => 'boolean' ), 'id' => array( 'type' => 'integer' ),
 				) ),
 				'meta'                => array(
-					'annotations'  => array( 'readonly' => false, 'destructive' => true, 'idempotent' => false ),
-					'show_in_rest' => true,
+					self::STR_ANNOTATIONS  => array( 'readonly' => false, self::STR_DESTRUCTIVE => true, self::STR_IDEMPOTENT => false ),
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -301,8 +321,8 @@ class EMCP_Tools_Redirect_Abilities {
 	 * @return array|WP_Error
 	 */
 	public function execute_delete_redirect( $input ) {
-		if ( ! class_exists( 'EMCP_Tools_Redirect_Store' ) ) {
-			return new \WP_Error( 'unavailable', __( 'Redirect store unavailable.', 'emcp-tools' ) );
+		if ( ! class_exists( self::STR_EMCP_TOOLS_REDIRECT_STORE ) ) {
+			return new \WP_Error( self::STR_UNAVAILABLE, __( self::STR_REDIRECT_STORE_UNAVAILABLE, 'emcp-tools' ) );
 		}
 		$id    = absint( $input['id'] ?? 0 );
 		$prior = EMCP_Tools_Redirect_Store::get( $id );
@@ -310,12 +330,12 @@ class EMCP_Tools_Redirect_Abilities {
 			return new \WP_Error( 'not_found', __( 'Redirect not found.', 'emcp-tools' ) );
 		}
 		$ok = EMCP_Tools_Redirect_Store::delete( $id );
-		if ( $ok && class_exists( 'EMCP_Tools_Change_Recorder' ) ) {
+		if ( $ok && class_exists( self::STR_EMCP_TOOLS_CHANGE_RECORDER ) ) {
 			EMCP_Tools_Change_Recorder::record_redirect(
 				'delete',
 				array( 'row' => $prior ),
-				sprintf( 'Deleted redirect %s', $prior['source_path'] ),
-				(string) $prior['source_path']
+				sprintf( 'Deleted redirect %s', $prior[self::STR_SOURCE_PATH] ),
+				(string) $prior[self::STR_SOURCE_PATH]
 			);
 		}
 		return array( 'success' => (bool) $ok, 'id' => $id );
@@ -331,25 +351,25 @@ class EMCP_Tools_Redirect_Abilities {
 			'emcp-tools/find-broken-links',
 			array(
 				'label'               => __( 'Find Broken Links', 'emcp-tools' ),
-				'description'         => __( 'Scans published content for internal links that point at trashed/missing pages (dead), or at a path that already has a redirect (should link straight to the target). Read-only — proposes fixes, changes nothing. Bounded by max_posts/max_seconds.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Scans published content for internal links that point at trashed/missing pages (dead), or at a path that already has a redirect (should link straight to the target). Read-only — proposes fixes, changes nothing. Bounded by max_posts/max_seconds.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_find_broken_links' ),
-				'permission_callback' => array( $this, 'check_manage_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_find_broken_links' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_MANAGE_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'max_posts'   => array( 'type' => 'integer', 'description' => __( '1-2000. Default 200.', 'emcp-tools' ) ),
-						'max_seconds' => array( 'type' => 'integer', 'description' => __( '1-60. Default 10.', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'max_posts'   => array( 'type' => 'integer', self::STR_DESCRIPTION => __( '1-2000. Default 200.', 'emcp-tools' ) ),
+						'max_seconds' => array( 'type' => 'integer', self::STR_DESCRIPTION => __( '1-60. Default 10.', 'emcp-tools' ) ),
 					),
 				),
-				'output_schema'       => array( 'type' => 'object', 'properties' => array(
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object', self::STR_PROPERTIES => array(
 					'scanned'  => array( 'type' => 'integer' ),
 					'findings' => array( 'type' => 'array', 'items' => array( 'type' => 'object' ) ),
 					'partial'  => array( 'type' => 'boolean' ),
 				) ),
 				'meta'                => array(
-					'annotations'  => array( 'readonly' => true, 'destructive' => false, 'idempotent' => true ),
-					'show_in_rest' => true,
+					self::STR_ANNOTATIONS  => array( 'readonly' => true, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => true ),
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -377,9 +397,9 @@ class EMCP_Tools_Redirect_Abilities {
 		$start       = microtime( true );
 
 		$sources = array();
-		if ( class_exists( 'EMCP_Tools_Redirect_Store' ) ) {
+		if ( class_exists( self::STR_EMCP_TOOLS_REDIRECT_STORE ) ) {
 			foreach ( EMCP_Tools_Redirect_Store::all( array( 'enabled' => true, 'limit' => 500 ) ) as $r ) {
-				$sources[] = (string) $r['source_path'];
+				$sources[] = (string) $r[self::STR_SOURCE_PATH];
 			}
 		}
 
@@ -410,7 +430,7 @@ class EMCP_Tools_Redirect_Abilities {
 						'post_title' => get_the_title( (int) $pid ),
 						'href'       => $href,
 						'kind'       => $c['kind'],
-						'suggestion' => $c['suggestion'] ?? '',
+						self::STR_SUGGESTION => $c[self::STR_SUGGESTION] ?? '',
 					);
 				}
 			}
@@ -446,15 +466,15 @@ class EMCP_Tools_Redirect_Abilities {
 			return array( 'kind' => 'external' );
 		}
 		if ( in_array( $path, $redirect_sources, true ) ) {
-			return array( 'kind' => 'redirected', 'suggestion' => __( 'This path already has a redirect — link straight to the target instead.', 'emcp-tools' ) );
+			return array( 'kind' => 'redirected', self::STR_SUGGESTION => __( 'This path already has a redirect — link straight to the target instead.', 'emcp-tools' ) );
 		}
 		$pid = function_exists( 'url_to_postid' ) ? (int) url_to_postid( home_url( $path ) ) : 0;
 		if ( ! $pid ) {
-			return array( 'kind' => 'dead', 'suggestion' => __( 'Points at a URL with no published content — fix the link or add a redirect.', 'emcp-tools' ) );
+			return array( 'kind' => 'dead', self::STR_SUGGESTION => __( 'Points at a URL with no published content — fix the link or add a redirect.', 'emcp-tools' ) );
 		}
 		$status = function_exists( 'get_post_status' ) ? get_post_status( $pid ) : 'publish';
 		if ( ! in_array( $status, array( 'publish', 'inherit' ), true ) ) {
-			return array( 'kind' => 'dead', 'suggestion' => __( 'Points at trashed/unpublished content — fix the link or add a redirect.', 'emcp-tools' ) );
+			return array( 'kind' => 'dead', self::STR_SUGGESTION => __( 'Points at trashed/unpublished content — fix the link or add a redirect.', 'emcp-tools' ) );
 		}
 		return array( 'kind' => 'ok' );
 	}
@@ -478,7 +498,7 @@ class EMCP_Tools_Redirect_Abilities {
 				return ''; // External host.
 			}
 		}
-		if ( ! class_exists( 'EMCP_Tools_Redirect_Store' ) ) {
+		if ( ! class_exists( self::STR_EMCP_TOOLS_REDIRECT_STORE ) ) {
 			return '';
 		}
 		return EMCP_Tools_Redirect_Store::normalize_path( $href );
@@ -498,7 +518,7 @@ class EMCP_Tools_Redirect_Abilities {
 	 */
 	public static function push_suggestion( string $old_path, string $reason, int $source_post_id ): void {
 		try {
-			$old_path = class_exists( 'EMCP_Tools_Redirect_Store' ) ? EMCP_Tools_Redirect_Store::normalize_path( $old_path ) : $old_path;
+			$old_path = class_exists( self::STR_EMCP_TOOLS_REDIRECT_STORE ) ? EMCP_Tools_Redirect_Store::normalize_path( $old_path ) : $old_path;
 			if ( '' === $old_path || '/' === $old_path ) {
 				return;
 			}

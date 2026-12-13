@@ -7,6 +7,7 @@ function current_user_can($c){return $GLOBALS['admin']??true;}
 function get_option($k,$default=null){return $k==='uuid'?'test-site':$default;}
 function wp_json_encode($v,$flags=0){return json_encode($v,$flags);}
 function wp_cache_delete($k,$g){}
+require_once __DIR__.'/../../includes/class-runtime-exception.php';
 require __DIR__.'/../../includes/cloud/class-config-deployment.php';
 $assert=function($v){if(!$v)throw new RuntimeException('assertion failed');};
 $valid=array('action'=>'apply','operation_id'=>'11111111-1111-4111-8111-111111111111','site_uuid'=>'test-site','confirm'=>true,'expected'=>str_repeat('a',64),'settings'=>array('emcp_tools_strict_schemas'=>true));

@@ -10,7 +10,9 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 class EMCP_Tools_SureRank_Integration extends EMCP_Tools_SEO_Integration {
 
-	public function id(): string { return 'surerank'; }
+	private const STR_SURERANK_TITLE = '_surerank_title';
+    private const STR_DESCRIPTION = 'description';
+    public function id(): string { return 'surerank'; }
 	public function label(): string { return 'SureRank'; }
 	public function is_active(): bool { return defined( 'SURERANK_VERSION' ) || class_exists( 'SureRank\Plugin' ); }
 
@@ -28,26 +30,26 @@ class EMCP_Tools_SureRank_Integration extends EMCP_Tools_SEO_Integration {
 		$id = (int) ( $args['post_id'] ?? 0 );
 		return array(
 			'post_id'     => $id,
-			'title'       => (string) get_post_meta( $id, '_surerank_title', true ),
-			'description' => (string) get_post_meta( $id, '_surerank_description', true ),
+			'title'       => (string) get_post_meta( $id, self::STR_SURERANK_TITLE, true ),
+			self::STR_DESCRIPTION => (string) get_post_meta( $id, '_surerank_description', true ),
 		);
 	}
 
 	public function op_update_post_seo( array $args ) {
 		$id = (int) ( $args['post_id'] ?? 0 );
-		if ( isset( $args['title'] ) ) { update_post_meta( $id, '_surerank_title', sanitize_text_field( $args['title'] ) ); }
-		if ( isset( $args['description'] ) ) { update_post_meta( $id, '_surerank_description', sanitize_textarea_field( $args['description'] ) ); }
+		if ( isset( $args['title'] ) ) { update_post_meta( $id, self::STR_SURERANK_TITLE, sanitize_text_field( $args['title'] ) ); }
+		if ( isset( $args[self::STR_DESCRIPTION] ) ) { update_post_meta( $id, '_surerank_description', sanitize_textarea_field( $args[self::STR_DESCRIPTION] ) ); }
 		return array( 'success' => true, 'post_id' => $id );
 	}
 
 	public function op_get_term_seo( array $args ) {
 		$id = (int) ( $args['term_id'] ?? 0 );
-		return array( 'term_id' => $id, 'title' => (string) get_term_meta( $id, '_surerank_title', true ) );
+		return array( 'term_id' => $id, 'title' => (string) get_term_meta( $id, self::STR_SURERANK_TITLE, true ) );
 	}
 
 	public function op_update_term_seo( array $args ) {
 		$id = (int) ( $args['term_id'] ?? 0 );
-		if ( isset( $args['title'] ) ) { update_term_meta( $id, '_surerank_title', sanitize_text_field( $args['title'] ) ); }
+		if ( isset( $args['title'] ) ) { update_term_meta( $id, self::STR_SURERANK_TITLE, sanitize_text_field( $args['title'] ) ); }
 		return array( 'success' => true, 'term_id' => $id );
 	}
 }

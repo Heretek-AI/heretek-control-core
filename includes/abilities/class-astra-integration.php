@@ -22,7 +22,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Astra_Integration extends EMCP_Tools_Theme_Integration {
 
-	const OPTION = 'astra-settings';
+	private const STR_INVALID_SIZE = 'invalid_size';
+    const OPTION = 'astra-settings';
 
 	/**
 	 * Curated allowlist: key => { type, label, group }. Verified against Astra
@@ -194,6 +195,8 @@ class EMCP_Tools_Astra_Integration extends EMCP_Tools_Theme_Integration {
 				return self::is_choice( $value ) ? $value : new WP_Error( 'invalid_choice', __( 'Use one of Astra\'s layout ids, e.g. header-main-layout-1.', 'emcp-tools' ) );
 			case 'array':
 				return self::responsive_size( $value );
+            default:
+                break;
 		}
 		return new WP_Error( 'invalid_value', __( 'This setting cannot be written.', 'emcp-tools' ) );
 	}
@@ -207,20 +210,20 @@ class EMCP_Tools_Astra_Integration extends EMCP_Tools_Theme_Integration {
 	 */
 	private static function responsive_size( $value ) {
 		if ( ! is_array( $value ) ) {
-			return new WP_Error( 'invalid_size', __( 'Use { desktop, tablet, mobile, desktop-unit, tablet-unit, mobile-unit }.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_INVALID_SIZE, __( 'Use { desktop, tablet, mobile, desktop-unit, tablet-unit, mobile-unit }.', 'emcp-tools' ) );
 		}
 		$out = array();
 		foreach ( array( 'desktop', 'tablet', 'mobile' ) as $device ) {
 			$size = $value[ $device ] ?? '';
 			if ( '' !== $size && ! ( is_int( $size ) || is_float( $size ) || ( is_string( $size ) && preg_match( '/^\d{1,4}(?:\.\d{1,3})?$/D', $size ) ) ) ) {
-				return new WP_Error( 'invalid_size', __( 'Sizes must be numbers (or "" for none).', 'emcp-tools' ) );
+				return new WP_Error( self::STR_INVALID_SIZE, __( 'Sizes must be numbers (or "" for none).', 'emcp-tools' ) );
 			}
 			$out[ $device ] = is_string( $size ) && '' !== $size ? 0 + $size : $size;
 		}
 		foreach ( array( 'desktop', 'tablet', 'mobile' ) as $device ) {
 			$unit = $value[ $device . '-unit' ] ?? 'px';
 			if ( ! in_array( $unit, array( '', 'px', 'em', 'rem', '%' ), true ) ) {
-				return new WP_Error( 'invalid_size', __( 'Units must be px, em, rem or %.', 'emcp-tools' ) );
+				return new WP_Error( self::STR_INVALID_SIZE, __( 'Units must be px, em, rem or %.', 'emcp-tools' ) );
 			}
 			$out[ $device . '-unit' ] = $unit;
 		}

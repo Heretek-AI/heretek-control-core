@@ -17,7 +17,14 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Element_Factory {
 
-	/** The four box sides of a classic `dimensions` control. */
+	private const STR_CONTAINER_TYPE = 'container_type';
+    private const STR_WIDGETTYPE = 'widgetType';
+    private const STR_BACKGROUND = 'background';
+    private const STR_BACKGROUND_IMAGE = 'background_image';
+    private const STR_INTERACTIONS = 'interactions';
+    private const STR_EDITOR_SETTINGS = 'editor_settings';
+    private const STR_ELEMENTOR_VERSION = 'ELEMENTOR_VERSION';
+    /** The four box sides of a classic `dimensions` control. */
 	private const SIDES = array( 'top', 'right', 'bottom', 'left' );
 
 	/** Extra sub-keys of a classic `gaps` control (column / row gap). */
@@ -78,7 +85,7 @@ class EMCP_Tools_Element_Factory {
 	public static function guard_settings( array $settings, ?array $stored = null, array $context = array(), ?array $preset = null, string $preset_label = 'preset' ): array {
 		$out = self::guard_dimensions( $settings, $stored, self::control_context( $context ), $preset, $preset_label );
 
-		if ( null === $stored && 'grid' === ( $out['settings']['container_type'] ?? '' ) && ! isset( $out['settings']['grid_rows_grid'] ) ) {
+		if ( null === $stored && 'grid' === ( $out['settings'][self::STR_CONTAINER_TYPE] ?? '' ) && ! isset( $out['settings']['grid_rows_grid'] ) ) {
 			$out['warnings'][] = 'Elementor defaults grid_rows_grid to 2 rows. For a single-row grid, explicitly set grid_rows_grid: {"unit":"fr","size":1} inside settings.';
 		}
 
@@ -279,7 +286,7 @@ class EMCP_Tools_Element_Factory {
 	 */
 	private static function control_context( array $context ): array {
 		$out = array();
-		foreach ( array( 'elType', 'widgetType' ) as $key ) {
+		foreach ( array( 'elType', self::STR_WIDGETTYPE ) as $key ) {
 			if ( isset( $context[ $key ] ) && is_string( $context[ $key ] ) ) {
 				$out[ $key ] = $context[ $key ];
 			}
@@ -347,7 +354,7 @@ class EMCP_Tools_Element_Factory {
 			$plugin = \Elementor\Plugin::$instance;
 			$stack  = null;
 			if ( 'widget' === $el_type ) {
-				$type    = (string) ( $context['widgetType'] ?? '' );
+				$type    = (string) ( $context[self::STR_WIDGETTYPE] ?? '' );
 				$manager = $plugin->widgets_manager ?? null;
 				if ( '' !== $type && is_object( $manager ) && method_exists( $manager, 'get_widget_types' ) ) {
 					$stack = $manager->get_widget_types( $type );
@@ -506,13 +513,13 @@ class EMCP_Tools_Element_Factory {
 		$settings = self::normalize_container_settings( $settings );
 
 		$defaults = array(
-			'container_type' => 'flex',
+			self::STR_CONTAINER_TYPE => 'flex',
 			'content_width'  => 'boxed',
 		);
 
 		$merged = array_merge( $defaults, $settings );
 
-		$is_grid   = ( 'grid' === ( $merged['container_type'] ?? 'flex' ) );
+		$is_grid   = ( 'grid' === ( $merged[self::STR_CONTAINER_TYPE] ?? 'flex' ) );
 		$direction = $merged['flex_direction'] ?? '';
 		$is_row    = ( 'row' === $direction || 'row-reverse' === $direction );
 
@@ -527,7 +534,7 @@ class EMCP_Tools_Element_Factory {
 		return array(
 			'id'         => EMCP_Tools_Id_Generator::generate(),
 			'elType'     => 'container',
-			'widgetType' => null,
+			self::STR_WIDGETTYPE => null,
 			'isInner'    => false,
 			'settings'   => $merged,
 			'elements'   => $children,
@@ -547,7 +554,7 @@ class EMCP_Tools_Element_Factory {
 		return array(
 			'id'         => EMCP_Tools_Id_Generator::generate(),
 			'elType'     => 'widget',
-			'widgetType' => $widget_type,
+			self::STR_WIDGETTYPE => $widget_type,
 			'isInner'    => false,
 			'settings'   => self::normalize_background_settings( $settings ),
 			'elements'   => array(),
@@ -567,7 +574,7 @@ class EMCP_Tools_Element_Factory {
 		return array(
 			'id'         => EMCP_Tools_Id_Generator::generate(),
 			'elType'     => 'section',
-			'widgetType' => null,
+			self::STR_WIDGETTYPE => null,
 			'isInner'    => false,
 			'settings'   => $settings,
 			'elements'   => $columns,
@@ -591,7 +598,7 @@ class EMCP_Tools_Element_Factory {
 		return array(
 			'id'         => EMCP_Tools_Id_Generator::generate(),
 			'elType'     => 'column',
-			'widgetType' => null,
+			self::STR_WIDGETTYPE => null,
 			'isInner'    => false,
 			'settings'   => array_merge( $defaults, $settings ),
 			'elements'   => $widgets,
@@ -671,20 +678,20 @@ class EMCP_Tools_Element_Factory {
 	 */
 	public static function normalize_background_settings( array $settings ): array {
 		// 1. Flatten a nested `background` group into top-level keys.
-		if ( isset( $settings['background'] ) && is_array( $settings['background'] ) ) {
-			$nested = $settings['background'];
+		if ( isset( $settings[self::STR_BACKGROUND] ) && is_array( $settings[self::STR_BACKGROUND] ) ) {
+			$nested = $settings[self::STR_BACKGROUND];
 			// Only treat it as a group if its keys look like background_* controls
 			// (guards against an element that legitimately stores something else
 			// under `background`, which Elementor does not).
 			$looks_like_group = false;
 			foreach ( $nested as $k => $v ) {
-				if ( is_string( $k ) && 0 === strpos( $k, 'background' ) ) {
+				if ( is_string( $k ) && 0 === strpos( $k, self::STR_BACKGROUND ) ) {
 					$looks_like_group = true;
 					break;
 				}
 			}
 			if ( $looks_like_group ) {
-				unset( $settings['background'] );
+				unset( $settings[self::STR_BACKGROUND] );
 				foreach ( $nested as $k => $v ) {
 					if ( ! array_key_exists( $k, $settings ) ) {
 						$settings[ $k ] = $v;
@@ -694,13 +701,13 @@ class EMCP_Tools_Element_Factory {
 		}
 
 		// 2. Unwrap a `background_image` array-of-objects to a single object.
-		if ( isset( $settings['background_image'] ) && is_array( $settings['background_image'] )
-			&& isset( $settings['background_image'][0] ) && is_array( $settings['background_image'][0] ) ) {
-			$settings['background_image'] = $settings['background_image'][0];
+		if ( isset( $settings[self::STR_BACKGROUND_IMAGE] ) && is_array( $settings[self::STR_BACKGROUND_IMAGE] )
+			&& isset( $settings[self::STR_BACKGROUND_IMAGE][0] ) && is_array( $settings[self::STR_BACKGROUND_IMAGE][0] ) ) {
+			$settings[self::STR_BACKGROUND_IMAGE] = $settings[self::STR_BACKGROUND_IMAGE][0];
 		}
 
 		// 3. Inject the `classic` activator when a background exists without one.
-		$has_bg = ( ! empty( $settings['background_image'] ) || ! empty( $settings['background_color'] ) );
+		$has_bg = ( ! empty( $settings[self::STR_BACKGROUND_IMAGE] ) || ! empty( $settings['background_color'] ) );
 		if ( $has_bg && empty( $settings['background_background'] ) ) {
 			$settings['background_background'] = 'classic';
 		}
@@ -732,14 +739,14 @@ class EMCP_Tools_Element_Factory {
 		return array(
 			'id'              => EMCP_Tools_Id_Generator::generate(),
 			'elType'          => 'widget',
-			'widgetType'      => $widget_type,
+			self::STR_WIDGETTYPE      => $widget_type,
 			'isInner'         => false,
 			'settings'        => $settings,
 			'elements'        => array(),
 			'styles'          => array(),
-			'interactions'    => array(),
-			'editor_settings' => array(),
-			'version'         => defined( 'ELEMENTOR_VERSION' ) ? ELEMENTOR_VERSION : '',
+			self::STR_INTERACTIONS    => array(),
+			self::STR_EDITOR_SETTINGS => array(),
+			'version'         => defined( self::STR_ELEMENTOR_VERSION ) ? ELEMENTOR_VERSION : '',
 		);
 	}
 
@@ -770,9 +777,9 @@ class EMCP_Tools_Element_Factory {
 			'elements'        => $children,
 			'isInner'         => false,
 			'styles'          => array(),
-			'interactions'    => array(),
-			'editor_settings' => array(),
-			'version'         => defined( 'ELEMENTOR_VERSION' ) ? ELEMENTOR_VERSION : '',
+			self::STR_INTERACTIONS    => array(),
+			self::STR_EDITOR_SETTINGS => array(),
+			'version'         => defined( self::STR_ELEMENTOR_VERSION ) ? ELEMENTOR_VERSION : '',
 		);
 
 		// Build and apply flex layout styles if provided.
@@ -815,9 +822,9 @@ class EMCP_Tools_Element_Factory {
 			'elements'        => $children,
 			'isInner'         => false,
 			'styles'          => array(),
-			'interactions'    => array(),
-			'editor_settings' => array(),
-			'version'         => defined( 'ELEMENTOR_VERSION' ) ? ELEMENTOR_VERSION : '',
+			self::STR_INTERACTIONS    => array(),
+			self::STR_EDITOR_SETTINGS => array(),
+			'version'         => defined( self::STR_ELEMENTOR_VERSION ) ? ELEMENTOR_VERSION : '',
 		);
 
 		$common_css = EMCP_Tools_Atomic_Styles::build_common_props( $style_props );

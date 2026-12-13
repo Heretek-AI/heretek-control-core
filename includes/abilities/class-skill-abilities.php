@@ -16,7 +16,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class EMCP_Tools_Skill_Abilities {
 
-	/**
+	private const STR_DESCRIPTION = 'description';
+    private const STR_PROPERTIES = 'properties';
+    /**
 	 * @return string[]
 	 */
 	public function get_ability_names(): array {
@@ -34,28 +36,28 @@ class EMCP_Tools_Skill_Abilities {
 			'emcp-tools/list-skills',
 			array(
 				'label'               => __( 'List Agent Skills', 'emcp-tools' ),
-				'description'         => __( 'List all available agent skills and domain instructions. Optional { search } keyword filter.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'List all available agent skills and domain instructions. Optional { search } keyword filter.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
 				'input_schema'        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'search' => array(
 							'type'        => 'string',
-							'description' => __( 'Optional search term to filter skill names, descriptions, or slugs.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Optional search term to filter skill names, descriptions, or slugs.', 'emcp-tools' ),
 						),
 					),
 				),
 				'output_schema'       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'skills' => array(
 							'type'  => 'array',
 							'items' => array(
 								'type'       => 'object',
-								'properties' => array(
+								self::STR_PROPERTIES => array(
 									'slug'        => array( 'type' => 'string' ),
 									'name'        => array( 'type' => 'string' ),
-									'description' => array( 'type' => 'string' ),
+									self::STR_DESCRIPTION => array( 'type' => 'string' ),
 								),
 							),
 						),
@@ -71,21 +73,21 @@ class EMCP_Tools_Skill_Abilities {
 			'emcp-tools/get-skill',
 			array(
 				'label'               => __( 'Get Agent Skill', 'emcp-tools' ),
-				'description'         => __( 'Retrieve full markdown instructions for an agent skill by slug (e.g. "emcp-themer", "emcp-gutenberg", "emcp-themes/astra").', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Retrieve full markdown instructions for an agent skill by slug (e.g. "emcp-themer", "emcp-gutenberg", "emcp-themes/astra").', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
 				'input_schema'        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'slug' => array(
 							'type'        => 'string',
-							'description' => __( 'The exact slug of the skill to fetch.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'The exact slug of the skill to fetch.', 'emcp-tools' ),
 						),
 					),
 					'required'   => array( 'slug' ),
 				),
 				'output_schema'       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'slug'    => array( 'type' => 'string' ),
 						'name'    => array( 'type' => 'string' ),
 						'content' => array( 'type' => 'string' ),
@@ -119,7 +121,7 @@ class EMCP_Tools_Skill_Abilities {
 		$skills = array();
 		foreach ( $all as $slug => $meta ) {
 			if ( '' !== $search ) {
-				$haystack = strtolower( $meta['slug'] . ' ' . $meta['name'] . ' ' . $meta['description'] );
+				$haystack = strtolower( $meta['slug'] . ' ' . $meta['name'] . ' ' . $meta[self::STR_DESCRIPTION] );
 				if ( false === strpos( $haystack, $search ) ) {
 					continue;
 				}
@@ -127,7 +129,7 @@ class EMCP_Tools_Skill_Abilities {
 			$skills[] = array(
 				'slug'        => $meta['slug'],
 				'name'        => $meta['name'],
-				'description' => $meta['description'],
+				self::STR_DESCRIPTION => $meta[self::STR_DESCRIPTION],
 			);
 		}
 

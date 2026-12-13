@@ -21,7 +21,19 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Security_Abilities {
 
-	/** @var string[] */
+	private const STR_DESCRIPTION = 'description';
+    private const STR_EXECUTE_CALLBACK = 'execute_callback';
+    private const STR_PERMISSION_CALLBACK = 'permission_callback';
+    private const STR_CHECK_PERMISSION = 'check_permission';
+    private const STR_INPUT_SCHEMA = 'input_schema';
+    private const STR_PROPERTIES = 'properties';
+    private const STR_OUTPUT_SCHEMA = 'output_schema';
+    private const STR_ANNOTATIONS = 'annotations';
+    private const STR_DESTRUCTIVE = 'destructive';
+    private const STR_IDEMPOTENT = 'idempotent';
+    private const STR_SHOW_IN_REST = 'show_in_rest';
+    private const STR_EMCP_ABSENT = '__EMCP_ABSENT__';
+    /** @var string[] */
 	private $ability_names = array();
 
 	/** @var EMCP_Tools_Security_Scanner */
@@ -51,26 +63,26 @@ class EMCP_Tools_Security_Abilities {
 			'emcp-tools/scan-security',
 			array(
 				'label'               => __( 'Scan Security', 'emcp-tools' ),
-				'description'         => __( 'Scans this WordPress site for security and malware problems across five areas: PHP malware heuristics (uploads + active plugins/themes; pass deep=true for the whole tree), WordPress core file integrity (vs official wordpress.org checksums), configuration hardening (file editor, debug output, admin username, XML-RPC, version disclosure, HTTPS, security headers), outdated/abandoned software, and signs of an active compromise (hidden twin-folder backdoors, back-dated PHP files, search-engine cloaking, publicly downloadable backups, suspicious must-use plugins, orphaned scheduled tasks). Returns a scored report (0-100 + A-F grade) with severities and ranked, actionable recommendations. Read-only; self-contained; scans this site only.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Scans this WordPress site for security and malware problems across five areas: PHP malware heuristics (uploads + active plugins/themes; pass deep=true for the whole tree), WordPress core file integrity (vs official wordpress.org checksums), configuration hardening (file editor, debug output, admin username, XML-RPC, version disclosure, HTTPS, security headers), outdated/abandoned software, and signs of an active compromise (hidden twin-folder backdoors, back-dated PHP files, search-engine cloaking, publicly downloadable backups, suspicious must-use plugins, orphaned scheduled tasks). Returns a scored report (0-100 + A-F grade) with severities and ranked, actionable recommendations. Read-only; self-contained; scans this site only.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_scan_security' ),
-				'permission_callback' => array( $this, 'check_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_scan_security' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'checks'      => array(
 							'type'        => 'array',
 							'items'       => array( 'type' => 'string', 'enum' => array( 'malware', 'integrity', 'hardening', 'software', 'compromise' ) ),
-							'description' => __( 'Subset of audits to run. Omit to run all five.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Subset of audits to run. Omit to run all five.', 'emcp-tools' ),
 						),
-						'deep'        => array( 'type' => 'boolean', 'description' => __( 'When true, the malware scan covers ALL plugins/themes and the wider tree (slower). Default false: uploads + active plugins/themes only.', 'emcp-tools' ) ),
-						'max_files'   => array( 'type' => 'integer', 'description' => __( 'Override the malware file-count cap (default 2000, ceiling 20000).', 'emcp-tools' ) ),
-						'max_seconds' => array( 'type' => 'integer', 'description' => __( 'Time budget in seconds for the malware scan and, separately, for the compromise audit (default 20, ceiling 120). A compromise audit that runs out of time says which checks were only partly covered.', 'emcp-tools' ) ),
+						'deep'        => array( 'type' => 'boolean', self::STR_DESCRIPTION => __( 'When true, the malware scan covers ALL plugins/themes and the wider tree (slower). Default false: uploads + active plugins/themes only.', 'emcp-tools' ) ),
+						'max_files'   => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'Override the malware file-count cap (default 2000, ceiling 20000).', 'emcp-tools' ) ),
+						'max_seconds' => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'Time budget in seconds for the malware scan and, separately, for the compromise audit (default 20, ceiling 120). A compromise audit that runs out of time says which checks were only partly covered.', 'emcp-tools' ) ),
 					),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'summary'             => array( 'type' => 'object' ),
 						'sections'            => array( 'type' => 'object' ),
 						'scan_meta'           => array( 'type' => 'object' ),
@@ -78,8 +90,8 @@ class EMCP_Tools_Security_Abilities {
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array( 'readonly' => true, 'destructive' => false, 'idempotent' => true ),
-					'show_in_rest' => true,
+					self::STR_ANNOTATIONS  => array( 'readonly' => true, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => true ),
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -108,31 +120,31 @@ class EMCP_Tools_Security_Abilities {
 			'emcp-tools/harden-site',
 			array(
 				'label'               => __( 'Harden Site', 'emcp-tools' ),
-				'description'         => __( 'Turns site hardening toggles on or off. disable_xmlrpc: XML-RPC requests get a 403, the X-Pingback header, RSD link and pingback methods are removed; Jetpack, the WordPress mobile apps and other XML-RPC clients stop working, so ask first if the site uses them. hide_wp_version: removes the generator tag and replaces the ver= query on assets where it equals the WordPress version with a per-site token that still changes on every core update. block_user_enumeration: removes the /wp/v2/users REST routes for anyone who cannot list_users or edit_posts, sends logged-out ?author=N requests to the home page (302; author archives asked for by name keep working), drops the users sitemap and oEmbed author fields. hide_php_errors: sets display_errors off for anyone who cannot manage_options; it cannot change WP_DEBUG or WP_DEBUG_DISPLAY in wp-config.php, and errors raised before plugins load can still show. Toggles you leave out keep their state. Never affects WP-CLI or cron. Each change is in History, where Undo restores the previous toggles. Requires confirm:true. Disabled by default.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Turns site hardening toggles on or off. disable_xmlrpc: XML-RPC requests get a 403, the X-Pingback header, RSD link and pingback methods are removed; Jetpack, the WordPress mobile apps and other XML-RPC clients stop working, so ask first if the site uses them. hide_wp_version: removes the generator tag and replaces the ver= query on assets where it equals the WordPress version with a per-site token that still changes on every core update. block_user_enumeration: removes the /wp/v2/users REST routes for anyone who cannot list_users or edit_posts, sends logged-out ?author=N requests to the home page (302; author archives asked for by name keep working), drops the users sitemap and oEmbed author fields. hide_php_errors: sets display_errors off for anyone who cannot manage_options; it cannot change WP_DEBUG or WP_DEBUG_DISPLAY in wp-config.php, and errors raised before plugins load can still show. Toggles you leave out keep their state. Never affects WP-CLI or cron. Each change is in History, where Undo restores the previous toggles. Requires confirm:true. Disabled by default.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_harden_site' ),
-				'permission_callback' => array( $this, 'check_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_harden_site' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'toggles' => array(
 							'type'                 => 'object',
-							'description'          => __( 'Map of toggle name to true (on) or false (off).', 'emcp-tools' ),
-							'properties'           => array(
+							self::STR_DESCRIPTION          => __( 'Map of toggle name to true (on) or false (off).', 'emcp-tools' ),
+							self::STR_PROPERTIES           => array(
 								'disable_xmlrpc'         => $toggle,
 								'hide_wp_version'        => $toggle,
 								'block_user_enumeration' => $toggle,
 								'hide_php_errors'        => $toggle,
 							),
 						),
-						'confirm' => array( 'type' => 'boolean', 'description' => __( 'Must be true to change the toggles.', 'emcp-tools' ) ),
+						'confirm' => array( 'type' => 'boolean', self::STR_DESCRIPTION => __( 'Must be true to change the toggles.', 'emcp-tools' ) ),
 					),
 					'required'   => array( 'toggles' ),
 				),
-				'output_schema'       => array( 'type' => 'object' ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object' ),
 				'meta'                => array(
-					'annotations'  => array( 'readonly' => false, 'destructive' => false, 'idempotent' => true ),
-					'show_in_rest' => true,
+					self::STR_ANNOTATIONS  => array( 'readonly' => false, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => true ),
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -153,8 +165,8 @@ class EMCP_Tools_Security_Abilities {
 			return $changes;
 		}
 		$option   = EMCP_Tools_Site_Hardening::OPTION;
-		$prior    = get_option( $option, '__EMCP_ABSENT__' );
-		$previous = EMCP_Tools_Site_Hardening::normalize( '__EMCP_ABSENT__' === $prior ? array() : $prior );
+		$prior    = get_option( $option, self::STR_EMCP_ABSENT );
+		$previous = EMCP_Tools_Site_Hardening::normalize( self::STR_EMCP_ABSENT === $prior ? array() : $prior );
 		$next     = EMCP_Tools_Site_Hardening::merge( $previous, $changes );
 		$result   = array(
 			'previous'  => EMCP_Tools_Site_Hardening::state_map( $previous ),
@@ -163,7 +175,7 @@ class EMCP_Tools_Security_Abilities {
 			'change_id' => '',
 			'note'      => __( 'Toggles take effect on the next request.', 'emcp-tools' ),
 		);
-		if ( $next === $previous && ( '__EMCP_ABSENT__' === $prior || $prior === $next ) ) {
+		if ( $next === $previous && ( self::STR_EMCP_ABSENT === $prior || $prior === $next ) ) {
 			return $result;
 		}
 
@@ -177,7 +189,7 @@ class EMCP_Tools_Security_Abilities {
 		if ( class_exists( 'EMCP_Tools_Change_Recorder' ) ) {
 			$on  = array_keys( $next );
 			$id  = EMCP_Tools_Change_Recorder::record_options(
-				array( $option => '__EMCP_ABSENT__' === $prior ? '__ABSENT__' : $prior ),
+				array( $option => self::STR_EMCP_ABSENT === $prior ? '__ABSENT__' : $prior ),
 				empty( $on ) ? 'Turned all hardening toggles off' : 'Hardening toggles on: ' . implode( ', ', $on ),
 				'Site hardening',
 				'security',
@@ -199,14 +211,14 @@ class EMCP_Tools_Security_Abilities {
 			'emcp-tools/get-hardening-status',
 			array(
 				'label'               => __( 'Get Hardening Status', 'emcp-tools' ),
-				'description'         => __( 'Returns the harden-site toggle states plus live checks as an anonymous visitor: whether XML-RPC answers, whether the generator tag is in the home page, whether /wp/v2/users lists users, whether ?author=1 leaks an author slug, and whether readme.html and license.txt exist. Each check is one loopback request to this site. Read-only.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Returns the harden-site toggle states plus live checks as an anonymous visitor: whether XML-RPC answers, whether the generator tag is in the home page, whether /wp/v2/users lists users, whether ?author=1 leaks an author slug, and whether readme.html and license.txt exist. Each check is one loopback request to this site. Read-only.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_get_hardening_status' ),
-				'permission_callback' => array( $this, 'check_permission' ),
-				'input_schema'        => array( 'type' => 'object', 'properties' => array() ),
-				'output_schema'       => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_get_hardening_status' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array( 'type' => 'object', self::STR_PROPERTIES => array() ),
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'toggles' => array( 'type' => 'object' ),
 						'live'    => array( 'type' => 'object' ),
 						'errors'  => array( 'type' => 'array', 'items' => array( 'type' => 'string' ) ),
@@ -214,8 +226,8 @@ class EMCP_Tools_Security_Abilities {
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array( 'readonly' => true, 'destructive' => false, 'idempotent' => true ),
-					'show_in_rest' => true,
+					self::STR_ANNOTATIONS  => array( 'readonly' => true, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => true ),
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);

@@ -10,7 +10,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class EMCP_Tools_Cloud_Connect {
-	const ACTION_CONNECT    = 'emcp_tools_cloud_connect';
+	private const STR_ADMIN_POST = 'admin_post_';
+    private const STR_REGISTRATION_PROOF = 'registration_proof';
+    private const STR_ACCESS_TOKEN = 'access_token';
+    private const STR_REFRESH_TOKEN = 'refresh_token';
+    private const STR_ACCESS_EXPIRES_AT = 'access_expires_at';
+    private const STR_REFRESH_RETRY_AT = 'refresh_retry_at';
+    private const STR_INSTALLATION_BASE = 'installation_base';
+    private const STR_CLOUD_ERROR_SITE_IDENTITY_CONFLI = 'cloud_error=site_identity_conflict';
+    private const STR_ONBOARDING_USER = 'onboarding_user';
+    private const STR_CLOUD_ERROR_STATE = 'cloud_error=state';
+    private const STR_ONBOARDING_WORKSPACE = 'onboarding_workspace';
+    private const STR_EMCP_TOOLS_GATEWAY_CREDENTIAL = 'EMCP_Tools_Gateway_Credential';
+    const ACTION_CONNECT    = 'emcp_tools_cloud_connect';
 	const ACTION_CALLBACK   = 'emcp_tools_cloud_callback';
 	const ACTION_DISCONNECT = 'emcp_tools_cloud_disconnect';
 	const ACTION_REISSUE    = 'emcp_tools_cloud_gateway_reissue';
@@ -44,12 +56,12 @@ class EMCP_Tools_Cloud_Connect {
 	 * @return void
 	 */
 	public static function init(): void {
-		add_action( 'admin_post_' . self::ACTION_SEPARATE, array( __CLASS__, 'handle_separate' ) );
-		add_action( 'admin_post_' . self::ACTION_CONNECT, array( __CLASS__, 'handle_connect' ) );
-		add_action( 'admin_post_' . self::ACTION_CALLBACK, array( __CLASS__, 'handle_callback' ) );
-		add_action( 'admin_post_' . self::ACTION_DISCONNECT, array( __CLASS__, 'handle_disconnect' ) );
-		add_action( 'admin_post_' . self::ACTION_REISSUE, array( __CLASS__, 'handle_gateway_reissue' ) );
-		add_action( 'admin_post_' . self::ACTION_GATEWAY_OFF, array( __CLASS__, 'handle_gateway_off' ) );
+		add_action( self::STR_ADMIN_POST . self::ACTION_SEPARATE, array( __CLASS__, 'handle_separate' ) );
+		add_action( self::STR_ADMIN_POST . self::ACTION_CONNECT, array( __CLASS__, 'handle_connect' ) );
+		add_action( self::STR_ADMIN_POST . self::ACTION_CALLBACK, array( __CLASS__, 'handle_callback' ) );
+		add_action( self::STR_ADMIN_POST . self::ACTION_DISCONNECT, array( __CLASS__, 'handle_disconnect' ) );
+		add_action( self::STR_ADMIN_POST . self::ACTION_REISSUE, array( __CLASS__, 'handle_gateway_reissue' ) );
+		add_action( self::STR_ADMIN_POST . self::ACTION_GATEWAY_OFF, array( __CLASS__, 'handle_gateway_off' ) );
 		add_action( self::KEEPALIVE_HOOK, array( __CLASS__, 'keepalive_tick' ) );
 		if ( ! wp_next_scheduled( self::KEEPALIVE_HOOK ) ) {
 			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', self::KEEPALIVE_HOOK );
@@ -96,7 +108,7 @@ class EMCP_Tools_Cloud_Connect {
 		}
 		return array(
 			'client_id'         => $id,
-			'registration_proof' => $proof,
+			self::STR_REGISTRATION_PROOF => $proof,
 		);
 	}
 
@@ -121,7 +133,7 @@ class EMCP_Tools_Cloud_Connect {
 			'csrf'      => $csrf,
 		);
 		if ( '' !== $registration_proof ) {
-			$state_payload['registration_proof'] = $registration_proof;
+			$state_payload[self::STR_REGISTRATION_PROOF] = $registration_proof;
 		}
 		if ( '' !== $expected_workspace ) {
 			$state_payload['expected_workspace'] = $expected_workspace;
@@ -165,17 +177,17 @@ class EMCP_Tools_Cloud_Connect {
 			return $res;
 		}
 		$j = $res['json'];
-		if ( 200 !== (int) $res['code'] || empty( $j['access_token'] ) ) {
+		if ( 200 !== (int) $res['code'] || empty( $j[self::STR_ACCESS_TOKEN] ) ) {
 			return new \WP_Error( 'token_failed', __( 'EMCP Cloud rejected the connection.', 'emcp-tools' ) );
 		}
 		$bundle = array(
-			'access_token'      => (string) $j['access_token'],
-			'refresh_token'     => (string) ( $j['refresh_token'] ?? '' ),
-			'access_expires_at' => time() + (int) ( $j['expires_in'] ?? 3600 ),
+			self::STR_ACCESS_TOKEN      => (string) $j[self::STR_ACCESS_TOKEN],
+			self::STR_REFRESH_TOKEN     => (string) ( $j[self::STR_REFRESH_TOKEN] ?? '' ),
+			self::STR_ACCESS_EXPIRES_AT => time() + (int) ( $j['expires_in'] ?? 3600 ),
 			'client_id'         => $client_id,
 			'connected_at'      => time(),
 		);
-		$email = self::fetch_account_email( $bundle['access_token'] );
+		$email = self::fetch_account_email( $bundle[self::STR_ACCESS_TOKEN] );
 		if ( '' !== $email ) {
 			$bundle['account_email'] = $email;
 		}
@@ -225,7 +237,7 @@ class EMCP_Tools_Cloud_Connect {
 	 */
 	public static function refresh(): bool {
 		$c = EMCP_Tools_Cloud::get_connection();
-		if ( empty( $c['refresh_token'] ) || empty( $c['client_id'] ) ) {
+		if ( empty( $c[self::STR_REFRESH_TOKEN] ) || empty( $c['client_id'] ) ) {
 			return false;
 		}
 
@@ -235,7 +247,7 @@ class EMCP_Tools_Cloud_Connect {
 		// Double-checked locking: a request we waited behind may have already
 		// refreshed. Re-read and short-circuit when the token is fresh again.
 		$c = EMCP_Tools_Cloud::get_connection();
-		if ( empty( $c['refresh_token'] ) || empty( $c['client_id'] ) ) {
+		if ( empty( $c[self::STR_REFRESH_TOKEN] ) || empty( $c['client_id'] ) ) {
 			self::db_unlock( $lock_key, $locked );
 			return false;
 		}
@@ -256,16 +268,16 @@ class EMCP_Tools_Cloud_Connect {
 			return false;
 		}
 
-		$used_rt = (string) $c['refresh_token'];
-		if ( (int) ( $c['refresh_retry_at'] ?? 0 ) > time() ) {
+		$used_rt = (string) $c[self::STR_REFRESH_TOKEN];
+		if ( (int) ( $c[self::STR_REFRESH_RETRY_AT] ?? 0 ) > time() ) {
 			self::db_unlock( $lock_key, $locked );
 			return false;
 		}
 		$res     = EMCP_Tools_Cloud_Http::post_form(
 			EMCP_Tools_Cloud::base_url() . '/api/auth/oauth2/token',
 			array(
-				'grant_type'    => 'refresh_token',
-				'refresh_token' => $used_rt,
+				'grant_type'    => self::STR_REFRESH_TOKEN,
+				self::STR_REFRESH_TOKEN => $used_rt,
 				'client_id'     => (string) $c['client_id'],
 			),
 			array( 'Origin' => self::origin() )
@@ -277,27 +289,33 @@ class EMCP_Tools_Cloud_Connect {
 		// Only an OAuth error body is a rejection. A firewall's 403 or a challenge page
 		// never reached Cloud, and the refresh token is still good.
 		$oauth_error = ! is_wp_error( $res ) && ! empty( $res['json']['error'] ) && is_string( $res['json']['error'] );
-		$refreshed   = ! is_wp_error( $res ) && 200 === (int) $res['code'] && ! empty( $res['json']['access_token'] );
+		$refreshed   = ! is_wp_error( $res ) && 200 === (int) $res['code'] && ! empty( $res['json'][self::STR_ACCESS_TOKEN] );
 		if ( ! $refreshed && ! $oauth_error ) {
 			$fresh = EMCP_Tools_Cloud::get_connection();
 			// Do not overwrite a reconnect or a concurrent successful rotation.
-			if ( ( $fresh['refresh_token'] ?? '' ) === $used_rt && ( $fresh['client_id'] ?? '' ) === $c['client_id'] ) {
+			if ( ( $fresh[self::STR_REFRESH_TOKEN] ?? '' ) === $used_rt && ( $fresh['client_id'] ?? '' ) === $c['client_id'] ) {
 				$retry = is_wp_error( $res ) ? '' : trim( (string) ( $res['retry_after'] ?? '' ) );
 				$is_date = preg_match( '/^[A-Za-z]{3}, \d{2} [A-Za-z]{3} \d{4} \d{2}:\d{2}:\d{2} GMT$/', $retry );
-				$delay = ctype_digit( $retry ) ? (float) $retry : ( $is_date ? ( ( strtotime( $retry ) ?: 0 ) - time() ) : 0 );
-				$fresh['refresh_retry_at'] = time() + ( $delay > 0 ? (int) min( 3600, max( 1, $delay ) ) : 30 );
+				if (ctype_digit( $retry )) {
+                    $delay = (float) $retry;
+                } elseif ($is_date) {
+                    $delay = ( strtotime( $retry ) ?: 0 ) - time();
+                } else {
+                    $delay = 0;
+                }
+				$fresh[self::STR_REFRESH_RETRY_AT] = time() + ( $delay > 0 ? (int) min( 3600, max( 1, $delay ) ) : 30 );
 				EMCP_Tools_Cloud::save_connection( $fresh );
 			}
 			self::db_unlock( $lock_key, $locked );
 			return false;
 		}
 
-		if ( 200 !== (int) $res['code'] || empty( $res['json']['access_token'] ) ) {
+		if ( 200 !== (int) $res['code'] || empty( $res['json'][self::STR_ACCESS_TOKEN] ) ) {
 			// Auth rejection. If a concurrent request already rotated the token
 			// (stored RT changed) or the access token is fresh again, this is
 			// just the loser of a race — succeed without touching the bundle.
 			$fresh = EMCP_Tools_Cloud::get_connection();
-			$won   = ( ! empty( $fresh['refresh_token'] ) && (string) $fresh['refresh_token'] !== $used_rt )
+			$won   = ( ! empty( $fresh[self::STR_REFRESH_TOKEN] ) && (string) $fresh[self::STR_REFRESH_TOKEN] !== $used_rt )
 				|| self::access_token_fresh( $fresh );
 			if ( $won ) {
 				self::db_unlock( $lock_key, $locked );
@@ -313,11 +331,11 @@ class EMCP_Tools_Cloud_Connect {
 		// concurrent write of an unrelated field.
 		$j                         = $res['json'];
 		$save                      = EMCP_Tools_Cloud::get_connection();
-		$save['access_token']      = (string) $j['access_token'];
-		$save['refresh_token']     = (string) ( $j['refresh_token'] ?? ( $save['refresh_token'] ?? $used_rt ) );
-		$save['access_expires_at'] = time() + (int) ( $j['expires_in'] ?? 3600 );
+		$save[self::STR_ACCESS_TOKEN]      = (string) $j[self::STR_ACCESS_TOKEN];
+		$save[self::STR_REFRESH_TOKEN]     = (string) ( $j[self::STR_REFRESH_TOKEN] ?? ( $save[self::STR_REFRESH_TOKEN] ?? $used_rt ) );
+		$save[self::STR_ACCESS_EXPIRES_AT] = time() + (int) ( $j['expires_in'] ?? 3600 );
 		$save['refreshed_at']      = time();
-		unset( $save['unhealthy'], $save['refresh_retry_at'] );
+		unset( $save['unhealthy'], $save[self::STR_REFRESH_RETRY_AT] );
 		EMCP_Tools_Cloud::save_connection( $save );
 		self::db_unlock( $lock_key, $locked );
 		return true;
@@ -349,10 +367,10 @@ class EMCP_Tools_Cloud_Connect {
 	 */
 	public static function keepalive(): bool {
 		$c = EMCP_Tools_Cloud::get_connection();
-		if ( empty( $c['refresh_token'] ) || ! empty( $c['unhealthy'] ) || ! EMCP_Tools_Cloud::identity_bound() ) {
+		if ( empty( $c[self::STR_REFRESH_TOKEN] ) || ! empty( $c['unhealthy'] ) || ! EMCP_Tools_Cloud::identity_bound() ) {
 			return false;
 		}
-		if ( ( $c['installation_base'] ?? '' ) !== EMCP_Tools_Cloud::installation_base() ) {
+		if ( ( $c[self::STR_INSTALLATION_BASE] ?? '' ) !== EMCP_Tools_Cloud::installation_base() ) {
 			return false;
 		}
 		if ( (int) ( $c['refreshed_at'] ?? 0 ) + self::KEEPALIVE_AGE > time() ) {
@@ -364,7 +382,7 @@ class EMCP_Tools_Cloud_Connect {
 		// A lost response may have rotated the token. Present it again inside Cloud's
 		// replay window, or tomorrow's tick revokes the token family.
 		$after = EMCP_Tools_Cloud::get_connection();
-		$wait  = (int) ( $after['refresh_retry_at'] ?? 0 ) - time();
+		$wait  = (int) ( $after[self::STR_REFRESH_RETRY_AT] ?? 0 ) - time();
 		if ( ! empty( $after['unhealthy'] ) || $wait < 0 || $wait > self::KEEPALIVE_RETRY_LIMIT ) {
 			return false;
 		}
@@ -377,8 +395,8 @@ class EMCP_Tools_Cloud_Connect {
 	 * @return bool Whether the bundle's access token is still valid beyond the leeway.
 	 */
 	private static function access_token_fresh( array $c ): bool {
-		return ! empty( $c['access_token'] )
-			&& (int) ( $c['access_expires_at'] ?? 0 ) - self::REFRESH_LEEWAY > time();
+		return ! empty( $c[self::STR_ACCESS_TOKEN] )
+			&& (int) ( $c[self::STR_ACCESS_EXPIRES_AT] ?? 0 ) - self::REFRESH_LEEWAY > time();
 	}
 
 	/**
@@ -446,13 +464,13 @@ class EMCP_Tools_Cloud_Connect {
 	 */
 	public static function revoke_remote(): void {
 		$c = EMCP_Tools_Cloud::get_connection();
-		if ( empty( $c['refresh_token'] ) ) {
+		if ( empty( $c[self::STR_REFRESH_TOKEN] ) ) {
 			return;
 		}
 		EMCP_Tools_Cloud_Http::post_form(
 			EMCP_Tools_Cloud::base_url() . '/api/auth/oauth2/revoke',
 			array(
-				'token'     => (string) $c['refresh_token'],
+				'token'     => (string) $c[self::STR_REFRESH_TOKEN],
 				'client_id' => (string) ( $c['client_id'] ?? '' ),
 			),
 			array( 'Origin' => self::origin() )
@@ -481,14 +499,14 @@ class EMCP_Tools_Cloud_Connect {
 		self::guard_cap();
 		check_admin_referer( self::ACTION_CONNECT );
 		if ( EMCP_Tools_Cloud::identity_conflict() ) {
-			self::back( 'cloud_error=site_identity_conflict' );
+			self::back( self::STR_CLOUD_ERROR_SITE_IDENTITY_CONFLI );
 		}
 		$registration = self::register_client();
 		if ( is_wp_error( $registration ) ) {
 			self::back( 'cloud_error=dcr' );
 		}
 		$client_id          = (string) $registration['client_id'];
-		$registration_proof = (string) $registration['registration_proof'];
+		$registration_proof = (string) $registration[self::STR_REGISTRATION_PROOF];
 		$verifier           = EMCP_Tools_OAuth_Util::generate_code_verifier();
 		$csrf               = EMCP_Tools_OAuth_Util::generate_token();
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce already checked by check_admin_referer() above.
@@ -523,7 +541,7 @@ class EMCP_Tools_Cloud_Connect {
 	public static function handle_callback(): void {
 		self::guard_cap();
 		if ( EMCP_Tools_Cloud::identity_conflict() ) {
-			self::back( 'cloud_error=site_identity_conflict' );
+			self::back( self::STR_CLOUD_ERROR_SITE_IDENTITY_CONFLI );
 		}
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- provider redirect; validated by state below.
 		$code     = isset( $_GET['code'] ) ? sanitize_text_field( wp_unslash( $_GET['code'] ) ) : '';
@@ -532,29 +550,29 @@ class EMCP_Tools_Cloud_Connect {
 		$pending = get_transient( self::PENDING_TRANSIENT );
 		// CLI approval belongs to the initiating administrator and installation.
 		// Keep a valid request intact when another admin follows the URL.
-		if ( is_array( $pending ) && isset( $pending['onboarding_user'] ) &&
-			( (int) $pending['onboarding_user'] !== get_current_user_id() ||
+		if ( is_array( $pending ) && isset( $pending[self::STR_ONBOARDING_USER] ) &&
+			( (int) $pending[self::STR_ONBOARDING_USER] !== get_current_user_id() ||
 			(string) $pending['onboarding_site_uuid'] !== (string) get_option( EMCP_Tools_Cloud::OPTION_SITE_UUID, '' ) ||
 			(int) $pending['onboarding_expires'] <= time() ) ) {
-			self::back( 'cloud_error=state' );
+			self::back( self::STR_CLOUD_ERROR_STATE );
 		}
 		if ( ! is_array( $pending ) || '' === $code ) {
-			self::back( 'cloud_error=state' );
+			self::back( self::STR_CLOUD_ERROR_STATE );
 		}
-		if ( isset( $pending['installation_base'] ) && $pending['installation_base'] !== EMCP_Tools_Cloud::installation_base() ) {
-			self::back( 'cloud_error=site_identity_conflict' );
+		if ( isset( $pending[self::STR_INSTALLATION_BASE] ) && $pending[self::STR_INSTALLATION_BASE] !== EMCP_Tools_Cloud::installation_base() ) {
+			self::back( self::STR_CLOUD_ERROR_SITE_IDENTITY_CONFLI );
 		}
 		$decoded = json_decode( EMCP_Tools_OAuth_Util::base64url_decode( $state_in ), true );
 		$csrf    = is_array( $decoded ) ? (string) ( $decoded['csrf'] ?? '' ) : '';
 		if ( ! EMCP_Tools_OAuth_Util::secure_equals( (string) $pending['csrf'], $csrf ) ) {
-			self::back( 'cloud_error=state' );
+			self::back( self::STR_CLOUD_ERROR_STATE );
 		}
-		if ( isset( $pending['onboarding_workspace'] ) && ( $decoded['expected_workspace'] ?? '' ) !== $pending['onboarding_workspace'] ) {
-			self::back( 'cloud_error=state' );
+		if ( isset( $pending[self::STR_ONBOARDING_WORKSPACE] ) && ( $decoded['expected_workspace'] ?? '' ) !== $pending[self::STR_ONBOARDING_WORKSPACE] ) {
+			self::back( self::STR_CLOUD_ERROR_STATE );
 		}
 		delete_transient( self::PENDING_TRANSIENT );
-		$bundle = self::exchange_code( $code, (string) $pending['verifier'], (string) $pending['client_id'], (string) ( $pending['onboarding_workspace'] ?? '' ) );
-		if ( ! is_wp_error( $bundle ) && ! isset( $pending['onboarding_user'] ) && class_exists( 'EMCP_Tools_Gateway_Credential' ) ) {
+		$bundle = self::exchange_code( $code, (string) $pending['verifier'], (string) $pending['client_id'], (string) ( $pending[self::STR_ONBOARDING_WORKSPACE] ?? '' ) );
+		if ( ! is_wp_error( $bundle ) && ! isset( $pending[self::STR_ONBOARDING_USER] ) && class_exists( self::STR_EMCP_TOOLS_GATEWAY_CREDENTIAL ) ) {
 			// Best-effort: the Cloud connection has already succeeded above, so a
 			// gateway provisioning failure here must never turn into a user-facing
 			// error, it just leaves the gateway un-provisioned for this site.
@@ -582,10 +600,10 @@ class EMCP_Tools_Cloud_Connect {
 	 * @return array<string,mixed>
 	 */
 	public static function pending_record( string $verifier, string $csrf, string $client_id, string $registration_proof, bool $gateway_optin ): array {
-		$was_provisioned = class_exists( 'EMCP_Tools_Gateway_Credential' )
+		$was_provisioned = class_exists( self::STR_EMCP_TOOLS_GATEWAY_CREDENTIAL )
 			&& (bool) get_option( EMCP_Tools_Gateway_Credential::OPTION_FLAG, 0 );
 		return array(
-			'installation_base' => EMCP_Tools_Cloud::installation_base(),
+			self::STR_INSTALLATION_BASE => EMCP_Tools_Cloud::installation_base(),
 			'verifier'        => $verifier,
 			'csrf'            => $csrf,
 			'client_id'       => $client_id,
@@ -628,7 +646,7 @@ class EMCP_Tools_Cloud_Connect {
 		if ( ! EMCP_Tools_Cloud::is_connected() ) {
 			return new \WP_Error( 'not_connected', __( 'Connect this site to EMCP Cloud first.', 'emcp-tools' ) );
 		}
-		if ( ! class_exists( 'EMCP_Tools_Gateway_Credential' ) ) {
+		if ( ! class_exists( self::STR_EMCP_TOOLS_GATEWAY_CREDENTIAL ) ) {
 			return new \WP_Error( 'gateway_unavailable', __( 'The gateway credential helper is not loaded.', 'emcp-tools' ) );
 		}
 		if ( ! EMCP_Tools_Gateway_Credential::provision( $user_id ) ) {
@@ -658,9 +676,9 @@ class EMCP_Tools_Cloud_Connect {
 		self::guard_cap();
 		check_admin_referer( self::ACTION_GATEWAY_OFF );
 		if ( EMCP_Tools_Cloud::identity_conflict() ) {
-			self::back( 'cloud_error=site_identity_conflict' );
+			self::back( self::STR_CLOUD_ERROR_SITE_IDENTITY_CONFLI );
 		}
-		if ( class_exists( 'EMCP_Tools_Gateway_Credential' ) ) {
+		if ( class_exists( self::STR_EMCP_TOOLS_GATEWAY_CREDENTIAL ) ) {
 			EMCP_Tools_Gateway_Credential::deprovision();
 		}
 		self::back( 'cloud_gateway=disabled' );
@@ -675,7 +693,7 @@ class EMCP_Tools_Cloud_Connect {
 		self::guard_cap();
 		check_admin_referer( self::ACTION_DISCONNECT );
 		if ( EMCP_Tools_Cloud::identity_conflict() ) {
-			self::back( 'cloud_error=site_identity_conflict' );
+			self::back( self::STR_CLOUD_ERROR_SITE_IDENTITY_CONFLI );
 		}
 		self::disconnect();
 		self::back( 'cloud_disconnected=1' );
@@ -691,7 +709,7 @@ class EMCP_Tools_Cloud_Connect {
 	 * @return void
 	 */
 	public static function disconnect(): void {
-		if ( class_exists( 'EMCP_Tools_Gateway_Credential' ) ) {
+		if ( class_exists( self::STR_EMCP_TOOLS_GATEWAY_CREDENTIAL ) ) {
 			EMCP_Tools_Gateway_Credential::deprovision();
 		}
 		if ( class_exists( 'EMCP_Tools_Cloud_Client' ) ) {

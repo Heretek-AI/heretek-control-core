@@ -11,7 +11,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class EMCP_Tools_Admin_Builders_Data {
 
-	/** The screen payload. */
+	private const STR_REQUIREMENT = 'requirement';
+    /** The screen payload. */
 	public function payload(): array {
 		$builders = array();
 		foreach ( EMCP_Tools_Page_Builders::catalog() as $id => $builder ) {
@@ -19,7 +20,7 @@ final class EMCP_Tools_Admin_Builders_Data {
 				'id'          => (string) $id,
 				'label'       => (string) $builder['label'],
 				'description' => (string) ( $builder['description'] ?? '' ),
-				'requirement' => (string) ( $builder['requirement'] ?? '' ),
+				self::STR_REQUIREMENT => (string) ( $builder[self::STR_REQUIREMENT] ?? '' ),
 				'available'   => EMCP_Tools_Page_Builders::available( $id ),
 			);
 		}
@@ -30,7 +31,7 @@ final class EMCP_Tools_Admin_Builders_Data {
 				'label'       => (string) $pack['label'],
 				'enabled'     => EMCP_Tools_Page_Builders::enabled( $id ),
 				'available'   => EMCP_Tools_Page_Builders::available( $id ),
-				'requirement' => self::pack_requirement( (string) $id, $pack ),
+				self::STR_REQUIREMENT => self::pack_requirement( (string) $id, $pack ),
 			);
 		}
 		return array(
@@ -62,8 +63,8 @@ final class EMCP_Tools_Admin_Builders_Data {
 	 * @param array  $pack Pack entry.
 	 */
 	public static function pack_requirement( string $id, array $pack ): string {
-		if ( ! empty( $pack['requirement'] ) ) {
-			return (string) $pack['requirement'];
+		if ( ! empty( $pack[self::STR_REQUIREMENT] ) ) {
+			return (string) $pack[self::STR_REQUIREMENT];
 		}
 		return 'generateblocks' === $id
 			/* translators: %s: plugin name. */

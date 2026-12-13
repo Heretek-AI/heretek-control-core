@@ -23,7 +23,17 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Themer_Metabox {
 
-	const NONCE = 'emcp_themer_conditions_nonce';
+	private const STR_EMCP_THEMER_CONDITIONS = 'emcp-themer-conditions';
+    private const STR_EMCP_TOOLS_THEMER_PHP = 'EMCP_Tools_Themer_PHP';
+    private const STR_TEMPLATE_ID = 'template_id';
+    private const STR_EMCP_THEMER_TYPE = '_emcp_themer_type';
+    private const STR_EMCP_THEMER_TYPE_2 = 'emcp_themer_type';
+    private const STR_EMCP_THEMER_CONDITIONS_2 = '_emcp_themer_conditions';
+    private const STR_SPAN_P = '</span></p>';
+    private const STR_EMCP_THEMER_PHP_TEMPLATE = '_emcp_themer_php_template';
+    private const STR_STYLE_DISPLAY_NONE = ' style="display:none;"';
+    private const STR_EMCP_THEMER_LOOP_PREVIEW = 'emcp_themer_loop_preview';
+    const NONCE = 'emcp_themer_conditions_nonce';
 
 	/** Wire admin hooks. */
 	public function init(): void {
@@ -35,7 +45,7 @@ class EMCP_Tools_Themer_Metabox {
 	/** Register the metabox. */
 	public function add(): void {
 		add_meta_box(
-			'emcp-themer-conditions',
+			self::STR_EMCP_THEMER_CONDITIONS,
 			__( 'EMCP Themer, Display Conditions', 'emcp-tools' ),
 			array( $this, 'render' ),
 			EMCP_Tools_Themer_CPT::POST_TYPE,
@@ -71,8 +81,8 @@ class EMCP_Tools_Themer_Metabox {
 			return;
 		}
 
-		wp_enqueue_style( 'emcp-themer-conditions', EMCP_TOOLS_URL . 'assets/css/themer-conditions.css', array(), EMCP_TOOLS_VERSION );
-		wp_enqueue_script( 'emcp-themer-conditions', EMCP_TOOLS_URL . 'assets/js/themer-conditions.js', array( 'jquery' ), EMCP_TOOLS_VERSION, true );
+		wp_enqueue_style( self::STR_EMCP_THEMER_CONDITIONS, EMCP_TOOLS_URL . 'assets/css/themer-conditions.css', array(), EMCP_TOOLS_VERSION );
+		wp_enqueue_script( self::STR_EMCP_THEMER_CONDITIONS, EMCP_TOOLS_URL . 'assets/js/themer-conditions.js', array( 'jquery' ), EMCP_TOOLS_VERSION, true );
 
 		$schemas = array();
 		foreach ( EMCP_Tools_Themer_CPT::TYPES as $t ) {
@@ -82,7 +92,7 @@ class EMCP_Tools_Themer_Metabox {
 		}
 
 		wp_localize_script(
-			'emcp-themer-conditions',
+			self::STR_EMCP_THEMER_CONDITIONS,
 			'emcpThemerCond',
 			array(
 				'schemasByType' => $schemas,
@@ -109,13 +119,13 @@ class EMCP_Tools_Themer_Metabox {
 		// PHP-template picker: rebuild its option list client-side whenever the type
 		// select changes (server-side it's only correct for the saved type — a new
 		// template starts with no type, so the dropdown must react live).
-		if ( class_exists( 'EMCP_Tools_Themer_PHP' ) && EMCP_Tools_Themer_PHP::enabled() && EMCP_Tools_Themer_PHP_Store::can_edit() ) {
+		if ( class_exists( self::STR_EMCP_TOOLS_THEMER_PHP ) && EMCP_Tools_Themer_PHP::enabled() && EMCP_Tools_Themer_PHP_Store::can_edit() ) {
 			$templates = array();
 			foreach ( EMCP_Tools_Themer_PHP_Store::list_templates() as $tpl ) {
-				$templates[] = array( 'id' => (int) $tpl['template_id'], 'title' => (string) $tpl['title'], 'type' => (string) $tpl['type'] );
+				$templates[] = array( 'id' => (int) $tpl[self::STR_TEMPLATE_ID], 'title' => (string) $tpl['title'], 'type' => (string) $tpl['type'] );
 			}
 			wp_localize_script(
-				'emcp-themer-conditions',
+				self::STR_EMCP_THEMER_CONDITIONS,
 				'emcpThemerPhp',
 				array(
 					'templates' => $templates,
@@ -126,7 +136,7 @@ class EMCP_Tools_Themer_Metabox {
 					),
 				)
 			);
-			wp_add_inline_script( 'emcp-themer-conditions', self::php_picker_script() );
+			wp_add_inline_script( self::STR_EMCP_THEMER_CONDITIONS, self::php_picker_script() );
 		}
 	}
 
@@ -170,22 +180,22 @@ JS;
 	 */
 	public function render( $post ): void {
 		wp_nonce_field( self::NONCE, self::NONCE );
-		$type = (string) get_post_meta( $post->ID, '_emcp_themer_type', true );
+		$type = (string) get_post_meta( $post->ID, self::STR_EMCP_THEMER_TYPE, true );
 		if ( '' === $type ) {
 			// New template: seed from ?emcp_themer_type= if present, otherwise leave
 			// UNSET so the user must consciously choose. Do NOT default to a real
 			// type ('header') — that silently mistyped templates (e.g. a template
 			// named "Single Page" saved as a header, which then renders in the
 			// header slot instead of the body).
-			$req  = isset( $_GET['emcp_themer_type'] ) ? sanitize_key( wp_unslash( $_GET['emcp_themer_type'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$req  = isset( $_GET[self::STR_EMCP_THEMER_TYPE_2] ) ? sanitize_key( wp_unslash( $_GET[self::STR_EMCP_THEMER_TYPE_2] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			$type = in_array( $req, EMCP_Tools_Themer_CPT::TYPES, true ) ? $req : '';
 		}
-		$cond = get_post_meta( $post->ID, '_emcp_themer_conditions', true );
+		$cond = get_post_meta( $post->ID, self::STR_EMCP_THEMER_CONDITIONS_2, true );
 		$cond = is_array( $cond ) ? $cond : array( 'include' => array(), 'exclude' => array(), 'priority' => 0 );
 
 		$type_labels = EMCP_Tools_Themer_CPT::type_labels();
 
-		$php_enabled = class_exists( 'EMCP_Tools_Themer_PHP' ) && EMCP_Tools_Themer_PHP::enabled() && EMCP_Tools_Themer_PHP_Store::can_edit();
+		$php_enabled = class_exists( self::STR_EMCP_TOOLS_THEMER_PHP ) && EMCP_Tools_Themer_PHP::enabled() && EMCP_Tools_Themer_PHP_Store::can_edit();
 
 		// Template type + (optional) PHP-template override, side by side in one row.
 		echo '<div class="emcp-themer-field-row" style="display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start;margin:0 0 4px;">';
@@ -199,14 +209,14 @@ JS;
 			printf( '<option value="%1$s" %2$s>%3$s</option>', esc_attr( $t ), selected( $type, $t, false ), esc_html( $type_labels[ $t ] ?? ucfirst( $t ) ) );
 		}
 		echo '</select>';
-		echo '<br><span class="description">' . esc_html__( 'What this template replaces on the front end. A Single template renders in the content area (keeping your theme header/footer); a Header/Footer template replaces the theme\'s header/footer.', 'emcp-tools' ) . '</span></p>';
+		echo '<br><span class="description">' . esc_html__( 'What this template replaces on the front end. A Single template renders in the content area (keeping your theme header/footer); a Header/Footer template replaces the theme\'s header/footer.', 'emcp-tools' ) . self::STR_SPAN_P;
 		echo '</div>';
 
 		// Optional PHP-template override (right column). The <select> + message are
 		// always rendered; php_picker_script() (re)builds the options client-side to
 		// match the chosen type — a new template starts with no saved type.
 		if ( $php_enabled ) {
-			$attached  = (int) get_post_meta( $post->ID, '_emcp_themer_php_template', true );
+			$attached  = (int) get_post_meta( $post->ID, self::STR_EMCP_THEMER_PHP_TEMPLATE, true );
 			$has_type  = ( '' !== $type );
 			echo '<div class="emcp-themer-field" style="flex:1 1 260px;min-width:240px;">';
 			echo '<p style="margin-top:0;"><label for="emcp-themer-php"><strong>' . esc_html__( 'Render with PHP template', 'emcp-tools' ) . '</strong></label><br>';
@@ -220,8 +230,8 @@ JS;
 				foreach ( self::eligible_templates( $type ) as $tpl ) {
 					printf(
 						'<option value="%1$d" %2$s>%3$s</option>',
-						(int) $tpl['template_id'],
-						selected( $attached, (int) $tpl['template_id'], false ),
+						(int) $tpl[self::STR_TEMPLATE_ID],
+						selected( $attached, (int) $tpl[self::STR_TEMPLATE_ID], false ),
 						esc_html( $tpl['title'] . ' (' . $tpl['type'] . ')' )
 					);
 				}
@@ -229,10 +239,10 @@ JS;
 			echo '</select>';
 			printf(
 				'<span id="emcp-themer-php-msg" class="description"%s>%s</span>',
-				$has_type ? ' style="display:none;"' : '',
+				$has_type ? self::STR_STYLE_DISPLAY_NONE : '',
 				$has_type ? '' : esc_html__( 'Choose a template type first to list matching PHP templates.', 'emcp-tools' )
 			);
-			echo '<br><span class="description">' . esc_html__( 'If selected, this PHP template renders this region instead of the builder content.', 'emcp-tools' ) . '</span></p>';
+			echo '<br><span class="description">' . esc_html__( 'If selected, this PHP template renders this region instead of the builder content.', 'emcp-tools' ) . self::STR_SPAN_P;
 			echo '</div>';
 		}
 
@@ -243,8 +253,8 @@ JS;
 		// and themer-conditions.js shows the one that matches the chosen type.
 		$is_part = EMCP_Tools_Themer_CPT::is_part( $type );
 		$pv      = EMCP_Tools_Themer_CPT::loop_preview( (int) $post->ID );
-		printf( '<div id="emcp-themer-loop-preview" class="emcp-themer-loop-preview-panel"%s>', $is_part ? '' : ' style="display:none;"' );
-		echo '<p style="margin:12px 0 4px;"><strong>' . esc_html__( 'Loop Item preview', 'emcp-tools' ) . '</strong><br><span class="description">' . esc_html__( 'A Loop Item renders once per post inside a Loop Grid or Loop Carousel. Choose the sample post the editor previews it with, and the canvas width.', 'emcp-tools' ) . '</span></p>';
+		printf( '<div id="emcp-themer-loop-preview" class="emcp-themer-loop-preview-panel"%s>', $is_part ? '' : self::STR_STYLE_DISPLAY_NONE );
+		echo '<p style="margin:12px 0 4px;"><strong>' . esc_html__( 'Loop Item preview', 'emcp-tools' ) . '</strong><br><span class="description">' . esc_html__( 'A Loop Item renders once per post inside a Loop Grid or Loop Carousel. Choose the sample post the editor previews it with, and the canvas width.', 'emcp-tools' ) . self::STR_SPAN_P;
 		echo '<div class="emcp-themer-field-row" style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end;">';
 		echo '<p style="margin:0;"><label for="emcp-themer-loop-pt">' . esc_html__( 'Preview post type', 'emcp-tools' ) . '</label><br><select id="emcp-themer-loop-pt" name="emcp_themer_loop_preview[post_type]">';
 		foreach ( get_post_types( array( 'public' => true ), 'objects' ) as $pt ) {
@@ -269,7 +279,7 @@ JS;
 		);
 		echo '</div></div>';
 
-		printf( '<div id="emcp-themer-conditions-wrap"%s>', $is_part ? ' style="display:none;"' : '' );
+		printf( '<div id="emcp-themer-conditions-wrap"%s>', $is_part ? self::STR_STYLE_DISPLAY_NONE : '' );
 
 		// Conflict notice: another template of the same type already targets an
 		// overlapping condition. Only one can render a given slot, so warn the admin.
@@ -333,18 +343,18 @@ JS;
 			return;
 		}
 
-		if ( isset( $_POST['emcp_themer_type'] ) ) {
-			$type = sanitize_text_field( wp_unslash( $_POST['emcp_themer_type'] ) );
+		if ( isset( $_POST[self::STR_EMCP_THEMER_TYPE_2] ) ) {
+			$type = sanitize_text_field( wp_unslash( $_POST[self::STR_EMCP_THEMER_TYPE_2] ) );
 			if ( in_array( $type, EMCP_Tools_Themer_CPT::TYPES, true ) ) {
-				update_post_meta( $post_id, '_emcp_themer_type', $type );
+				update_post_meta( $post_id, self::STR_EMCP_THEMER_TYPE, $type );
 			}
 		}
 
 		// PHP-template attachment (feature-gated; type-enforced server-side).
-		if ( class_exists( 'EMCP_Tools_Themer_PHP' ) && EMCP_Tools_Themer_PHP::enabled() && isset( $_POST['emcp_themer_php_template'] ) && EMCP_Tools_Themer_PHP_Store::can_edit() ) {
-			$prev   = (int) get_post_meta( $post_id, '_emcp_themer_php_template', true );
+		if ( class_exists( self::STR_EMCP_TOOLS_THEMER_PHP ) && EMCP_Tools_Themer_PHP::enabled() && isset( $_POST['emcp_themer_php_template'] ) && EMCP_Tools_Themer_PHP_Store::can_edit() ) {
+			$prev   = (int) get_post_meta( $post_id, self::STR_EMCP_THEMER_PHP_TEMPLATE, true );
 			$chosen = absint( wp_unslash( $_POST['emcp_themer_php_template'] ) );
-			$ptype  = (string) get_post_meta( $post_id, '_emcp_themer_type', true );
+			$ptype  = (string) get_post_meta( $post_id, self::STR_EMCP_THEMER_TYPE, true );
 			if ( $chosen > 0 ) {
 				$ok = self::validate_attachment( $chosen, $ptype );
 				if ( is_wp_error( $ok ) ) {
@@ -358,13 +368,13 @@ JS;
 			}
 		}
 
-		$saved_type = (string) get_post_meta( $post_id, '_emcp_themer_type', true );
+		$saved_type = (string) get_post_meta( $post_id, self::STR_EMCP_THEMER_TYPE, true );
 		if ( EMCP_Tools_Themer_CPT::is_part( $saved_type ) ) {
-			if ( isset( $_POST['emcp_themer_loop_preview'] ) && is_array( $_POST['emcp_themer_loop_preview'] ) ) {
-				update_post_meta( $post_id, EMCP_Tools_Themer_CPT::META_LOOP_PREVIEW, EMCP_Tools_Themer_CPT::sanitize_loop_preview( wp_unslash( $_POST['emcp_themer_loop_preview'] ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized by sanitize_loop_preview().
+			if ( isset( $_POST[self::STR_EMCP_THEMER_LOOP_PREVIEW] ) && is_array( $_POST[self::STR_EMCP_THEMER_LOOP_PREVIEW] ) ) {
+				update_post_meta( $post_id, EMCP_Tools_Themer_CPT::META_LOOP_PREVIEW, EMCP_Tools_Themer_CPT::sanitize_loop_preview( wp_unslash( $_POST[self::STR_EMCP_THEMER_LOOP_PREVIEW] ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized by sanitize_loop_preview().
 			}
 			// A part takes no conditions; stale rules from a former slot type go.
-			delete_post_meta( $post_id, '_emcp_themer_conditions' );
+			delete_post_meta( $post_id, self::STR_EMCP_THEMER_CONDITIONS_2 );
 			return;
 		}
 
@@ -373,7 +383,7 @@ JS;
 		}
 		$raw     = sanitize_textarea_field( wp_unslash( $_POST['emcp_themer_conditions_json'] ) );
 		$decoded = json_decode( $raw, true );
-		update_post_meta( $post_id, '_emcp_themer_conditions', $this->sanitize_conditions( is_array( $decoded ) ? $decoded : array() ) );
+		update_post_meta( $post_id, self::STR_EMCP_THEMER_CONDITIONS_2, $this->sanitize_conditions( is_array( $decoded ) ? $decoded : array() ) );
 	}
 
 	/**
@@ -456,14 +466,14 @@ JS;
 				'no_found_rows'  => true,
 				'fields'         => 'ids',
 				'post__not_in'   => array( $current_id ),
-				'meta_key'       => '_emcp_themer_type',
+				'meta_key'       => self::STR_EMCP_THEMER_TYPE,
 				'meta_value'     => $type,
 			)
 		);
 		$out = array();
 		foreach ( (array) $q->posts as $oid ) {
 			$oid    = (int) $oid;
-			$ocond  = get_post_meta( $oid, '_emcp_themer_conditions', true );
+			$ocond  = get_post_meta( $oid, self::STR_EMCP_THEMER_CONDITIONS_2, true );
 			$ocond  = is_array( $ocond ) ? $ocond : array();
 			$shared = array_values( array_intersect( $mine, self::include_objects( $ocond ) ) );
 			if ( ! empty( $shared ) ) {
@@ -531,20 +541,20 @@ JS;
 		if ( ! $post || EMCP_Tools_Themer_CPT::POST_TYPE !== $post->post_type ) {
 			return new WP_Error( 'invalid_themer_template', __( 'The target is not an EMCP Themer template.', 'emcp-tools' ) );
 		}
-		$current_prev_id = (int) get_post_meta( $themer_id, '_emcp_themer_php_template', true );
+		$current_prev_id = (int) get_post_meta( $themer_id, self::STR_EMCP_THEMER_PHP_TEMPLATE, true );
 		if ( $new_php_id !== $current_prev_id && ! EMCP_Tools_Themer_PHP_Store::can_edit() ) {
 			return new WP_Error( 'cannot_attach_php_template', __( 'You do not have permission to attach PHP templates.', 'emcp-tools' ) );
 		}
 		if ( $new_php_id > 0 ) {
-			$valid = self::validate_attachment( $new_php_id, (string) get_post_meta( $themer_id, '_emcp_themer_type', true ) );
+			$valid = self::validate_attachment( $new_php_id, (string) get_post_meta( $themer_id, self::STR_EMCP_THEMER_TYPE, true ) );
 			if ( is_wp_error( $valid ) ) {
 				return $valid;
 			}
 		}
 		if ( $new_php_id > 0 ) {
-			update_post_meta( $themer_id, '_emcp_themer_php_template', $new_php_id );
+			update_post_meta( $themer_id, self::STR_EMCP_THEMER_PHP_TEMPLATE, $new_php_id );
 		} else {
-			delete_post_meta( $themer_id, '_emcp_themer_php_template' );
+			delete_post_meta( $themer_id, self::STR_EMCP_THEMER_PHP_TEMPLATE );
 		}
 		// Reconcile after the meta write so reference_count() reflects the new state.
 		if ( $current_prev_id > 0 && $current_prev_id !== $new_php_id ) {

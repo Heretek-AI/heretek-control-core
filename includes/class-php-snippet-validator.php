@@ -44,7 +44,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_PHP_Snippet_Validator {
 
-	/**
+	private const STR_PARSE_ERROR = 'parse_error';
+    /**
 	 * Function names that block a snippet outright (code exec, shell, dynamic
 	 * calls, file writes/deletes, network egress, obfuscation decoders, runtime
 	 * config). Maps lowercase function name => reviewer-facing reason.
@@ -194,7 +195,7 @@ class EMCP_Tools_PHP_Snippet_Validator {
 		$result = array(
 			'valid'       => true,
 			'safe'        => true,
-			'parse_error' => '',
+			self::STR_PARSE_ERROR => '',
 			'findings'    => array(),
 		);
 
@@ -202,7 +203,7 @@ class EMCP_Tools_PHP_Snippet_Validator {
 
 		if ( '' === trim( $clean ) ) {
 			$result['valid'] = false;
-			$result['parse_error'] = __( 'The snippet is empty.', 'emcp-tools' );
+			$result[self::STR_PARSE_ERROR] = __( 'The snippet is empty.', 'emcp-tools' );
 			return $result;
 		}
 
@@ -222,11 +223,11 @@ class EMCP_Tools_PHP_Snippet_Validator {
 			$tokens = token_get_all( $wrapped, TOKEN_PARSE );
 		} catch ( \ParseError $e ) {
 			$result['valid'] = false;
-			$result['parse_error'] = $e->getMessage();
+			$result[self::STR_PARSE_ERROR] = $e->getMessage();
 			return $result;
 		} catch ( \Throwable $e ) {
 			$result['valid'] = false;
-			$result['parse_error'] = $e->getMessage();
+			$result[self::STR_PARSE_ERROR] = $e->getMessage();
 			return $result;
 		}
 
@@ -272,9 +273,9 @@ class EMCP_Tools_PHP_Snippet_Validator {
 				'blocked'  => true,
 				'counts'   => $counts,
 				'headline' => __( 'Will not run', 'emcp-tools' ),
-				'detail'   => '' !== (string) ( $validation['parse_error'] ?? '' )
+				'detail'   => '' !== (string) ( $validation[self::STR_PARSE_ERROR] ?? '' )
 					/* translators: %s: PHP parse error */
-					? sprintf( __( 'This is not valid PHP: %s', 'emcp-tools' ), (string) $validation['parse_error'] )
+					? sprintf( __( 'This is not valid PHP: %s', 'emcp-tools' ), (string) $validation[self::STR_PARSE_ERROR] )
 					: __( 'This is not valid PHP.', 'emcp-tools' ),
 			);
 		}

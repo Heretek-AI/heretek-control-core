@@ -13,7 +13,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class EMCP_Tools_Admin_Prompts_Data {
 
-	const PER_PAGE = 12;
+	private const STR_DESCRIPTION = 'description';
+    private const STR_CATEGORIES = 'categories';
+    const PER_PAGE = 12;
 
 	/** Samples shown on free builds (file name => meta) (the bundled prompts/ folder). */
 	private static function samples(): array {
@@ -39,9 +41,9 @@ final class EMCP_Tools_Admin_Prompts_Data {
 				$categories[ $cat ] = array( 'slug' => $cat, 'label' => $meta[1], 'prompts' => array() );
 			}
 			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Reading a bundled plugin file.
-			$categories[ $cat ]['prompts'][] = array( 'slug' => sanitize_title( $file ), 'title' => $meta[0], 'description' => $meta[2], 'content' => (string) file_get_contents( $path ), 'tier' => 'free' );
+			$categories[ $cat ]['prompts'][] = array( 'slug' => sanitize_title( $file ), 'title' => $meta[0], self::STR_DESCRIPTION => $meta[2], 'content' => (string) file_get_contents( $path ), 'tier' => 'free' );
 		}
-		return array( 'categories' => array_values( $categories ) );
+		return array( self::STR_CATEGORIES => array_values( $categories ) );
 	}
 
 	/** Load EMCP_Tools_Pro_Prompts (admin-only in the Pro loader) and report whether it is usable. */
@@ -71,10 +73,10 @@ final class EMCP_Tools_Admin_Prompts_Data {
 		$categories = array();
 		if ( self::pro_class() ) {
 			$bundle = EMCP_Tools_Pro_Prompts::cached_bundle();
-			$categories = is_array( $bundle ) ? (array) ( $bundle['categories'] ?? array() ) : array();
+			$categories = is_array( $bundle ) ? (array) ( $bundle[self::STR_CATEGORIES] ?? array() ) : array();
 		}
 		if ( ! $categories ) {
-			$categories = self::free_bundle()['categories'];
+			$categories = self::free_bundle()[self::STR_CATEGORIES];
 		}
 		$base = admin_url( 'admin.php?page=emcp-tools-prompts' );
 		$out  = array();
@@ -99,7 +101,7 @@ final class EMCP_Tools_Admin_Prompts_Data {
 		if ( self::pro_class() ) {
 			$bundle = EMCP_Tools_Pro_Prompts::get_bundle();
 			if ( ! is_wp_error( $bundle ) ) {
-				foreach ( $bundle['categories'] as &$cat ) {
+				foreach ( $bundle[self::STR_CATEGORIES] as &$cat ) {
 					foreach ( $cat['prompts'] as &$prompt ) {
 						$prompt['tier'] = 'pro';
 					}
@@ -114,7 +116,7 @@ final class EMCP_Tools_Admin_Prompts_Data {
 	}
 
 	public function find( string $category, string $slug ): ?array {
-		foreach ( $this->library()['bundle']['categories'] as $cat ) {
+		foreach ( $this->library()['bundle'][self::STR_CATEGORIES] as $cat ) {
 			if ( ( $cat['slug'] ?? '' ) !== $category ) {
 				continue;
 			}
@@ -135,10 +137,10 @@ final class EMCP_Tools_Admin_Prompts_Data {
 	public function payload( array $query = array() ): array {
 		$lib   = $this->library();
 		$list  = EMCP_Tools_Admin_Library_List::build(
-			$lib['bundle']['categories'] ?? array(),
+			$lib['bundle'][self::STR_CATEGORIES] ?? array(),
 			'prompts',
 			static function ( array $p ): string {
-				return ( $p['title'] ?? '' ) . ' ' . ( $p['description'] ?? '' );
+				return ( $p['title'] ?? '' ) . ' ' . ( $p[self::STR_DESCRIPTION] ?? '' );
 			},
 			$query,
 			self::PER_PAGE
@@ -150,7 +152,7 @@ final class EMCP_Tools_Admin_Prompts_Data {
 					'category'      => (string) $p['category'],
 					'categoryLabel' => (string) $p['categoryLabel'],
 					'title'         => (string) ( $p['title'] ?? '' ),
-					'description'   => (string) ( $p['description'] ?? '' ),
+					self::STR_DESCRIPTION   => (string) ( $p[self::STR_DESCRIPTION] ?? '' ),
 					'content'       => (string) ( $p['content'] ?? '' ),
 					'tier'          => (string) ( $p['tier'] ?? 'free' ),
 				);

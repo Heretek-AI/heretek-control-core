@@ -12,7 +12,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class EMCP_Tools_Admin_Connection_Data {
 
-	/** Clients whose config can run a local `wp mcp-adapter serve`. */
+	private const STR_EMCP_TOOLS_OAUTH_SERVER = 'EMCP_Tools_OAuth_Server';
+    private const STR_EMCP_TOOLS_SERVER_ENABLED = 'emcp_tools_server_enabled';
+    private const STR_OAUTH_ENABLED = 'oauth_enabled';
+    private const STR_PUBLIC_BASE_URL = 'public_base_url';
+    private const STR_EMCP_TOOLS_WPCLI_COMMAND = 'emcp_tools_wpcli_command';
+    private const STR_FROMCONSTANT = 'fromConstant';
+    private const STR_EMCP_TOOLS_ADAPTER_BOOTSTRAP = 'EMCP_Tools_Adapter_Bootstrap';
+    /** Clients whose config can run a local `wp mcp-adapter serve`. */
 	const CLI_CLIENTS = array( 'claude-desktop', 'claude-code', 'cursor', 'antigravity' );
 
 	/** Methods the wizard offers. */
@@ -50,15 +57,15 @@ final class EMCP_Tools_Admin_Connection_Data {
 	}
 
 	private static function oauth_available(): bool {
-		return class_exists( 'EMCP_Tools_OAuth_Server' ) && EMCP_Tools_OAuth_Server::is_available();
+		return class_exists( self::STR_EMCP_TOOLS_OAUTH_SERVER ) && EMCP_Tools_OAuth_Server::is_available();
 	}
 
 	public function advanced(): array {
 		return array(
-			'server_enabled'  => '1' === (string) get_option( 'emcp_tools_server_enabled', '1' ),
-			'oauth_enabled'   => class_exists( 'EMCP_Tools_OAuth_Server' ) && EMCP_Tools_OAuth_Server::option_enabled(),
+			'server_enabled'  => '1' === (string) get_option( self::STR_EMCP_TOOLS_SERVER_ENABLED, '1' ),
+			self::STR_OAUTH_ENABLED   => class_exists( self::STR_EMCP_TOOLS_OAUTH_SERVER ) && EMCP_Tools_OAuth_Server::option_enabled(),
 			'strict_schemas'  => '1' === (string) get_option( 'emcp_tools_strict_schemas', '0' ),
-			'public_base_url' => (string) get_option( EMCP_Tools_Site_Context::OPTION_BASE_URL, '' ),
+			self::STR_PUBLIC_BASE_URL => (string) get_option( EMCP_Tools_Site_Context::OPTION_BASE_URL, '' ),
 		);
 	}
 
@@ -69,8 +76,8 @@ final class EMCP_Tools_Admin_Connection_Data {
 	public function apply_advanced( array $in ): array {
 		$ignored = array();
 		$bools   = array(
-			'server_enabled' => 'emcp_tools_server_enabled',
-			'oauth_enabled'  => 'emcp_tools_oauth_enabled',
+			'server_enabled' => self::STR_EMCP_TOOLS_SERVER_ENABLED,
+			self::STR_OAUTH_ENABLED  => 'emcp_tools_oauth_enabled',
 			'strict_schemas' => 'emcp_tools_strict_schemas',
 		);
 		foreach ( $bools as $key => $option ) {
@@ -78,14 +85,14 @@ final class EMCP_Tools_Admin_Connection_Data {
 				continue;
 			}
 			$on = rest_sanitize_boolean( $in[ $key ] );
-			if ( 'oauth_enabled' === $key && $on && ! self::oauth_available() ) {
+			if ( self::STR_OAUTH_ENABLED === $key && $on && ! self::oauth_available() ) {
 				$ignored[] = $key;
 				continue;
 			}
 			update_option( $option, $on ? '1' : '0' );
 		}
-		if ( array_key_exists( 'public_base_url', $in ) && null !== $in['public_base_url'] ) {
-			update_option( EMCP_Tools_Site_Context::OPTION_BASE_URL, self::sanitize_base_url( (string) $in['public_base_url'] ) );
+		if ( array_key_exists( self::STR_PUBLIC_BASE_URL, $in ) && null !== $in[self::STR_PUBLIC_BASE_URL] ) {
+			update_option( EMCP_Tools_Site_Context::OPTION_BASE_URL, self::sanitize_base_url( (string) $in[self::STR_PUBLIC_BASE_URL] ) );
 		}
 		return array( 'ignored' => $ignored );
 	}
@@ -107,13 +114,13 @@ final class EMCP_Tools_Admin_Connection_Data {
 			}
 		}
 		$fields[] = array(
-			'key'          => 'emcp_tools_wpcli_command',
+			'key'          => self::STR_EMCP_TOOLS_WPCLI_COMMAND,
 			'label'        => __( 'WP-CLI command', 'emcp-tools' ),
 			'group'        => 'wpcli',
 			'secret'       => false,
-			'hasValue'     => '' !== (string) get_option( 'emcp_tools_wpcli_command', '' ),
-			'fromConstant' => defined( 'EMCP_TOOLS_WPCLI_COMMAND' ),
-			'value'        => (string) get_option( 'emcp_tools_wpcli_command', '' ),
+			'hasValue'     => '' !== (string) get_option( self::STR_EMCP_TOOLS_WPCLI_COMMAND, '' ),
+			self::STR_FROMCONSTANT => defined( 'EMCP_TOOLS_WPCLI_COMMAND' ),
+			'value'        => (string) get_option( self::STR_EMCP_TOOLS_WPCLI_COMMAND, '' ),
 			'hint'         => __( 'For example wp, or php /path/to/wp-cli.phar. Leave empty to run WP-CLI tools in-process only.', 'emcp-tools' ),
 			'url'          => '',
 		);
@@ -128,7 +135,7 @@ final class EMCP_Tools_Admin_Connection_Data {
 			'group'        => $group,
 			'secret'       => true,
 			'hasValue'     => $from_constant || '' !== (string) get_option( $option, '' ),
-			'fromConstant' => $from_constant,
+			self::STR_FROMCONSTANT => $from_constant,
 			'value'        => '',
 			'hint'         => $hint,
 			'url'          => $url,
@@ -148,7 +155,7 @@ final class EMCP_Tools_Admin_Connection_Data {
 		$ignored = array();
 		foreach ( $values as $key => $value ) {
 			$key = (string) $key;
-			if ( ! isset( $fields[ $key ] ) || $fields[ $key ]['fromConstant'] || ( null !== $value && ! is_scalar( $value ) ) ) {
+			if ( ! isset( $fields[ $key ] ) || $fields[ $key ][self::STR_FROMCONSTANT] || ( null !== $value && ! is_scalar( $value ) ) ) {
 				$ignored[] = $key;
 				continue;
 			}
@@ -200,11 +207,11 @@ final class EMCP_Tools_Admin_Connection_Data {
 	/** Server status for the right rail. */
 	public function status(): array {
 		return array(
-			'adapter'       => class_exists( 'EMCP_Tools_Adapter_Bootstrap' ) ? EMCP_Tools_Adapter_Bootstrap::source() : 'none',
-			'adapterCopy'   => class_exists( 'EMCP_Tools_Adapter_Bootstrap' ) && method_exists( 'EMCP_Tools_Adapter_Bootstrap', 'core_source' ) ? array_intersect_key( EMCP_Tools_Adapter_Bootstrap::core_source(), array( 'plugin' => 1, 'version' => 1, 'ours' => 1 ) ) : null,
+			'adapter'       => class_exists( self::STR_EMCP_TOOLS_ADAPTER_BOOTSTRAP ) ? EMCP_Tools_Adapter_Bootstrap::source() : 'none',
+			'adapterCopy'   => class_exists( self::STR_EMCP_TOOLS_ADAPTER_BOOTSTRAP ) && method_exists( self::STR_EMCP_TOOLS_ADAPTER_BOOTSTRAP, 'core_source' ) ? array_intersect_key( EMCP_Tools_Adapter_Bootstrap::core_source(), array( 'plugin' => 1, 'version' => 1, 'ours' => 1 ) ) : null,
 			'adapterAction' => self::adapter_action(),
 			'abilitiesApi'  => function_exists( 'wp_register_ability' ),
-			'serverEnabled' => '1' === (string) get_option( 'emcp_tools_server_enabled', '1' ),
+			'serverEnabled' => '1' === (string) get_option( self::STR_EMCP_TOOLS_SERVER_ENABLED, '1' ),
 			'toolsEnabled'  => $this->admin->get_enabled_tool_count(),
 			'toolsTotal'    => $this->admin->get_total_tool_count(),
 			'jetengineMcp'  => self::jetengine_mcp_on(),
@@ -223,7 +230,7 @@ final class EMCP_Tools_Admin_Connection_Data {
 	public function oauth(): array {
 		return array(
 			'available' => self::oauth_available(),
-			'enabled'   => class_exists( 'EMCP_Tools_OAuth_Server' ) && EMCP_Tools_OAuth_Server::is_enabled(),
+			'enabled'   => class_exists( self::STR_EMCP_TOOLS_OAUTH_SERVER ) && EMCP_Tools_OAuth_Server::is_enabled(),
 		);
 	}
 
@@ -312,7 +319,7 @@ final class EMCP_Tools_Admin_Connection_Data {
 			'clients'         => $clients,
 			'localCli'        => array(
 				'available' => self::local_cli_available(),
-				'command'   => '' !== (string) get_option( 'emcp_tools_wpcli_command', '' ) ? (string) get_option( 'emcp_tools_wpcli_command' ) : 'wp',
+				'command'   => '' !== (string) get_option( self::STR_EMCP_TOOLS_WPCLI_COMMAND, '' ) ? (string) get_option( self::STR_EMCP_TOOLS_WPCLI_COMMAND ) : 'wp',
 				'path'      => untrailingslashit( wp_normalize_path( ABSPATH ) ),
 			),
 			'users'           => $users,
@@ -392,7 +399,7 @@ final class EMCP_Tools_Admin_Connection_Data {
 	 * @return array{label: string, url: string, optional: bool}|null
 	 */
 	private static function adapter_action(): ?array {
-		if ( ! class_exists( 'EMCP_Tools_Adapter_Bootstrap' ) ) {
+		if ( ! class_exists( self::STR_EMCP_TOOLS_ADAPTER_BOOTSTRAP ) ) {
 			return null;
 		}
 		if ( ! class_exists( 'EMCP_Tools_Adapter_Installer' ) ) {

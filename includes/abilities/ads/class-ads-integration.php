@@ -18,7 +18,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Ads_Integration {
 
-	/**
+	private const STR_EMCP_TOOLS_ADS_READ = 'emcp-tools/ads-read';
+    private const STR_EMCP_TOOLS_ADS_WRITE = 'emcp-tools/ads-write';
+    private const STR_DESCRIPTION = 'description';
+    private const STR_PROPERTIES = 'properties';
+    /**
 	 * Check if ads module or WP Quads is available.
 	 *
 	 * @return bool
@@ -34,8 +38,8 @@ class EMCP_Tools_Ads_Integration {
 	 */
 	public function get_ability_names(): array {
 		return array(
-			'emcp-tools/ads-read',
-			'emcp-tools/ads-write',
+			self::STR_EMCP_TOOLS_ADS_READ,
+			self::STR_EMCP_TOOLS_ADS_WRITE,
 		);
 	}
 
@@ -47,10 +51,10 @@ class EMCP_Tools_Ads_Integration {
 		$write_names = array_keys( EMCP_Tools_Ads_Write_Operations::op_schema() );
 
 		emcp_tools_register_ability(
-			'emcp-tools/ads-read',
+			self::STR_EMCP_TOOLS_ADS_READ,
 			array(
 				'label'               => __( 'Ads & Monetization Read', 'emcp-tools' ),
-				'description'         => sprintf(
+				self::STR_DESCRIPTION         => sprintf(
 					/* translators: %1$s: comma-separated operation names */
 					__( 'Read and inspect ad configurations, WP Quads slots, /ads.txt records, network detection, and ExoClick reporting. Pass the `operation` you want plus its `arguments`. If you omit `operation`, the tool returns its full operations catalog. Read operations: %1$s.', 'emcp-tools' ),
 					implode( ', ', $read_names )
@@ -58,15 +62,15 @@ class EMCP_Tools_Ads_Integration {
 				'category'            => 'emcp-tools',
 				'input_schema'        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'operation' => array(
 							'type'        => 'string',
 							'enum'        => $read_names,
-							'description' => __( 'The read operation to run.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'The read operation to run.', 'emcp-tools' ),
 						),
 						'arguments' => array(
 							'type'        => 'object',
-							'description' => __( 'Arguments passed to the chosen operation (see catalog returned when operation is omitted).', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Arguments passed to the chosen operation (see catalog returned when operation is omitted).', 'emcp-tools' ),
 						),
 					),
 				),
@@ -81,10 +85,10 @@ class EMCP_Tools_Ads_Integration {
 		);
 
 		emcp_tools_register_ability(
-			'emcp-tools/ads-write',
+			self::STR_EMCP_TOOLS_ADS_WRITE,
 			array(
 				'label'               => __( 'Ads & Monetization Write', 'emcp-tools' ),
-				'description'         => sprintf(
+				self::STR_DESCRIPTION         => sprintf(
 					/* translators: %1$s: comma-separated operation names */
 					__( 'Create, update, or delete WP Quads ad slots with dual-write sync, edit /ads.txt with IAB validation, flush ad caches, and manage ExoClick zones. Pass the `operation` you want plus its `arguments`. If you omit `operation`, the tool returns its full operations catalog. Write operations: %1$s.', 'emcp-tools' ),
 					implode( ', ', $write_names )
@@ -92,15 +96,15 @@ class EMCP_Tools_Ads_Integration {
 				'category'            => 'emcp-tools',
 				'input_schema'        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'operation' => array(
 							'type'        => 'string',
 							'enum'        => $write_names,
-							'description' => __( 'The write operation to run.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'The write operation to run.', 'emcp-tools' ),
 						),
 						'arguments' => array(
 							'type'        => 'object',
-							'description' => __( 'Arguments passed to the chosen operation (see catalog returned when operation is omitted).', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Arguments passed to the chosen operation (see catalog returned when operation is omitted).', 'emcp-tools' ),
 						),
 					),
 				),
@@ -129,7 +133,7 @@ class EMCP_Tools_Ads_Integration {
 		foreach ( $spec as $name => $entry ) {
 			$schema   = (array) ( $entry['schema'] ?? array() );
 			$required = (array) ( $schema['required'] ?? array() );
-			$props    = (array) ( $schema['properties'] ?? array() );
+			$props    = (array) ( $schema[self::STR_PROPERTIES] ?? array() );
 			$args     = array();
 
 			foreach ( $props as $arg_name => $prop ) {
@@ -137,7 +141,7 @@ class EMCP_Tools_Ads_Integration {
 			}
 
 			$operations[ $name ] = array(
-				'description' => (string) ( $entry['description'] ?? $name ),
+				self::STR_DESCRIPTION => (string) ( $entry[self::STR_DESCRIPTION] ?? $name ),
 				'arguments'   => $args,
 				'required'    => $required,
 				'schema'      => $schema,
@@ -147,7 +151,7 @@ class EMCP_Tools_Ads_Integration {
 
 		return array(
 			'tool'        => $tool,
-			'description' => $description,
+			self::STR_DESCRIPTION => $description,
 			'operations'  => $operations,
 		);
 	}
@@ -209,7 +213,7 @@ class EMCP_Tools_Ads_Integration {
 
 		if ( '' === $op ) {
 			return $this->catalog(
-				'emcp-tools/ads-read',
+				self::STR_EMCP_TOOLS_ADS_READ,
 				__( 'Read and inspect ad configurations, WP Quads slots, /ads.txt records, and ExoClick reporting.', 'emcp-tools' ),
 				EMCP_Tools_Ads_Read_Operations::op_schema()
 			);
@@ -230,7 +234,7 @@ class EMCP_Tools_Ads_Integration {
 
 		if ( '' === $op ) {
 			return $this->catalog(
-				'emcp-tools/ads-write',
+				self::STR_EMCP_TOOLS_ADS_WRITE,
 				__( 'Create, update, or delete WP Quads ad slots with dual-write sync, edit /ads.txt, flush ad caches, and manage ExoClick zones.', 'emcp-tools' ),
 				EMCP_Tools_Ads_Write_Operations::op_schema()
 			);

@@ -17,7 +17,15 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Transaction_Abilities {
 
-	/**
+	private const STR_DESCRIPTION = 'description';
+    private const STR_EXECUTE_CALLBACK = 'execute_callback';
+    private const STR_PERMISSION_CALLBACK = 'permission_callback';
+    private const STR_CHECK_MANAGE = 'check_manage';
+    private const STR_INPUT_SCHEMA = 'input_schema';
+    private const STR_PROPERTIES = 'properties';
+    private const STR_ROLLED_BACK = 'rolled_back';
+    private const STR_REVERSIBLE = 'reversible';
+    /**
 	 * Ability names.
 	 *
 	 * @return string[]
@@ -47,17 +55,17 @@ class EMCP_Tools_Transaction_Abilities {
 			'emcp-tools/list-changes',
 			array(
 				'label'               => __( 'List Changes', 'emcp-tools' ),
-				'description'         => __( 'Lists recent AI-made changes (Elementor edits, filesystem writes, database writes) recorded in the change ledger, newest first, each with a summary, whether it is reversible, and whether it has already been rolled back. Filter by domain (elementor/filesystem/database), rolled_back, or reversible. Use get-change for full detail and rollback-change to undo one. Read-only.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Lists recent AI-made changes (Elementor edits, filesystem writes, database writes) recorded in the change ledger, newest first, each with a summary, whether it is reversible, and whether it has already been rolled back. Filter by domain (elementor/filesystem/database), rolled_back, or reversible. Use get-change for full detail and rollback-change to undo one. Read-only.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_list' ),
-				'permission_callback' => array( $this, 'check_manage' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_list' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_MANAGE ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'domain'      => array( 'type' => 'string', 'description' => __( 'Filter by a recorded domain, such as elementor, content, media, settings, globals, acf, users, seo, redirect, filesystem, database or wpcli.', 'emcp-tools' ) ),
-						'rolled_back' => array( 'type' => 'boolean', 'description' => __( 'Only entries with this rolled-back state.', 'emcp-tools' ) ),
-						'reversible'  => array( 'type' => 'boolean', 'description' => __( 'Only entries that are (or are not) reversible.', 'emcp-tools' ) ),
-						'limit'       => array( 'type' => 'integer', 'description' => __( 'Max entries (default 50).', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'domain'      => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Filter by a recorded domain, such as elementor, content, media, settings, globals, acf, users, seo, redirect, filesystem, database or wpcli.', 'emcp-tools' ) ),
+						self::STR_ROLLED_BACK => array( 'type' => 'boolean', self::STR_DESCRIPTION => __( 'Only entries with this rolled-back state.', 'emcp-tools' ) ),
+						self::STR_REVERSIBLE  => array( 'type' => 'boolean', self::STR_DESCRIPTION => __( 'Only entries that are (or are not) reversible.', 'emcp-tools' ) ),
+						'limit'       => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'Max entries (default 50).', 'emcp-tools' ) ),
 					),
 				),
 			)
@@ -67,14 +75,14 @@ class EMCP_Tools_Transaction_Abilities {
 			'emcp-tools/get-change',
 			array(
 				'label'               => __( 'Get Change', 'emcp-tools' ),
-				'description'         => __( 'Returns the full detail of one change-ledger entry by id, including its rollback reference (the before-image / backup pointer). Read-only.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Returns the full detail of one change-ledger entry by id, including its rollback reference (the before-image / backup pointer). Read-only.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_get' ),
-				'permission_callback' => array( $this, 'check_manage' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_get' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_MANAGE ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'id' => array( 'type' => 'string', 'description' => __( 'Change id.', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'id' => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Change id.', 'emcp-tools' ) ),
 					),
 					'required'   => array( 'id' ),
 				),
@@ -85,15 +93,15 @@ class EMCP_Tools_Transaction_Abilities {
 			'emcp-tools/rollback-change',
 			array(
 				'label'               => __( 'Roll Back Change', 'emcp-tools' ),
-				'description'         => __( 'Undoes one recorded change by id, restores a page\'s prior Elementor data, restores/removes a file from its backup, or inverses a database write from its before-image. Refuses with a "conflict" error if the target changed since the change was recorded (pass force:true to override and overwrite the newer state). Marks the entry rolled back (no double-rollback) and records a compensating entry. Only reverts changes EMCP itself recorded.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Undoes one recorded change by id, restores a page\'s prior Elementor data, restores/removes a file from its backup, or inverses a database write from its before-image. Refuses with a "conflict" error if the target changed since the change was recorded (pass force:true to override and overwrite the newer state). Marks the entry rolled back (no double-rollback) and records a compensating entry. Only reverts changes EMCP itself recorded.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_rollback' ),
-				'permission_callback' => array( $this, 'check_manage' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_rollback' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_MANAGE ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'id'    => array( 'type' => 'string', 'description' => __( 'Change id to roll back.', 'emcp-tools' ) ),
-						'force' => array( 'type' => 'boolean', 'description' => __( 'Roll back even if the target changed since (overwrites the newer state). Default: false.', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'id'    => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Change id to roll back.', 'emcp-tools' ) ),
+						'force' => array( 'type' => 'boolean', self::STR_DESCRIPTION => __( 'Roll back even if the target changed since (overwrites the newer state). Default: false.', 'emcp-tools' ) ),
 					),
 					'required'   => array( 'id' ),
 				),
@@ -114,8 +122,8 @@ class EMCP_Tools_Transaction_Abilities {
 		if ( '' !== $domain ) {
 			$args['domain'] = $domain;
 		}
-		if ( isset( $input['rolled_back'] ) ) {
-			$args['rolled_back'] = (bool) $input['rolled_back'];
+		if ( isset( $input[self::STR_ROLLED_BACK] ) ) {
+			$args[self::STR_ROLLED_BACK] = (bool) $input[self::STR_ROLLED_BACK];
 		}
 
 		$out = array();
@@ -149,10 +157,10 @@ class EMCP_Tools_Transaction_Abilities {
 	private function list_row( array $e, $input ): ?array {
 		$blocker    = EMCP_Tools_Change_Log::rollback_blocker( $e );
 		$reversible = ! is_wp_error( $blocker );
-		if ( isset( $input['rolled_back'] ) && (bool) $input['rolled_back'] !== ! empty( $e['rolled_back'] ) ) {
+		if ( isset( $input[self::STR_ROLLED_BACK] ) && (bool) $input[self::STR_ROLLED_BACK] !== ! empty( $e[self::STR_ROLLED_BACK] ) ) {
 			return null;
 		}
-		if ( isset( $input['reversible'] ) && (bool) $input['reversible'] !== $reversible ) {
+		if ( isset( $input[self::STR_REVERSIBLE] ) && (bool) $input[self::STR_REVERSIBLE] !== $reversible ) {
 			return null;
 		}
 		return array(
@@ -163,8 +171,8 @@ class EMCP_Tools_Transaction_Abilities {
 			'action'      => $e['action'] ?? '',
 			'target'      => $e['target'] ?? '',
 			'summary'     => $e['summary'] ?? '',
-			'rolled_back' => ! empty( $e['rolled_back'] ),
-			'reversible'  => $reversible,
+			self::STR_ROLLED_BACK => ! empty( $e[self::STR_ROLLED_BACK] ),
+			self::STR_REVERSIBLE  => $reversible,
 			'rollback_unavailable_reason' => is_wp_error( $blocker ) ? $blocker->get_error_message() : '',
 			'rollback'    => self::light_rollback( $e['rollback'] ?? null ),
 		);

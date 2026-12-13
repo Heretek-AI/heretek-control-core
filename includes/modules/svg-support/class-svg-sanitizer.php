@@ -23,7 +23,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_SVG_Sanitizer {
 
-	/**
+	private const STR_ENSHRINED_SVGSANITIZE_SANITIZER = '\enshrined\svgSanitize\Sanitizer';
+    /**
 	 * Ensure the enshrined/svg-sanitize library is autoloadable.
 	 *
 	 * The library ships in vendor/ and is autoloaded through the Jetpack
@@ -34,7 +35,7 @@ class EMCP_Tools_SVG_Sanitizer {
 	 * @return bool True when the Sanitizer class is available.
 	 */
 	public static function library_available(): bool {
-		if ( class_exists( '\\enshrined\\svgSanitize\\Sanitizer' ) ) {
+		if ( class_exists( self::STR_ENSHRINED_SVGSANITIZE_SANITIZER ) ) {
 			return true;
 		}
 		// Preferred: the Jetpack autoloader (same mechanism as the bundled MCP adapter).
@@ -43,13 +44,13 @@ class EMCP_Tools_SVG_Sanitizer {
 		} elseif ( defined( 'EMCP_TOOLS_DIR' ) && is_readable( EMCP_TOOLS_DIR . 'vendor/autoload_packages.php' ) ) {
 			require_once EMCP_TOOLS_DIR . 'vendor/autoload_packages.php';
 		}
-		if ( class_exists( '\\enshrined\\svgSanitize\\Sanitizer' ) ) {
+		if ( class_exists( self::STR_ENSHRINED_SVGSANITIZE_SANITIZER ) ) {
 			return true;
 		}
 		// Fallback: load the bundled copy directly via a scoped PSR-4 autoloader,
 		// so SVG sanitizing works even if the Jetpack classmap wasn't regenerated.
 		self::register_fallback_autoloader();
-		return class_exists( '\\enshrined\\svgSanitize\\Sanitizer' );
+		return class_exists( self::STR_ENSHRINED_SVGSANITIZE_SANITIZER );
 	}
 
 	/** Register a one-time PSR-4 autoloader for the bundled enshrined/svg-sanitize copy. */

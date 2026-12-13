@@ -119,6 +119,8 @@ class EMCP_Tools_Themer_Element_Post_Info extends EMCP_Tools_Themer_Element_Base
 				}
 				$v = get_post_meta( $post_id, $key, true );
 				return is_scalar( $v ) ? esc_html( (string) $v ) : '';
+            default:
+                break;
 		}
 		return '';
 	}

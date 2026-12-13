@@ -92,6 +92,8 @@ if ( is_admin() && ! class_exists( 'EMCP_Tools_Admin_Fallback' ) ) {
 	EMCP_Tools_Admin_Fallback::init();
 }
 
+require_once __DIR__ . '/includes/class-runtime-exception.php';
+
 $emcp_tools_is_premium_build = file_exists( __DIR__ . '/.emcp-pro' );
 $emcp_tools_dir_slug         = basename( __DIR__ );
 $emcp_tools_free_basename    = 'heretek-control-core/heretek-control-core.php';

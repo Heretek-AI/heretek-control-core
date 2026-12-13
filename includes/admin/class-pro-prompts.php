@@ -23,7 +23,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Pro_Prompts {
 
-	/**
+	private const STR_EMCP_TOOLS_FS = 'emcp_tools_fs';
+    private const STR_CATEGORIES = 'categories';
+    /**
 	 * Transient key for the cached manifest + content bundle.
 	 *
 	 * @var string
@@ -72,7 +74,7 @@ class EMCP_Tools_Pro_Prompts {
 	 * @return bool
 	 */
 	public static function user_has_access(): bool {
-		if ( ! function_exists( 'emcp_tools_fs' ) ) {
+		if ( ! function_exists( self::STR_EMCP_TOOLS_FS ) ) {
 			return false;
 		}
 		return emcp_tools_fs()->can_use_premium_code();
@@ -89,18 +91,18 @@ class EMCP_Tools_Pro_Prompts {
 		$local_bundle = EMCP_TOOLS_DIR . 'assets/prompts/prompts-bundle.json';
 		if ( file_exists( $local_bundle ) && is_readable( $local_bundle ) ) {
 			$data = json_decode( (string) file_get_contents( $local_bundle ), true );
-			if ( is_array( $data ) && ! empty( $data['categories'] ) ) {
+			if ( is_array( $data ) && ! empty( $data[self::STR_CATEGORIES] ) ) {
 				return $data;
 			}
 		}
 
 		$cached = get_transient( self::CACHE_KEY );
-		if ( is_array( $cached ) && ! empty( $cached['categories'] ) ) {
+		if ( is_array( $cached ) && ! empty( $cached[self::STR_CATEGORIES] ) ) {
 			return $cached;
 		}
 
 		$stored = get_option( self::STORE_KEY );
-		if ( is_array( $stored ) && ! empty( $stored['categories'] ) ) {
+		if ( is_array( $stored ) && ! empty( $stored[self::STR_CATEGORIES] ) ) {
 			return $stored;
 		}
 
@@ -140,7 +142,7 @@ class EMCP_Tools_Pro_Prompts {
 		$local_bundle = EMCP_TOOLS_DIR . 'assets/prompts/prompts-bundle.json';
 		if ( file_exists( $local_bundle ) && is_readable( $local_bundle ) ) {
 			$data = json_decode( (string) file_get_contents( $local_bundle ), true );
-			if ( is_array( $data ) && ! empty( $data['categories'] ) ) {
+			if ( is_array( $data ) && ! empty( $data[self::STR_CATEGORIES] ) ) {
 				return $data;
 			}
 		}
@@ -151,7 +153,7 @@ class EMCP_Tools_Pro_Prompts {
 				return $cached;
 			}
 			$stored = get_option( self::STORE_KEY );
-			if ( is_array( $stored ) && ! empty( $stored['categories'] ) ) {
+			if ( is_array( $stored ) && ! empty( $stored[self::STR_CATEGORIES] ) ) {
 				self::maybe_schedule_refresh();
 				return $stored;
 			}
@@ -241,7 +243,7 @@ class EMCP_Tools_Pro_Prompts {
 		$body   = wp_remote_retrieve_body( $response );
 		$bundle = json_decode( $body, true );
 
-		if ( ! is_array( $bundle ) || empty( $bundle['categories'] ) || ! is_array( $bundle['categories'] ) ) {
+		if ( ! is_array( $bundle ) || empty( $bundle[self::STR_CATEGORIES] ) || ! is_array( $bundle[self::STR_CATEGORIES] ) ) {
 			return new WP_Error( 'invalid_payload', __( 'Prompts endpoint returned an unexpected payload.', 'emcp-tools' ) );
 		}
 
@@ -264,11 +266,11 @@ class EMCP_Tools_Pro_Prompts {
 	 */
 	public static function cached_count(): int {
 		$bundle = self::get_bundle();
-		if ( ! is_array( $bundle ) || empty( $bundle['categories'] ) ) {
+		if ( ! is_array( $bundle ) || empty( $bundle[self::STR_CATEGORIES] ) ) {
 			return 0;
 		}
 		$count = 0;
-		foreach ( $bundle['categories'] as $category ) {
+		foreach ( $bundle[self::STR_CATEGORIES] as $category ) {
 			if ( ! empty( $category['prompts'] ) && is_array( $category['prompts'] ) ) {
 				$count += count( $category['prompts'] );
 			}
@@ -297,7 +299,7 @@ class EMCP_Tools_Pro_Prompts {
 	 * @return string
 	 */
 	private static function get_license_key(): string {
-		if ( ! function_exists( 'emcp_tools_fs' ) ) {
+		if ( ! function_exists( self::STR_EMCP_TOOLS_FS ) ) {
 			return '';
 		}
 		$license = emcp_tools_fs()->_get_license();
@@ -317,7 +319,7 @@ class EMCP_Tools_Pro_Prompts {
 	 * @return string
 	 */
 	private static function get_license_id(): string {
-		if ( ! function_exists( 'emcp_tools_fs' ) ) {
+		if ( ! function_exists( self::STR_EMCP_TOOLS_FS ) ) {
 			return '';
 		}
 		$license = emcp_tools_fs()->_get_license();

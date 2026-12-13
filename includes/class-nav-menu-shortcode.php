@@ -24,7 +24,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Nav_Menu_Shortcode {
 
-	/**
+	private const STR_CONTAINER_CLASS = 'container_class';
+    /**
 	 * Registers the shortcode.
 	 *
 	 * @since 3.3.0
@@ -50,7 +51,7 @@ class EMCP_Tools_Nav_Menu_Shortcode {
 				'depth'           => 0,
 				'class'           => '',
 				'container'       => 'nav',
-				'container_class' => '',
+				self::STR_CONTAINER_CLASS => '',
 				'menu_id'         => '',
 			),
 			$atts,
@@ -76,8 +77,8 @@ class EMCP_Tools_Nav_Menu_Shortcode {
 		$container         = strtolower( trim( (string) $atts['container'] ) );
 		$args['container'] = ( '' === $container || 'false' === $container || '0' === $container || 'none' === $container ) ? false : sanitize_key( $container );
 
-		if ( '' !== $atts['container_class'] ) {
-			$args['container_class'] = self::sanitize_classes( $atts['container_class'] );
+		if ( '' !== $atts[self::STR_CONTAINER_CLASS] ) {
+			$args[self::STR_CONTAINER_CLASS] = self::sanitize_classes( $atts[self::STR_CONTAINER_CLASS] );
 		}
 		if ( '' !== $atts['class'] ) {
 			$args['menu_class'] = self::sanitize_classes( $atts['class'] );

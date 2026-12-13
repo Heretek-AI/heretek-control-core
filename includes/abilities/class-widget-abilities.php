@@ -23,7 +23,22 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Widget_Abilities {
 
-	/**
+	private const STR_PROPERTIES = 'properties';
+    private const STR_DESCRIPTION = 'description';
+    private const STR_WIDGET_TYPE = 'widget_type';
+    private const STR_EXECUTE_CALLBACK = 'execute_callback';
+    private const STR_PERMISSION_CALLBACK = 'permission_callback';
+    private const STR_CHECK_EDIT_PERMISSION = 'check_edit_permission';
+    private const STR_INPUT_SCHEMA = 'input_schema';
+    private const STR_OUTPUT_SCHEMA = 'output_schema';
+    private const STR_ELEMENT_ID = 'element_id';
+    private const STR_ANNOTATIONS = 'annotations';
+    private const STR_DESTRUCTIVE = 'destructive';
+    private const STR_IDEMPOTENT = 'idempotent';
+    private const STR_SHOW_IN_REST = 'show_in_rest';
+    private const STR_DYNAMIC = '__dynamic__';
+    private const STR_MISSING_PARAMS = 'missing_params';
+    /**
 	 * @var EMCP_Tools_Data
 	 */
 	private $data;
@@ -128,15 +143,15 @@ class EMCP_Tools_Widget_Abilities {
 	private function catalog_insert_input_schema(): array {
 		return array(
 			'type'       => 'object',
-			'properties' => array(
-				'post_id'     => array( 'type' => 'integer', 'description' => __( 'The post/page ID.', 'emcp-tools' ) ),
-				'parent_id'   => array( 'type' => 'string', 'description' => __( 'Parent container element ID.', 'emcp-tools' ) ),
-				'position'    => array( 'type' => 'integer', 'description' => __( 'Insert position. -1 = append.', 'emcp-tools' ) ),
-				'widget_type' => array( 'type' => 'string', 'description' => __( 'Widget type from list-widgets. Use get-widget-schema for its curated params.', 'emcp-tools' ) ),
-				'settings'    => array( 'type' => 'object', 'description' => __( 'Widget settings (see get-widget-schema). Any valid Elementor control passes through.', 'emcp-tools' ) ),
-				'dynamic'     => array( 'type' => 'object', 'description' => __( 'Bind settings to live data: { field: { source, args } }. Call list-dynamic-sources for the source keys. The matching value in settings is kept as the fallback.', 'emcp-tools' ) ),
+			self::STR_PROPERTIES => array(
+				'post_id'     => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'The post/page ID.', 'emcp-tools' ) ),
+				'parent_id'   => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Parent container element ID.', 'emcp-tools' ) ),
+				'position'    => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'Insert position. -1 = append.', 'emcp-tools' ) ),
+				self::STR_WIDGET_TYPE => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Widget type from list-widgets. Use get-widget-schema for its curated params.', 'emcp-tools' ) ),
+				'settings'    => array( 'type' => 'object', self::STR_DESCRIPTION => __( 'Widget settings (see get-widget-schema). Any valid Elementor control passes through.', 'emcp-tools' ) ),
+				'dynamic'     => array( 'type' => 'object', self::STR_DESCRIPTION => __( 'Bind settings to live data: { field: { source, args } }. Call list-dynamic-sources for the source keys. The matching value in settings is kept as the fallback.', 'emcp-tools' ) ),
 			),
-			'required'   => array( 'post_id', 'parent_id', 'widget_type' ),
+			'required'   => array( 'post_id', 'parent_id', self::STR_WIDGET_TYPE ),
 		);
 	}
 
@@ -151,22 +166,22 @@ class EMCP_Tools_Widget_Abilities {
 			'emcp-tools/add-free-widget',
 			array(
 				'label'               => __( 'Add Widget', 'emcp-tools' ),
-				'description'         => __( 'Adds any free/core Elementor widget to a container. Discover types with list-widgets and their settings with get-widget-schema. Catalog defaults are merged automatically.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Adds any free/core Elementor widget to a container. Discover types with list-widgets and their settings with get-widget-schema. Catalog defaults are merged automatically.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_add_free_widget' ),
-				'permission_callback' => array( $this, 'check_edit_permission' ),
-				'input_schema'        => $this->catalog_insert_input_schema(),
-				'output_schema'       => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_add_free_widget' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_EDIT_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => $this->catalog_insert_input_schema(),
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
-						'element_id'  => array( 'type' => 'string' ),
-						'widget_type' => array( 'type' => 'string' ),
+					self::STR_PROPERTIES => array(
+						self::STR_ELEMENT_ID  => array( 'type' => 'string' ),
+						self::STR_WIDGET_TYPE => array( 'type' => 'string' ),
 						'warnings' => array( 'type' => 'array', 'items' => array( 'type' => 'string' ) ),
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array( 'readonly' => false, 'destructive' => false, 'idempotent' => false ),
-					'show_in_rest' => true,
+					self::STR_ANNOTATIONS  => array( 'readonly' => false, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => false ),
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -183,22 +198,22 @@ class EMCP_Tools_Widget_Abilities {
 			'emcp-tools/add-pro-widget',
 			array(
 				'label'               => __( 'Add Pro Widget', 'emcp-tools' ),
-				'description'         => __( 'Adds an Elementor Pro (or WooCommerce) widget to a container. Discover types with list-widgets (tier:pro) and settings with get-widget-schema. Only available when Elementor Pro is active.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Adds an Elementor Pro (or WooCommerce) widget to a container. Discover types with list-widgets (tier:pro) and settings with get-widget-schema. Only available when Elementor Pro is active.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_add_pro_widget' ),
-				'permission_callback' => array( $this, 'check_edit_permission' ),
-				'input_schema'        => $this->catalog_insert_input_schema(),
-				'output_schema'       => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_add_pro_widget' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_EDIT_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => $this->catalog_insert_input_schema(),
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
-						'element_id'  => array( 'type' => 'string' ),
-						'widget_type' => array( 'type' => 'string' ),
+					self::STR_PROPERTIES => array(
+						self::STR_ELEMENT_ID  => array( 'type' => 'string' ),
+						self::STR_WIDGET_TYPE => array( 'type' => 'string' ),
 						'warnings' => array( 'type' => 'array', 'items' => array( 'type' => 'string' ) ),
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array( 'readonly' => false, 'destructive' => false, 'idempotent' => false ),
-					'show_in_rest' => true,
+					self::STR_ANNOTATIONS  => array( 'readonly' => false, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => false ),
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -258,7 +273,7 @@ class EMCP_Tools_Widget_Abilities {
 		if ( is_wp_error( $compiled ) ) {
 			return $compiled;
 		}
-		$settings['__dynamic__'] = $compiled;
+		$settings[self::STR_DYNAMIC] = $compiled;
 		return $settings;
 	}
 
@@ -279,7 +294,7 @@ class EMCP_Tools_Widget_Abilities {
 	 * @return array
 	 */
 	public static function apply_dynamic_defaults( array $settings, array $controls ): array {
-		$dynamic = isset( $settings['__dynamic__'] ) && is_array( $settings['__dynamic__'] ) ? $settings['__dynamic__'] : array();
+		$dynamic = isset( $settings[self::STR_DYNAMIC] ) && is_array( $settings[self::STR_DYNAMIC] ) ? $settings[self::STR_DYNAMIC] : array();
 		$added   = false;
 		foreach ( $controls as $name => $control ) {
 			// The editor only binds controls whose dynamic support is on.
@@ -295,7 +310,7 @@ class EMCP_Tools_Widget_Abilities {
 			$added            = true;
 		}
 		if ( $added ) {
-			$settings['__dynamic__'] = $dynamic;
+			$settings[self::STR_DYNAMIC] = $dynamic;
 		}
 		return $settings;
 	}
@@ -325,9 +340,9 @@ class EMCP_Tools_Widget_Abilities {
 	}
 
 	private function insert_catalog_widget( $input, string $expected_tier ) {
-		$widget_type = sanitize_text_field( $input['widget_type'] ?? '' );
+		$widget_type = sanitize_text_field( $input[self::STR_WIDGET_TYPE] ?? '' );
 		if ( '' === $widget_type ) {
-			return new \WP_Error( 'missing_params', __( 'widget_type is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_PARAMS, __( 'widget_type is required.', 'emcp-tools' ) );
 		}
 
 		$entry  = EMCP_Tools_Widget_Catalog::get_widget( $widget_type );
@@ -357,7 +372,7 @@ class EMCP_Tools_Widget_Abilities {
 				'post_id'     => $input['post_id'] ?? 0,
 				'parent_id'   => $input['parent_id'] ?? '',
 				'position'    => $input['position'] ?? -1,
-				'widget_type' => $widget_type,
+				self::STR_WIDGET_TYPE => $widget_type,
 				'settings'    => $settings,
 			)
 		);
@@ -375,11 +390,11 @@ class EMCP_Tools_Widget_Abilities {
 		$post_id     = absint( $input['post_id'] ?? 0 );
 		$parent_id   = sanitize_text_field( $input['parent_id'] ?? '' );
 		$position    = intval( $input['position'] ?? -1 );
-		$widget_type = sanitize_text_field( $input['widget_type'] ?? '' );
+		$widget_type = sanitize_text_field( $input[self::STR_WIDGET_TYPE] ?? '' );
 		$settings    = $input['settings'] ?? array();
 
 		if ( ! $post_id || empty( $parent_id ) || empty( $widget_type ) ) {
-			return new \WP_Error( 'missing_params', __( 'post_id, parent_id, and widget_type are required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_PARAMS, __( 'post_id, parent_id, and widget_type are required.', 'emcp-tools' ) );
 		}
 
 		$disabled = EMCP_Tools_Element_Manager::refusal( $widget_type );
@@ -433,8 +448,8 @@ class EMCP_Tools_Widget_Abilities {
 		}
 
 		return array(
-			'element_id'  => $widget['id'],
-			'widget_type' => $widget_type,
+			self::STR_ELEMENT_ID  => $widget['id'],
+			self::STR_WIDGET_TYPE => $widget_type,
 			// Keys that are not controls are saved but likely ignored (#152).
 			'warnings'    => array_merge( $guard['warnings'], EMCP_Tools_Widget_Setting_Keys::warnings( $widget_type, (array) $settings ) ),
 		);
@@ -451,43 +466,43 @@ class EMCP_Tools_Widget_Abilities {
 			'emcp-tools/update-widget',
 			array(
 				'label'               => __( 'Update Widget', 'emcp-tools' ),
-				'description'         => __( 'Updates settings on an existing widget. Settings are merged (partial update).', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Updates settings on an existing widget. Settings are merged (partial update).', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_update_widget' ),
-				'permission_callback' => array( $this, 'check_edit_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_update_widget' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_EDIT_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'post_id'    => array(
 							'type'        => 'integer',
-							'description' => __( 'The post/page ID.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'The post/page ID.', 'emcp-tools' ),
 						),
-						'element_id' => array(
+						self::STR_ELEMENT_ID => array(
 							'type'        => 'string',
-							'description' => __( 'The widget element ID.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'The widget element ID.', 'emcp-tools' ),
 						),
 						'settings'   => array(
 							'type'        => 'object',
-							'description' => __( 'Partial settings to merge.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Partial settings to merge.', 'emcp-tools' ),
 						),
 					),
-					'required'   => array( 'post_id', 'element_id', 'settings' ),
+					'required'   => array( 'post_id', self::STR_ELEMENT_ID, 'settings' ),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'success'    => array( 'type' => 'boolean' ),
-						'element_id' => array( 'type' => 'string' ),
+						self::STR_ELEMENT_ID => array( 'type' => 'string' ),
 						'warnings' => array( 'type' => 'array', 'items' => array( 'type' => 'string' ) ),
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array(
+					self::STR_ANNOTATIONS  => array(
 						'readonly'    => false,
-						'destructive' => false,
-						'idempotent'  => true,
+						self::STR_DESTRUCTIVE => false,
+						self::STR_IDEMPOTENT  => true,
 					),
-					'show_in_rest' => true,
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -503,11 +518,11 @@ class EMCP_Tools_Widget_Abilities {
 	 */
 	public function execute_update_widget( $input ) {
 		$post_id    = absint( $input['post_id'] ?? 0 );
-		$element_id = sanitize_text_field( $input['element_id'] ?? '' );
+		$element_id = sanitize_text_field( $input[self::STR_ELEMENT_ID] ?? '' );
 		$settings   = $input['settings'] ?? array();
 
 		if ( ! $post_id || empty( $element_id ) || empty( $settings ) ) {
-			return new \WP_Error( 'missing_params', __( 'post_id, element_id, and settings are required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_PARAMS, __( 'post_id, element_id, and settings are required.', 'emcp-tools' ) );
 		}
 
 		$page_data = $this->data->get_page_data( $post_id );
@@ -545,7 +560,7 @@ class EMCP_Tools_Widget_Abilities {
 
 		return array(
 			'success'    => true,
-			'element_id' => $element_id,
+			self::STR_ELEMENT_ID => $element_id,
 			// Keys that are not controls are saved but likely ignored (#152).
 			'warnings'   => array_merge( $guard['warnings'], EMCP_Tools_Widget_Setting_Keys::for_element( $element, (array) $settings ) ),
 		);

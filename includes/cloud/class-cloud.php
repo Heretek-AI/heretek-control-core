@@ -14,7 +14,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * encrypted OAuth token bundle. No network here.
  */
 class EMCP_Tools_Cloud {
-	const OPTION_CONNECTION = 'emcp_tools_cloud_connection';
+	private const STR_INSTALLATION_BASE = 'installation_base';
+    const OPTION_CONNECTION = 'emcp_tools_cloud_connection';
 	const OPTION_BASE_URL   = 'emcp_tools_cloud_base_url';
 	const OPTION_SITE_UUID  = 'emcp_tools_site_uuid';
 	const OPTION_IDENTITY_BASE = 'emcp_tools_cloud_identity_base';
@@ -62,10 +63,10 @@ class EMCP_Tools_Cloud {
 	public static function save_connection( array $bundle ): void {
 		// Store the installation identity alongside credentials, so a copied
 		// database cannot silently use the source site's Cloud authorization.
-		if ( ! isset( $bundle['installation_base'] ) ) {
-			$bundle['installation_base'] = self::installation_base();
+		if ( ! isset( $bundle[self::STR_INSTALLATION_BASE] ) ) {
+			$bundle[self::STR_INSTALLATION_BASE] = self::installation_base();
 		}
-		update_option( self::OPTION_IDENTITY_BASE, $bundle['installation_base'], false );
+		update_option( self::OPTION_IDENTITY_BASE, $bundle[self::STR_INSTALLATION_BASE], false );
 		update_option( self::OPTION_CONNECTION, EMCP_Tools_Secret::encrypt( (string) wp_json_encode( $bundle ) ), false );
 	}
 

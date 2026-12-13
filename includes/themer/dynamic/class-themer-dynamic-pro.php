@@ -183,6 +183,8 @@ class EMCP_Tools_Themer_Dynamic_Pro {
 					$val = (string) $args['fallback'];
 				}
 				return array( 'type' => 'url', 'value' => $val );
+            default:
+                break;
 		}
 
 		return null;

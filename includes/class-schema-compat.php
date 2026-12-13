@@ -32,7 +32,12 @@ require_once __DIR__ . '/class-post-read-access.php';
  */
 class EMCP_Tools_Schema_Compat {
 
-	const STRICT_OPTION = 'emcp_tools_strict_schemas';
+	private const STR_EXECUTE_CALLBACK = 'execute_callback';
+    private const STR_INPUT_SCHEMA = 'input_schema';
+    private const STR_OUTPUT_SCHEMA = 'output_schema';
+    private const STR_PROPERTIES = 'properties';
+    private const STR_ADDITIONALPROPERTIES = 'additionalProperties';
+    const STRICT_OPTION = 'emcp_tools_strict_schemas';
 
 	/**
 	 * Registers an ability with normalized (and optionally strict) schemas.
@@ -45,9 +50,9 @@ class EMCP_Tools_Schema_Compat {
 	 */
 	public static function register_ability( string $name, array $args ) {
 		$builder = class_exists( 'EMCP_Tools_Page_Builders' ) ? EMCP_Tools_Page_Builders::$registering : '';
-		if ( '' !== $builder && isset( $args['execute_callback'] ) && is_callable( $args['execute_callback'] ) ) {
-			$callback = $args['execute_callback'];
-			$args['execute_callback'] = static function ( ...$input ) use ( $builder, $callback ) {
+		if ( '' !== $builder && isset( $args[self::STR_EXECUTE_CALLBACK] ) && is_callable( $args[self::STR_EXECUTE_CALLBACK] ) ) {
+			$callback = $args[self::STR_EXECUTE_CALLBACK];
+			$args[self::STR_EXECUTE_CALLBACK] = static function ( ...$input ) use ( $builder, $callback ) {
 				if ( ! EMCP_Tools_Page_Builders::enabled( $builder ) ) {
 					return new WP_Error( 'builder_disabled', __( 'This page builder integration is disabled.', 'emcp-tools' ) );
 				}
@@ -57,20 +62,20 @@ class EMCP_Tools_Schema_Compat {
 		$args   = self::add_open_editor_override( $args );
 		$strict = self::use_strict_schemas();
 
-		if ( isset( $args['input_schema'] ) && is_array( $args['input_schema'] ) ) {
-			$args['input_schema'] = self::sanitize( $args['input_schema'] );
+		if ( isset( $args[self::STR_INPUT_SCHEMA] ) && is_array( $args[self::STR_INPUT_SCHEMA] ) ) {
+			$args[self::STR_INPUT_SCHEMA] = self::sanitize( $args[self::STR_INPUT_SCHEMA] );
 			if ( $strict ) {
-				$args['input_schema'] = self::strictify( $args['input_schema'] );
+				$args[self::STR_INPUT_SCHEMA] = self::strictify( $args[self::STR_INPUT_SCHEMA] );
 			}
 		}
-		if ( isset( $args['output_schema'] ) && is_array( $args['output_schema'] ) ) {
-			$args['output_schema'] = self::sanitize( $args['output_schema'] );
+		if ( isset( $args[self::STR_OUTPUT_SCHEMA] ) && is_array( $args[self::STR_OUTPUT_SCHEMA] ) ) {
+			$args[self::STR_OUTPUT_SCHEMA] = self::sanitize( $args[self::STR_OUTPUT_SCHEMA] );
 		}
 
-		if ( isset( $args['execute_callback'] ) && is_callable( $args['execute_callback'] ) ) {
+		if ( isset( $args[self::STR_EXECUTE_CALLBACK] ) && is_callable( $args[self::STR_EXECUTE_CALLBACK] ) ) {
 			$readonly = ! empty( $args['meta']['annotations']['readonly'] );
-			$output   = ( isset( $args['output_schema'] ) && is_array( $args['output_schema'] ) ) ? $args['output_schema'] : null;
-			$args['execute_callback'] = self::wrap_execute_callback( $args['execute_callback'], $name, $readonly, $output );
+			$output   = ( isset( $args[self::STR_OUTPUT_SCHEMA] ) && is_array( $args[self::STR_OUTPUT_SCHEMA] ) ) ? $args[self::STR_OUTPUT_SCHEMA] : null;
+			$args[self::STR_EXECUTE_CALLBACK] = self::wrap_execute_callback( $args[self::STR_EXECUTE_CALLBACK], $name, $readonly, $output );
 		}
 
 		return wp_register_ability( $name, $args );
@@ -93,16 +98,16 @@ class EMCP_Tools_Schema_Compat {
 		if ( ! class_exists( 'EMCP_Tools_Elementor_Editor_Sync' ) || ! class_exists( 'EMCP_Tools_Page_Builders' ) || 'elementor' !== EMCP_Tools_Page_Builders::$registering ) {
 			return $args;
 		}
-		if ( ! empty( $args['meta']['annotations']['readonly'] ) || ! isset( $args['input_schema']['properties']['post_id'] ) || ! isset( $args['execute_callback'] ) || ! is_callable( $args['execute_callback'] ) ) {
+		if ( ! empty( $args['meta']['annotations']['readonly'] ) || ! isset( $args[self::STR_INPUT_SCHEMA][self::STR_PROPERTIES]['post_id'] ) || ! isset( $args[self::STR_EXECUTE_CALLBACK] ) || ! is_callable( $args[self::STR_EXECUTE_CALLBACK] ) ) {
 			return $args;
 		}
 		$arg = EMCP_Tools_Elementor_Editor_Sync::OVERRIDE_ARG;
-		$args['input_schema']['properties'][ $arg ] = array(
+		$args[self::STR_INPUT_SCHEMA][self::STR_PROPERTIES][ $arg ] = array(
 			'type'        => 'boolean',
 			'description' => __( 'Write even though the page looks open in the Elementor editor with unsaved changes. Use only when the user confirms the editor was closed without saving; a later save from an open editor would discard this write.', 'emcp-tools' ),
 		);
-		$callback                 = $args['execute_callback'];
-		$args['execute_callback'] = static function ( ...$call_args ) use ( $callback, $arg ) {
+		$callback                 = $args[self::STR_EXECUTE_CALLBACK];
+		$args[self::STR_EXECUTE_CALLBACK] = static function ( ...$call_args ) use ( $callback, $arg ) {
 			$input = ( isset( $call_args[0] ) && is_array( $call_args[0] ) ) ? $call_args[0] : array();
 			if ( empty( $input[ $arg ] ) ) {
 				return $callback( ...$call_args );
@@ -230,15 +235,15 @@ class EMCP_Tools_Schema_Compat {
 		$types      = isset( $schema['type'] ) ? (array) $schema['type'] : array();
 		$is_object  = in_array( 'object', $types, true );
 		$is_array   = in_array( 'array', $types, true );
-		$has_object = $is_object || ( empty( $types ) && ( isset( $schema['properties'] ) || isset( $schema['additionalProperties'] ) ) );
+		$has_object = $is_object || ( empty( $types ) && ( isset( $schema[self::STR_PROPERTIES] ) || isset( $schema[self::STR_ADDITIONALPROPERTIES] ) ) );
 
 		if ( array() === $value ) {
 			return ( $is_object && ! $is_array ) ? new stdClass() : $value;
 		}
 
 		if ( $has_object && ! array_is_list( $value ) ) {
-			$properties = ( isset( $schema['properties'] ) && is_array( $schema['properties'] ) ) ? $schema['properties'] : array();
-			$additional = ( isset( $schema['additionalProperties'] ) && is_array( $schema['additionalProperties'] ) ) ? $schema['additionalProperties'] : null;
+			$properties = ( isset( $schema[self::STR_PROPERTIES] ) && is_array( $schema[self::STR_PROPERTIES] ) ) ? $schema[self::STR_PROPERTIES] : array();
+			$additional = ( isset( $schema[self::STR_ADDITIONALPROPERTIES] ) && is_array( $schema[self::STR_ADDITIONALPROPERTIES] ) ) ? $schema[self::STR_ADDITIONALPROPERTIES] : null;
 			foreach ( $value as $key => $item ) {
 				if ( isset( $properties[ $key ] ) && is_array( $properties[ $key ] ) ) {
 					$value[ $key ] = self::coerce_empty_objects( $item, $properties[ $key ] );
@@ -449,13 +454,13 @@ class EMCP_Tools_Schema_Compat {
 			}
 		}
 
-		if ( isset( $schema['properties'] ) && is_array( $schema['properties'] ) ) {
-			if ( empty( $schema['properties'] ) ) {
-				$schema['properties'] = new \stdClass();
+		if ( isset( $schema[self::STR_PROPERTIES] ) && is_array( $schema[self::STR_PROPERTIES] ) ) {
+			if ( empty( $schema[self::STR_PROPERTIES] ) ) {
+				$schema[self::STR_PROPERTIES] = new \stdClass();
 			} else {
-				foreach ( $schema['properties'] as $key => $prop ) {
+				foreach ( $schema[self::STR_PROPERTIES] as $key => $prop ) {
 					if ( is_array( $prop ) ) {
-						$schema['properties'][ $key ] = self::sanitize( $prop );
+						$schema[self::STR_PROPERTIES][ $key ] = self::sanitize( $prop );
 					}
 				}
 			}
@@ -490,11 +495,11 @@ class EMCP_Tools_Schema_Compat {
 	 * @return array
 	 */
 	public static function strictify( array $schema ): array {
-		if ( isset( $schema['properties'] ) && is_array( $schema['properties'] ) && ! empty( $schema['properties'] ) ) {
+		if ( isset( $schema[self::STR_PROPERTIES] ) && is_array( $schema[self::STR_PROPERTIES] ) && ! empty( $schema[self::STR_PROPERTIES] ) ) {
 			$required = ( isset( $schema['required'] ) && is_array( $schema['required'] ) ) ? $schema['required'] : array();
 			$keys     = array();
 
-			foreach ( $schema['properties'] as $key => $prop ) {
+			foreach ( $schema[self::STR_PROPERTIES] as $key => $prop ) {
 				$keys[] = $key;
 				if ( ! is_array( $prop ) ) {
 					continue;
@@ -502,11 +507,11 @@ class EMCP_Tools_Schema_Compat {
 				if ( ! in_array( $key, $required, true ) ) {
 					$prop = self::make_nullable( $prop );
 				}
-				$schema['properties'][ $key ] = self::strictify( $prop );
+				$schema[self::STR_PROPERTIES][ $key ] = self::strictify( $prop );
 			}
 
 			$schema['required']             = array_values( $keys );
-			$schema['additionalProperties'] = false;
+			$schema[self::STR_ADDITIONALPROPERTIES] = false;
 		}
 
 		if ( isset( $schema['items'] ) && is_array( $schema['items'] ) ) {

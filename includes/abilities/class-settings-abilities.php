@@ -28,7 +28,12 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Settings_Abilities {
 
-	/**
+	private const STR_DISCUSSION = 'discussion';
+    private const STR_PERMALINKS = 'permalinks';
+    private const STR_A_ZA_Z0_9 = '#^[A-Za-z0-9%/_.\-]*$#';
+    private const STR_DESCRIPTION = 'description';
+    private const STR_PROPERTIES = 'properties';
+    /**
 	 * Names of the abilities actually registered by register().
 	 *
 	 * @since 3.0.0
@@ -103,14 +108,14 @@ class EMCP_Tools_Settings_Abilities {
 			'default_category'              => array( 'group' => 'writing', 'label' => 'Default Post Category', 'type' => 'int', 'writable' => true, 'min' => 0 ),
 			'default_post_format'           => array( 'group' => 'writing', 'label' => 'Default Post Format', 'type' => 'enum', 'writable' => true, 'options' => array( '0', 'aside', 'gallery', 'link', 'image', 'quote', 'status', 'video', 'audio', 'chat' ) ),
 			// Discussion.
-			'default_comment_status'        => array( 'group' => 'discussion', 'label' => 'Allow Comments By Default', 'type' => 'enum', 'writable' => true, 'options' => array( 'open', 'closed' ) ),
-			'default_ping_status'           => array( 'group' => 'discussion', 'label' => 'Allow Pingbacks By Default', 'type' => 'enum', 'writable' => true, 'options' => array( 'open', 'closed' ) ),
-			'comment_registration'          => array( 'group' => 'discussion', 'label' => 'Users Must Register To Comment', 'type' => 'bool', 'writable' => true ),
-			'require_name_email'            => array( 'group' => 'discussion', 'label' => 'Comment Author Must Fill Name/Email', 'type' => 'bool', 'writable' => true ),
-			'comment_moderation'            => array( 'group' => 'discussion', 'label' => 'Hold Comments For Moderation', 'type' => 'bool', 'writable' => true ),
-			'comments_per_page'             => array( 'group' => 'discussion', 'label' => 'Comments Per Page', 'type' => 'int', 'writable' => true, 'min' => 1, 'max' => 200 ),
-			'thread_comments'               => array( 'group' => 'discussion', 'label' => 'Enable Threaded Comments', 'type' => 'bool', 'writable' => true ),
-			'close_comments_for_old_posts'  => array( 'group' => 'discussion', 'label' => 'Auto-Close Comments On Old Posts', 'type' => 'bool', 'writable' => true ),
+			'default_comment_status'        => array( 'group' => self::STR_DISCUSSION, 'label' => 'Allow Comments By Default', 'type' => 'enum', 'writable' => true, 'options' => array( 'open', 'closed' ) ),
+			'default_ping_status'           => array( 'group' => self::STR_DISCUSSION, 'label' => 'Allow Pingbacks By Default', 'type' => 'enum', 'writable' => true, 'options' => array( 'open', 'closed' ) ),
+			'comment_registration'          => array( 'group' => self::STR_DISCUSSION, 'label' => 'Users Must Register To Comment', 'type' => 'bool', 'writable' => true ),
+			'require_name_email'            => array( 'group' => self::STR_DISCUSSION, 'label' => 'Comment Author Must Fill Name/Email', 'type' => 'bool', 'writable' => true ),
+			'comment_moderation'            => array( 'group' => self::STR_DISCUSSION, 'label' => 'Hold Comments For Moderation', 'type' => 'bool', 'writable' => true ),
+			'comments_per_page'             => array( 'group' => self::STR_DISCUSSION, 'label' => 'Comments Per Page', 'type' => 'int', 'writable' => true, 'min' => 1, 'max' => 200 ),
+			'thread_comments'               => array( 'group' => self::STR_DISCUSSION, 'label' => 'Enable Threaded Comments', 'type' => 'bool', 'writable' => true ),
+			'close_comments_for_old_posts'  => array( 'group' => self::STR_DISCUSSION, 'label' => 'Auto-Close Comments On Old Posts', 'type' => 'bool', 'writable' => true ),
 			// Media.
 			'thumbnail_size_w'              => array( 'group' => 'media', 'label' => 'Thumbnail Width', 'type' => 'int', 'writable' => true, 'min' => 0, 'max' => 9999 ),
 			'thumbnail_size_h'              => array( 'group' => 'media', 'label' => 'Thumbnail Height', 'type' => 'int', 'writable' => true, 'min' => 0, 'max' => 9999 ),
@@ -120,21 +125,21 @@ class EMCP_Tools_Settings_Abilities {
 			'large_size_h'                  => array( 'group' => 'media', 'label' => 'Large Height', 'type' => 'int', 'writable' => true, 'min' => 0, 'max' => 9999 ),
 			'uploads_use_yearmonth_folders' => array( 'group' => 'media', 'label' => 'Organize Uploads Into Month/Year Folders', 'type' => 'bool', 'writable' => true ),
 			// Permalinks.
-			'permalink_structure'           => array( 'group' => 'permalinks', 'label' => 'Permalink Structure', 'type' => 'string', 'writable' => true, 'pattern' => '#^[A-Za-z0-9%/_.\-]*$#' ),
-			'category_base'                 => array( 'group' => 'permalinks', 'label' => 'Category Base', 'type' => 'string', 'writable' => true, 'pattern' => '#^[A-Za-z0-9%/_.\-]*$#' ),
-			'tag_base'                      => array( 'group' => 'permalinks', 'label' => 'Tag Base', 'type' => 'string', 'writable' => true, 'pattern' => '#^[A-Za-z0-9%/_.\-]*$#' ),
+			'permalink_structure'           => array( 'group' => self::STR_PERMALINKS, 'label' => 'Permalink Structure', 'type' => 'string', 'writable' => true, 'pattern' => self::STR_A_ZA_Z0_9 ),
+			'category_base'                 => array( 'group' => self::STR_PERMALINKS, 'label' => 'Category Base', 'type' => 'string', 'writable' => true, 'pattern' => self::STR_A_ZA_Z0_9 ),
+			'tag_base'                      => array( 'group' => self::STR_PERMALINKS, 'label' => 'Tag Base', 'type' => 'string', 'writable' => true, 'pattern' => self::STR_A_ZA_Z0_9 ),
 		);
 	}
 
 	/** Valid group names (the Settings screens). */
 	private static function groups(): array {
-		return array( 'general', 'reading', 'writing', 'discussion', 'media', 'permalinks' );
+		return array( 'general', 'reading', 'writing', self::STR_DISCUSSION, 'media', self::STR_PERMALINKS );
 	}
 
 	/** Whether a key belongs to the permalinks group. */
 	private function is_permalink_key( string $key ): bool {
 		$map = self::allowlist();
-		return isset( $map[ $key ] ) && 'permalinks' === $map[ $key ]['group'];
+		return isset( $map[ $key ] ) && self::STR_PERMALINKS === $map[ $key ]['group'];
 	}
 
 	// ---------------------------------------------------------------------
@@ -147,20 +152,20 @@ class EMCP_Tools_Settings_Abilities {
 			'emcp-tools/get-settings',
 			array(
 				'label'               => __( 'Get Settings', 'emcp-tools' ),
-				'description'         => __( 'Reads curated WordPress site settings (General, Reading, Writing, Discussion, Media, Permalinks). With no args returns every allowlisted setting; pass "group" to filter to one screen or "keys" for specific settings. Each row carries the value plus metadata (type, label, writable, enum options) so this doubles as discovery for update-settings.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Reads curated WordPress site settings (General, Reading, Writing, Discussion, Media, Permalinks). With no args returns every allowlisted setting; pass "group" to filter to one screen or "keys" for specific settings. Each row carries the value plus metadata (type, label, writable, enum options) so this doubles as discovery for update-settings.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
 				'execute_callback'    => array( $this, 'execute_get_settings' ),
 				'permission_callback' => array( $this, 'check_manage_permission' ),
 				'input_schema'        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'group' => array( 'type' => 'string', 'enum' => self::groups(), 'description' => __( 'Filter to one Settings screen.', 'emcp-tools' ) ),
-						'keys'  => array( 'type' => 'array', 'items' => array( 'type' => 'string' ), 'description' => __( 'Return only these allowlisted keys.', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'group' => array( 'type' => 'string', 'enum' => self::groups(), self::STR_DESCRIPTION => __( 'Filter to one Settings screen.', 'emcp-tools' ) ),
+						'keys'  => array( 'type' => 'array', 'items' => array( 'type' => 'string' ), self::STR_DESCRIPTION => __( 'Return only these allowlisted keys.', 'emcp-tools' ) ),
 					),
 				),
 				'output_schema'       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'settings' => array( 'type' => 'array', 'items' => array( 'type' => 'object' ) ),
 					),
 				),
@@ -361,20 +366,20 @@ class EMCP_Tools_Settings_Abilities {
 			'emcp-tools/update-settings',
 			array(
 				'label'               => __( 'Update Settings', 'emcp-tools' ),
-				'description'         => __( 'Updates curated WordPress site settings from a map of key → value. Only allowlisted, writable keys are changed; non-allowlisted, read-only (admin_email), or invalid values are returned in "skipped" with a reason, one bad key never aborts the batch. Changing a permalink setting (permalink_structure, category_base, tag_base) flushes rewrite rules automatically.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Updates curated WordPress site settings from a map of key → value. Only allowlisted, writable keys are changed; non-allowlisted, read-only (admin_email), or invalid values are returned in "skipped" with a reason, one bad key never aborts the batch. Changing a permalink setting (permalink_structure, category_base, tag_base) flushes rewrite rules automatically.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
 				'execute_callback'    => array( $this, 'execute_update_settings' ),
 				'permission_callback' => array( $this, 'check_manage_permission' ),
 				'input_schema'        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'settings' => array( 'type' => 'object', 'description' => __( 'Map of allowlisted setting key → new value.', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'settings' => array( 'type' => 'object', self::STR_DESCRIPTION => __( 'Map of allowlisted setting key → new value.', 'emcp-tools' ) ),
 					),
 					'required'   => array( 'settings' ),
 				),
 				'output_schema'       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'updated'         => array( 'type' => 'object' ),
 						'skipped'         => array( 'type' => 'array', 'items' => array( 'type' => 'object' ) ),
 						'rewrite_flushed' => array( 'type' => 'boolean' ),

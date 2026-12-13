@@ -23,7 +23,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Visibility_Integration extends EMCP_Tools_SEO_Integration {
 
-	const META_TITLE            = '_native_aeo_pack_title';
+	private const STR_SCHEMA_TYPE = 'schema_type';
+    const META_TITLE            = '_native_aeo_pack_title';
 	const META_DESCRIPTION      = '_native_aeo_pack_description';
 	const META_CANONICAL        = '_native_aeo_pack_canonical';
 	const META_OG_TITLE         = '_native_aeo_pack_og_title';
@@ -107,9 +108,9 @@ class EMCP_Tools_Visibility_Integration extends EMCP_Tools_SEO_Integration {
 				'key'  => self::META_OG_IMAGE,
 				'type' => 'int',
 			),
-			'schema_type'      => array(
+			self::STR_SCHEMA_TYPE      => array(
 				'key'  => self::META_SCHEMA_TYPE,
-				'type' => 'schema_type',
+				'type' => self::STR_SCHEMA_TYPE,
 			),
 			'noindex'          => array(
 				'key'  => self::META_NOINDEX,
@@ -186,10 +187,10 @@ class EMCP_Tools_Visibility_Integration extends EMCP_Tools_SEO_Integration {
 	 * @return true|WP_Error
 	 */
 	private function validate( array $args ) {
-		if ( ! array_key_exists( 'schema_type', $args ) ) {
+		if ( ! array_key_exists( self::STR_SCHEMA_TYPE, $args ) ) {
 			return true;
 		}
-		$value   = is_scalar( $args['schema_type'] ) ? (string) $args['schema_type'] : null;
+		$value   = is_scalar( $args[self::STR_SCHEMA_TYPE] ) ? (string) $args[self::STR_SCHEMA_TYPE] : null;
 		$allowed = $this->schema_type_choices();
 		if ( '' === $value || ( null !== $value && in_array( $value, $allowed, true ) ) ) {
 			return true;

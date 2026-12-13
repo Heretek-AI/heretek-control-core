@@ -16,7 +16,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class EMCP_Tools_Admin_Redirects_Data {
 
-	const PER_PAGE = 20;
+	private const STR_IGNOREQUERY = 'ignoreQuery';
+    private const STR_TARGETPOSTID = 'targetPostId';
+    const PER_PAGE = 20;
 	const OPTION   = 'emcp_tools_redirect_suggestions';
 
 	/**
@@ -102,9 +104,9 @@ final class EMCP_Tools_Admin_Redirects_Data {
 			'source'       => (string) $r['source_path'] . ( '' !== $query ? '?' . $query : '' ),
 			'sourcePath'   => (string) $r['source_path'],
 			'sourceQuery'  => $query,
-			'ignoreQuery'  => 1 === (int) ( $r['ignore_query'] ?? 1 ),
+			self::STR_IGNOREQUERY  => 1 === (int) ( $r['ignore_query'] ?? 1 ),
 			'target'       => (string) ( $r['target'] ?? '' ),
-			'targetPostId' => $pid,
+			self::STR_TARGETPOSTID => $pid,
 			'targetTitle'  => $pid ? (string) get_the_title( $pid ) : '',
 			'targetUrl'    => EMCP_Tools_Redirect_Store::resolve_target( $r ),
 			'code'         => (int) ( $r['status_code'] ?? 301 ),
@@ -130,14 +132,14 @@ final class EMCP_Tools_Admin_Redirects_Data {
 		if ( isset( $b['code'] ) ) {
 			$out['status_code'] = 302 === (int) $b['code'] ? 302 : 301;
 		}
-		if ( array_key_exists( 'ignoreQuery', $b ) ) {
-			$out['ignore_query'] = rest_sanitize_boolean( $b['ignoreQuery'] );
+		if ( array_key_exists( self::STR_IGNOREQUERY, $b ) ) {
+			$out['ignore_query'] = rest_sanitize_boolean( $b[self::STR_IGNOREQUERY] );
 		}
 		if ( array_key_exists( 'enabled', $b ) ) {
 			$out['enabled'] = rest_sanitize_boolean( $b['enabled'] );
 		}
-		if ( ! empty( $b['targetPostId'] ) ) {
-			$out['target_post_id'] = absint( $b['targetPostId'] );
+		if ( ! empty( $b[self::STR_TARGETPOSTID] ) ) {
+			$out['target_post_id'] = absint( $b[self::STR_TARGETPOSTID] );
 		} elseif ( isset( $b['target'] ) ) {
 			$out['target'] = esc_url_raw( trim( (string) $b['target'] ) );
 		}

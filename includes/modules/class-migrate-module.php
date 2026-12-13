@@ -10,7 +10,11 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 class EMCP_Tools_Migrate_Module extends EMCP_Tools_Module {
 
-	/** Nonce action for the migrate admin-post handler. */
+	private const STR_EMCP_TOOLS_MIGRATE_TARGETS = 'EMCP_Tools_Migrate_Targets';
+    private const STR_INCLUDE_FILES = 'include_files';
+    private const STR_SEARCH_REPLACE = 'search_replace';
+    private const STR_EMCP_TOOLS_MIGRATE_NOTICE = 'emcp_tools_migrate_notice';
+    /** Nonce action for the migrate admin-post handler. */
 	const ADMIN_ACTION = 'emcp_tools_migrate_admin';
 
 	public function id(): string { return 'migrate'; }
@@ -36,7 +40,7 @@ class EMCP_Tools_Migrate_Module extends EMCP_Tools_Module {
 		}
 
 		// Boot the paired-targets store (version-gated dbDelta on init:20).
-		if ( class_exists( 'EMCP_Tools_Migrate_Targets' ) ) {
+		if ( class_exists( self::STR_EMCP_TOOLS_MIGRATE_TARGETS ) ) {
 			EMCP_Tools_Migrate_Targets::init();
 		}
 
@@ -171,8 +175,8 @@ class EMCP_Tools_Migrate_Module extends EMCP_Tools_Module {
 	/** Create an archive from the admin form. */
 	private function admin_create_backup(): void {
 		$name          = sanitize_file_name( (string) ( $_POST['backup_name'] ?? '' ) );
-		$include_files = ! empty( $_POST['include_files'] );
-		$path          = EMCP_Tools_Packager::create_archive( $name, array( 'include_files' => $include_files ) );
+		$include_files = ! empty( $_POST[self::STR_INCLUDE_FILES] );
+		$path          = EMCP_Tools_Packager::create_archive( $name, array( self::STR_INCLUDE_FILES => $include_files ) );
 		if ( $path ) {
 			/* translators: %s: archive filename. */
 			$this->set_notice( 'success', sprintf( __( 'Archive "%s" created.', 'emcp-tools' ), basename( $path ) ) );
@@ -207,13 +211,13 @@ class EMCP_Tools_Migrate_Module extends EMCP_Tools_Module {
 				(int) $db['errors']
 			);
 		}
-		if ( ! empty( $result['search_replace'] ) ) {
+		if ( ! empty( $result[self::STR_SEARCH_REPLACE] ) ) {
 			$detail[] = sprintf(
 				/* translators: 1: rows rewritten, 2: old URL, 3: new URL. */
 				__( 'URLs rewritten: %1$d row(s) (%2$s → %3$s)', 'emcp-tools' ),
-				(int) $result['search_replace']['rows'],
-				(string) $result['search_replace']['old'],
-				(string) $result['search_replace']['new']
+				(int) $result[self::STR_SEARCH_REPLACE]['rows'],
+				(string) $result[self::STR_SEARCH_REPLACE]['old'],
+				(string) $result[self::STR_SEARCH_REPLACE]['new']
 			);
 		}
 		if ( ! empty( $result['files_placed'] ) ) {
@@ -270,7 +274,7 @@ class EMCP_Tools_Migrate_Module extends EMCP_Tools_Module {
 
 	/** Pair a destination from the admin form (single-use code exchange). */
 	private function admin_add_target(): void {
-		if ( ! class_exists( 'EMCP_Tools_Migrate_Targets' ) ) {
+		if ( ! class_exists( self::STR_EMCP_TOOLS_MIGRATE_TARGETS ) ) {
 			$this->set_notice( 'error', __( 'The paired-targets store is not available.', 'emcp-tools' ) );
 			return;
 		}
@@ -292,7 +296,7 @@ class EMCP_Tools_Migrate_Module extends EMCP_Tools_Module {
 
 	/** Delete a paired target. */
 	private function admin_delete_target( int $id ): void {
-		if ( ! class_exists( 'EMCP_Tools_Migrate_Targets' ) ) {
+		if ( ! class_exists( self::STR_EMCP_TOOLS_MIGRATE_TARGETS ) ) {
 			$this->set_notice( 'error', __( 'The paired-targets store is not available.', 'emcp-tools' ) );
 			return;
 		}
@@ -338,7 +342,7 @@ class EMCP_Tools_Migrate_Module extends EMCP_Tools_Module {
 		}
 
 		$archive_source = isset( $_POST['archive_source'] ) ? sanitize_key( (string) $_POST['archive_source'] ) : 'build';
-		$path_opts      = array( 'include_files' => ! empty( $_POST['include_files'] ) );
+		$path_opts      = array( self::STR_INCLUDE_FILES => ! empty( $_POST[self::STR_INCLUDE_FILES] ) );
 		if ( 'existing' === $archive_source ) {
 			$path_opts['backup_id'] = sanitize_file_name( (string) ( $_POST['archive'] ?? '' ) );
 			if ( '' === $path_opts['backup_id'] ) {
@@ -483,7 +487,7 @@ class EMCP_Tools_Migrate_Module extends EMCP_Tools_Module {
 
 	/** Flash a one-shot admin notice via transient. */
 	private function set_notice( string $type, string $message ): void {
-		set_transient( 'emcp_tools_migrate_notice', array( 'type' => $type, 'message' => $message ), 30 );
+		set_transient( self::STR_EMCP_TOOLS_MIGRATE_NOTICE, array( 'type' => $type, 'message' => $message ), 30 );
 	}
 
 	/**
@@ -492,9 +496,9 @@ class EMCP_Tools_Migrate_Module extends EMCP_Tools_Module {
 	 * @return array{type:string,message:string}|null
 	 */
 	public static function consume_notice() {
-		$notice = get_transient( 'emcp_tools_migrate_notice' );
+		$notice = get_transient( self::STR_EMCP_TOOLS_MIGRATE_NOTICE );
 		if ( is_array( $notice ) ) {
-			delete_transient( 'emcp_tools_migrate_notice' );
+			delete_transient( self::STR_EMCP_TOOLS_MIGRATE_NOTICE );
 			return $notice;
 		}
 		return null;

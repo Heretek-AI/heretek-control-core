@@ -17,7 +17,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class EMCP_Tools_Memory_Abilities {
 
-	/**
+	private const STR_DESCRIPTION = 'description';
+    private const STR_INPUT_SCHEMA = 'input_schema';
+    private const STR_PROPERTIES = 'properties';
+    private const STR_OUTPUT_SCHEMA = 'output_schema';
+    private const STR_PERMISSION_CALLBACK = 'permission_callback';
+    private const STR_CHECK_READ_PERMISSION = 'check_read_permission';
+    private const STR_EXECUTE_CALLBACK = 'execute_callback';
+    /**
 	 * @return string[]
 	 */
 	public function get_ability_names(): array {
@@ -36,43 +43,43 @@ class EMCP_Tools_Memory_Abilities {
 			'emcp-tools/remember',
 			array(
 				'label'               => __( 'Remember Project Guideline', 'emcp-tools' ),
-				'description'         => __( 'Propose a site guideline, constraint, or learning to be remembered across future agent sessions (queued as pending for admin approval).', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Propose a site guideline, constraint, or learning to be remembered across future agent sessions (queued as pending for admin approval).', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'input_schema'        => array(
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'title'     => array(
 							'type'        => 'string',
-							'description' => __( 'Short summary title of the rule or convention.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Short summary title of the rule or convention.', 'emcp-tools' ),
 						),
 						'guideline' => array(
 							'type'        => 'string',
-							'description' => __( 'Detailed description of the convention, requirement, or pattern.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Detailed description of the convention, requirement, or pattern.', 'emcp-tools' ),
 						),
 						'severity'  => array(
 							'type'        => 'string',
 							'enum'        => array( 'info', 'warning', 'block' ),
 							'default'     => 'info',
-							'description' => __( 'Severity/strictness level.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Severity/strictness level.', 'emcp-tools' ),
 						),
 						'target'    => array(
 							'type'        => 'string',
-							'description' => __( 'Optional target component or subsystem (e.g. "header", "colors", "forms").', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Optional target component or subsystem (e.g. "header", "colors", "forms").', 'emcp-tools' ),
 						),
 					),
 					'required'   => array( 'title', 'guideline' ),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'success' => array( 'type' => 'boolean' ),
 						'id'      => array( 'type' => 'integer' ),
 						'status'  => array( 'type' => 'string' ),
 						'message' => array( 'type' => 'string' ),
 					),
 				),
-				'permission_callback' => array( $this, 'check_read_permission' ),
-				'execute_callback'    => array( $this, 'execute_remember' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_READ_PERMISSION ),
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_remember' ),
 			)
 		);
 
@@ -80,32 +87,32 @@ class EMCP_Tools_Memory_Abilities {
 			'emcp-tools/recall',
 			array(
 				'label'               => __( 'Recall Project Memories', 'emcp-tools' ),
-				'description'         => __( 'Search and retrieve remembered project guidelines and session records.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Search and retrieve remembered project guidelines and session records.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'input_schema'        => array(
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'search' => array(
 							'type'        => 'string',
-							'description' => __( 'Optional search keyword.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Optional search keyword.', 'emcp-tools' ),
 						),
 						'status' => array(
 							'type'        => 'string',
 							'enum'        => array( 'publish', 'pending', 'any' ),
 							'default'     => 'publish',
-							'description' => __( 'Filter by approval status (default "publish" for approved guidelines).', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Filter by approval status (default "publish" for approved guidelines).', 'emcp-tools' ),
 						),
 					),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'memories' => array( 'type' => 'array' ),
 						'total'    => array( 'type' => 'integer' ),
 					),
 				),
-				'permission_callback' => array( $this, 'check_read_permission' ),
-				'execute_callback'    => array( $this, 'execute_recall' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_READ_PERMISSION ),
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_recall' ),
 			)
 		);
 
@@ -113,21 +120,21 @@ class EMCP_Tools_Memory_Abilities {
 			'emcp-tools/save-session-summary',
 			array(
 				'label'               => __( 'Save Session Summary', 'emcp-tools' ),
-				'description'         => __( 'Save a high-level summary of tasks performed during the current session, along with any key takeaways.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Save a high-level summary of tasks performed during the current session, along with any key takeaways.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'input_schema'        => array(
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'summary'   => array(
 							'type'        => 'string',
-							'description' => __( 'Summary of changes made or actions completed.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Summary of changes made or actions completed.', 'emcp-tools' ),
 						),
 						'learnings' => array(
 							'type'        => 'array',
-							'description' => __( 'Optional list of guidelines or rules learned.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Optional list of guidelines or rules learned.', 'emcp-tools' ),
 							'items'       => array(
 								'type'       => 'object',
-								'properties' => array(
+								self::STR_PROPERTIES => array(
 									'title'     => array( 'type' => 'string' ),
 									'content'   => array( 'type' => 'string' ),
 									'severity'  => array( 'type' => 'string' ),
@@ -139,15 +146,15 @@ class EMCP_Tools_Memory_Abilities {
 					),
 					'required'   => array( 'summary' ),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'success'     => array( 'type' => 'boolean' ),
 						'created_ids' => array( 'type' => 'array' ),
 					),
 				),
-				'permission_callback' => array( $this, 'check_read_permission' ),
-				'execute_callback'    => array( $this, 'execute_save_session_summary' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_READ_PERMISSION ),
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_save_session_summary' ),
 			)
 		);
 	}

@@ -22,14 +22,17 @@ require_once __DIR__ . '/class-amelia-notification-rules.php';
 
 class EMCP_Tools_Amelia_Integration {
 
-	/** Whether Amelia is active. */
+	private const STR_EMCP_TOOLS_AMELIA_READ = 'emcp-tools/amelia-read';
+    private const STR_EMCP_TOOLS_AMELIA_WRITE = 'emcp-tools/amelia-write';
+    private const STR_DESCRIPTION = 'description';
+    /** Whether Amelia is active. */
 	public static function amelia_active(): bool {
 		return EMCP_Tools_Amelia_Api::active();
 	}
 
 	/** Registered ability names. */
 	public function get_ability_names(): array {
-		return array( 'emcp-tools/amelia-read', 'emcp-tools/amelia-write' );
+		return array( self::STR_EMCP_TOOLS_AMELIA_READ, self::STR_EMCP_TOOLS_AMELIA_WRITE );
 	}
 
 	private static function read_ops(): array {
@@ -52,10 +55,10 @@ class EMCP_Tools_Amelia_Integration {
 		$write_names = array_keys( self::write_ops() );
 
 		emcp_tools_register_ability(
-			'emcp-tools/amelia-read',
+			self::STR_EMCP_TOOLS_AMELIA_READ,
 			array(
 				'label'               => __( 'Amelia Read', 'emcp-tools' ),
-				'description'         => sprintf(
+				self::STR_DESCRIPTION         => sprintf(
 					/* translators: %s: comma-separated operation names */
 					__( 'Read Amelia setup and notification templates. Pass operation and arguments, or omit operation for the catalog. Operations: %s.', 'emcp-tools' ),
 					implode( ', ', $read_names )
@@ -67,11 +70,11 @@ class EMCP_Tools_Amelia_Integration {
 						'operation' => array(
 							'type'        => 'string',
 							'enum'        => $read_names,
-							'description' => __( 'The read operation to run.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'The read operation to run.', 'emcp-tools' ),
 						),
 						'arguments' => array(
 							'type'        => 'object',
-							'description' => __( 'Arguments passed to the chosen operation.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Arguments passed to the chosen operation.', 'emcp-tools' ),
 						),
 					),
 				),
@@ -86,10 +89,10 @@ class EMCP_Tools_Amelia_Integration {
 		);
 
 		emcp_tools_register_ability(
-			'emcp-tools/amelia-write',
+			self::STR_EMCP_TOOLS_AMELIA_WRITE,
 			array(
 				'label'               => __( 'Amelia Write', 'emcp-tools' ),
-				'description'         => sprintf(
+				self::STR_DESCRIPTION         => sprintf(
 					/* translators: %s: comma-separated operation names */
 					__( 'Change Amelia notification templates, with History undo. Pass operation and arguments, or omit operation for the catalog. Operations: %s.', 'emcp-tools' ),
 					implode( ', ', $write_names )
@@ -101,11 +104,11 @@ class EMCP_Tools_Amelia_Integration {
 						'operation' => array(
 							'type'        => 'string',
 							'enum'        => $write_names,
-							'description' => __( 'The write operation to run.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'The write operation to run.', 'emcp-tools' ),
 						),
 						'arguments' => array(
 							'type'        => 'object',
-							'description' => __( 'Arguments passed to the chosen operation.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Arguments passed to the chosen operation.', 'emcp-tools' ),
 						),
 					),
 				),
@@ -134,7 +137,7 @@ class EMCP_Tools_Amelia_Integration {
 		$in = isset( $args['arguments'] ) && is_array( $args['arguments'] ) ? $args['arguments'] : array();
 
 		if ( '' === $op ) {
-			return $this->catalog( 'emcp-tools/amelia-read', self::read_ops(), 'read' );
+			return $this->catalog( self::STR_EMCP_TOOLS_AMELIA_READ, self::read_ops(), 'read' );
 		}
 
 		switch ( $op ) {
@@ -193,7 +196,7 @@ class EMCP_Tools_Amelia_Integration {
 		$in = isset( $args['arguments'] ) && is_array( $args['arguments'] ) ? $args['arguments'] : array();
 
 		if ( '' === $op ) {
-			return $this->catalog( 'emcp-tools/amelia-write', self::write_ops(), 'write' );
+			return $this->catalog( self::STR_EMCP_TOOLS_AMELIA_WRITE, self::write_ops(), 'write' );
 		}
 
 		switch ( $op ) {
@@ -222,12 +225,12 @@ class EMCP_Tools_Amelia_Integration {
 		foreach ( $ops as $name => $description ) {
 			$operations[ $name ] = array(
 				'mode'        => $mode,
-				'description' => $description,
+				self::STR_DESCRIPTION => $description,
 			);
 		}
 		return array(
 			'tool'        => $tool,
-			'description' => 'amelia',
+			self::STR_DESCRIPTION => 'amelia',
 			'operations'  => $operations,
 		);
 	}

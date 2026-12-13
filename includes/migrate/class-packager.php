@@ -18,7 +18,8 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 class EMCP_Tools_Packager {
 
-	const FORMAT_VERSION = 2;
+	private const STR_FILE_ROOTS = 'file_roots';
+    const FORMAT_VERSION = 2;
 
 	/** Portable archive extension. */
 	const EXT = '.emcp';
@@ -122,8 +123,8 @@ class EMCP_Tools_Packager {
 
 		// File scope: 'all' | 'none' | token => absolute-dir map.
 		$file_roots = null; // null = no files.
-		if ( array_key_exists( 'file_roots', $opts ) ) {
-			$file_roots = $opts['file_roots'];
+		if ( array_key_exists( self::STR_FILE_ROOTS, $opts ) ) {
+			$file_roots = $opts[self::STR_FILE_ROOTS];
 		} elseif ( ! empty( $opts['include_files'] ) ) {
 			$file_roots = 'all'; // Legacy flag ≈ full file set.
 		}
@@ -217,7 +218,7 @@ class EMCP_Tools_Packager {
 			$manifest['db_prefix'] = self::site_db_prefix();
 		}
 		$manifest['files']      = count( $file_entries );
-		$manifest['file_roots'] = $file_entries;
+		$manifest[self::STR_FILE_ROOTS] = $file_entries;
 
 		if ( $ok ) {
 			$ok = ( false !== $zip->addFromString( 'manifest.json', wp_json_encode( $manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) ) );

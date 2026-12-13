@@ -21,7 +21,12 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Pro_Templates {
 
-	/**
+	private const STR_EMCP_TOOLS_FS = 'emcp_tools_fs';
+    private const STR_CATEGORIES = 'categories';
+    private const STR_FETCHED_AT = 'fetched_at';
+    private const STR_TEMPLATE_NOT_FOUND = 'template_not_found';
+    private const STR_PAGE_SETTINGS = 'page_settings';
+    /**
 	 * Transient key for the cached bundle (legacy whole-bundle cache).
 	 *
 	 * @var string
@@ -72,7 +77,7 @@ class EMCP_Tools_Pro_Templates {
 	 * @return bool
 	 */
 	public static function user_has_access(): bool {
-		if ( ! function_exists( 'emcp_tools_fs' ) ) {
+		if ( ! function_exists( self::STR_EMCP_TOOLS_FS ) ) {
 			return false;
 		}
 		return emcp_tools_fs()->can_use_premium_code();
@@ -89,7 +94,7 @@ class EMCP_Tools_Pro_Templates {
 		$local_bundle = EMCP_TOOLS_DIR . 'assets/templates/templates-bundle.json';
 		if ( file_exists( $local_bundle ) && is_readable( $local_bundle ) ) {
 			$data = json_decode( (string) file_get_contents( $local_bundle ), true );
-			if ( is_array( $data ) && ! empty( $data['categories'] ) ) {
+			if ( is_array( $data ) && ! empty( $data[self::STR_CATEGORIES] ) ) {
 				return $data;
 			}
 		}
@@ -100,7 +105,7 @@ class EMCP_Tools_Pro_Templates {
 		}
 
 		$cached = get_transient( self::CACHE_KEY );
-		if ( is_array( $cached ) && ! empty( $cached['categories'] ) ) {
+		if ( is_array( $cached ) && ! empty( $cached[self::STR_CATEGORIES] ) ) {
 			return $cached;
 		}
 
@@ -138,7 +143,7 @@ class EMCP_Tools_Pro_Templates {
 		}
 		$json = implode( '', array_map( 'strval', $chunks ) );
 		$bundle = json_decode( $json, true );
-		if ( ! is_array( $bundle ) || ! isset( $bundle['categories'] ) ) {
+		if ( ! is_array( $bundle ) || ! isset( $bundle[self::STR_CATEGORIES] ) ) {
 			return false;
 		}
 		$ok = self::ingest( $bundle, false );
@@ -172,14 +177,14 @@ class EMCP_Tools_Pro_Templates {
 		}
 
 		$index = array(
-			'fetched_at' => isset( $bundle['fetched_at'] ) ? (int) $bundle['fetched_at'] : time(),
-			'categories' => array(),
+			self::STR_FETCHED_AT => isset( $bundle[self::STR_FETCHED_AT] ) ? (int) $bundle[self::STR_FETCHED_AT] : time(),
+			self::STR_CATEGORIES => array(),
 		);
 		$items      = array();
 		$written    = array();
 		$by_cat_tpl = array();
 
-		foreach ( (array) ( $bundle['categories'] ?? array() ) as $category ) {
+		foreach ( (array) ( $bundle[self::STR_CATEGORIES] ?? array() ) as $category ) {
 			if ( ! is_array( $category ) ) {
 				continue;
 			}
@@ -232,12 +237,12 @@ class EMCP_Tools_Pro_Templates {
 				}
 				$items[ $hash ] = $keys;
 			}
-			$index['categories'][] = $cat_out;
+			$index[self::STR_CATEGORIES][] = $cat_out;
 		}
 
 		$manifest = array(
 			'version'    => 2,
-			'fetched_at' => $index['fetched_at'],
+			self::STR_FETCHED_AT => $index[self::STR_FETCHED_AT],
 			'index'      => $index,
 			'items'      => $items,
 			'lookup'     => $by_cat_tpl,
@@ -311,7 +316,7 @@ class EMCP_Tools_Pro_Templates {
 
 	/** Whether the index lists a template under a category. */
 	private static function template_in_category( array $manifest, string $category, string $slug ): bool {
-		foreach ( (array) ( $manifest['index']['categories'] ?? array() ) as $cat ) {
+		foreach ( (array) ( $manifest['index'][self::STR_CATEGORIES] ?? array() ) as $cat ) {
 			if ( ( $cat['slug'] ?? '' ) !== $category ) {
 				continue;
 			}
@@ -356,7 +361,7 @@ class EMCP_Tools_Pro_Templates {
 		$local_bundle = EMCP_TOOLS_DIR . 'assets/templates/templates-bundle.json';
 		if ( file_exists( $local_bundle ) && is_readable( $local_bundle ) ) {
 			$data = json_decode( (string) file_get_contents( $local_bundle ), true );
-			if ( is_array( $data ) && ! empty( $data['categories'] ) ) {
+			if ( is_array( $data ) && ! empty( $data[self::STR_CATEGORIES] ) ) {
 				return $data;
 			}
 		}
@@ -396,7 +401,7 @@ class EMCP_Tools_Pro_Templates {
 		if ( is_wp_error( $bundle ) || ! is_array( $bundle ) ) {
 			return null;
 		}
-		foreach ( $bundle['categories'] ?? array() as $category ) {
+		foreach ( $bundle[self::STR_CATEGORIES] ?? array() as $category ) {
 			if ( ( $category['slug'] ?? '' ) !== $category_slug ) {
 				continue;
 			}
@@ -473,11 +478,11 @@ class EMCP_Tools_Pro_Templates {
 		$body   = wp_remote_retrieve_body( $response );
 		$bundle = json_decode( $body, true );
 
-		if ( ! is_array( $bundle ) || ! isset( $bundle['categories'] ) || ! is_array( $bundle['categories'] ) ) {
+		if ( ! is_array( $bundle ) || ! isset( $bundle[self::STR_CATEGORIES] ) || ! is_array( $bundle[self::STR_CATEGORIES] ) ) {
 			return new WP_Error( 'invalid_payload', __( 'Templates endpoint returned an unexpected payload.', 'emcp-tools' ) );
 		}
 
-		$bundle['fetched_at'] = time();
+		$bundle[self::STR_FETCHED_AT] = time();
 
 		// Store per template (manual Sync rewrites every row so a
 		// damaged row heals); keep the legacy whole-bundle cache
@@ -499,7 +504,7 @@ class EMCP_Tools_Pro_Templates {
 	 * @return string
 	 */
 	private static function get_license_key(): string {
-		if ( ! function_exists( 'emcp_tools_fs' ) ) {
+		if ( ! function_exists( self::STR_EMCP_TOOLS_FS ) ) {
 			return '';
 		}
 		$license = emcp_tools_fs()->_get_license();
@@ -517,7 +522,7 @@ class EMCP_Tools_Pro_Templates {
 	 * @return string
 	 */
 	private static function get_license_id(): string {
-		if ( ! function_exists( 'emcp_tools_fs' ) ) {
+		if ( ! function_exists( self::STR_EMCP_TOOLS_FS ) ) {
 			return '';
 		}
 		$license = emcp_tools_fs()->_get_license();
@@ -552,13 +557,13 @@ class EMCP_Tools_Pro_Templates {
 	public static function apply_template( string $category_slug, string $template_slug, int $target_post_id ) {
 		$template = self::find_template( $category_slug, $template_slug );
 		if ( ! $template || empty( $template['data'] ) || ! is_array( $template['data'] ) ) {
-			return new WP_Error( 'template_not_found', __( 'Template not found in the cached bundle. Try clicking Sync Library first.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_TEMPLATE_NOT_FOUND, __( 'Template not found in the cached bundle. Try clicking Sync Library first.', 'emcp-tools' ) );
 		}
 
 		// Bricks entries go to the Bricks importer, never Elementor data.
 		if ( 'bricks' === (string) ( $template['builder'] ?? '' ) ) {
 			if ( ! class_exists( 'EMCP_Tools_Bricks_Template_Importer' ) ) {
-				return new WP_Error( 'template_not_found', __( 'Bricks template support is unavailable in this build.', 'emcp-tools' ) );
+				return new WP_Error( self::STR_TEMPLATE_NOT_FOUND, __( 'Bricks template support is unavailable in this build.', 'emcp-tools' ) );
 			}
 			$result = EMCP_Tools_Bricks_Template_Importer::apply( $template, 'page' );
 			if ( is_wp_error( $result ) ) {
@@ -614,8 +619,8 @@ class EMCP_Tools_Pro_Templates {
 
 		// Page-level settings (background, padding, hide_title, etc.) when the
 		// template ships them — common in Elementor's native exports.
-		if ( ! empty( $template['page_settings'] ) && is_array( $template['page_settings'] ) ) {
-			update_post_meta( $post_id, '_elementor_page_settings', $template['page_settings'] );
+		if ( ! empty( $template[self::STR_PAGE_SETTINGS] ) && is_array( $template[self::STR_PAGE_SETTINGS] ) ) {
+			update_post_meta( $post_id, '_elementor_page_settings', $template[self::STR_PAGE_SETTINGS] );
 		}
 
 		// Trigger Elementor's CSS regeneration if available.
@@ -657,7 +662,7 @@ class EMCP_Tools_Pro_Templates {
 	public static function import_to_library( string $category_slug, string $template_slug ) {
 		$template = self::find_template( $category_slug, $template_slug );
 		if ( ! $template || empty( $template['data'] ) || ! is_array( $template['data'] ) ) {
-			return new WP_Error( 'template_not_found', __( 'Template not found in the cached bundle. Try clicking Sync Library first.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_TEMPLATE_NOT_FOUND, __( 'Template not found in the cached bundle. Try clicking Sync Library first.', 'emcp-tools' ) );
 		}
 
 		if ( ! current_user_can( 'edit_posts' ) ) {
@@ -691,8 +696,8 @@ class EMCP_Tools_Pro_Templates {
 		update_post_meta( $post_id, '_elementor_edit_mode', 'builder' );
 		update_post_meta( $post_id, '_elementor_template_type', 'page' );
 
-		if ( ! empty( $template['page_settings'] ) && is_array( $template['page_settings'] ) ) {
-			update_post_meta( $post_id, '_elementor_page_settings', $template['page_settings'] );
+		if ( ! empty( $template[self::STR_PAGE_SETTINGS] ) && is_array( $template[self::STR_PAGE_SETTINGS] ) ) {
+			update_post_meta( $post_id, '_elementor_page_settings', $template[self::STR_PAGE_SETTINGS] );
 		}
 
 		// Trigger Elementor's CSS regeneration if available.

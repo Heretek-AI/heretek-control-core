@@ -14,7 +14,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class EMCP_Tools_Block_Builder_Abilities {
 
-	public function get_ability_names(): array {
+	private const STR_DESCRIPTION = 'description';
+    private const STR_INPUT_SCHEMA = 'input_schema';
+    private const STR_PROPERTIES = 'properties';
+    private const STR_OUTPUT_SCHEMA = 'output_schema';
+    private const STR_PERMISSION_CALLBACK = 'permission_callback';
+    private const STR_CHECK_PERMISSION = 'check_permission';
+    private const STR_EXECUTE_CALLBACK = 'execute_callback';
+    public function get_ability_names(): array {
 		return array(
 			'emcp-tools/list-block-control-types',
 			'emcp-tools/validate-block-spec',
@@ -36,12 +43,12 @@ class EMCP_Tools_Block_Builder_Abilities {
 			'emcp-tools/list-block-control-types',
 			array(
 				'label'               => __( 'List Block Attribute Types', 'emcp-tools' ),
-				'description'         => __( 'List supported attribute types and schema capabilities for custom Gutenberg blocks.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'List supported attribute types and schema capabilities for custom Gutenberg blocks.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'input_schema'        => array( 'type' => 'object', 'properties' => array() ),
-				'output_schema'       => array( 'type' => 'object', 'properties' => array( 'types' => array( 'type' => 'array' ) ) ),
-				'permission_callback' => array( $this, 'check_permission' ),
-				'execute_callback'    => array( $this, 'execute_list_types' ),
+				self::STR_INPUT_SCHEMA        => array( 'type' => 'object', self::STR_PROPERTIES => array() ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object', self::STR_PROPERTIES => array( 'types' => array( 'type' => 'array' ) ) ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_PERMISSION ),
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_list_types' ),
 			)
 		);
 
@@ -49,16 +56,16 @@ class EMCP_Tools_Block_Builder_Abilities {
 			'emcp-tools/validate-block-spec',
 			array(
 				'label'               => __( 'Validate Block Specification', 'emcp-tools' ),
-				'description'         => __( 'Validate a block specification before compiling or installing it.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Validate a block specification before compiling or installing it.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'input_schema'        => array(
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array( 'spec' => array( 'type' => 'object' ) ),
+					self::STR_PROPERTIES => array( 'spec' => array( 'type' => 'object' ) ),
 					'required'   => array( 'spec' ),
 				),
-				'output_schema'       => array( 'type' => 'object', 'properties' => array( 'valid' => array( 'type' => 'boolean' ) ) ),
-				'permission_callback' => array( $this, 'check_permission' ),
-				'execute_callback'    => array( $this, 'execute_validate' ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object', self::STR_PROPERTIES => array( 'valid' => array( 'type' => 'boolean' ) ) ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_PERMISSION ),
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_validate' ),
 			)
 		);
 
@@ -66,22 +73,22 @@ class EMCP_Tools_Block_Builder_Abilities {
 			'emcp-tools/create-custom-block',
 			array(
 				'label'               => __( 'Create Custom Gutenberg Block', 'emcp-tools' ),
-				'description'         => __( 'Compile and install a custom Gutenberg block from a structured specification in the Sandbox.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Compile and install a custom Gutenberg block from a structured specification in the Sandbox.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'input_schema'        => array(
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'spec'   => array( 'type' => 'object' ),
 						'status' => array( 'type' => 'string', 'enum' => array( 'publish', 'draft' ), 'default' => 'publish' ),
 					),
 					'required'   => array( 'spec' ),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array( 'success' => array( 'type' => 'boolean' ), 'id' => array( 'type' => 'integer' ) ),
+					self::STR_PROPERTIES => array( 'success' => array( 'type' => 'boolean' ), 'id' => array( 'type' => 'integer' ) ),
 				),
-				'permission_callback' => array( $this, 'check_permission' ),
-				'execute_callback'    => array( $this, 'execute_create' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_PERMISSION ),
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_create' ),
 			)
 		);
 
@@ -89,19 +96,19 @@ class EMCP_Tools_Block_Builder_Abilities {
 			'emcp-tools/update-custom-block',
 			array(
 				'label'               => __( 'Update Custom Gutenberg Block', 'emcp-tools' ),
-				'description'         => __( 'Update an existing custom Gutenberg block specification and recompile it.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Update an existing custom Gutenberg block specification and recompile it.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'input_schema'        => array(
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'id'   => array( 'type' => 'integer' ),
 						'spec' => array( 'type' => 'object' ),
 					),
 					'required'   => array( 'id', 'spec' ),
 				),
-				'output_schema'       => array( 'type' => 'object', 'properties' => array( 'success' => array( 'type' => 'boolean' ) ) ),
-				'permission_callback' => array( $this, 'check_permission' ),
-				'execute_callback'    => array( $this, 'execute_update' ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object', self::STR_PROPERTIES => array( 'success' => array( 'type' => 'boolean' ) ) ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_PERMISSION ),
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_update' ),
 			)
 		);
 
@@ -109,16 +116,16 @@ class EMCP_Tools_Block_Builder_Abilities {
 			'emcp-tools/get-custom-block',
 			array(
 				'label'               => __( 'Get Custom Gutenberg Block', 'emcp-tools' ),
-				'description'         => __( 'Retrieve the specification and status of a custom Gutenberg block by ID.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Retrieve the specification and status of a custom Gutenberg block by ID.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'input_schema'        => array(
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array( 'id' => array( 'type' => 'integer' ) ),
+					self::STR_PROPERTIES => array( 'id' => array( 'type' => 'integer' ) ),
 					'required'   => array( 'id' ),
 				),
-				'output_schema'       => array( 'type' => 'object' ),
-				'permission_callback' => array( $this, 'check_permission' ),
-				'execute_callback'    => array( $this, 'execute_get' ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_PERMISSION ),
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_get' ),
 			)
 		);
 
@@ -126,12 +133,12 @@ class EMCP_Tools_Block_Builder_Abilities {
 			'emcp-tools/list-custom-blocks',
 			array(
 				'label'               => __( 'List Custom Gutenberg Blocks', 'emcp-tools' ),
-				'description'         => __( 'List all generated custom Gutenberg blocks stored in the Sandbox.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'List all generated custom Gutenberg blocks stored in the Sandbox.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'input_schema'        => array( 'type' => 'object', 'properties' => array() ),
-				'output_schema'       => array( 'type' => 'object', 'properties' => array( 'blocks' => array( 'type' => 'array' ) ) ),
-				'permission_callback' => array( $this, 'check_permission' ),
-				'execute_callback'    => array( $this, 'execute_list' ),
+				self::STR_INPUT_SCHEMA        => array( 'type' => 'object', self::STR_PROPERTIES => array() ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object', self::STR_PROPERTIES => array( 'blocks' => array( 'type' => 'array' ) ) ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_PERMISSION ),
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_list' ),
 			)
 		);
 
@@ -139,19 +146,19 @@ class EMCP_Tools_Block_Builder_Abilities {
 			'emcp-tools/set-block-status',
 			array(
 				'label'               => __( 'Set Block Status', 'emcp-tools' ),
-				'description'         => __( 'Activate (publish) or deactivate (draft) a custom Gutenberg block.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Activate (publish) or deactivate (draft) a custom Gutenberg block.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'input_schema'        => array(
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'id'     => array( 'type' => 'integer' ),
 						'status' => array( 'type' => 'string', 'enum' => array( 'publish', 'draft' ) ),
 					),
 					'required'   => array( 'id', 'status' ),
 				),
-				'output_schema'       => array( 'type' => 'object', 'properties' => array( 'success' => array( 'type' => 'boolean' ) ) ),
-				'permission_callback' => array( $this, 'check_permission' ),
-				'execute_callback'    => array( $this, 'execute_set_status' ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object', self::STR_PROPERTIES => array( 'success' => array( 'type' => 'boolean' ) ) ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_PERMISSION ),
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_set_status' ),
 			)
 		);
 
@@ -159,19 +166,19 @@ class EMCP_Tools_Block_Builder_Abilities {
 			'emcp-tools/delete-custom-block',
 			array(
 				'label'               => __( 'Delete Custom Gutenberg Block', 'emcp-tools' ),
-				'description'         => __( 'Permanently delete a custom Gutenberg block and its compiled files.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Permanently delete a custom Gutenberg block and its compiled files.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'input_schema'        => array(
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'id'      => array( 'type' => 'integer' ),
 						'confirm' => array( 'type' => 'boolean' ),
 					),
 					'required'   => array( 'id', 'confirm' ),
 				),
-				'output_schema'       => array( 'type' => 'object', 'properties' => array( 'success' => array( 'type' => 'boolean' ) ) ),
-				'permission_callback' => array( $this, 'check_permission' ),
-				'execute_callback'    => array( $this, 'execute_delete' ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object', self::STR_PROPERTIES => array( 'success' => array( 'type' => 'boolean' ) ) ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_PERMISSION ),
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_delete' ),
 			)
 		);
 	}

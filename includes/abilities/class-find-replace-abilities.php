@@ -20,7 +20,8 @@ require_once dirname( __DIR__ ) . '/find-replace/class-find-replace.php';
 
 class EMCP_Tools_Find_Replace_Abilities {
 
-	/** Whether the tools may register (Elementor builder active). */
+	private const STR_DESCRIPTION = 'description';
+    /** Whether the tools may register (Elementor builder active). */
 	public static function available(): bool {
 		return class_exists( 'Elementor\Plugin' ) || defined( 'ELEMENTOR_VERSION' );
 	}
@@ -34,21 +35,21 @@ class EMCP_Tools_Find_Replace_Abilities {
 			'emcp-tools/find-text',
 			array(
 				'label'               => __( 'Find Text', 'emcp-tools' ),
-				'description'         => __( 'Find literal text across Elementor pages: every widget setting that holds it, with an excerpt, what can be replaced and what was skipped and why. Read-only.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Find literal text across Elementor pages: every widget setting that holds it, with an excerpt, what can be replaced and what was skipped and why. Read-only.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
 				'input_schema'        => array(
 					'type'       => 'object',
 					'properties' => array(
-						'find'     => array( 'type' => 'string', 'description' => __( 'Literal text to find.', 'emcp-tools' ) ),
+						'find'     => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Literal text to find.', 'emcp-tools' ) ),
 						'scope'    => array(
 							'type'        => 'string',
 							'enum'        => array( 'elementor', 'elementor+templates', 'elementor+globals', 'all' ),
-							'description' => __( 'elementor (default), +templates, +globals, or all.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'elementor (default), +templates, +globals, or all.', 'emcp-tools' ),
 						),
 						'post_ids' => array(
 							'type'        => 'array',
 							'items'       => array( 'type' => 'integer' ),
-							'description' => __( 'Restrict to these posts instead of the whole scope.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Restrict to these posts instead of the whole scope.', 'emcp-tools' ),
 						),
 					),
 					'required'   => array( 'find' ),
@@ -67,25 +68,25 @@ class EMCP_Tools_Find_Replace_Abilities {
 			'emcp-tools/replace-text',
 			array(
 				'label'               => __( 'Replace Text', 'emcp-tools' ),
-				'description'         => __( 'Dry run first (no confirm): returns a plan with pages and occurrence counts. Then confirm with the plan_id to replace page by page (20 per call) until remaining is 0; each page gets one undoable History entry. Ships switched off.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Dry run first (no confirm): returns a plan with pages and occurrence counts. Then confirm with the plan_id to replace page by page (20 per call) until remaining is 0; each page gets one undoable History entry. Ships switched off.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
 				'input_schema'        => array(
 					'type'       => 'object',
 					'properties' => array(
-						'find'     => array( 'type' => 'string', 'description' => __( 'Literal text to replace (dry run).', 'emcp-tools' ) ),
-						'replace'  => array( 'type' => 'string', 'description' => __( 'Replacement text. Stored as text, never markup or shortcodes.', 'emcp-tools' ) ),
+						'find'     => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Literal text to replace (dry run).', 'emcp-tools' ) ),
+						'replace'  => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Replacement text. Stored as text, never markup or shortcodes.', 'emcp-tools' ) ),
 						'scope'    => array(
 							'type'        => 'string',
 							'enum'        => array( 'elementor', 'elementor+templates', 'elementor+globals', 'all' ),
-							'description' => __( 'elementor (default), +templates, +globals, or all.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'elementor (default), +templates, +globals, or all.', 'emcp-tools' ),
 						),
 						'post_ids' => array(
 							'type'        => 'array',
 							'items'       => array( 'type' => 'integer' ),
-							'description' => __( 'Restrict to these posts instead of the whole scope.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Restrict to these posts instead of the whole scope.', 'emcp-tools' ),
 						),
-						'plan_id'  => array( 'type' => 'string', 'description' => __( 'Plan from the dry run (confirm mode).', 'emcp-tools' ) ),
-						'confirm'  => array( 'type' => 'boolean', 'description' => __( 'Must be true with plan_id to write.', 'emcp-tools' ) ),
+						'plan_id'  => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Plan from the dry run (confirm mode).', 'emcp-tools' ) ),
+						'confirm'  => array( 'type' => 'boolean', self::STR_DESCRIPTION => __( 'Must be true with plan_id to write.', 'emcp-tools' ) ),
 					),
 				),
 				'output_schema'       => array( 'type' => 'object' ),

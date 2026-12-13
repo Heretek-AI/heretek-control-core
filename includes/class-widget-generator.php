@@ -25,7 +25,18 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Widget_Generator {
 
-	/**
+	private const STR_VISUAL_CHOICE = 'visual_choice';
+    private const STR_DIMENSIONS = 'dimensions';
+    private const STR_GROUP_CLASS = 'group_class';
+    private const STR_INVALID_SPEC = 'invalid_spec';
+    private const STR_HTML_TEMPLATE = 'html_template';
+    private const STR_OPTIONS_ARRAY = '\'options\' => array( ';
+    private const STR_PREFIX_CLASS = 'prefix_class';
+    private const STR_SIZE_UNITS = 'size_units';
+    private const STR_CONDITIONS = 'conditions';
+    private const STR_EICON_TEXT_ALIGN_LEFT = 'eicon-text-align-left';
+    private const STR_EICON_TEXT_ALIGN_RIGHT = 'eicon-text-align-right';
+    /**
 	 * Supported control types mapped to their Controls_Manager constant + notes.
 	 * The keys are the `type` values the AI uses in a spec.
 	 *
@@ -47,7 +58,7 @@ class EMCP_Tools_Widget_Generator {
 			'select'        => array( 'const' => 'SELECT', 'value' => true, 'group' => 'choice', 'desc' => 'Dropdown. Requires options:[{value,label}]. Add a {value:"",label:"Default"} option for "none".' ),
 			'select2'       => array( 'const' => 'SELECT2', 'value' => true, 'group' => 'choice', 'desc' => 'Searchable dropdown. Requires options. Set multiple:true to store an array of values (loop with {{#each}}).' ),
 			'choose'        => array( 'const' => 'CHOOSE', 'value' => true, 'group' => 'choice', 'desc' => 'Icon button group (e.g. alignment). Requires options; give each an icon (eicon) or alignment values get defaults. toggle:true allows deselect.' ),
-			'visual_choice' => array( 'const' => 'VISUAL_CHOICE', 'value' => true, 'group' => 'choice', 'desc' => 'Image button group. Options need {value,label,image:URL}. Args: columns.' ),
+			self::STR_VISUAL_CHOICE => array( 'const' => 'VISUAL_CHOICE', 'value' => true, 'group' => 'choice', 'desc' => 'Image button group. Options need {value,label,image:URL}. Args: columns.' ),
 			'switcher'      => array( 'const' => 'SWITCHER', 'value' => true, 'group' => 'choice', 'desc' => 'On/off toggle (value "yes"/""). Use in {{#if}}. Args: label_on, label_off, return_value.' ),
 			'url'           => array( 'const' => 'URL', 'value' => true, 'group' => 'choice', 'desc' => 'Link picker (url + new-tab + nofollow). In templates use href="{{name}}" — outputs the escaped URL.' ),
 			// Visual / media.
@@ -59,15 +70,15 @@ class EMCP_Tools_Widget_Generator {
 			'color'         => array( 'const' => 'COLOR', 'value' => true, 'group' => 'style', 'desc' => 'Color picker. Args: alpha:false to disable transparency. Best used via selectors.' ),
 			'font'          => array( 'const' => 'FONT', 'value' => true, 'group' => 'style', 'desc' => 'Font-family picker (outputs a full CSS family string). Prefer the typography group control, which also enqueues the font.' ),
 			'slider'        => array( 'const' => 'SLIDER', 'value' => true, 'group' => 'measure', 'desc' => 'Slider with units. Args: min, max, step, units:["px","%","em"]. Use via selectors ({{SIZE}}{{UNIT}}); {{name}} outputs the size.' ),
-			'dimensions'    => array( 'const' => 'DIMENSIONS', 'value' => false, 'group' => 'measure', 'desc' => 'Top/right/bottom/left box (margin/padding/radius). Use via selectors with {{TOP}}{{UNIT}} etc. Args: units.' ),
+			self::STR_DIMENSIONS    => array( 'const' => 'DIMENSIONS', 'value' => false, 'group' => 'measure', 'desc' => 'Top/right/bottom/left box (margin/padding/radius). Use via selectors with {{TOP}}{{UNIT}} etc. Args: units.' ),
 			// Group controls (style bundles injected into a CSS selector — set "selector").
-			'typography'    => array( 'const' => '', 'value' => false, 'group' => 'group', 'group_class' => 'Group_Control_Typography', 'desc' => 'Full typography (font, size, weight, line-height, spacing) on a selector. Auto-enqueues fonts. Set "selector".' ),
-			'border'        => array( 'const' => '', 'value' => false, 'group' => 'group', 'group_class' => 'Group_Control_Border', 'desc' => 'Border width/style/color on a selector. Set "selector".' ),
-			'box_shadow'    => array( 'const' => '', 'value' => false, 'group' => 'group', 'group_class' => 'Group_Control_Box_Shadow', 'desc' => 'Box shadow on a selector. Set "selector".' ),
-			'text_shadow'   => array( 'const' => '', 'value' => false, 'group' => 'group', 'group_class' => 'Group_Control_Text_Shadow', 'desc' => 'Text shadow on a selector. Set "selector".' ),
-			'text_stroke'   => array( 'const' => '', 'value' => false, 'group' => 'group', 'group_class' => 'Group_Control_Text_Stroke', 'desc' => 'Text stroke on a selector. Set "selector".' ),
-			'background'    => array( 'const' => '', 'value' => false, 'group' => 'group', 'group_class' => 'Group_Control_Background', 'desc' => 'Background (color/gradient/image/video) on a selector. Args: types:["classic","gradient"]. Set "selector".' ),
-			'css_filter'    => array( 'const' => '', 'value' => false, 'group' => 'group', 'group_class' => 'Group_Control_Css_Filter', 'desc' => 'CSS filters (blur/brightness/contrast/etc.) on a selector. Set "selector".' ),
+			'typography'    => array( 'const' => '', 'value' => false, 'group' => 'group', self::STR_GROUP_CLASS => 'Group_Control_Typography', 'desc' => 'Full typography (font, size, weight, line-height, spacing) on a selector. Auto-enqueues fonts. Set "selector".' ),
+			'border'        => array( 'const' => '', 'value' => false, 'group' => 'group', self::STR_GROUP_CLASS => 'Group_Control_Border', 'desc' => 'Border width/style/color on a selector. Set "selector".' ),
+			'box_shadow'    => array( 'const' => '', 'value' => false, 'group' => 'group', self::STR_GROUP_CLASS => 'Group_Control_Box_Shadow', 'desc' => 'Box shadow on a selector. Set "selector".' ),
+			'text_shadow'   => array( 'const' => '', 'value' => false, 'group' => 'group', self::STR_GROUP_CLASS => 'Group_Control_Text_Shadow', 'desc' => 'Text shadow on a selector. Set "selector".' ),
+			'text_stroke'   => array( 'const' => '', 'value' => false, 'group' => 'group', self::STR_GROUP_CLASS => 'Group_Control_Text_Stroke', 'desc' => 'Text stroke on a selector. Set "selector".' ),
+			'background'    => array( 'const' => '', 'value' => false, 'group' => 'group', self::STR_GROUP_CLASS => 'Group_Control_Background', 'desc' => 'Background (color/gradient/image/video) on a selector. Args: types:["classic","gradient"]. Set "selector".' ),
+			'css_filter'    => array( 'const' => '', 'value' => false, 'group' => 'group', self::STR_GROUP_CLASS => 'Group_Control_Css_Filter', 'desc' => 'CSS filters (blur/brightness/contrast/etc.) on a selector. Set "selector".' ),
 			// Animations.
 			'animation'       => array( 'const' => 'ANIMATION', 'value' => true, 'group' => 'animation', 'desc' => 'Entrance animation (Animate.css). Usually applied via prefix_class.' ),
 			'hover_animation' => array( 'const' => 'HOVER_ANIMATION', 'value' => true, 'group' => 'animation', 'desc' => 'Hover animation (Hover.css). Output as a class with the elementor-animation- prefix.' ),
@@ -95,13 +106,13 @@ class EMCP_Tools_Widget_Generator {
 	 */
 	public static function validate_spec( $spec ) {
 		if ( ! is_array( $spec ) ) {
-			return new WP_Error( 'invalid_spec', __( 'Spec must be an object.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_INVALID_SPEC, __( 'Spec must be an object.', 'emcp-tools' ) );
 		}
 		if ( empty( $spec['meta']['title'] ) ) {
-			return new WP_Error( 'invalid_spec', __( 'meta.title is required.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_INVALID_SPEC, __( 'meta.title is required.', 'emcp-tools' ) );
 		}
 		if ( empty( $spec['sections'] ) || ! is_array( $spec['sections'] ) ) {
-			return new WP_Error( 'invalid_spec', __( 'At least one section is required.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_INVALID_SPEC, __( 'At least one section is required.', 'emcp-tools' ) );
 		}
 
 		$types     = self::control_types();
@@ -109,7 +120,7 @@ class EMCP_Tools_Widget_Generator {
 
 		foreach ( $spec['sections'] as $section ) {
 			if ( empty( $section['id'] ) || empty( $section['controls'] ) || ! is_array( $section['controls'] ) ) {
-				return new WP_Error( 'invalid_spec', __( 'Each section needs an id and a non-empty controls array.', 'emcp-tools' ) );
+				return new WP_Error( self::STR_INVALID_SPEC, __( 'Each section needs an id and a non-empty controls array.', 'emcp-tools' ) );
 			}
 			foreach ( $section['controls'] as $control ) {
 				$err = self::validate_control( $control, $types, $seen_names );
@@ -119,8 +130,8 @@ class EMCP_Tools_Widget_Generator {
 			}
 		}
 
-		if ( ! isset( $spec['html_template'] ) || ! is_string( $spec['html_template'] ) || '' === trim( $spec['html_template'] ) ) {
-			return new WP_Error( 'invalid_spec', __( 'html_template is required.', 'emcp-tools' ) );
+		if ( ! isset( $spec[self::STR_HTML_TEMPLATE] ) || ! is_string( $spec[self::STR_HTML_TEMPLATE] ) || '' === trim( $spec[self::STR_HTML_TEMPLATE] ) ) {
+			return new WP_Error( self::STR_INVALID_SPEC, __( 'html_template is required.', 'emcp-tools' ) );
 		}
 
 		return true;
@@ -138,44 +149,44 @@ class EMCP_Tools_Widget_Generator {
 	 */
 	private static function validate_control( $control, array $types, array &$seen_names ) {
 		if ( ! is_array( $control ) || empty( $control['name'] ) || empty( $control['type'] ) ) {
-			return new WP_Error( 'invalid_spec', __( 'Each control needs a name and a type.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_INVALID_SPEC, __( 'Each control needs a name and a type.', 'emcp-tools' ) );
 		}
 		$name = sanitize_key( $control['name'] );
 		if ( '' === $name ) {
-			return new WP_Error( 'invalid_spec', __( 'Control names must be lowercase letters, numbers, and underscores.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_INVALID_SPEC, __( 'Control names must be lowercase letters, numbers, and underscores.', 'emcp-tools' ) );
 		}
 		if ( isset( $seen_names[ $name ] ) ) {
 			/* translators: %s: control name */
-			return new WP_Error( 'invalid_spec', sprintf( __( 'Duplicate control name: %s.', 'emcp-tools' ), $name ) );
+			return new WP_Error( self::STR_INVALID_SPEC, sprintf( __( 'Duplicate control name: %s.', 'emcp-tools' ), $name ) );
 		}
 		$seen_names[ $name ] = true;
 
 		if ( ! isset( $types[ $control['type'] ] ) ) {
 			/* translators: %s: control type */
-			return new WP_Error( 'invalid_spec', sprintf( __( 'Unsupported control type: %s.', 'emcp-tools' ), $control['type'] ) );
+			return new WP_Error( self::STR_INVALID_SPEC, sprintf( __( 'Unsupported control type: %s.', 'emcp-tools' ), $control['type'] ) );
 		}
 
-		if ( in_array( $control['type'], array( 'select', 'select2', 'choose', 'visual_choice' ), true ) && empty( $control['options'] ) ) {
+		if ( in_array( $control['type'], array( 'select', 'select2', 'choose', self::STR_VISUAL_CHOICE ), true ) && empty( $control['options'] ) ) {
 			/* translators: %s: control name */
-			return new WP_Error( 'invalid_spec', sprintf( __( 'Control "%s" needs an options array.', 'emcp-tools' ), $name ) );
+			return new WP_Error( self::STR_INVALID_SPEC, sprintf( __( 'Control "%s" needs an options array.', 'emcp-tools' ), $name ) );
 		}
 
 		// Group controls (typography, border, background, …) style a CSS selector.
-		if ( ! empty( $types[ $control['type'] ]['group_class'] ) && empty( $control['selector'] ) ) {
+		if ( ! empty( $types[ $control['type'] ][self::STR_GROUP_CLASS] ) && empty( $control['selector'] ) ) {
 			/* translators: %s: control name */
-			return new WP_Error( 'invalid_spec', sprintf( __( 'Group control "%s" needs a "selector" (a class to style, e.g. ".my-title").', 'emcp-tools' ), $name ) );
+			return new WP_Error( self::STR_INVALID_SPEC, sprintf( __( 'Group control "%s" needs a "selector" (a class to style, e.g. ".my-title").', 'emcp-tools' ), $name ) );
 		}
 
 		if ( 'repeater' === $control['type'] ) {
 			if ( empty( $control['fields'] ) || ! is_array( $control['fields'] ) ) {
 				/* translators: %s: control name */
-				return new WP_Error( 'invalid_spec', sprintf( __( 'Repeater "%s" needs a fields array.', 'emcp-tools' ), $name ) );
+				return new WP_Error( self::STR_INVALID_SPEC, sprintf( __( 'Repeater "%s" needs a fields array.', 'emcp-tools' ), $name ) );
 			}
 			$field_names = array();
 			foreach ( $control['fields'] as $field ) {
 				// Repeater fields cannot themselves be repeaters.
 				if ( is_array( $field ) && 'repeater' === ( $field['type'] ?? '' ) ) {
-					return new WP_Error( 'invalid_spec', __( 'Repeater fields cannot be repeaters.', 'emcp-tools' ) );
+					return new WP_Error( self::STR_INVALID_SPEC, __( 'Repeater fields cannot be repeaters.', 'emcp-tools' ) );
 				}
 				$err = self::validate_control( $field, $types, $field_names );
 				if ( is_wp_error( $err ) ) {
@@ -304,8 +315,8 @@ class EMCP_Tools_Widget_Generator {
 		if ( 'repeater' === $type ) {
 			return self::build_repeater( $control, $name );
 		}
-		if ( ! empty( $types[ $type ]['group_class'] ) ) {
-			return self::build_group_control( $control, $name, $types[ $type ]['group_class'] );
+		if ( ! empty( $types[ $type ][self::STR_GROUP_CLASS] ) ) {
+			return self::build_group_control( $control, $name, $types[ $type ][self::STR_GROUP_CLASS] );
 		}
 
 		$args   = self::build_control_args( $control );
@@ -451,7 +462,7 @@ class EMCP_Tools_Widget_Generator {
 				}
 			}
 			if ( $opts ) {
-				$parts[] = "'options' => array( " . implode( ', ', $opts ) . ' )';
+				$parts[] = self::STR_OPTIONS_ARRAY . implode( ', ', $opts ) . ' )';
 			}
 		}
 		if ( 'select2' === $type && ! empty( $control['multiple'] ) ) {
@@ -460,7 +471,7 @@ class EMCP_Tools_Widget_Generator {
 		}
 
 		// VISUAL_CHOICE: options carry images instead of icons.
-		if ( 'visual_choice' === $type && ! empty( $control['options'] ) ) {
+		if ( self::STR_VISUAL_CHOICE === $type && ! empty( $control['options'] ) ) {
 			$opts = array();
 			foreach ( (array) $control['options'] as $opt ) {
 				if ( is_array( $opt ) && isset( $opt['value'] ) ) {
@@ -472,7 +483,7 @@ class EMCP_Tools_Widget_Generator {
 				}
 			}
 			if ( $opts ) {
-				$parts[] = "'options' => array( " . implode( ', ', $opts ) . ' )';
+				$parts[] = self::STR_OPTIONS_ARRAY . implode( ', ', $opts ) . ' )';
 			}
 			if ( isset( $control['columns'] ) && is_numeric( $control['columns'] ) ) {
 				$parts[] = "'columns' => " . ( 0 + $control['columns'] );
@@ -529,7 +540,7 @@ class EMCP_Tools_Widget_Generator {
 				}
 			}
 			if ( $opts ) {
-				$parts[] = "'options' => array( " . implode( ', ', $opts ) . ' )';
+				$parts[] = self::STR_OPTIONS_ARRAY . implode( ', ', $opts ) . ' )';
 				$parts[] = "'toggle' => true";
 			}
 		}
@@ -540,7 +551,7 @@ class EMCP_Tools_Widget_Generator {
 		// its array default with this value and fatals on a string (controls.php
 		// add_control_to_stack). Slider is handled separately just below.
 		if ( isset( $control['default'] ) && is_scalar( $control['default'] )
-			&& ! in_array( $type, array( 'media', 'image', 'icon', 'url', 'repeater', 'dimensions', 'slider', 'gallery', 'select2' ), true ) ) {
+			&& ! in_array( $type, array( 'media', 'image', 'icon', 'url', 'repeater', self::STR_DIMENSIONS, 'slider', 'gallery', 'select2' ), true ) ) {
 			$parts[] = "'default' => " . self::php_str( (string) $control['default'] );
 		}
 
@@ -572,7 +583,7 @@ class EMCP_Tools_Widget_Generator {
 		}
 
 		// Dimensions: declare available units.
-		if ( 'dimensions' === $type ) {
+		if ( self::STR_DIMENSIONS === $type ) {
 			$parts[] = "'size_units' => " . self::units_literal( self::size_units( $control ) );
 		}
 
@@ -595,8 +606,8 @@ class EMCP_Tools_Widget_Generator {
 		}
 
 		// prefix_class (e.g. animations apply a CSS class from the value).
-		if ( isset( $control['prefix_class'] ) && is_string( $control['prefix_class'] ) ) {
-			$parts[] = "'prefix_class' => " . self::php_str( $control['prefix_class'] );
+		if ( isset( $control[self::STR_PREFIX_CLASS] ) && is_string( $control[self::STR_PREFIX_CLASS] ) ) {
+			$parts[] = "'prefix_class' => " . self::php_str( $control[self::STR_PREFIX_CLASS] );
 		}
 
 		// CSS selectors: a map of selector => 'css: {{VALUE}};'. Keys are scoped to
@@ -644,8 +655,8 @@ class EMCP_Tools_Widget_Generator {
 		$raw = array();
 		if ( ! empty( $control['units'] ) && is_array( $control['units'] ) ) {
 			$raw = $control['units'];
-		} elseif ( ! empty( $control['size_units'] ) && is_array( $control['size_units'] ) ) {
-			$raw = $control['size_units'];
+		} elseif ( ! empty( $control[self::STR_SIZE_UNITS] ) && is_array( $control[self::STR_SIZE_UNITS] ) ) {
+			$raw = $control[self::STR_SIZE_UNITS];
 		}
 		$allowed = array( 'px', '%', 'em', 'rem', 'vw', 'vh', 'vmin', 'vmax', 'deg', 'rad', 'custom' );
 		$out     = array();
@@ -686,8 +697,8 @@ class EMCP_Tools_Widget_Generator {
 		if ( ! empty( $control['condition'] ) && is_array( $control['condition'] ) ) {
 			$out[] = "'condition' => " . self::php_value( $control['condition'] );
 		}
-		if ( ! empty( $control['conditions'] ) && is_array( $control['conditions'] ) ) {
-			$out[] = "'conditions' => " . self::php_value( $control['conditions'] );
+		if ( ! empty( $control[self::STR_CONDITIONS] ) && is_array( $control[self::STR_CONDITIONS] ) ) {
+			$out[] = "'conditions' => " . self::php_value( $control[self::STR_CONDITIONS] );
 		}
 		return implode( ', ', $out );
 	}
@@ -767,7 +778,7 @@ class EMCP_Tools_Widget_Generator {
 			),
 		);
 
-		$template = (string) $spec['html_template'];
+		$template = (string) $spec[self::STR_HTML_TEMPLATE];
 		$parts    = preg_split( '/(\{\{.*?\}\})/s', $template, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY );
 		if ( ! is_array( $parts ) ) {
 			$parts = array();
@@ -1010,16 +1021,16 @@ class EMCP_Tools_Widget_Generator {
 	private static function guess_choose_icon( string $value ): string {
 		$v   = strtolower( trim( $value ) );
 		$map = array(
-			'left'          => 'eicon-text-align-left',
-			'flex-start'    => 'eicon-text-align-left',
-			'start'         => 'eicon-text-align-left',
+			'left'          => self::STR_EICON_TEXT_ALIGN_LEFT,
+			'flex-start'    => self::STR_EICON_TEXT_ALIGN_LEFT,
+			'start'         => self::STR_EICON_TEXT_ALIGN_LEFT,
 			'center'        => 'eicon-text-align-center',
 			'justify'       => 'eicon-text-align-justify',
 			'space-between' => 'eicon-justify-space-between-h',
 			'space-around'  => 'eicon-justify-space-around-h',
-			'right'         => 'eicon-text-align-right',
-			'flex-end'      => 'eicon-text-align-right',
-			'end'           => 'eicon-text-align-right',
+			'right'         => self::STR_EICON_TEXT_ALIGN_RIGHT,
+			'flex-end'      => self::STR_EICON_TEXT_ALIGN_RIGHT,
+			'end'           => self::STR_EICON_TEXT_ALIGN_RIGHT,
 			'top'           => 'eicon-v-align-top',
 			'middle'        => 'eicon-v-align-middle',
 			'bottom'        => 'eicon-v-align-bottom',

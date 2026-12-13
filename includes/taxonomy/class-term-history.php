@@ -27,7 +27,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class EMCP_Tools_Term_History {
 
-	const TYPE   = 'term';
+	private const STR_AFTER_HASH = 'after_hash';
+    private const STR_DEFAULT_TERM = 'default_term';
+    private const STR_LINKED_UNAVAILABLE = 'linked_unavailable';
+    const TYPE   = 'term';
 	const DOMAIN = 'terms';
 
 	/** Hook the rollback filters. */
@@ -50,7 +53,7 @@ final class EMCP_Tools_Term_History {
 			$term,
 			/* translators: 1: term name, 2: taxonomy name. */
 			sprintf( __( 'Created term "%1$s" in %2$s', 'emcp-tools' ), $term['name'], $term['taxonomy'] ),
-			array( 'mode' => 'create', 'term_id' => $id, 'taxonomy' => $term['taxonomy'], 'scope' => 'create', 'after_hash' => self::hash( $id, 'create' ) )
+			array( 'mode' => 'create', 'term_id' => $id, 'taxonomy' => $term['taxonomy'], 'scope' => 'create', self::STR_AFTER_HASH => self::hash( $id, 'create' ) )
 		);
 	}
 
@@ -68,7 +71,7 @@ final class EMCP_Tools_Term_History {
 			$before,
 			/* translators: 1: term name, 2: taxonomy name. */
 			sprintf( __( 'Updated term "%1$s" in %2$s', 'emcp-tools' ), $before['name'], $before['taxonomy'] ),
-			array( 'mode' => 'update', 'term_id' => $id, 'taxonomy' => $before['taxonomy'], 'scope' => 'update', 'meta_keys' => $keys, 'before' => $before, 'before_meta' => $before_meta, 'after_hash' => self::hash( $id, 'update', $keys ) )
+			array( 'mode' => 'update', 'term_id' => $id, 'taxonomy' => $before['taxonomy'], 'scope' => 'update', 'meta_keys' => $keys, 'before' => $before, 'before_meta' => $before_meta, self::STR_AFTER_HASH => self::hash( $id, 'update', $keys ) )
 		);
 	}
 
@@ -95,7 +98,7 @@ final class EMCP_Tools_Term_History {
 			'objects'      => $objs,
 			'only_term_of' => $only,
 			'children'     => $api->children( $id, $tax ),
-			'default_term' => $api->default_term( $tax ),
+			self::STR_DEFAULT_TERM => $api->default_term( $tax ),
 		);
 	}
 
@@ -105,7 +108,7 @@ final class EMCP_Tools_Term_History {
 	 */
 	public static function record_delete( array $snapshot ): string {
 		$term = $snapshot['term'];
-		$rb   = array( 'mode' => 'delete', 'term_id' => (int) $term['term_id'], 'taxonomy' => (string) $term['taxonomy'], 'scope' => 'create', 'after_hash' => 'absent' );
+		$rb   = array( 'mode' => 'delete', 'term_id' => (int) $term['term_id'], 'taxonomy' => (string) $term['taxonomy'], 'scope' => 'create', self::STR_AFTER_HASH => 'absent' );
 		if ( class_exists( 'EMCP_Tools_Change_Recorder' ) ) {
 			$rb = EMCP_Tools_Change_Recorder::attach_before( $rb, array( 'snapshot' => $snapshot ) );
 		} else {
@@ -207,6 +210,8 @@ final class EMCP_Tools_Term_History {
 				return self::undo_update( (int) $rb['term_id'], (array) ( $rb['before'] ?? array() ), (array) ( $rb['before_meta'] ?? array() ) );
 			case 'delete':
 				return self::undo_delete( (array) ( $rb['snapshot'] ?? array() ) );
+            default:
+                break;
 		}
 		return new WP_Error( 'unknown_rollback', __( 'Unknown term change.', 'emcp-tools' ) );
 	}
@@ -252,7 +257,7 @@ final class EMCP_Tools_Term_History {
 			return new WP_Error( 'term_in_menu', __( 'A menu links to this term; deleting it would delete those menu items too. Remove them from the menu first.', 'emcp-tools' ) );
 		}
 		if ( $api->default_term( $tax ) === $id ) {
-			return new WP_Error( 'default_term', __( 'This term is now the default term of its taxonomy and cannot be deleted.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_DEFAULT_TERM, __( 'This term is now the default term of its taxonomy and cannot be deleted.', 'emcp-tools' ) );
 		}
 		return $api->delete( $id, $tax );
 	}
@@ -267,7 +272,7 @@ final class EMCP_Tools_Term_History {
 		$api  = EMCP_Tools_Term_Api::get();
 		$term = $api->term( $id );
 		if ( ! $term ) {
-			return new WP_Error( 'linked_unavailable', __( 'The term no longer exists.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_LINKED_UNAVAILABLE, __( 'The term no longer exists.', 'emcp-tools' ) );
 		}
 		$tax  = $term['taxonomy'];
 		$link = self::check_links( $before, $id );
@@ -300,7 +305,7 @@ final class EMCP_Tools_Term_History {
 		}
 		$tax = (string) $term['taxonomy'];
 		if ( ! $api->taxonomy( $tax ) ) {
-			return new WP_Error( 'linked_unavailable', __( 'The taxonomy is no longer registered.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_LINKED_UNAVAILABLE, __( 'The taxonomy is no longer registered.', 'emcp-tools' ) );
 		}
 		if ( $api->term( (int) $term['term_id'] ) ) {
 			return new WP_Error( 'conflict', __( 'A term with this id exists again; it was not restored.', 'emcp-tools' ) );
@@ -316,7 +321,7 @@ final class EMCP_Tools_Term_History {
 		foreach ( (array) ( $snap['meta'] ?? array() ) as $key => $values ) {
 			$api->set_meta( (int) $id, (string) $key, (array) $values );
 		}
-		$default = (int) ( $snap['default_term'] ?? 0 );
+		$default = (int) ( $snap[self::STR_DEFAULT_TERM] ?? 0 );
 		$only    = array_map( 'intval', (array) ( $snap['only_term_of'] ?? array() ) );
 		foreach ( (array) ( $snap['objects'] ?? array() ) as $object ) {
 			$object = (int) $object;
@@ -355,7 +360,7 @@ final class EMCP_Tools_Term_History {
 		if ( $parent > 0 ) {
 			$p = $api->term( $parent );
 			if ( ! $p || $p['taxonomy'] !== $fields['taxonomy'] ) {
-				return new WP_Error( 'linked_unavailable', __( 'The parent term it had is gone; nothing was restored.', 'emcp-tools' ) );
+				return new WP_Error( self::STR_LINKED_UNAVAILABLE, __( 'The parent term it had is gone; nothing was restored.', 'emcp-tools' ) );
 			}
 		}
 		if ( isset( $fields['slug'] ) ) {

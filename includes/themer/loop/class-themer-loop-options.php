@@ -20,7 +20,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Themer_Loop_Options {
 
-	const MAX_TERMS   = 500;
+	private const STR_TAXONOMIES = 'taxonomies';
+    const MAX_TERMS   = 500;
 	const MAX_AUTHORS = 200;
 
 	/** Terms each taxonomy is offered at least, while the total cap allows. */
@@ -321,8 +322,8 @@ class EMCP_Tools_Themer_Loop_Options {
 	 * @return array<string,string> name => plain label.
 	 */
 	public static function taxonomies(): array {
-		if ( isset( self::$cache['taxonomies'] ) ) {
-			return self::$cache['taxonomies'];
+		if ( isset( self::$cache[self::STR_TAXONOMIES] ) ) {
+			return self::$cache[self::STR_TAXONOMIES];
 		}
 		$out = array();
 		foreach ( get_taxonomies( array( 'public' => true ), 'objects' ) as $tax ) {
@@ -331,7 +332,7 @@ class EMCP_Tools_Themer_Loop_Options {
 				$out[ $name ] = self::plain( $tax->label ?? $name );
 			}
 		}
-		self::$cache['taxonomies'] = $out;
+		self::$cache[self::STR_TAXONOMIES] = $out;
 		return $out;
 	}
 

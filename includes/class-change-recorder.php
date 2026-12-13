@@ -23,7 +23,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Change_Recorder {
 
-	/** Before-images larger than this (bytes, JSON-encoded) go to the blob store. */
+	private const STR_AFTER_HASH = 'after_hash';
+    private const STR_BEFORE_ROWS = 'before_rows';
+    private const STR_ATTACHMENT = 'attachment';
+    private const STR_FIELD_KEYS = 'field_keys';
+    /** Before-images larger than this (bytes, JSON-encoded) go to the blob store. */
 	const BLOB_THRESHOLD = 4096;
 
 	/**
@@ -40,7 +44,7 @@ class EMCP_Tools_Change_Recorder {
 			return '';
 		}
 		$rb               = self::attach_before( array( 'type' => 'elementor-data', 'post_id' => $post_id ), array( 'before' => $before_tree ) );
-		$rb['after_hash'] = self::hash_elementor( $post_id );
+		$rb[self::STR_AFTER_HASH] = self::hash_elementor( $post_id );
 		return EMCP_Tools_Change_Log::record( array(
 			'domain'   => 'elementor',
 			'action'   => 'page-edit',
@@ -63,9 +67,9 @@ class EMCP_Tools_Change_Recorder {
 			return '';
 		}
 		$rb = ( isset( $entry['rollback'] ) && is_array( $entry['rollback'] ) ) ? $entry['rollback'] : array();
-		if ( isset( $rb['before_rows'] ) && is_array( $rb['before_rows'] ) ) {
-			$heavy = array( 'before_rows' => $rb['before_rows'] );
-			unset( $rb['before_rows'] );
+		if ( isset( $rb[self::STR_BEFORE_ROWS] ) && is_array( $rb[self::STR_BEFORE_ROWS] ) ) {
+			$heavy = array( self::STR_BEFORE_ROWS => $rb[self::STR_BEFORE_ROWS] );
+			unset( $rb[self::STR_BEFORE_ROWS] );
 			$rb = self::attach_before( $rb, $heavy );
 		}
 		$entry['rollback'] = $rb;
@@ -85,7 +89,7 @@ class EMCP_Tools_Change_Recorder {
 			return '';
 		}
 		if ( isset( $entry['rollback'] ) && is_array( $entry['rollback'] ) ) {
-			$entry['rollback']['after_hash'] = self::hash_file( $written_abs );
+			$entry['rollback'][self::STR_AFTER_HASH] = self::hash_file( $written_abs );
 		}
 		return EMCP_Tools_Change_Log::record( $entry );
 	}
@@ -116,7 +120,7 @@ class EMCP_Tools_Change_Recorder {
 			) ) ),
 			'terms'  => array_keys( (array) ( $before['terms'] ?? array() ) ),
 		);
-		$rb['after_hash'] = self::hash_post_scope( $post_id, $rb['after_scope'] );
+		$rb[self::STR_AFTER_HASH] = self::hash_post_scope( $post_id, $rb['after_scope'] );
 		return EMCP_Tools_Change_Log::record( array(
 			'domain'   => $domain,
 			'action'   => $action,
@@ -156,13 +160,13 @@ class EMCP_Tools_Change_Recorder {
 			'domain' => $domain,
 			'action' => $action,
 			'target' => get_the_title( $post_id ) . ' (#' . $post_id . ')',
-			'summary' => sprintf( 'Created %s #%d', $domain === 'media' ? 'attachment' : 'Elementor page', $post_id ),
+			'summary' => sprintf( 'Created %s #%d', $domain === 'media' ? self::STR_ATTACHMENT : 'Elementor page', $post_id ),
 			'rollback' => array(
 				'type' => 'post-create',
 				'post_id' => $post_id,
 				'creation_guard' => true,
-				'created_files' => 'attachment' === ( get_post( $post_id )->post_type ?? '' ) ? self::attachment_files( $post_id ) : array(),
-				'after_hash' => self::hash_created_resource( $post_id ),
+				'created_files' => self::STR_ATTACHMENT === ( get_post( $post_id )->post_type ?? '' ) ? self::attachment_files( $post_id ) : array(),
+				self::STR_AFTER_HASH => self::hash_created_resource( $post_id ),
 			),
 		) );
 	}
@@ -226,7 +230,7 @@ class EMCP_Tools_Change_Recorder {
 			$terms[ $tax ] = $ids;
 		}
 		$files = array();
-		if ( 'attachment' === ( $post->post_type ?? '' ) ) {
+		if ( self::STR_ATTACHMENT === ( $post->post_type ?? '' ) ) {
 			foreach ( self::attachment_files( $post_id ) as $path ) {
 				$digest = is_file( $path ) ? hash_file( 'sha256', $path ) : false;
 				if ( false === $digest ) {
@@ -264,7 +268,7 @@ class EMCP_Tools_Change_Recorder {
 			$rb = self::attach_before( array( 'type' => 'post-restore', 'mode' => 'reinsert' ), array( 'snapshot' => $snapshot ) );
 			// wp_delete_post() also accepts attachments, but a generic post
 			// snapshot has no backup of the files WordPress deletes with them.
-			if ( 'attachment' === ( $snapshot['post']['post_type'] ?? '' ) ) {
+			if ( self::STR_ATTACHMENT === ( $snapshot['post']['post_type'] ?? '' ) ) {
 				$rb['partial'] = true;
 			}
 		} else {
@@ -297,7 +301,7 @@ class EMCP_Tools_Change_Recorder {
 		}
 		$rb = self::attach_before( array( 'type' => 'option' ), array( 'values' => $before_map ) );
 		$rb['option_keys'] = array_keys( $before_map );
-		$rb['after_hash']  = self::hash_options( array_keys( $before_map ) );
+		$rb[self::STR_AFTER_HASH]  = self::hash_options( array_keys( $before_map ) );
 		return EMCP_Tools_Change_Log::record( array(
 			'domain'   => $domain,
 			'action'   => $action,
@@ -350,7 +354,7 @@ class EMCP_Tools_Change_Recorder {
 		}
 		$keys              = array_keys( $before_map );
 		$rb                = self::attach_before( array( 'type' => 'meta-before-image', 'object' => $object, 'id' => $id, 'meta_keys' => $keys ), array( 'before' => $before_map ) );
-		$rb['after_hash']  = self::hash_meta( $object, $id, $keys );
+		$rb[self::STR_AFTER_HASH]  = self::hash_meta( $object, $id, $keys );
 		return EMCP_Tools_Change_Log::record( array(
 			'domain'   => $domain,
 			'action'   => $action,
@@ -411,8 +415,8 @@ class EMCP_Tools_Change_Recorder {
 			return '';
 		}
 		$rb = self::attach_before( array( 'type' => 'user-fields', 'user_id' => $user_id ), array( 'before' => $before ) );
-		$rb['field_keys'] = array_keys( $before );
-		$rb['after_hash'] = self::hash_user_fields( $user_id, $rb['field_keys'] );
+		$rb[self::STR_FIELD_KEYS] = array_keys( $before );
+		$rb[self::STR_AFTER_HASH] = self::hash_user_fields( $user_id, $rb[self::STR_FIELD_KEYS] );
 		return EMCP_Tools_Change_Log::record( array(
 			'domain'   => 'users',
 			'action'   => 'update-user',
@@ -437,8 +441,8 @@ class EMCP_Tools_Change_Recorder {
 			return '';
 		}
 		$rb = self::attach_before( array( 'type' => 'acf-fields', 'acf_target' => $acf_target ), array( 'before' => $before ) );
-		$rb['field_keys'] = array_keys( $before );
-		$rb['after_hash'] = self::hash_acf_fields( $acf_target, $rb['field_keys'] );
+		$rb[self::STR_FIELD_KEYS] = array_keys( $before );
+		$rb[self::STR_AFTER_HASH] = self::hash_acf_fields( $acf_target, $rb[self::STR_FIELD_KEYS] );
 		return EMCP_Tools_Change_Log::record( array(
 			'domain'   => 'acf',
 			'action'   => 'update-fields',

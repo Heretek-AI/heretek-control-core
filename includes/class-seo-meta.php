@@ -22,7 +22,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class EMCP_Tools_Seo_Meta {
 
-	/**
+	private const STR_YOAST_WPSEO_TITLE = '_yoast_wpseo_title';
+    private const STR_YOAST_WPSEO_METADESC = '_yoast_wpseo_metadesc';
+    private const STR_RANK_MATH_TITLE = 'rank_math_title';
+    private const STR_RANK_MATH_DESCRIPTION = 'rank_math_description';
+    private const STR_DESCRIPTION = 'description';
+    private const STR_FOCUS_KEYWORD = 'focus_keyword';
+    /**
 	 * Returns the resolved SEO meta for a post.
 	 *
 	 * @since 1.8.0
@@ -69,17 +75,17 @@ final class EMCP_Tools_Seo_Meta {
 			return $result;
 		}
 
-		$is_yoast    = defined( 'WPSEO_VERSION' ) || '' !== self::meta( $post_id, '_yoast_wpseo_title' ) || '' !== self::meta( $post_id, '_yoast_wpseo_metadesc' );
-		$is_rankmath = defined( 'RANK_MATH_VERSION' ) || '' !== self::meta( $post_id, 'rank_math_title' ) || '' !== self::meta( $post_id, 'rank_math_description' );
+		$is_yoast    = defined( 'WPSEO_VERSION' ) || '' !== self::meta( $post_id, self::STR_YOAST_WPSEO_TITLE ) || '' !== self::meta( $post_id, self::STR_YOAST_WPSEO_METADESC );
+		$is_rankmath = defined( 'RANK_MATH_VERSION' ) || '' !== self::meta( $post_id, self::STR_RANK_MATH_TITLE ) || '' !== self::meta( $post_id, self::STR_RANK_MATH_DESCRIPTION );
 
 		if ( $is_yoast ) {
 			$result['source'] = 'yoast';
-			$title_key        = '_yoast_wpseo_title';
-			$desc_key         = '_yoast_wpseo_metadesc';
+			$title_key        = self::STR_YOAST_WPSEO_TITLE;
+			$desc_key         = self::STR_YOAST_WPSEO_METADESC;
 		} elseif ( $is_rankmath ) {
 			$result['source'] = 'rankmath';
-			$title_key        = 'rank_math_title';
-			$desc_key         = 'rank_math_description';
+			$title_key        = self::STR_RANK_MATH_TITLE;
+			$desc_key         = self::STR_RANK_MATH_DESCRIPTION;
 		} else {
 			return $result; // No SEO plugin to persist into.
 		}
@@ -104,8 +110,8 @@ final class EMCP_Tools_Seo_Meta {
 	 */
 	private static function read_yoast( int $post_id ): ?array {
 		$active = defined( 'WPSEO_VERSION' );
-		$title  = self::meta( $post_id, '_yoast_wpseo_title' );
-		$desc   = self::meta( $post_id, '_yoast_wpseo_metadesc' );
+		$title  = self::meta( $post_id, self::STR_YOAST_WPSEO_TITLE );
+		$desc   = self::meta( $post_id, self::STR_YOAST_WPSEO_METADESC );
 		$canon  = self::meta( $post_id, '_yoast_wpseo_canonical' );
 		$focus  = self::meta( $post_id, '_yoast_wpseo_focuskw' );
 
@@ -115,9 +121,9 @@ final class EMCP_Tools_Seo_Meta {
 
 		return array(
 			'title'         => $title,
-			'description'   => $desc,
+			self::STR_DESCRIPTION   => $desc,
 			'canonical'     => $canon,
-			'focus_keyword' => $focus,
+			self::STR_FOCUS_KEYWORD => $focus,
 		);
 	}
 
@@ -129,8 +135,8 @@ final class EMCP_Tools_Seo_Meta {
 	 */
 	private static function read_rankmath( int $post_id ): ?array {
 		$active = defined( 'RANK_MATH_VERSION' );
-		$title  = self::meta( $post_id, 'rank_math_title' );
-		$desc   = self::meta( $post_id, 'rank_math_description' );
+		$title  = self::meta( $post_id, self::STR_RANK_MATH_TITLE );
+		$desc   = self::meta( $post_id, self::STR_RANK_MATH_DESCRIPTION );
 		$canon  = self::meta( $post_id, 'rank_math_canonical_url' );
 		$focus  = self::meta( $post_id, 'rank_math_focus_keyword' );
 
@@ -140,9 +146,9 @@ final class EMCP_Tools_Seo_Meta {
 
 		return array(
 			'title'         => $title,
-			'description'   => $desc,
+			self::STR_DESCRIPTION   => $desc,
 			'canonical'     => $canon,
-			'focus_keyword' => $focus,
+			self::STR_FOCUS_KEYWORD => $focus,
 		);
 	}
 
@@ -156,9 +162,9 @@ final class EMCP_Tools_Seo_Meta {
 	 */
 	private static function finalize( array $data, string $source, int $post_id ): array {
 		$title = isset( $data['title'] ) ? (string) $data['title'] : '';
-		$desc  = isset( $data['description'] ) ? (string) $data['description'] : '';
+		$desc  = isset( $data[self::STR_DESCRIPTION] ) ? (string) $data[self::STR_DESCRIPTION] : '';
 		$canon = isset( $data['canonical'] ) ? (string) $data['canonical'] : '';
-		$focus = isset( $data['focus_keyword'] ) ? (string) $data['focus_keyword'] : '';
+		$focus = isset( $data[self::STR_FOCUS_KEYWORD] ) ? (string) $data[self::STR_FOCUS_KEYWORD] : '';
 
 		// Core fallbacks for empty fields.
 		if ( '' === $title && function_exists( 'get_the_title' ) ) {
@@ -179,9 +185,9 @@ final class EMCP_Tools_Seo_Meta {
 		return array(
 			'source'            => $source,
 			'title'             => $title,
-			'description'       => $desc,
+			self::STR_DESCRIPTION       => $desc,
 			'canonical'         => trim( $canon ),
-			'focus_keyword'     => trim( $focus ),
+			self::STR_FOCUS_KEYWORD     => trim( $focus ),
 			'title_is_template' => self::looks_templated( $title ) || self::looks_templated( $desc ),
 		);
 	}

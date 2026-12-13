@@ -83,7 +83,13 @@ class EMCP_Tools_Schema_Inspector {
 			return false;
 		}
 		$type = $value['@type'] ?? null;
-		$type_list = is_array( $type ) ? $type : ( is_string( $type ) ? array( $type ) : array() );
+		if (is_array( $type )) {
+            $type_list = $type;
+        } elseif (is_string( $type )) {
+            $type_list = array( $type );
+        } else {
+            $type_list = array();
+        }
 		foreach ( $type_list as $t ) {
 			if ( in_array( $t, array( 'AggregateRating', 'Review', 'Rating' ), true ) ) {
 				return true;
@@ -140,7 +146,13 @@ class EMCP_Tools_Schema_Inspector {
 
 		if ( function_exists( 'get_post_meta' ) ) {
 			$raw_el = get_post_meta( $post_id, '_elementor_data', true );
-			$tree   = is_string( $raw_el ) && '' !== $raw_el ? json_decode( $raw_el, true ) : ( is_array( $raw_el ) ? $raw_el : null );
+			if (is_string( $raw_el ) && '' !== $raw_el) {
+                $tree = json_decode( $raw_el, true );
+            } elseif (is_array( $raw_el )) {
+                $tree = $raw_el;
+            } else {
+                $tree = null;
+            }
 			if ( is_array( $tree ) ) {
 				foreach ( self::extract_elementor_blocks( $tree ) as $block ) {
 					$blocks[]  = $block + array( 'source' => 'elementor-widget' );

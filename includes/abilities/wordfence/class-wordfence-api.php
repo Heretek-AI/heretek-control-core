@@ -2,7 +2,8 @@
 /** Read-only, credential-free native Wordfence inspection. */
 defined( 'ABSPATH' ) || exit;
 final class EMCP_Tools_Wordfence_Api {
-	/** Oldest qualified release. Later releases in the same major series are accepted (#211). */
+	private const STR_READ_FAILED = 'read_failed';
+    /** Oldest qualified release. Later releases in the same major series are accepted (#211). */
 	public const TESTED_VERSION = '9.0.2';
 	public static function active(): bool { return defined( 'WORDFENCE_VERSION' ) && class_exists( 'wfConfig' ); }
 	public static function allowed(): bool { return current_user_can( 'manage_options' ) && ( ! self::active() || wfUtils::isAdmin() ); }
@@ -27,7 +28,7 @@ final class EMCP_Tools_Wordfence_Api {
 		global $wpdb;
 		try {
 			if ( 'status' === $operation ) {
-				$counts = ( new wfIssues() )->getIssueCounts(); if ( $wpdb->last_error ) { return self::error( 'read_failed', 'Native finding counts could not be read.' ); }
+				$counts = ( new wfIssues() )->getIssueCounts(); if ( $wpdb->last_error ) { return self::error( self::STR_READ_FAILED, 'Native finding counts could not be read.' ); }
 				return array( 'version' => WORDFENCE_VERSION, 'license_configured' => (bool) wfConfig::get( 'apiKey', false, false ), 'premium' => (bool) wfConfig::get( 'isPaid', false, false ), 'application_passwords_disabled' => (bool) wfConfig::get( 'loginSec_disableApplicationPasswords', false, false ), 'finding_counts' => $counts, 'read_only' => true, 'note' => 'Existing findings are not a clean-scan verdict. Check scan-status separately. When application passwords are disabled, use EMCP OAuth sign-in.' );
 			}
 			if ( 'firewall' === $operation ) {
@@ -43,23 +44,23 @@ final class EMCP_Tools_Wordfence_Api {
 			if ( 'list-blocks' === $operation ) {
 				$table = wfBlock::blocksTable();
 				$total = $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE expiration=0 OR expiration>UNIX_TIMESTAMP()', $table ) );
-				if ( $wpdb->last_error ) { return self::error( 'read_failed', 'Native block counts could not be read.' ); }
+				if ( $wpdb->last_error ) { return self::error( self::STR_READ_FAILED, 'Native block counts could not be read.' ); }
 				$rows = wfBlock::allBlocks( true, array(), $offset, $limit, 'ruleAdded', 'descending' );
-				if ( $wpdb->last_error ) { return self::error( 'read_failed', 'Native blocks could not be read.' ); }
+				if ( $wpdb->last_error ) { return self::error( self::STR_READ_FAILED, 'Native blocks could not be read.' ); }
 				return array( 'items' => array_map( array( self::class, 'block' ), $rows ), 'total' => (int) $total, 'limit' => $limit, 'offset' => $offset, 'private_fields_redacted' => true );
 			}
 			$table = ( new wfIssues() )->getIssuesTable();
 			if ( 'get-finding' === $operation ) {
 				$row = $wpdb->get_row( $wpdb->prepare( 'SELECT id,type,severity,status,time,lastUpdated FROM %i WHERE id=%d', $table, $args['id'] ), ARRAY_A );
-				if ( $wpdb->last_error ) { return self::error( 'read_failed', 'Native finding could not be read.' ); }
+				if ( $wpdb->last_error ) { return self::error( self::STR_READ_FAILED, 'Native finding could not be read.' ); }
 				return $row ? self::finding( $row ) : self::error( 'not_found', 'Finding not found.' );
 			}
 			$status = $args['status'] ?? 'new';
 			$total = $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE status=%s', $table, $status ) );
-			if ( $wpdb->last_error ) { return self::error( 'read_failed', 'Native finding counts could not be read.' ); }
+			if ( $wpdb->last_error ) { return self::error( self::STR_READ_FAILED, 'Native finding counts could not be read.' ); }
 			$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT id,type,severity,status,time,lastUpdated FROM %i WHERE status=%s ORDER BY severity DESC,id DESC LIMIT %d OFFSET %d', $table, $status, $limit, $offset ), ARRAY_A );
-			if ( $wpdb->last_error ) { return self::error( 'read_failed', 'Native findings could not be read.' ); }
+			if ( $wpdb->last_error ) { return self::error( self::STR_READ_FAILED, 'Native findings could not be read.' ); }
 			return array( 'items' => array_map( array( self::class, 'finding' ), $rows ), 'total' => (int) $total, 'limit' => $limit, 'offset' => $offset, 'review_url' => admin_url( 'admin.php?page=WordfenceScan' ), 'private_fields_redacted' => true );
-		} catch ( Throwable $error ) { return self::error( 'read_failed', 'Wordfence could not provide this status. Inspect its native dashboard.' ); }
+		} catch ( Throwable $error ) { return self::error( self::STR_READ_FAILED, 'Wordfence could not provide this status. Inspect its native dashboard.' ); }
 	}
 }

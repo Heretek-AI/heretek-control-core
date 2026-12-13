@@ -39,7 +39,26 @@ require_once __DIR__ . '/changes/class-change-transaction.php';
  */
 class EMCP_Tools_Change_Log {
 
-	const OPTION    = 'emcp_tools_changelog';
+	private const STR_EMCP_TOOLS_REQUEST_CONTEXT = 'EMCP_Tools_Request_Context';
+    private const STR_ROLLED_BACK = 'rolled_back';
+    private const STR_ROLLED_BACK_AT = 'rolled_back_at';
+    private const STR_EMCP_TOOLS_CHANGE_BLOBS = 'EMCP_Tools_Change_Blobs';
+    private const STR_MANAGE_OPTIONS = 'manage_options';
+    private const STR_CANNOT_ROLLBACK_TARGET = 'cannot_rollback_target';
+    private const STR_ROLLBACK_FAILED = 'rollback_failed';
+    private const STR_LEGACY_UNVERIFIED = 'legacy_unverified';
+    private const STR_SNAPSHOT_INCOMPLETE = 'snapshot_incomplete';
+    private const STR_ATTACHMENT = 'attachment';
+    private const STR_AFTER_SCOPE = 'after_scope';
+    private const STR_USER_FIELDS = 'user-fields';
+    private const STR_ACF_FIELDS = 'acf-fields';
+    private const STR_AFTER_HASH = 'after_hash';
+    private const STR_POST_FIELDS = 'post-fields';
+    private const STR_TARGET_PATH = 'target_path';
+    private const STR_OPTION_KEYS = 'option_keys';
+    private const STR_POST_CREATE = 'post-create';
+    private const STR_RESTORE_IDENTITY_CONFLICT = 'restore_identity_conflict';
+    const OPTION    = 'emcp_tools_changelog';
 	const MAX_COUNT = 500;     // Option store only: the table has retention instead.
 	const MAX_BYTES = 2097152; // Option store only.
 
@@ -304,7 +323,7 @@ class EMCP_Tools_Change_Log {
 			return '';
 		}
 		$id    = self::uid();
-		$ctx   = class_exists( 'EMCP_Tools_Request_Context' ) ? EMCP_Tools_Request_Context::current() : array(
+		$ctx   = class_exists( self::STR_EMCP_TOOLS_REQUEST_CONTEXT ) ? EMCP_Tools_Request_Context::current() : array(
 			'client'  => '',
 			'session' => '',
 		);
@@ -323,8 +342,8 @@ class EMCP_Tools_Change_Log {
 				'ts_us'          => (int) round( microtime( true ) * 1000000 ),
 				'user_id'        => function_exists( 'get_current_user_id' ) ? (int) get_current_user_id() : 0,
 				'user_login'     => self::current_login(),
-				'rolled_back'    => false,
-				'rolled_back_at' => null,
+				self::STR_ROLLED_BACK    => false,
+				self::STR_ROLLED_BACK_AT => null,
 			)
 		);
 		$dropped = array();
@@ -350,7 +369,7 @@ class EMCP_Tools_Change_Log {
 			self::not_recorded( $entry );
 		} catch ( \Throwable $e ) {
 			// The flag is best effort: the store that failed may fail again.
-			if ( class_exists( 'EMCP_Tools_Request_Context' ) ) {
+			if ( class_exists( self::STR_EMCP_TOOLS_REQUEST_CONTEXT ) ) {
 				EMCP_Tools_Request_Context::flag_ledger_not_recorded();
 			}
 		}
@@ -364,7 +383,7 @@ class EMCP_Tools_Change_Log {
 	 */
 	private static function not_recorded( array $entry ): void {
 		self::forget_blobs( array( $entry ) );
-		if ( class_exists( 'EMCP_Tools_Request_Context' ) ) {
+		if ( class_exists( self::STR_EMCP_TOOLS_REQUEST_CONTEXT ) ) {
 			EMCP_Tools_Request_Context::flag_ledger_not_recorded();
 		}
 		$s = self::store()->storage();
@@ -492,7 +511,7 @@ class EMCP_Tools_Change_Log {
 	 */
 	public static function query( array $args ): array {
 		$limit = max( 1, min( 200, (int) ( $args['limit'] ?? 50 ) ) );
-		$sel   = array_intersect_key( $args, array_flip( array( 'domain', 'client', 'session', 'user_id', 'rolled_back', 'search', 'since', 'until', 'no_audit' ) ) );
+		$sel   = array_intersect_key( $args, array_flip( array( 'domain', 'client', 'session', 'user_id', self::STR_ROLLED_BACK, 'search', 'since', 'until', 'no_audit' ) ) );
 		if ( ! empty( $args['cursor'] ) ) {
 			$sel['before_seq'] = (int) $args['cursor'];
 		}
@@ -551,7 +570,7 @@ class EMCP_Tools_Change_Log {
 			array_filter(
 				$rows,
 				static function ( $r ) {
-					return empty( $r['rolled_back'] ) && ! self::is_audit( $r );
+					return empty( $r[self::STR_ROLLED_BACK] ) && ! self::is_audit( $r );
 				}
 			)
 		);
@@ -598,14 +617,14 @@ class EMCP_Tools_Change_Log {
 	 */
 	public static function unmark_rolled_back( string $id ): bool {
 		$entry = self::get( $id );
-		if ( null === $entry || empty( $entry['rolled_back'] ) ) {
+		if ( null === $entry || empty( $entry[self::STR_ROLLED_BACK] ) ) {
 			return false;
 		}
 		return true === self::store()->update(
 			$id,
 			array(
-				'rolled_back'    => false,
-				'rolled_back_at' => null,
+				self::STR_ROLLED_BACK    => false,
+				self::STR_ROLLED_BACK_AT => null,
 			)
 		);
 	}
@@ -619,8 +638,8 @@ class EMCP_Tools_Change_Log {
 		$r = self::store()->update(
 			$id,
 			array(
-				'rolled_back'    => true,
-				'rolled_back_at' => time(),
+				self::STR_ROLLED_BACK    => true,
+				self::STR_ROLLED_BACK_AT => time(),
 			)
 		);
 		return true === $r;
@@ -702,7 +721,7 @@ class EMCP_Tools_Change_Log {
 					return;
 				}
 				$old_blob = (string) ( $rb['blob_id'] ?? '' );
-				$heavy    = '' !== $old_blob && class_exists( 'EMCP_Tools_Change_Blobs' ) ? EMCP_Tools_Change_Blobs::get( $old_blob ) : null;
+				$heavy    = '' !== $old_blob && class_exists( self::STR_EMCP_TOOLS_CHANGE_BLOBS ) ? EMCP_Tools_Change_Blobs::get( $old_blob ) : null;
 				$answer   = (array) $rewrite( $rb, $heavy );
 				$new_blob = '';
 				switch ( (string) ( $answer[0] ?? 'keep' ) ) {
@@ -717,7 +736,7 @@ class EMCP_Tools_Change_Log {
 						unset( $next['blob_id'] );
 						$part = $answer[2] ?? null;
 						if ( is_array( $part ) ) {
-							$new_blob = class_exists( 'EMCP_Tools_Change_Blobs' ) ? EMCP_Tools_Change_Blobs::put( $part ) : '';
+							$new_blob = class_exists( self::STR_EMCP_TOOLS_CHANGE_BLOBS ) ? EMCP_Tools_Change_Blobs::put( $part ) : '';
 							$next     = '' !== $new_blob ? $next + array( 'blob_id' => $new_blob ) : array_merge( $next, $part );
 						} elseif ( '' !== $old_blob && null === $heavy ) {
 							$next['blob_id'] = $old_blob;
@@ -748,7 +767,7 @@ class EMCP_Tools_Change_Log {
 	 * @param array $rows Ledger rows being removed.
 	 */
 	public static function forget_blobs( array $rows ): void {
-		if ( ! class_exists( 'EMCP_Tools_Change_Blobs' ) ) {
+		if ( ! class_exists( self::STR_EMCP_TOOLS_CHANGE_BLOBS ) ) {
 			return;
 		}
 		foreach ( $rows as $r ) {
@@ -793,7 +812,7 @@ class EMCP_Tools_Change_Log {
 		if ( null === $entry ) {
 			return new WP_Error( 'not_found', __( 'Change not found.', 'emcp-tools' ) );
 		}
-		if ( ! empty( $entry['rolled_back'] ) ) {
+		if ( ! empty( $entry[self::STR_ROLLED_BACK] ) ) {
 			return new WP_Error( 'already_rolled_back', __( 'This change has already been rolled back.', 'emcp-tools' ) );
 		}
 		$rb = ( isset( $entry['rollback'] ) && is_array( $entry['rollback'] ) ) ? $entry['rollback'] : null;
@@ -888,15 +907,15 @@ class EMCP_Tools_Change_Log {
 	 */
 	private static function authorize_rollback_target( array $rb ) {
 		// Database rows: the capability the write needed (the database tools need manage_options).
-		if ( 'db-rows' === ( $rb['type'] ?? '' ) && ! current_user_can( (string) ( $rb['cap'] ?? 'manage_options' ) ) ) {
-			return new WP_Error( 'cannot_rollback_target', __( 'You do not have permission to undo this database change.', 'emcp-tools' ) );
+		if ( 'db-rows' === ( $rb['type'] ?? '' ) && ! current_user_can( (string) ( $rb['cap'] ?? self::STR_MANAGE_OPTIONS ) ) ) {
+			return new WP_Error( self::STR_CANNOT_ROLLBACK_TARGET, __( 'You do not have permission to undo this database change.', 'emcp-tools' ) );
 		}
 		$resolved = class_exists( 'EMCP_Tools_Change_Recorder' ) ? EMCP_Tools_Change_Recorder::resolve_before( $rb ) : $rb;
 		$post_id  = (int) ( $resolved['post_id'] ?? 0 );
 		if ( $post_id > 0 && get_post( $post_id ) ) {
 			return current_user_can( 'edit_post', $post_id )
 				? true
-				: new WP_Error( 'cannot_rollback_target', __( 'You do not have permission to edit the rollback target.', 'emcp-tools' ) );
+				: new WP_Error( self::STR_CANNOT_ROLLBACK_TARGET, __( 'You do not have permission to edit the rollback target.', 'emcp-tools' ) );
 		}
 
 		$snapshot  = isset( $resolved['snapshot'] ) && is_array( $resolved['snapshot'] ) ? $resolved['snapshot'] : array();
@@ -916,14 +935,14 @@ class EMCP_Tools_Change_Log {
 				|| ! empty( $meta_one( '_elementor_popup_timing' ) ) ) {
 				return current_user_can( 'edit_theme_options' )
 					? true
-					: new WP_Error( 'cannot_rollback_target', __( 'You do not have permission to restore a sitewide Elementor template.', 'emcp-tools' ) );
+					: new WP_Error( self::STR_CANNOT_ROLLBACK_TARGET, __( 'You do not have permission to restore a sitewide Elementor template.', 'emcp-tools' ) );
 			}
 		}
 
 		if ( 'emcp_theme_template' === $post_type && ! empty( $meta_one( '_emcp_themer_php_template' ) ) ) {
-			return current_user_can( 'manage_options' ) && current_user_can( 'unfiltered_html' )
+			return current_user_can( self::STR_MANAGE_OPTIONS ) && current_user_can( 'unfiltered_html' )
 				? true
-				: new WP_Error( 'cannot_rollback_target', __( 'You do not have permission to restore a PHP-backed theme template.', 'emcp-tools' ) );
+				: new WP_Error( self::STR_CANNOT_ROLLBACK_TARGET, __( 'You do not have permission to restore a PHP-backed theme template.', 'emcp-tools' ) );
 		}
 		return true;
 	}
@@ -945,7 +964,7 @@ class EMCP_Tools_Change_Log {
 		try {
 			$result = self::apply_rollback( $rb, $force );
 		} catch ( \Throwable $e ) {
-			$result = new WP_Error( 'rollback_failed', $e->getMessage() );
+			$result = new WP_Error( self::STR_ROLLBACK_FAILED, $e->getMessage() );
 		} finally {
 			self::$suppress = $was_suppressed;
 		}
@@ -953,7 +972,7 @@ class EMCP_Tools_Change_Log {
 			return $result;
 		}
 		if ( true !== $result ) {
-			return new WP_Error( 'rollback_failed', __( 'The rollback handler did not confirm successful restoration.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_ROLLBACK_FAILED, __( 'The rollback handler did not confirm successful restoration.', 'emcp-tools' ) );
 		}
 
 		if ( ! self::mark_rolled_back( $id ) ) {
@@ -976,7 +995,7 @@ class EMCP_Tools_Change_Log {
 			return new WP_Error( 'rollback_audit_failed', __( 'The target was restored and marked rolled back, but the rollback activity entry could not be saved.', 'emcp-tools' ) );
 		}
 		$out = array(
-			'rolled_back'  => $id,
+			self::STR_ROLLED_BACK  => $id,
 			'compensating' => $comp,
 		);
 		return $out;
@@ -990,7 +1009,7 @@ class EMCP_Tools_Change_Log {
 	 * @return true|WP_Error
 	 */
 	public static function rollback_blocker( array $entry ) {
-		if ( ! empty( $entry['rolled_back'] ) ) {
+		if ( ! empty( $entry[self::STR_ROLLED_BACK] ) ) {
 			return new WP_Error( 'already_rolled_back', __( 'This change has already been rolled back.', 'emcp-tools' ) );
 		}
 		$rb = $entry['rollback'] ?? null;
@@ -1008,21 +1027,21 @@ class EMCP_Tools_Change_Log {
 			return new WP_Error( 'irreversible', $reason );
 		}
 		if ( 'db-before-image' === $rb['type'] ) {
-			return new WP_Error( 'legacy_unverified', __( 'This database snapshot does not contain verified row identities and after-state. Automatic rollback is unavailable; the snapshot is retained for inspection.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_LEGACY_UNVERIFIED, __( 'This database snapshot does not contain verified row identities and after-state. Automatic rollback is unavailable; the snapshot is retained for inspection.', 'emcp-tools' ) );
 		}
 		if ( ! empty( $rb['partial'] ) ) {
-			return new WP_Error( 'snapshot_incomplete', __( 'This snapshot is incomplete and cannot fully restore the change.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_SNAPSHOT_INCOMPLETE, __( 'This snapshot is incomplete and cannot fully restore the change.', 'emcp-tools' ) );
 		}
-		if ( 'post-restore' === $rb['type'] && 'attachment' === ( $rb['snapshot']['post']['post_type'] ?? '' ) ) {
-			return new WP_Error( 'snapshot_incomplete', __( 'This generic post snapshot has no attachment file backups. Automatic rollback is unavailable.', 'emcp-tools' ) );
+		if ( 'post-restore' === $rb['type'] && self::STR_ATTACHMENT === ( $rb['snapshot']['post']['post_type'] ?? '' ) ) {
+			return new WP_Error( self::STR_SNAPSHOT_INCOMPLETE, __( 'This generic post snapshot has no attachment file backups. Automatic rollback is unavailable.', 'emcp-tools' ) );
 		}
-		if ( ( ! empty( $rb['creation_guard'] ) || isset( $rb['after_scope'] ) || in_array( $rb['type'], array( 'user-fields', 'acf-fields' ), true ) ) && empty( $rb['after_hash'] ) ) {
-			return new WP_Error( 'legacy_unverified', __( 'This snapshot has no verifiable after-state. Automatic rollback is unavailable.', 'emcp-tools' ) );
+		if ( ( ! empty( $rb['creation_guard'] ) || isset( $rb[self::STR_AFTER_SCOPE] ) || in_array( $rb['type'], array( self::STR_USER_FIELDS, self::STR_ACF_FIELDS ), true ) ) && empty( $rb[self::STR_AFTER_HASH] ) ) {
+			return new WP_Error( self::STR_LEGACY_UNVERIFIED, __( 'This snapshot has no verifiable after-state. Automatic rollback is unavailable.', 'emcp-tools' ) );
 		}
-		if ( 'post-fields' === $rb['type'] && ! isset( $rb['after_scope'] ) && ! empty( $rb['after_hash'] ) ) {
+		if ( self::STR_POST_FIELDS === $rb['type'] && ! isset( $rb[self::STR_AFTER_SCOPE] ) && ! empty( $rb[self::STR_AFTER_HASH] ) ) {
 			// Old post hashes omitted metadata, terms and some core fields. They
 			// cannot prove that a newer edit is safe to overwrite.
-			return new WP_Error( 'legacy_unverified', __( 'This older post snapshot does not have a complete conflict guard. Automatic rollback is unavailable.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_LEGACY_UNVERIFIED, __( 'This older post snapshot does not have a complete conflict guard. Automatic rollback is unavailable.', 'emcp-tools' ) );
 		}
 		/**
 		 * Lets an integration block an undo outright (force does not override it, and History shows
@@ -1047,7 +1066,7 @@ class EMCP_Tools_Change_Log {
 	 * @return true|WP_Error
 	 */
 	private static function detect_conflict( array $rb ) {
-		$expected = isset( $rb['after_hash'] ) ? (string) $rb['after_hash'] : '';
+		$expected = isset( $rb[self::STR_AFTER_HASH] ) ? (string) $rb[self::STR_AFTER_HASH] : '';
 		if ( '' === $expected || ! class_exists( 'EMCP_Tools_Change_Recorder' ) ) {
 			return true;
 		}
@@ -1073,24 +1092,24 @@ class EMCP_Tools_Change_Log {
 				return EMCP_Tools_Change_Recorder::hash_elementor( (int) ( $rb['post_id'] ?? 0 ) );
 			case 'file-backup':
 			case 'file-create':
-				return EMCP_Tools_Change_Recorder::hash_file( (string) ( $rb['target_path'] ?? '' ) );
+				return EMCP_Tools_Change_Recorder::hash_file( (string) ( $rb[self::STR_TARGET_PATH] ?? '' ) );
 			case 'option':
-				if ( isset( $rb['option_keys'] ) && is_array( $rb['option_keys'] ) ) {
-					return EMCP_Tools_Change_Recorder::hash_options( $rb['option_keys'] );
+				if ( isset( $rb[self::STR_OPTION_KEYS] ) && is_array( $rb[self::STR_OPTION_KEYS] ) ) {
+					return EMCP_Tools_Change_Recorder::hash_options( $rb[self::STR_OPTION_KEYS] );
 				}
 				return EMCP_Tools_Change_Recorder::hash_option( (string) ( $rb['option'] ?? '' ) );
-			case 'post-fields':
-				if ( isset( $rb['after_scope'] ) && is_array( $rb['after_scope'] ) ) {
-					return EMCP_Tools_Change_Recorder::hash_post_scope( (int) ( $rb['post_id'] ?? 0 ), $rb['after_scope'] );
+			case self::STR_POST_FIELDS:
+				if ( isset( $rb[self::STR_AFTER_SCOPE] ) && is_array( $rb[self::STR_AFTER_SCOPE] ) ) {
+					return EMCP_Tools_Change_Recorder::hash_post_scope( (int) ( $rb['post_id'] ?? 0 ), $rb[self::STR_AFTER_SCOPE] );
 				}
 				return EMCP_Tools_Change_Recorder::hash_post( (int) ( $rb['post_id'] ?? 0 ) );
-			case 'post-create':
+			case self::STR_POST_CREATE:
 				return EMCP_Tools_Change_Recorder::hash_created_resource( (int) ( $rb['post_id'] ?? 0 ) );
 			case 'meta-before-image':
 				return EMCP_Tools_Change_Recorder::hash_meta( (string) ( $rb['object'] ?? 'post' ), (int) ( $rb['id'] ?? 0 ), (array) ( $rb['meta_keys'] ?? array() ) );
-			case 'user-fields':
+			case self::STR_USER_FIELDS:
 				return EMCP_Tools_Change_Recorder::hash_user_fields( (int) ( $rb['user_id'] ?? 0 ), (array) ( $rb['field_keys'] ?? array() ) );
-			case 'acf-fields':
+			case self::STR_ACF_FIELDS:
 				return EMCP_Tools_Change_Recorder::hash_acf_fields( $rb['acf_target'] ?? 0, (array) ( $rb['field_keys'] ?? array() ) );
 			default:
 				/**
@@ -1114,7 +1133,7 @@ class EMCP_Tools_Change_Log {
 		// Resolve an out-of-band before-image (large snapshots live in the blob
 		// store; the row carries only a blob_id pointer).
 		if ( ! empty( $rb['blob_id'] ) ) {
-			if ( ! class_exists( 'EMCP_Tools_Change_Blobs' ) ) {
+			if ( ! class_exists( self::STR_EMCP_TOOLS_CHANGE_BLOBS ) ) {
 				return new WP_Error( 'blob_missing', __( 'The snapshot store is unavailable.', 'emcp-tools' ) );
 			}
 			$heavy = EMCP_Tools_Change_Blobs::get( (string) $rb['blob_id'] );
@@ -1136,8 +1155,8 @@ class EMCP_Tools_Change_Log {
 				return EMCP_Tools_DB_Change::rollback( $rb, $force );
 			case 'meta-before-image':
 				return self::rollback_meta( $rb );
-			case 'post-fields':
-			case 'post-create':
+			case self::STR_POST_FIELDS:
+			case self::STR_POST_CREATE:
 			case 'post-restore':
 				$post_id = (int) ( $rb['post_id'] ?? ( $rb['post']['ID'] ?? ( $rb['snapshot']['post']['ID'] ?? 0 ) ) );
 				$current = $post_id > 0 ? get_post( $post_id ) : null;
@@ -1145,9 +1164,9 @@ class EMCP_Tools_Change_Log {
 				if ( '' === $type ) {
 					$type = (string) ( $rb['post']['post_type'] ?? ( $rb['snapshot']['post']['post_type'] ?? '' ) );
 				}
-				if ( 'post-fields' === $rb['type'] ) {
+				if ( self::STR_POST_FIELDS === $rb['type'] ) {
 					$result = self::rollback_post_fields( $rb );
-				} elseif ( 'post-create' === $rb['type'] ) {
+				} elseif ( self::STR_POST_CREATE === $rb['type'] ) {
 					$result = self::rollback_post_create( $rb );
 				} else {
 					$result = self::rollback_post_restore( $rb );
@@ -1169,15 +1188,15 @@ class EMCP_Tools_Change_Log {
 				return self::rollback_attachment_delete( $rb );
 			case 'user-create':
 				return self::rollback_user_create( $rb );
-			case 'user-fields':
+			case self::STR_USER_FIELDS:
 				return self::rollback_user_fields( $rb );
-			case 'acf-fields':
+			case self::STR_ACF_FIELDS:
 				return self::rollback_acf_fields( $rb );
 			case 'redirect-row':
 				if ( class_exists( 'EMCP_Tools_Redirect_Store' ) && EMCP_Tools_Redirect_Store::rollback( $rb ) ) {
 					return true;
 				}
-				return new WP_Error( 'rollback_failed', __( 'Could not reverse the redirect change.', 'emcp-tools' ) );
+				return new WP_Error( self::STR_ROLLBACK_FAILED, __( 'Could not reverse the redirect change.', 'emcp-tools' ) );
 			case 'file-quarantine':
 				// Moves the quarantined item back; force restores over whatever sits there now.
 				// History can run outside the MCP surface, so load the classes on demand.
@@ -1189,7 +1208,7 @@ class EMCP_Tools_Change_Log {
 				if ( class_exists( 'EMCP_Tools_File_Quarantine' ) ) {
 					return EMCP_Tools_File_Quarantine::rollback( $rb, $force );
 				}
-				return new WP_Error( 'rollback_failed', __( 'The file quarantine is unavailable.', 'emcp-tools' ) );
+				return new WP_Error( self::STR_ROLLBACK_FAILED, __( 'The file quarantine is unavailable.', 'emcp-tools' ) );
 			default:
 				/**
 				 * Apply a rollback type this class does not know.
@@ -1216,11 +1235,17 @@ class EMCP_Tools_Change_Log {
 		$post_id = (int) ( $rb['post_id'] ?? 0 );
 		$before  = ( isset( $rb['before'] ) && is_array( $rb['before'] ) ) ? $rb['before'] : array();
 		if ( $post_id <= 0 || ! class_exists( 'EMCP_Tools_Data' ) ) {
-			return new WP_Error( 'rollback_failed', __( 'Cannot restore this page.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_ROLLBACK_FAILED, __( 'Cannot restore this page.', 'emcp-tools' ) );
 		}
 		$data = new EMCP_Tools_Data();
 		$res  = $data->save_page_data( $post_id, $before );
-		return is_wp_error( $res ) ? $res : ( true === $res ? true : new WP_Error( 'rollback_failed', __( 'Could not restore the Elementor page.', 'emcp-tools' ) ) );
+		if (is_wp_error( $res )) {
+            return $res;
+        } elseif (true === $res) {
+            return true;
+        } else {
+            return new WP_Error( self::STR_ROLLBACK_FAILED, __( 'Could not restore the Elementor page.', 'emcp-tools' ) );
+        }
 	}
 
 	/**
@@ -1230,19 +1255,19 @@ class EMCP_Tools_Change_Log {
 	 * @return true|WP_Error
 	 */
 	private static function rollback_file_restore( array $rb ) {
-		$target = (string) ( $rb['target_path'] ?? '' );
+		$target = (string) ( $rb[self::STR_TARGET_PATH] ?? '' );
 		$backup = (string) ( $rb['backup_path'] ?? '' );
 		if ( class_exists( 'EMCP_Tools_FS_Backup_Store' ) ) {
 			$backup = EMCP_Tools_FS_Backup_Store::resolve( $backup ); // The copy may have moved (#196).
 		}
 		if ( '' === $target || '' === $backup || ! is_file( $backup ) ) {
-			return new WP_Error( 'rollback_failed', __( 'Backup is unavailable.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_ROLLBACK_FAILED, __( 'Backup is unavailable.', 'emcp-tools' ) );
 		}
 		$safe = self::guard_target( $target );
 		if ( is_wp_error( $safe ) ) {
 			return $safe;
 		}
-		return copy( $backup, $safe ) ? true : new WP_Error( 'rollback_failed', __( 'Could not restore the file.', 'emcp-tools' ) );
+		return copy( $backup, $safe ) ? true : new WP_Error( self::STR_ROLLBACK_FAILED, __( 'Could not restore the file.', 'emcp-tools' ) );
 	}
 
 	/**
@@ -1252,7 +1277,7 @@ class EMCP_Tools_Change_Log {
 	 * @return true|WP_Error
 	 */
 	private static function rollback_file_delete( array $rb ) {
-		$target = (string) ( $rb['target_path'] ?? '' );
+		$target = (string) ( $rb[self::STR_TARGET_PATH] ?? '' );
 		if ( '' === $target || ! is_file( $target ) ) {
 			return true; // Already gone, nothing to undo.
 		}
@@ -1260,7 +1285,7 @@ class EMCP_Tools_Change_Log {
 		if ( is_wp_error( $safe ) ) {
 			return $safe;
 		}
-		return @unlink( $safe ) ? true : new WP_Error( 'rollback_failed', __( 'Could not delete the created file.', 'emcp-tools' ) );
+		return @unlink( $safe ) ? true : new WP_Error( self::STR_ROLLBACK_FAILED, __( 'Could not delete the created file.', 'emcp-tools' ) );
 	}
 
 	/**
@@ -1270,7 +1295,7 @@ class EMCP_Tools_Change_Log {
 	 * @return true|WP_Error
 	 */
 	private static function rollback_db( array $rb ) {
-		return new WP_Error( 'legacy_unverified', __( 'Database rollback requires a snapshot with verified row identities and after-state.', 'emcp-tools' ) );
+		return new WP_Error( self::STR_LEGACY_UNVERIFIED, __( 'Database rollback requires a snapshot with verified row identities and after-state.', 'emcp-tools' ) );
 	}
 
 	/**
@@ -1284,11 +1309,11 @@ class EMCP_Tools_Change_Log {
 		$snap = ( isset( $rb['snapshot'] ) && is_array( $rb['snapshot'] ) ) ? $rb['snapshot'] : array();
 		$post = ( isset( $snap['post'] ) && is_array( $snap['post'] ) ) ? $snap['post'] : array();
 		if ( empty( $post ) ) {
-			return new WP_Error( 'rollback_failed', __( 'No attachment snapshot to restore.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_ROLLBACK_FAILED, __( 'No attachment snapshot to restore.', 'emcp-tools' ) );
 		}
 		$old_id = (int) ( $post['ID'] ?? 0 );
 		if ( $old_id <= 0 || get_post( $old_id ) ) {
-			return new WP_Error( 'restore_identity_conflict', __( 'The original attachment ID is unavailable. Nothing was restored.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_RESTORE_IDENTITY_CONFLICT, __( 'The original attachment ID is unavailable. Nothing was restored.', 'emcp-tools' ) );
 		}
 		// Validate every required backup before creating a post or copying files.
 		foreach ( (array) ( $snap['files'] ?? array() ) as $file ) {
@@ -1298,7 +1323,7 @@ class EMCP_Tools_Change_Log {
 				return new WP_Error( 'backup_missing', __( 'A required attachment backup is unavailable. Nothing was restored.', 'emcp-tools' ) );
 			}
 			if ( file_exists( $orig ) ) {
-				return new WP_Error( 'restore_identity_conflict', __( 'An attachment destination is already occupied. Nothing was restored.', 'emcp-tools' ) );
+				return new WP_Error( self::STR_RESTORE_IDENTITY_CONFLICT, __( 'An attachment destination is already occupied. Nothing was restored.', 'emcp-tools' ) );
 			}
 			$safe = self::guard_target( $orig );
 			if ( is_wp_error( $safe ) ) {
@@ -1315,7 +1340,7 @@ class EMCP_Tools_Change_Log {
 		}
 		$new_id = (int) $new_id;
 		if ( $old_id !== $new_id ) {
-			return new WP_Error( 'rollback_failed', __( 'The original attachment ID could not be restored. Inspect the partially restored attachment before retrying.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_ROLLBACK_FAILED, __( 'The original attachment ID could not be restored. Inspect the partially restored attachment before retrying.', 'emcp-tools' ) );
 		}
 		foreach ( (array) ( $snap['meta'] ?? array() ) as $key => $values ) {
 			// save_post handlers that ran during the insert may have written this
@@ -1323,7 +1348,7 @@ class EMCP_Tools_Change_Log {
 			delete_post_meta( $new_id, (string) $key );
 			foreach ( (array) $values as $value ) {
 				if ( false === add_post_meta( $new_id, (string) $key, wp_slash( maybe_unserialize( $value ) ) ) ) {
-					return new WP_Error( 'rollback_failed', __( 'The attachment was only partially restored: metadata could not be written.', 'emcp-tools' ) );
+					return new WP_Error( self::STR_ROLLBACK_FAILED, __( 'The attachment was only partially restored: metadata could not be written.', 'emcp-tools' ) );
 				}
 			}
 		}
@@ -1339,7 +1364,7 @@ class EMCP_Tools_Change_Log {
 				$source_hash = $copied ? @hash_file( 'sha256', $trashed ) : false;
 				$target_hash = $copied ? @hash_file( 'sha256', $orig ) : false;
 				if ( false === $source_hash || false === $target_hash || ! hash_equals( $source_hash, $target_hash ) ) {
-					return new WP_Error( 'rollback_failed', __( 'The attachment was only partially restored: a file could not be restored and verified.', 'emcp-tools' ) );
+					return new WP_Error( self::STR_ROLLBACK_FAILED, __( 'The attachment was only partially restored: a file could not be restored and verified.', 'emcp-tools' ) );
 				}
 			} else {
 				return new WP_Error( 'backup_missing', __( 'An attachment backup disappeared during restoration.', 'emcp-tools' ) );
@@ -1358,19 +1383,19 @@ class EMCP_Tools_Change_Log {
 	private static function rollback_user_create( array $rb ) {
 		$user_id = (int) ( $rb['user_id'] ?? 0 );
 		if ( $user_id <= 0 ) {
-			return new WP_Error( 'rollback_failed', __( 'Missing user id.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_ROLLBACK_FAILED, __( 'Missing user id.', 'emcp-tools' ) );
 		}
 		if ( function_exists( 'get_userdata' ) && ! get_userdata( $user_id ) ) {
 			return true; // Already gone.
 		}
-		if ( function_exists( 'user_can' ) && user_can( $user_id, 'manage_options' ) ) {
+		if ( function_exists( 'user_can' ) && user_can( $user_id, self::STR_MANAGE_OPTIONS ) ) {
 			return new WP_Error( 'rollback_refused', __( 'This user now has administrator capabilities and will not be deleted by a rollback.', 'emcp-tools' ) );
 		}
 		if ( ! function_exists( 'wp_delete_user' ) ) {
-			return new WP_Error( 'rollback_failed', __( 'User deletion is unavailable.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_ROLLBACK_FAILED, __( 'User deletion is unavailable.', 'emcp-tools' ) );
 		}
 		$result = wp_delete_user( $user_id );
-		return $result && ! get_userdata( $user_id ) ? true : new WP_Error( 'rollback_failed', __( 'Could not delete the created user.', 'emcp-tools' ) );
+		return $result && ! get_userdata( $user_id ) ? true : new WP_Error( self::STR_ROLLBACK_FAILED, __( 'Could not delete the created user.', 'emcp-tools' ) );
 	}
 
 	/**
@@ -1383,7 +1408,7 @@ class EMCP_Tools_Change_Log {
 		$user_id = (int) ( $rb['user_id'] ?? 0 );
 		$before  = ( isset( $rb['before'] ) && is_array( $rb['before'] ) ) ? $rb['before'] : array();
 		if ( $user_id <= 0 || empty( $before ) || ! function_exists( 'wp_update_user' ) ) {
-			return new WP_Error( 'rollback_failed', __( 'Cannot restore this user.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_ROLLBACK_FAILED, __( 'Cannot restore this user.', 'emcp-tools' ) );
 		}
 		$res = wp_update_user( array_merge( array( 'ID' => $user_id ), $before ) );
 		if ( is_wp_error( $res ) ) {
@@ -1392,7 +1417,7 @@ class EMCP_Tools_Change_Log {
 		$user = get_userdata( $user_id );
 		foreach ( $before as $key => $value ) {
 			if ( ! $res || ! $user || (string) ( $user->$key ?? '' ) !== (string) $value ) {
-				return new WP_Error( 'rollback_failed', __( 'Could not restore the user profile.', 'emcp-tools' ) );
+				return new WP_Error( self::STR_ROLLBACK_FAILED, __( 'Could not restore the user profile.', 'emcp-tools' ) );
 			}
 		}
 		return true;
@@ -1407,17 +1432,17 @@ class EMCP_Tools_Change_Log {
 	 */
 	private static function rollback_acf_fields( array $rb ) {
 		if ( ! function_exists( 'update_field' ) ) {
-			return new WP_Error( 'rollback_failed', __( 'ACF is not available to restore these fields.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_ROLLBACK_FAILED, __( 'ACF is not available to restore these fields.', 'emcp-tools' ) );
 		}
 		$target = $rb['acf_target'] ?? 0;
 		$before = ( isset( $rb['before'] ) && is_array( $rb['before'] ) ) ? $rb['before'] : array();
 		if ( empty( $before ) ) {
-			return new WP_Error( 'rollback_failed', __( 'No ACF values to restore.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_ROLLBACK_FAILED, __( 'No ACF values to restore.', 'emcp-tools' ) );
 		}
 		foreach ( $before as $key => $value ) {
 			update_field( (string) $key, wp_slash( $value ), $target );
 			if ( ! function_exists( 'get_field' ) || maybe_serialize( get_field( (string) $key, $target, false ) ) !== maybe_serialize( $value ) ) {
-				return new WP_Error( 'rollback_failed', __( 'Could not restore an ACF field value.', 'emcp-tools' ) );
+				return new WP_Error( self::STR_ROLLBACK_FAILED, __( 'Could not restore an ACF field value.', 'emcp-tools' ) );
 			}
 		}
 		return true;
@@ -1433,7 +1458,7 @@ class EMCP_Tools_Change_Log {
 	private static function rollback_option( array $rb ) {
 		$values = ( isset( $rb['values'] ) && is_array( $rb['values'] ) ) ? $rb['values'] : array();
 		if ( empty( $values ) ) {
-			return new WP_Error( 'rollback_failed', __( 'No option values to restore.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_ROLLBACK_FAILED, __( 'No option values to restore.', 'emcp-tools' ) );
 		}
 		foreach ( $values as $name => $value ) {
 			$name = (string) $name;
@@ -1441,12 +1466,12 @@ class EMCP_Tools_Change_Log {
 				delete_option( $name );
 				$absent = new \stdClass();
 				if ( $absent !== get_option( $name, $absent ) ) {
-					return new WP_Error( 'rollback_failed', __( 'Could not remove the created option.', 'emcp-tools' ) );
+					return new WP_Error( self::STR_ROLLBACK_FAILED, __( 'Could not remove the created option.', 'emcp-tools' ) );
 				}
 			} else {
 				update_option( $name, $value );
 				if ( maybe_serialize( get_option( $name ) ) !== maybe_serialize( $value ) ) {
-					return new WP_Error( 'rollback_failed', __( 'Could not restore the option value.', 'emcp-tools' ) );
+					return new WP_Error( self::STR_ROLLBACK_FAILED, __( 'Could not restore the option value.', 'emcp-tools' ) );
 				}
 			}
 		}
@@ -1467,7 +1492,7 @@ class EMCP_Tools_Change_Log {
 		$id     = (int) ( $rb['id'] ?? 0 );
 		$before = ( isset( $rb['before'] ) && is_array( $rb['before'] ) ) ? $rb['before'] : array();
 		if ( $id <= 0 ) {
-			return new WP_Error( 'rollback_failed', __( 'Missing object id.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_ROLLBACK_FAILED, __( 'Missing object id.', 'emcp-tools' ) );
 		}
 		foreach ( $before as $key => $value ) {
 			$key   = (string) $key;
@@ -1480,7 +1505,7 @@ class EMCP_Tools_Change_Log {
 				$actual = get_post_meta( $id, $key, ! $empty );
 			}
 			if ( $empty ? array() !== $actual : maybe_serialize( $actual ) !== maybe_serialize( $value ) ) {
-				return new WP_Error( 'rollback_failed', __( 'Could not restore the metadata value.', 'emcp-tools' ) );
+				return new WP_Error( self::STR_ROLLBACK_FAILED, __( 'Could not restore the metadata value.', 'emcp-tools' ) );
 			}
 		}
 		return true;
@@ -1496,19 +1521,19 @@ class EMCP_Tools_Change_Log {
 		$post_id = (int) ( $rb['post_id'] ?? 0 );
 		$before  = ( isset( $rb['before'] ) && is_array( $rb['before'] ) ) ? $rb['before'] : array();
 		if ( $post_id <= 0 || ! get_post( $post_id ) ) {
-			return new WP_Error( 'rollback_failed', __( 'The post no longer exists.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_ROLLBACK_FAILED, __( 'The post no longer exists.', 'emcp-tools' ) );
 		}
 		$fields = ( isset( $before['fields'] ) && is_array( $before['fields'] ) ) ? $before['fields'] : array();
 		if ( ! empty( $fields ) ) {
 			$fields['ID'] = $post_id;
 			$result = wp_update_post( wp_slash( $fields ), true );
 			if ( is_wp_error( $result ) || ! $result ) {
-				return is_wp_error( $result ) ? $result : new WP_Error( 'rollback_failed', __( 'Could not restore the post fields.', 'emcp-tools' ) );
+				return is_wp_error( $result ) ? $result : new WP_Error( self::STR_ROLLBACK_FAILED, __( 'Could not restore the post fields.', 'emcp-tools' ) );
 			}
 			$post = get_post( $post_id );
 			foreach ( $fields as $key => $value ) {
 				if ( ! $post || (string) ( $post->$key ?? '' ) !== (string) $value ) {
-					return new WP_Error( 'rollback_failed', __( 'The restored post fields did not match the snapshot.', 'emcp-tools' ) );
+					return new WP_Error( self::STR_ROLLBACK_FAILED, __( 'The restored post fields did not match the snapshot.', 'emcp-tools' ) );
 				}
 			}
 		}
@@ -1517,12 +1542,12 @@ class EMCP_Tools_Change_Log {
 			if ( '__DELETE__' === $value ) {
 				delete_post_meta( $post_id, $key );
 				if ( array() !== get_post_meta( $post_id, $key, false ) ) {
-					return new WP_Error( 'rollback_failed', __( 'Could not remove the created metadata.', 'emcp-tools' ) );
+					return new WP_Error( self::STR_ROLLBACK_FAILED, __( 'Could not remove the created metadata.', 'emcp-tools' ) );
 				}
 			} else {
 				update_post_meta( $post_id, $key, wp_slash( $value ) );
 				if ( maybe_serialize( get_post_meta( $post_id, $key, true ) ) !== maybe_serialize( $value ) ) {
-					return new WP_Error( 'rollback_failed', __( 'Could not restore the metadata.', 'emcp-tools' ) );
+					return new WP_Error( self::STR_ROLLBACK_FAILED, __( 'Could not restore the metadata.', 'emcp-tools' ) );
 				}
 			}
 		}
@@ -1533,16 +1558,16 @@ class EMCP_Tools_Change_Log {
 			if ( get_post_meta( $post_id, (string) $key, false ) !== $values ) {
 				delete_post_meta( $post_id, (string) $key );
 				if ( array() !== get_post_meta( $post_id, (string) $key, false ) ) {
-					return new WP_Error( 'rollback_failed', __( 'Could not clear the metadata before restoring it.', 'emcp-tools' ) );
+					return new WP_Error( self::STR_ROLLBACK_FAILED, __( 'Could not clear the metadata before restoring it.', 'emcp-tools' ) );
 				}
 				foreach ( $values as $value ) {
 					if ( false === add_post_meta( $post_id, (string) $key, wp_slash( $value ) ) ) {
-						return new WP_Error( 'rollback_failed', __( 'Could not restore a metadata row.', 'emcp-tools' ) );
+						return new WP_Error( self::STR_ROLLBACK_FAILED, __( 'Could not restore a metadata row.', 'emcp-tools' ) );
 					}
 				}
 			}
 			if ( get_post_meta( $post_id, (string) $key, false ) !== $values ) {
-				return new WP_Error( 'rollback_failed', __( 'The restored metadata did not match the snapshot.', 'emcp-tools' ) );
+				return new WP_Error( self::STR_ROLLBACK_FAILED, __( 'The restored metadata did not match the snapshot.', 'emcp-tools' ) );
 			}
 			if ( '_elementor_page_settings' === $key ) {
 				delete_post_meta( $post_id, '_elementor_css' );
@@ -1567,7 +1592,7 @@ class EMCP_Tools_Change_Log {
 			sort( $actual );
 			sort( $ids );
 			if ( $actual !== $ids ) {
-				return new WP_Error( 'rollback_failed', __( 'Could not restore the taxonomy terms.', 'emcp-tools' ) );
+				return new WP_Error( self::STR_ROLLBACK_FAILED, __( 'Could not restore the taxonomy terms.', 'emcp-tools' ) );
 			}
 		}
 		return true;
@@ -1582,26 +1607,30 @@ class EMCP_Tools_Change_Log {
 	private static function rollback_post_create( array $rb ) {
 		$post_id = (int) ( $rb['post_id'] ?? 0 );
 		if ( $post_id <= 0 ) {
-			return new WP_Error( 'rollback_failed', __( 'Missing post id.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_ROLLBACK_FAILED, __( 'Missing post id.', 'emcp-tools' ) );
 		}
 		if ( ! get_post( $post_id ) ) {
 			foreach ( (array) ( $rb['created_files'] ?? array() ) as $path ) {
 				clearstatcache( true, $path );
 				if ( file_exists( $path ) ) {
-					return new WP_Error( 'rollback_failed', __( 'The attachment is gone but an uploaded file remains. Manual file cleanup is required.', 'emcp-tools' ) );
+					return new WP_Error( self::STR_ROLLBACK_FAILED, __( 'The attachment is gone but an uploaded file remains. Manual file cleanup is required.', 'emcp-tools' ) );
 				}
 			}
 			return true; // Already gone.
 		}
 		$post = get_post( $post_id );
-		$files = ! empty( $rb['creation_guard'] ) && 'attachment' === ( $post->post_type ?? '' )
+		$files = ! empty( $rb['creation_guard'] ) && self::STR_ATTACHMENT === ( $post->post_type ?? '' )
 			? EMCP_Tools_Change_Recorder::attachment_files( $post_id ) : array();
 		$files = array_unique( array_merge( $files, (array) ( $rb['created_files'] ?? array() ) ) );
 		// WP's path_join() does not recognize Windows drive paths with forward
 		// slashes. Give core a native path for this attachment so its own guarded
 		// deletion removes the sub-sizes too; retain all WordPress delete hooks.
 		$native_path = static function ( $file, $attachment_id ) use ( $post_id ) {
-			return (int) $attachment_id === $post_id ? ( realpath( $file ) ?: $file ) : $file;
+			if ((int) $attachment_id === $post_id) {
+                return realpath( $file ) ?: $file;
+            } else {
+                return $file;
+            }
 		};
 		$normalize = '\\' === DIRECTORY_SEPARATOR && ! empty( $files ) && function_exists( 'add_filter' );
 		if ( $normalize ) {
@@ -1615,12 +1644,12 @@ class EMCP_Tools_Change_Log {
 			}
 		}
 		if ( ! $result || get_post( $post_id ) ) {
-			return new WP_Error( 'rollback_failed', __( 'Could not delete the created post.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_ROLLBACK_FAILED, __( 'Could not delete the created post.', 'emcp-tools' ) );
 		}
 		foreach ( $files as $path ) {
 			clearstatcache( true, $path );
 			if ( file_exists( $path ) ) {
-				return new WP_Error( 'rollback_failed', __( 'The attachment was removed, but an uploaded file could not be deleted. Inspect the files before retrying.', 'emcp-tools' ) );
+				return new WP_Error( self::STR_ROLLBACK_FAILED, __( 'The attachment was removed, but an uploaded file could not be deleted. Inspect the files before retrying.', 'emcp-tools' ) );
 			}
 		}
 		return true;
@@ -1637,7 +1666,7 @@ class EMCP_Tools_Change_Log {
 		if ( 'untrash' === ( $rb['mode'] ?? '' ) ) {
 			$post_id = (int) ( $rb['post_id'] ?? 0 );
 			if ( $post_id <= 0 ) {
-				return new WP_Error( 'rollback_failed', __( 'Missing post id.', 'emcp-tools' ) );
+				return new WP_Error( self::STR_ROLLBACK_FAILED, __( 'Missing post id.', 'emcp-tools' ) );
 			}
 			// Core untrashes to draft; undo puts back the status the post had (3.22.1).
 			$keep   = static function ( $status, $id, $previous ) use ( $post_id ) {
@@ -1650,21 +1679,21 @@ class EMCP_Tools_Change_Log {
 				remove_filter( 'wp_untrash_post_status', $keep, 10 );
 			}
 			$post = get_post( $post_id );
-			return $result && $post && 'trash' !== $post->post_status ? true : new WP_Error( 'rollback_failed', __( 'Could not restore the trashed post.', 'emcp-tools' ) );
+			return $result && $post && 'trash' !== $post->post_status ? true : new WP_Error( self::STR_ROLLBACK_FAILED, __( 'Could not restore the trashed post.', 'emcp-tools' ) );
 		}
 		$snap = ( isset( $rb['snapshot'] ) && is_array( $rb['snapshot'] ) ) ? $rb['snapshot'] : array();
 		$post = ( isset( $snap['post'] ) && is_array( $snap['post'] ) ) ? $snap['post'] : array();
 		if ( empty( $post ) ) {
-			return new WP_Error( 'rollback_failed', __( 'No snapshot to restore.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_ROLLBACK_FAILED, __( 'No snapshot to restore.', 'emcp-tools' ) );
 		}
 		// Also guard legacy snapshots loaded from blobs: restoring just the
 		// attachment row and metadata would leave a broken media-library item.
-		if ( 'attachment' === ( $post['post_type'] ?? '' ) ) {
-			return new WP_Error( 'snapshot_incomplete', __( 'This generic post snapshot has no attachment file backups. Automatic rollback is unavailable.', 'emcp-tools' ) );
+		if ( self::STR_ATTACHMENT === ( $post['post_type'] ?? '' ) ) {
+			return new WP_Error( self::STR_SNAPSHOT_INCOMPLETE, __( 'This generic post snapshot has no attachment file backups. Automatic rollback is unavailable.', 'emcp-tools' ) );
 		}
 		$old_id = (int) ( $post['ID'] ?? 0 );
 		if ( $old_id <= 0 || get_post( $old_id ) ) {
-			return new WP_Error( 'restore_identity_conflict', __( 'The original post ID is unavailable. Nothing was restored.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_RESTORE_IDENTITY_CONFLICT, __( 'The original post ID is unavailable. Nothing was restored.', 'emcp-tools' ) );
 		}
 		unset( $post['ID'] );
 		if ( $old_id > 0 && ! get_post( $old_id ) ) {
@@ -1676,7 +1705,7 @@ class EMCP_Tools_Change_Log {
 		}
 		$new_id = (int) $new_id;
 		if ( $old_id !== $new_id ) {
-			return new WP_Error( 'rollback_failed', __( 'The original post ID could not be restored. Inspect the partially restored post before retrying.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_ROLLBACK_FAILED, __( 'The original post ID could not be restored. Inspect the partially restored post before retrying.', 'emcp-tools' ) );
 		}
 		foreach ( (array) ( $snap['meta'] ?? array() ) as $key => $values ) {
 			// save_post handlers that ran during the insert may have written this
@@ -1684,7 +1713,7 @@ class EMCP_Tools_Change_Log {
 			delete_post_meta( $new_id, (string) $key );
 			foreach ( (array) $values as $value ) {
 				if ( false === add_post_meta( $new_id, (string) $key, wp_slash( maybe_unserialize( $value ) ) ) ) {
-					return new WP_Error( 'rollback_failed', __( 'The post was only partially restored: metadata could not be written.', 'emcp-tools' ) );
+					return new WP_Error( self::STR_ROLLBACK_FAILED, __( 'The post was only partially restored: metadata could not be written.', 'emcp-tools' ) );
 				}
 			}
 		}

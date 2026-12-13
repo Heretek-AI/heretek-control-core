@@ -17,7 +17,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class EMCP_Tools_Request_Context {
 
-	/**
+	private const STR_REQUEST_URI = 'REQUEST_URI';
+    private const STR_OAUTH_CLIENT_ID = 'oauth_client_id';
+    private const STR_CREDENTIAL = 'credential';
+    private const STR_OAUTH_CLIENT_NAME = 'oauth_client_name';
+    /**
 	 * Whether an mcp.request row was written for this HTTP request.
 	 *
 	 * @var bool
@@ -134,7 +138,7 @@ final class EMCP_Tools_Request_Context {
 			);
 		}
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only matched, never output.
-		$uri = isset( $_SERVER['REQUEST_URI'] ) && is_string( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
+		$uri = isset( $_SERVER[self::STR_REQUEST_URI] ) && is_string( $_SERVER[self::STR_REQUEST_URI] ) ? esc_url_raw( wp_unslash( $_SERVER[self::STR_REQUEST_URI] ) ) : '';
 		$sid = isset( $_SERVER['HTTP_MCP_SESSION_ID'] ) ? EMCP_Tools_Change_Codec::text( sanitize_text_field( wp_unslash( $_SERVER['HTTP_MCP_SESSION_ID'] ) ), 100 ) : '';
 		if ( '' !== $sid || false !== strpos( $uri, '/mcp/emcp-tools-server' ) ) {
 			$cred = self::http_credential( self::http_auth() );
@@ -168,20 +172,20 @@ final class EMCP_Tools_Request_Context {
 	 * @return array{credential:string, client:string}
 	 */
 	public static function http_credential( array $auth ): array {
-		if ( ! empty( $auth['oauth_client_id'] ) ) {
+		if ( ! empty( $auth[self::STR_OAUTH_CLIENT_ID] ) ) {
 			return array(
-				'credential' => 'oauth:' . $auth['oauth_client_id'],
-				'client'     => '' !== (string) ( $auth['oauth_client_name'] ?? '' ) ? (string) $auth['oauth_client_name'] : __( 'OAuth app', 'emcp-tools' ),
+				self::STR_CREDENTIAL => 'oauth:' . $auth[self::STR_OAUTH_CLIENT_ID],
+				'client'     => '' !== (string) ( $auth[self::STR_OAUTH_CLIENT_NAME] ?? '' ) ? (string) $auth[self::STR_OAUTH_CLIENT_NAME] : __( 'OAuth app', 'emcp-tools' ),
 			);
 		}
 		if ( ! empty( $auth['app_uuid'] ) ) {
 			return array(
-				'credential' => 'app:' . $auth['app_uuid'],
+				self::STR_CREDENTIAL => 'app:' . $auth['app_uuid'],
 				'client'     => '' !== (string) ( $auth['app_name'] ?? '' ) ? (string) $auth['app_name'] : __( 'Application password', 'emcp-tools' ),
 			);
 		}
 		return array(
-			'credential' => '',
+			self::STR_CREDENTIAL => '',
 			'client'     => 'HTTP',
 		);
 	}
@@ -195,8 +199,8 @@ final class EMCP_Tools_Request_Context {
 		$client_id = class_exists( 'EMCP_Tools_OAuth_Bearer' ) ? EMCP_Tools_OAuth_Bearer::authenticated_client_id() : '';
 		if ( '' !== $client_id ) {
 			$client                    = class_exists( 'EMCP_Tools_OAuth_Store' ) ? EMCP_Tools_OAuth_Store::get_client( $client_id ) : null;
-			$auth['oauth_client_id']   = $client_id;
-			$auth['oauth_client_name'] = is_array( $client ) ? (string) ( $client['client_name'] ?? '' ) : '';
+			$auth[self::STR_OAUTH_CLIENT_ID]   = $client_id;
+			$auth[self::STR_OAUTH_CLIENT_NAME] = is_array( $client ) ? (string) ( $client['client_name'] ?? '' ) : '';
 		} elseif ( function_exists( 'rest_get_authenticated_app_password' ) ) {
 			$uuid = rest_get_authenticated_app_password();
 			if ( is_string( $uuid ) && '' !== $uuid ) {
@@ -249,7 +253,7 @@ final class EMCP_Tools_Request_Context {
 			return array(
 				'client'     => 'WP-CLI',
 				'session'    => $session,
-				'credential' => 'cli:' . $session,
+				self::STR_CREDENTIAL => 'cli:' . $session,
 				'setup'      => self::stdio_setup( (string) ( $tags['method'] ?? '' ), $session ),
 			);
 		}
@@ -261,7 +265,7 @@ final class EMCP_Tools_Request_Context {
 		return array(
 			'client'     => $cred['client'],
 			'session'    => $session,
-			'credential' => $cred['credential'],
+			self::STR_CREDENTIAL => $cred[self::STR_CREDENTIAL],
 			'setup'      => '',
 		);
 	}

@@ -13,7 +13,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class EMCP_Tools_Woo_Integration {
 
-	public static function woo_active(): bool {
+	private const STR_DESCRIPTION = 'description';
+    private const STR_REGULAR_PRICE = 'regular_price';
+    private const STR_REGULAR_PRICE_2 = '_regular_price';
+    private const STR_FEATURED_IMAGE = 'featured_image';
+    private const STR_PRODUCT_ID = 'product_id';
+    private const STR_SALE_PRICE = 'sale_price';
+    private const STR_SALE_PRICE_2 = '_sale_price';
+    private const STR_DOWNLOADABLE = 'downloadable';
+    private const STR_DOWNLOADABLE_2 = '_downloadable';
+    private const STR_THUMBNAIL_ID = 'thumbnail_id';
+    private const STR_STORE_NAME = 'store_name';
+    private const STR_POST_STATUS = 'post_status';
+    private const STR_CATEGORIES = 'categories';
+    private const STR_WP_SET_OBJECT_TERMS = 'wp_set_object_terms';
+    public static function woo_active(): bool {
 		return class_exists( 'WooCommerce' ) || function_exists( 'WC' );
 	}
 
@@ -29,18 +43,18 @@ class EMCP_Tools_Woo_Integration {
 			'emcp-tools/woo-read',
 			array(
 				'label'               => __( 'WooCommerce Read', 'emcp-tools' ),
-				'description'         => __( 'Read products, orders, refunds, customers, coupons, reports, and settings. Call with no operation to list catalog.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Read products, orders, refunds, customers, coupons, reports, and settings. Call with no operation to list catalog.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
 				'input_schema'        => array(
 					'type'       => 'object',
 					'properties' => array(
 						'operation' => array(
 							'type'        => 'string',
-							'description' => __( 'Operation name (e.g. "list-products", "get-order", "report-sales").', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Operation name (e.g. "list-products", "get-order", "report-sales").', 'emcp-tools' ),
 						),
 						'arguments' => array(
 							'type'        => 'object',
-							'description' => __( 'Arguments passed to the operation.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Arguments passed to the operation.', 'emcp-tools' ),
 						),
 					),
 				),
@@ -54,18 +68,18 @@ class EMCP_Tools_Woo_Integration {
 			'emcp-tools/woo-write',
 			array(
 				'label'               => __( 'WooCommerce Write', 'emcp-tools' ),
-				'description'         => __( 'Create, update, or delete products, orders, refunds, customers, coupons, and settings. Refunds and deletes require confirm:true.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Create, update, or delete products, orders, refunds, customers, coupons, and settings. Refunds and deletes require confirm:true.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
 				'input_schema'        => array(
 					'type'       => 'object',
 					'properties' => array(
 						'operation' => array(
 							'type'        => 'string',
-							'description' => __( 'Operation name (e.g. "create-product", "update-order", "delete-product").', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Operation name (e.g. "create-product", "update-order", "delete-product").', 'emcp-tools' ),
 						),
 						'arguments' => array(
 							'type'        => 'object',
-							'description' => __( 'Arguments passed to the operation.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Arguments passed to the operation.', 'emcp-tools' ),
 						),
 					),
 					'required'   => array( 'operation' ),
@@ -121,16 +135,16 @@ class EMCP_Tools_Woo_Integration {
 						'name'           => (string) $p->post_title,
 						'sku'            => (string) get_post_meta( $p->ID, '_sku', true ),
 						'price'          => (string) get_post_meta( $p->ID, '_price', true ),
-						'regular_price'  => (string) get_post_meta( $p->ID, '_regular_price', true ),
+						self::STR_REGULAR_PRICE  => (string) get_post_meta( $p->ID, self::STR_REGULAR_PRICE_2, true ),
 						'author'         => (int) ( $p->post_author ?? 0 ),
 						'virtual'        => 'yes' === get_post_meta( $p->ID, '_virtual', true ),
-						'featured_image' => $thumb_id,
+						self::STR_FEATURED_IMAGE => $thumb_id,
 					);
 				}
 				return array( 'products' => $items, 'total' => count( $items ) );
 
 			case 'get-product':
-				$id = (int) ( $in['product_id'] ?? 0 );
+				$id = (int) ( $in[self::STR_PRODUCT_ID] ?? 0 );
 				$p  = get_post( $id );
 				if ( ! $p || 'product' !== $p->post_type ) {
 					return new WP_Error( 'not_found', __( 'Product not found.', 'emcp-tools' ) );
@@ -139,17 +153,17 @@ class EMCP_Tools_Woo_Integration {
 				return array(
 					'id'            => (int) $p->ID,
 					'name'          => (string) $p->post_title,
-					'description'   => (string) $p->post_content,
+					self::STR_DESCRIPTION   => (string) $p->post_content,
 					'author'        => (int) ( $p->post_author ?? 0 ),
 					'status'        => (string) $p->post_status,
 					'sku'           => (string) get_post_meta( $p->ID, '_sku', true ),
 					'price'         => (string) get_post_meta( $p->ID, '_price', true ),
-					'regular_price' => (string) get_post_meta( $p->ID, '_regular_price', true ),
-					'sale_price'    => (string) get_post_meta( $p->ID, '_sale_price', true ),
+					self::STR_REGULAR_PRICE => (string) get_post_meta( $p->ID, self::STR_REGULAR_PRICE_2, true ),
+					self::STR_SALE_PRICE    => (string) get_post_meta( $p->ID, self::STR_SALE_PRICE_2, true ),
 					'stock'         => get_post_meta( $p->ID, '_stock', true ),
 					'virtual'       => 'yes' === get_post_meta( $p->ID, '_virtual', true ),
-					'downloadable'  => 'yes' === get_post_meta( $p->ID, '_downloadable', true ),
-					'thumbnail_id'  => $thumb_id,
+					self::STR_DOWNLOADABLE  => 'yes' === get_post_meta( $p->ID, self::STR_DOWNLOADABLE_2, true ),
+					self::STR_THUMBNAIL_ID  => $thumb_id,
 					'permalink'     => (string) get_permalink( $id ),
 				);
 
@@ -159,11 +173,11 @@ class EMCP_Tools_Woo_Integration {
 				$vendors = array();
 				foreach ( $users as $u ) {
 					$store_settings = get_user_meta( $u->ID, 'wcfmmp_profile_settings', true );
-					$store_name     = is_array( $store_settings ) && ! empty( $store_settings['store_name'] ) ? $store_settings['store_name'] : $u->display_name;
+					$store_name     = is_array( $store_settings ) && ! empty( $store_settings[self::STR_STORE_NAME] ) ? $store_settings[self::STR_STORE_NAME] : $u->display_name;
 					$vendors[]      = array(
 						'id'         => (int) $u->ID,
 						'username'   => (string) $u->user_login,
-						'store_name' => (string) $store_name,
+						self::STR_STORE_NAME => (string) $store_name,
 						'email'      => (string) $u->user_email,
 					);
 				}
@@ -233,9 +247,9 @@ class EMCP_Tools_Woo_Integration {
 				$title     = sanitize_text_field( $in['name'] ?? $in['title'] ?? 'New Product' );
 				$post_data = array(
 					'post_type'    => 'product',
-					'post_status'  => sanitize_key( $in['status'] ?? 'publish' ),
+					self::STR_POST_STATUS  => sanitize_key( $in['status'] ?? 'publish' ),
 					'post_title'   => $title,
-					'post_content' => (string) ( $in['description'] ?? $in['content'] ?? '' ),
+					'post_content' => (string) ( $in[self::STR_DESCRIPTION] ?? $in['content'] ?? '' ),
 				);
 				if ( ! empty( $in['author'] ) || ! empty( $in['vendor_id'] ) ) {
 					$post_data['post_author'] = absint( $in['author'] ?? $in['vendor_id'] );
@@ -247,18 +261,18 @@ class EMCP_Tools_Woo_Integration {
 
 				if ( isset( $in['price'] ) ) {
 					update_post_meta( $id, '_price', sanitize_text_field( (string) $in['price'] ) );
-					update_post_meta( $id, '_regular_price', sanitize_text_field( (string) $in['price'] ) );
+					update_post_meta( $id, self::STR_REGULAR_PRICE_2, sanitize_text_field( (string) $in['price'] ) );
 				}
-				if ( isset( $in['regular_price'] ) ) {
-					update_post_meta( $id, '_regular_price', sanitize_text_field( (string) $in['regular_price'] ) );
+				if ( isset( $in[self::STR_REGULAR_PRICE] ) ) {
+					update_post_meta( $id, self::STR_REGULAR_PRICE_2, sanitize_text_field( (string) $in[self::STR_REGULAR_PRICE] ) );
 					if ( ! isset( $in['price'] ) ) {
-						update_post_meta( $id, '_price', sanitize_text_field( (string) $in['regular_price'] ) );
+						update_post_meta( $id, '_price', sanitize_text_field( (string) $in[self::STR_REGULAR_PRICE] ) );
 					}
 				}
-				if ( isset( $in['sale_price'] ) ) {
-					update_post_meta( $id, '_sale_price', sanitize_text_field( (string) $in['sale_price'] ) );
-					if ( '' !== trim( (string) $in['sale_price'] ) ) {
-						update_post_meta( $id, '_price', sanitize_text_field( (string) $in['sale_price'] ) );
+				if ( isset( $in[self::STR_SALE_PRICE] ) ) {
+					update_post_meta( $id, self::STR_SALE_PRICE_2, sanitize_text_field( (string) $in[self::STR_SALE_PRICE] ) );
+					if ( '' !== trim( (string) $in[self::STR_SALE_PRICE] ) ) {
+						update_post_meta( $id, '_price', sanitize_text_field( (string) $in[self::STR_SALE_PRICE] ) );
 					}
 				}
 				if ( isset( $in['sku'] ) ) {
@@ -268,20 +282,20 @@ class EMCP_Tools_Woo_Integration {
 					$is_virtual = ( true === $in['virtual'] || 'yes' === $in['virtual'] || '1' === (string) $in['virtual'] ) ? 'yes' : 'no';
 					update_post_meta( $id, '_virtual', $is_virtual );
 				}
-				if ( isset( $in['downloadable'] ) ) {
-					$is_dl = ( true === $in['downloadable'] || 'yes' === $in['downloadable'] || '1' === (string) $in['downloadable'] ) ? 'yes' : 'no';
-					update_post_meta( $id, '_downloadable', $is_dl );
+				if ( isset( $in[self::STR_DOWNLOADABLE] ) ) {
+					$is_dl = ( true === $in[self::STR_DOWNLOADABLE] || 'yes' === $in[self::STR_DOWNLOADABLE] || '1' === (string) $in[self::STR_DOWNLOADABLE] ) ? 'yes' : 'no';
+					update_post_meta( $id, self::STR_DOWNLOADABLE_2, $is_dl );
 				}
-				if ( ! empty( $in['featured_image'] ) || ! empty( $in['thumbnail_id'] ) ) {
-					$thumb_id = absint( $in['featured_image'] ?? $in['thumbnail_id'] );
+				if ( ! empty( $in[self::STR_FEATURED_IMAGE] ) || ! empty( $in[self::STR_THUMBNAIL_ID] ) ) {
+					$thumb_id = absint( $in[self::STR_FEATURED_IMAGE] ?? $in[self::STR_THUMBNAIL_ID] );
 					if ( $thumb_id && function_exists( 'set_post_thumbnail' ) ) {
 						set_post_thumbnail( $id, $thumb_id );
 					}
 				}
-				if ( ! empty( $in['categories'] ) && function_exists( 'wp_set_object_terms' ) ) {
-					wp_set_object_terms( $id, (array) $in['categories'], 'product_cat' );
+				if ( ! empty( $in[self::STR_CATEGORIES] ) && function_exists( self::STR_WP_SET_OBJECT_TERMS ) ) {
+					wp_set_object_terms( $id, (array) $in[self::STR_CATEGORIES], 'product_cat' );
 				}
-				if ( ! empty( $in['tags'] ) && function_exists( 'wp_set_object_terms' ) ) {
+				if ( ! empty( $in['tags'] ) && function_exists( self::STR_WP_SET_OBJECT_TERMS ) ) {
 					wp_set_object_terms( $id, (array) $in['tags'], 'product_tag' );
 				}
 				if ( isset( $in['meta'] ) && is_array( $in['meta'] ) ) {
@@ -291,12 +305,12 @@ class EMCP_Tools_Woo_Integration {
 				}
 				return array(
 					'success'    => true,
-					'product_id' => $id,
+					self::STR_PRODUCT_ID => $id,
 					'edit_link'  => admin_url( 'post.php?post=' . $id . '&action=edit' ),
 				);
 
 			case 'update-product':
-				$id = (int) ( $in['product_id'] ?? 0 );
+				$id = (int) ( $in[self::STR_PRODUCT_ID] ?? 0 );
 				if ( ! $id ) {
 					return new WP_Error( 'missing_id', __( 'product_id required.', 'emcp-tools' ) );
 				}
@@ -304,11 +318,11 @@ class EMCP_Tools_Woo_Integration {
 				if ( isset( $in['name'] ) || isset( $in['title'] ) ) {
 					$post_update['post_title'] = sanitize_text_field( $in['name'] ?? $in['title'] );
 				}
-				if ( isset( $in['description'] ) || isset( $in['content'] ) ) {
-					$post_update['post_content'] = (string) ( $in['description'] ?? $in['content'] );
+				if ( isset( $in[self::STR_DESCRIPTION] ) || isset( $in['content'] ) ) {
+					$post_update['post_content'] = (string) ( $in[self::STR_DESCRIPTION] ?? $in['content'] );
 				}
 				if ( isset( $in['status'] ) ) {
-					$post_update['post_status'] = sanitize_key( $in['status'] );
+					$post_update[self::STR_POST_STATUS] = sanitize_key( $in['status'] );
 				}
 				if ( ! empty( $in['author'] ) || ! empty( $in['vendor_id'] ) ) {
 					$post_update['post_author'] = absint( $in['author'] ?? $in['vendor_id'] );
@@ -318,18 +332,18 @@ class EMCP_Tools_Woo_Integration {
 				}
 				if ( isset( $in['price'] ) ) {
 					update_post_meta( $id, '_price', sanitize_text_field( (string) $in['price'] ) );
-					update_post_meta( $id, '_regular_price', sanitize_text_field( (string) $in['price'] ) );
+					update_post_meta( $id, self::STR_REGULAR_PRICE_2, sanitize_text_field( (string) $in['price'] ) );
 				}
-				if ( isset( $in['regular_price'] ) ) {
-					update_post_meta( $id, '_regular_price', sanitize_text_field( (string) $in['regular_price'] ) );
+				if ( isset( $in[self::STR_REGULAR_PRICE] ) ) {
+					update_post_meta( $id, self::STR_REGULAR_PRICE_2, sanitize_text_field( (string) $in[self::STR_REGULAR_PRICE] ) );
 					if ( ! isset( $in['price'] ) ) {
-						update_post_meta( $id, '_price', sanitize_text_field( (string) $in['regular_price'] ) );
+						update_post_meta( $id, '_price', sanitize_text_field( (string) $in[self::STR_REGULAR_PRICE] ) );
 					}
 				}
-				if ( isset( $in['sale_price'] ) ) {
-					update_post_meta( $id, '_sale_price', sanitize_text_field( (string) $in['sale_price'] ) );
-					if ( '' !== trim( (string) $in['sale_price'] ) ) {
-						update_post_meta( $id, '_price', sanitize_text_field( (string) $in['sale_price'] ) );
+				if ( isset( $in[self::STR_SALE_PRICE] ) ) {
+					update_post_meta( $id, self::STR_SALE_PRICE_2, sanitize_text_field( (string) $in[self::STR_SALE_PRICE] ) );
+					if ( '' !== trim( (string) $in[self::STR_SALE_PRICE] ) ) {
+						update_post_meta( $id, '_price', sanitize_text_field( (string) $in[self::STR_SALE_PRICE] ) );
 					}
 				}
 				if ( isset( $in['sku'] ) ) {
@@ -339,22 +353,22 @@ class EMCP_Tools_Woo_Integration {
 					$is_virtual = ( true === $in['virtual'] || 'yes' === $in['virtual'] || '1' === (string) $in['virtual'] ) ? 'yes' : 'no';
 					update_post_meta( $id, '_virtual', $is_virtual );
 				}
-				if ( isset( $in['downloadable'] ) ) {
-					$is_dl = ( true === $in['downloadable'] || 'yes' === $in['downloadable'] || '1' === (string) $in['downloadable'] ) ? 'yes' : 'no';
-					update_post_meta( $id, '_downloadable', $is_dl );
+				if ( isset( $in[self::STR_DOWNLOADABLE] ) ) {
+					$is_dl = ( true === $in[self::STR_DOWNLOADABLE] || 'yes' === $in[self::STR_DOWNLOADABLE] || '1' === (string) $in[self::STR_DOWNLOADABLE] ) ? 'yes' : 'no';
+					update_post_meta( $id, self::STR_DOWNLOADABLE_2, $is_dl );
 				}
-				if ( isset( $in['featured_image'] ) || isset( $in['thumbnail_id'] ) ) {
-					$thumb_id = absint( $in['featured_image'] ?? $in['thumbnail_id'] );
+				if ( isset( $in[self::STR_FEATURED_IMAGE] ) || isset( $in[self::STR_THUMBNAIL_ID] ) ) {
+					$thumb_id = absint( $in[self::STR_FEATURED_IMAGE] ?? $in[self::STR_THUMBNAIL_ID] );
 					if ( $thumb_id && function_exists( 'set_post_thumbnail' ) ) {
 						set_post_thumbnail( $id, $thumb_id );
 					} elseif ( 0 === $thumb_id && function_exists( 'delete_post_thumbnail' ) ) {
 						delete_post_thumbnail( $id );
 					}
 				}
-				if ( isset( $in['categories'] ) && function_exists( 'wp_set_object_terms' ) ) {
-					wp_set_object_terms( $id, (array) $in['categories'], 'product_cat' );
+				if ( isset( $in[self::STR_CATEGORIES] ) && function_exists( self::STR_WP_SET_OBJECT_TERMS ) ) {
+					wp_set_object_terms( $id, (array) $in[self::STR_CATEGORIES], 'product_cat' );
 				}
-				if ( isset( $in['tags'] ) && function_exists( 'wp_set_object_terms' ) ) {
+				if ( isset( $in['tags'] ) && function_exists( self::STR_WP_SET_OBJECT_TERMS ) ) {
 					wp_set_object_terms( $id, (array) $in['tags'], 'product_tag' );
 				}
 				if ( isset( $in['meta'] ) && is_array( $in['meta'] ) ) {
@@ -362,13 +376,13 @@ class EMCP_Tools_Woo_Integration {
 						update_post_meta( $id, sanitize_key( $mk ), $mv );
 					}
 				}
-				return array( 'success' => true, 'product_id' => $id );
+				return array( 'success' => true, self::STR_PRODUCT_ID => $id );
 
 			case 'delete-product':
 				if ( empty( $in['confirm'] ) ) {
 					return new WP_Error( 'confirmation_required', __( 'Must provide confirm: true to delete a product.', 'emcp-tools' ) );
 				}
-				$id = (int) ( $in['product_id'] ?? 0 );
+				$id = (int) ( $in[self::STR_PRODUCT_ID] ?? 0 );
 				return array( 'success' => (bool) wp_delete_post( $id, true ) );
 
 			case 'update-order':
@@ -377,7 +391,7 @@ class EMCP_Tools_Woo_Integration {
 					return new WP_Error( 'missing_id', __( 'order_id required.', 'emcp-tools' ) );
 				}
 				if ( isset( $in['status'] ) ) {
-					wp_update_post( array( 'ID' => $id, 'post_status' => sanitize_key( $in['status'] ) ) );
+					wp_update_post( array( 'ID' => $id, self::STR_POST_STATUS => sanitize_key( $in['status'] ) ) );
 				}
 				return array( 'success' => true, 'order_id' => $id );
 

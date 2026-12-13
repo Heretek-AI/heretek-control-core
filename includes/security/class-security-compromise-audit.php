@@ -26,7 +26,21 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Security_Compromise_Audit {
 
-	const MAX_DIRS           = 60000;
+	private const STR_COMPROMISE_TWIN_FOLDER = 'compromise_twin_folder';
+    private const STR_COMPROMISE = 'compromise';
+    private const STR_HIDDEN_TWIN_FOLDERS = 'Hidden twin folders';
+    private const STR_TRUNCATED_REASON = 'truncated_reason';
+    private const STR_COMPROMISE_TIMESTOMP = 'compromise_timestomp';
+    private const STR_BACK_DATED_FILES = 'Back-dated files';
+    private const STR_COMPROMISE_CLOAKING = 'compromise_cloaking';
+    private const STR_SEARCH_ENGINE_CLOAKING = 'Search-engine cloaking';
+    private const STR_COMPROMISE_PUBLIC_BACKUP = 'compromise_public_backup';
+    private const STR_PUBLICLY_DOWNLOADABLE_BACKUPS = 'Publicly downloadable backups';
+    private const STR_COMPROMISE_MU_PLUGINS = 'compromise_mu_plugins';
+    private const STR_MUST_USE_PLUGINS = 'Must-use plugins';
+    private const STR_COMPROMISE_ORPHAN_CRON = 'compromise_orphan_cron';
+    private const STR_ORPHANED_SCHEDULED_TASKS = 'Orphaned scheduled tasks';
+    const MAX_DIRS           = 60000;
 	const MAX_FILES          = 300000;  // Directory entries visited (stat only, never read).
 	const TIME_BUDGET        = 20;      // seconds.
 	const MAX_LISTED         = 20;      // Offending items listed in a finding value.
@@ -108,9 +122,9 @@ class EMCP_Tools_Security_Compromise_Audit {
 
 		if ( empty( $critical ) && empty( $warning ) ) {
 			if ( null !== $truncated_reason ) {
-				return EMCP_Tools_Security_Finding::make( 'compromise_twin_folder', 'compromise', 'Hidden twin folders', 'info', array( 'count' => 0, 'paths' => array(), 'truncated_reason' => $truncated_reason ), self::partial_message( 'folders named like their parent folder' ), self::PARTIAL_RECOMMENDATION );
+				return EMCP_Tools_Security_Finding::make( self::STR_COMPROMISE_TWIN_FOLDER, self::STR_COMPROMISE, self::STR_HIDDEN_TWIN_FOLDERS, 'info', array( 'count' => 0, 'paths' => array(), self::STR_TRUNCATED_REASON => $truncated_reason ), self::partial_message( 'folders named like their parent folder' ), self::PARTIAL_RECOMMENDATION );
 			}
-			return EMCP_Tools_Security_Finding::make( 'compromise_twin_folder', 'compromise', 'Hidden twin folders', 'pass', array( 'count' => 0, 'paths' => array() ), 'No suspicious folders named like their parent folder were found.' );
+			return EMCP_Tools_Security_Finding::make( self::STR_COMPROMISE_TWIN_FOLDER, self::STR_COMPROMISE, self::STR_HIDDEN_TWIN_FOLDERS, 'pass', array( 'count' => 0, 'paths' => array() ), 'No suspicious folders named like their parent folder were found.' );
 		}
 
 		$flagged = array_merge( $critical, $warning );
@@ -120,18 +134,18 @@ class EMCP_Tools_Security_Compromise_Audit {
 			'paths'         => array_slice( $flagged, 0, self::MAX_LISTED ),
 		);
 		if ( null !== $truncated_reason ) {
-			$value['truncated_reason'] = $truncated_reason;
+			$value[self::STR_TRUNCATED_REASON] = $truncated_reason;
 		}
 
 		if ( ! empty( $critical ) ) {
 			return EMCP_Tools_Security_Finding::make(
-				'compromise_twin_folder', 'compromise', 'Hidden twin folders', 'critical', $value,
+				self::STR_COMPROMISE_TWIN_FOLDER, self::STR_COMPROMISE, self::STR_HIDDEN_TWIN_FOLDERS, 'critical', $value,
 				sprintf( '%d folder(s) named exactly like their parent folder contain their own .htaccess file, the layout attackers use to hide backdoors (e.g. plugins/foo/prompts/prompts/).', count( $critical ) ),
 				'Inspect each listed folder: a twin folder with its own .htaccess plus index.php or random-named PHP/decoy files is a backdoor drop. Delete it, then compare the parent plugin/theme against a fresh copy and rotate all passwords and keys.'
 			);
 		}
 		return EMCP_Tools_Security_Finding::make(
-			'compromise_twin_folder', 'compromise', 'Hidden twin folders', 'warning', $value,
+			self::STR_COMPROMISE_TWIN_FOLDER, self::STR_COMPROMISE, self::STR_HIDDEN_TWIN_FOLDERS, 'warning', $value,
 			sprintf( '%d folder(s) named exactly like their parent folder contain PHP files that do not match the folder name.', count( $warning ) ),
 			'Check the listed folders against a fresh copy of the plugin/theme they sit in; delete any PHP file the original does not ship.'
 		);
@@ -173,10 +187,10 @@ class EMCP_Tools_Security_Compromise_Audit {
 	public function evaluate_timestomp( array $files, int $now, array $sensitive_prefixes = array( 'wp-content/mu-plugins', 'wp-includes' ), ?string $truncated_reason = null ): array {
 		$flagged = $this->find_timestomped( $files, $now );
 		if ( empty( $flagged ) && null !== $truncated_reason ) {
-			return EMCP_Tools_Security_Finding::make( 'compromise_timestomp', 'compromise', 'Back-dated files', 'info', array( 'count' => 0, 'files' => array(), 'truncated_reason' => $truncated_reason ), self::partial_message( 'back-dated PHP files' ), self::PARTIAL_RECOMMENDATION );
+			return EMCP_Tools_Security_Finding::make( self::STR_COMPROMISE_TIMESTOMP, self::STR_COMPROMISE, self::STR_BACK_DATED_FILES, 'info', array( 'count' => 0, 'files' => array(), self::STR_TRUNCATED_REASON => $truncated_reason ), self::partial_message( 'back-dated PHP files' ), self::PARTIAL_RECOMMENDATION );
 		}
 		if ( empty( $flagged ) ) {
-			return EMCP_Tools_Security_Finding::make( 'compromise_timestomp', 'compromise', 'Back-dated files', 'pass', array( 'count' => 0, 'files' => array() ), sprintf( 'No PHP file changed in the last %d days carries a much older modification date.', self::TIMESTOMP_DAYS ) );
+			return EMCP_Tools_Security_Finding::make( self::STR_COMPROMISE_TIMESTOMP, self::STR_COMPROMISE, self::STR_BACK_DATED_FILES, 'pass', array( 'count' => 0, 'files' => array() ), sprintf( 'No PHP file changed in the last %d days carries a much older modification date.', self::TIMESTOMP_DAYS ) );
 		}
 
 		$sensitive = 0;
@@ -197,7 +211,7 @@ class EMCP_Tools_Security_Compromise_Audit {
 
 		$value  = array( 'count' => count( $flagged ), 'in_core_or_mu' => $sensitive, 'files' => $listed );
 		if ( null !== $truncated_reason ) {
-			$value['truncated_reason'] = $truncated_reason;
+			$value[self::STR_TRUNCATED_REASON] = $truncated_reason;
 		}
 		$how    = 'Compare each file against a fresh copy of WordPress core or the plugin/theme it belongs to. Restoring a backup, cp -p, rsync -a or an FTP client that preserves timestamps can also cause this, so only files that differ from the original matter.';
 		$status = $sensitive > 0 ? 'critical' : 'warning';
@@ -205,7 +219,7 @@ class EMCP_Tools_Security_Compromise_Audit {
 			? sprintf( '%d PHP file(s) in the WordPress root, wp-includes or mu-plugins were written in the last %d days but carry a modification date more than %d days older. Attackers back-date dropped files to hide them.', $sensitive, self::TIMESTOMP_DAYS, self::TIMESTOMP_GAP_DAYS )
 			: sprintf( '%d PHP file(s) were written in the last %d days but carry a modification date more than %d days older.', count( $flagged ), self::TIMESTOMP_DAYS, self::TIMESTOMP_GAP_DAYS );
 
-		return EMCP_Tools_Security_Finding::make( 'compromise_timestomp', 'compromise', 'Back-dated files', $status, $value, $msg, $how . ' Delete anything that is not part of the original.' );
+		return EMCP_Tools_Security_Finding::make( self::STR_COMPROMISE_TIMESTOMP, self::STR_COMPROMISE, self::STR_BACK_DATED_FILES, $status, $value, $msg, $how . ' Delete anything that is not part of the original.' );
 	}
 
 	/**
@@ -237,7 +251,7 @@ class EMCP_Tools_Security_Compromise_Audit {
 					'bot'     => empty( $bot['ok'] ) ? (string) ( $bot['error'] ?? 'request failed' ) : null,
 				)
 			);
-			return EMCP_Tools_Security_Finding::make( 'compromise_cloaking', 'compromise', 'Search-engine cloaking', 'info', $errors, 'The homepage could not be fetched both as a visitor and as Googlebot, so cloaking could not be verified.', 'Re-run the scan; if loopback requests are blocked, compare the homepage with Google Search Console URL Inspection (live test).' );
+			return EMCP_Tools_Security_Finding::make( self::STR_COMPROMISE_CLOAKING, self::STR_COMPROMISE, self::STR_SEARCH_ENGINE_CLOAKING, 'info', $errors, 'The homepage could not be fetched both as a visitor and as Googlebot, so cloaking could not be verified.', 'Re-run the scan; if loopback requests are blocked, compare the homepage with Google Search Console URL Inspection (live test).' );
 		}
 
 		$v_status = (int) ( $visitor['status'] ?? 0 );
@@ -258,7 +272,7 @@ class EMCP_Tools_Security_Compromise_Audit {
 		// Firewalls (Cloudflare, Wordfence, ...) block fake Googlebots that do not
 		// come from Google's IP ranges. That is a refusal, not cloaking.
 		if ( $v_ok && in_array( $b_status, array( 403, 429, 503 ), true ) ) {
-			return EMCP_Tools_Security_Finding::make( 'compromise_cloaking', 'compromise', 'Search-engine cloaking', 'warning', $value, sprintf( 'The Googlebot request was refused (HTTP %d) while visitors get HTTP %d, most likely a firewall rule against fake Googlebots, so cloaking could not be verified.', $b_status, $v_status ), 'Confirm with Google Search Console URL Inspection (live test) that Google sees your real homepage title and content.' );
+			return EMCP_Tools_Security_Finding::make( self::STR_COMPROMISE_CLOAKING, self::STR_COMPROMISE, self::STR_SEARCH_ENGINE_CLOAKING, 'warning', $value, sprintf( 'The Googlebot request was refused (HTTP %d) while visitors get HTTP %d, most likely a firewall rule against fake Googlebots, so cloaking could not be verified.', $b_status, $v_status ), 'Confirm with Google Search Console URL Inspection (live test) that Google sees your real homepage title and content.' );
 		}
 
 		$reasons = array();
@@ -273,11 +287,11 @@ class EMCP_Tools_Security_Compromise_Audit {
 		}
 
 		if ( empty( $reasons ) ) {
-			return EMCP_Tools_Security_Finding::make( 'compromise_cloaking', 'compromise', 'Search-engine cloaking', 'pass', $value, 'Googlebot and visitors receive the same homepage.' );
+			return EMCP_Tools_Security_Finding::make( self::STR_COMPROMISE_CLOAKING, self::STR_COMPROMISE, self::STR_SEARCH_ENGINE_CLOAKING, 'pass', $value, 'Googlebot and visitors receive the same homepage.' );
 		}
 		$value['reasons'] = $reasons;
 		return EMCP_Tools_Security_Finding::make(
-			'compromise_cloaking', 'compromise', 'Search-engine cloaking', 'critical', $value,
+			self::STR_COMPROMISE_CLOAKING, self::STR_COMPROMISE, self::STR_SEARCH_ENGINE_CLOAKING, 'critical', $value,
 			sprintf( 'Googlebot is served a different homepage than visitors (%s): the signature of SEO-spam cloaking malware.', implode( ', ', $reasons ) ),
 			'Compare the root index.php, .htaccess, wp-config.php and every mu-plugin against fresh copies; look for code that runs before WordPress loads and checks the user agent. Then request re-indexing in Google Search Console.'
 		);
@@ -297,7 +311,7 @@ class EMCP_Tools_Security_Compromise_Audit {
 	 */
 	public function evaluate_public_backups( array $candidates ): array {
 		if ( empty( $candidates ) ) {
-			return EMCP_Tools_Security_Finding::make( 'compromise_public_backup', 'compromise', 'Publicly downloadable backups', 'pass', array( 'count' => 0, 'files' => array() ), 'No backup archives were found in the usual backup folders or the site root.' );
+			return EMCP_Tools_Security_Finding::make( self::STR_COMPROMISE_PUBLIC_BACKUP, self::STR_COMPROMISE, self::STR_PUBLICLY_DOWNLOADABLE_BACKUPS, 'pass', array( 'count' => 0, 'files' => array() ), 'No backup archives were found in the usual backup folders or the site root.' );
 		}
 
 		$blocked_codes = array( 401, 403, 404, 410 );
@@ -334,19 +348,19 @@ class EMCP_Tools_Security_Compromise_Audit {
 
 		if ( $public > 0 ) {
 			return EMCP_Tools_Security_Finding::make(
-				'compromise_public_backup', 'compromise', 'Publicly downloadable backups', 'critical', $value,
+				self::STR_COMPROMISE_PUBLIC_BACKUP, self::STR_COMPROMISE, self::STR_PUBLICLY_DOWNLOADABLE_BACKUPS, 'critical', $value,
 				sprintf( '%d backup file(s) can be downloaded by anyone (HTTP 200). A site backup can expose a full copy of the database and the wp-config.php secrets.', $public ),
 				'Move backups off the web root (or to remote storage) and delete the public copies now; block the backup folder with a deny rule. Assume the database leaked: rotate admin passwords, database password and the wp-config.php salts.'
 			);
 		}
 		if ( $unknown > 0 ) {
 			return EMCP_Tools_Security_Finding::make(
-				'compromise_public_backup', 'compromise', 'Publicly downloadable backups', 'warning', $value,
+				self::STR_COMPROMISE_PUBLIC_BACKUP, self::STR_COMPROMISE, self::STR_PUBLICLY_DOWNLOADABLE_BACKUPS, 'warning', $value,
 				sprintf( '%d backup file(s) sit inside the web root and their public reachability could not be confirmed.', $unknown ),
 				'Open each listed file URL in a private browser window; if it downloads, move the backups off the web root and block the folder.'
 			);
 		}
-		return EMCP_Tools_Security_Finding::make( 'compromise_public_backup', 'compromise', 'Publicly downloadable backups', 'pass', $value, $inferred > 0
+		return EMCP_Tools_Security_Finding::make( self::STR_COMPROMISE_PUBLIC_BACKUP, self::STR_COMPROMISE, self::STR_PUBLICLY_DOWNLOADABLE_BACKUPS, 'pass', $value, $inferred > 0
 			? sprintf( 'Backup files exist but are not downloadable over the web (401/403/404). %d unchecked file(s) sit in folders where every checked file was blocked.', $inferred )
 			: 'Backup files exist but are not downloadable over the web (401/403/404).' );
 	}
@@ -361,7 +375,7 @@ class EMCP_Tools_Security_Compromise_Audit {
 	 */
 	public function evaluate_mu_plugins( array $files, array $active_slugs = array(), array $backdated = array() ): array {
 		if ( empty( $files ) ) {
-			return EMCP_Tools_Security_Finding::make( 'compromise_mu_plugins', 'compromise', 'Must-use plugins', 'pass', array( 'count' => 0, 'files' => array() ), 'No must-use plugins are installed.' );
+			return EMCP_Tools_Security_Finding::make( self::STR_COMPROMISE_MU_PLUGINS, self::STR_COMPROMISE, self::STR_MUST_USE_PLUGINS, 'pass', array( 'count' => 0, 'files' => array() ), 'No must-use plugins are installed.' );
 		}
 
 		$active    = array_map( 'strtolower', $active_slugs );
@@ -397,12 +411,12 @@ class EMCP_Tools_Security_Compromise_Audit {
 		if ( ! empty( $suspect ) ) {
 			$value['suspicious'] = array_slice( $suspect, 0, self::MAX_LISTED );
 			return EMCP_Tools_Security_Finding::make(
-				'compromise_mu_plugins', 'compromise', 'Must-use plugins', 'warning', $value,
+				self::STR_COMPROMISE_MU_PLUGINS, self::STR_COMPROMISE, self::STR_MUST_USE_PLUGINS, 'warning', $value,
 				sprintf( '%d must-use plugin(s) look suspicious (named like a regular plugin, or back-dated). Real plugins never install themselves under their own name in mu-plugins, and mu-plugins never appear on the Plugins screen.', count( $suspect ) ),
 				'Open each suspicious file in wp-content/mu-plugins. If you or your host did not put it there, delete it and check the rest of the site for the same code.'
 			);
 		}
-		return EMCP_Tools_Security_Finding::make( 'compromise_mu_plugins', 'compromise', 'Must-use plugins', 'info', $value, sprintf( '%d must-use plugin(s) installed; none looks suspicious. Confirm you recognise each one, because they run on every request and are hidden from the Plugins screen.', count( $files ) ) );
+		return EMCP_Tools_Security_Finding::make( self::STR_COMPROMISE_MU_PLUGINS, self::STR_COMPROMISE, self::STR_MUST_USE_PLUGINS, 'info', $value, sprintf( '%d must-use plugin(s) installed; none looks suspicious. Confirm you recognise each one, because they run on every request and are hidden from the Plugins screen.', count( $files ) ) );
 	}
 
 	/**
@@ -413,7 +427,7 @@ class EMCP_Tools_Security_Compromise_Audit {
 	 */
 	public function evaluate_orphan_cron( array $hooks ): array {
 		if ( empty( $hooks ) ) {
-			return EMCP_Tools_Security_Finding::make( 'compromise_orphan_cron', 'compromise', 'Orphaned scheduled tasks', 'pass', array( 'count' => 0, 'hooks' => array() ), 'Every scheduled task has a callback attached.' );
+			return EMCP_Tools_Security_Finding::make( self::STR_COMPROMISE_ORPHAN_CRON, self::STR_COMPROMISE, self::STR_ORPHANED_SCHEDULED_TASKS, 'pass', array( 'count' => 0, 'hooks' => array() ), 'Every scheduled task has a callback attached.' );
 		}
 
 		$suspect = array();
@@ -431,13 +445,13 @@ class EMCP_Tools_Security_Compromise_Audit {
 		if ( ! empty( $suspect ) ) {
 			$value = array( 'count' => count( $hooks ), 'suspicious' => array_slice( $suspect, 0, self::MAX_LISTED ), 'hooks' => $listed );
 			return EMCP_Tools_Security_Finding::make(
-				'compromise_orphan_cron', 'compromise', 'Orphaned scheduled tasks', 'warning', $value,
+				self::STR_COMPROMISE_ORPHAN_CRON, self::STR_COMPROMISE, self::STR_ORPHANED_SCHEDULED_TASKS, 'warning', $value,
 				sprintf( '%d scheduled task(s) with no callback have names typical of re-infection jobs (e.g. fm_cache_index_inject_cron).', count( $suspect ) ),
 				'Find the code that registers each listed hook (search the whole install, including mu-plugins and the database), remove it, then unschedule the hook (wp cron event delete <hook>).'
 			);
 		}
 		$value = array( 'count' => count( $hooks ), 'hooks' => $listed );
-		return EMCP_Tools_Security_Finding::make( 'compromise_orphan_cron', 'compromise', 'Orphaned scheduled tasks', 'info', $value, sprintf( '%d scheduled task(s) have no callback at scan time. Usually these are leftovers from removed plugins, or plugins that only attach callbacks during cron runs.', count( $hooks ) ) );
+		return EMCP_Tools_Security_Finding::make( self::STR_COMPROMISE_ORPHAN_CRON, self::STR_COMPROMISE, self::STR_ORPHANED_SCHEDULED_TASKS, 'info', $value, sprintf( '%d scheduled task(s) have no callback at scan time. Usually these are leftovers from removed plugins, or plugins that only attach callbacks during cron runs.', count( $hooks ) ) );
 	}
 
 	// ---- Live gather -------------------------------------------------------
@@ -466,8 +480,8 @@ class EMCP_Tools_Security_Compromise_Audit {
 		$backups = $this->gather_backups( $deadline );
 
 		$findings = array(
-			$this->evaluate_twin_folders( $walk['twins'], $walk['truncated_reason'] ),
-			$this->evaluate_timestomp( $walk['php'], $now, $sensitive, $walk['truncated_reason'] ),
+			$this->evaluate_twin_folders( $walk['twins'], $walk[self::STR_TRUNCATED_REASON] ),
+			$this->evaluate_timestomp( $walk['php'], $now, $sensitive, $walk[self::STR_TRUNCATED_REASON] ),
 			$this->evaluate_cloaking( $visitor, $bot ),
 			$this->evaluate_public_backups( $backups['candidates'] ),
 			$this->evaluate_mu_plugins( $this->gather_mu_plugins(), $this->active_plugin_slugs(), $backdated ),
@@ -479,8 +493,8 @@ class EMCP_Tools_Security_Compromise_Audit {
 			'stats'    => array(
 				'folders_walked'   => $walk['dirs'],
 				'files_seen'       => $walk['files'],
-				'truncated'        => null !== $walk['truncated_reason'],
-				'truncated_reason' => $walk['truncated_reason'],
+				'truncated'        => null !== $walk[self::STR_TRUNCATED_REASON],
+				self::STR_TRUNCATED_REASON => $walk[self::STR_TRUNCATED_REASON],
 				'cloaking_fetch'   => array(
 					'ok'    => ! empty( $visitor['ok'] ) && ! empty( $bot['ok'] ),
 					'error' => ! empty( $visitor['error'] ) ? $visitor['error'] : ( $bot['error'] ?? null ),
@@ -520,14 +534,14 @@ class EMCP_Tools_Security_Compromise_Audit {
 		$cutoff = $now - self::TIMESTOMP_DAYS * 86400;
 		// The walk keeps a share of the budget back for the page fetches and backup checks.
 		$walk_until = min( microtime( true ) + self::TIME_BUDGET, $deadline - max( 0.0, ( $deadline - microtime( true ) ) * 0.25 ) );
-		$out     = array( 'twins' => array(), 'php' => array(), 'dirs' => 0, 'files' => 0, 'truncated_reason' => null );
+		$out     = array( 'twins' => array(), 'php' => array(), 'dirs' => 0, 'files' => 0, self::STR_TRUNCATED_REASON => null );
 
 		foreach ( $roots as $root ) {
 			$stack = array( $root );
 			while ( ! empty( $stack ) ) {
 				$reason = $this->walk_stop_reason( $out['dirs'], $out['files'], $walk_until );
 				if ( null !== $reason ) {
-					$out['truncated_reason'] = $reason;
+					$out[self::STR_TRUNCATED_REASON] = $reason;
 					return $out;
 				}
 				$dir = array_pop( $stack );

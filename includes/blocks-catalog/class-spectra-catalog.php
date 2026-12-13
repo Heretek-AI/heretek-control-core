@@ -23,7 +23,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Spectra_Catalog {
 
-	const PLUGIN_FILE = 'ultimate-addons-for-gutenberg/ultimate-addons-for-gutenberg.php';
+	private const STR_UAGB_BLOCK_MODULE = 'UAGB_Block_Module';
+    const PLUGIN_FILE = 'ultimate-addons-for-gutenberg/ultimate-addons-for-gutenberg.php';
 	const PLUGIN_SLUG = 'ultimate-addons-for-gutenberg';
 
 	/**
@@ -98,7 +99,7 @@ class EMCP_Tools_Spectra_Catalog {
 	public static function is_active(): bool {
 		return function_exists( 'is_plugin_active' )
 			? is_plugin_active( self::PLUGIN_FILE )
-			: class_exists( 'UAGB_Block_Module' );
+			: class_exists( self::STR_UAGB_BLOCK_MODULE );
 	}
 
 	/**
@@ -109,7 +110,7 @@ class EMCP_Tools_Spectra_Catalog {
 	 * @return array<int,array>
 	 */
 	public static function blocks_index( string $category = '', string $search = '' ): array {
-		$info   = class_exists( 'UAGB_Block_Module' ) ? (array) UAGB_Block_Module::get_blocks_info() : array();
+		$info   = class_exists( self::STR_UAGB_BLOCK_MODULE ) ? (array) UAGB_Block_Module::get_blocks_info() : array();
 		$search = strtolower( trim( $search ) );
 		$out    = array();
 
@@ -149,7 +150,7 @@ class EMCP_Tools_Spectra_Catalog {
 	 * @return array|null
 	 */
 	public static function block_meta( string $name ): ?array {
-		$info = class_exists( 'UAGB_Block_Module' ) ? (array) UAGB_Block_Module::get_blocks_info() : array();
+		$info = class_exists( self::STR_UAGB_BLOCK_MODULE ) ? (array) UAGB_Block_Module::get_blocks_info() : array();
 		return isset( $info[ $name ] ) ? (array) $info[ $name ] : null;
 	}
 

@@ -13,7 +13,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class EMCP_Tools_Context_Sections {
 
-	const OPTION         = 'emcp_tools_context_sections';
+	private const STR_WOOCOMMERCE = 'woocommerce';
+    private const STR_ELEMENTOR_MCP_NOTE = 'elementor_mcp_note';
+    private const STR_WP_COUNT_POSTS = 'wp_count_posts';
+    const OPTION         = 'emcp_tools_context_sections';
 	const PROFILE_OPTION = 'emcp_tools_site_profile';
 	const CACHE_KEY      = 'emcp_tools_context_detected';
 	const CACHE_TTL      = 43200;
@@ -27,8 +30,8 @@ final class EMCP_Tools_Context_Sections {
 			'global_styles'      => array( 'label' => __( 'Global styles', 'emcp-tools' ), 'icon' => 'sparkles', 'default' => true ),
 			'structure'          => array( 'label' => __( 'Site structure', 'emcp-tools' ), 'icon' => 'layout-grid', 'default' => true ),
 			'plugins'            => array( 'label' => __( 'Active plugins', 'emcp-tools' ), 'icon' => 'plug', 'default' => true ),
-			'woocommerce'        => array( 'label' => __( 'WooCommerce catalog', 'emcp-tools' ), 'icon' => 'store', 'default' => false ),
-			'elementor_mcp_note' => array( 'label' => __( "Elementor's MCP server", 'emcp-tools' ), 'icon' => 'server', 'default' => true ),
+			self::STR_WOOCOMMERCE        => array( 'label' => __( 'WooCommerce catalog', 'emcp-tools' ), 'icon' => 'store', 'default' => false ),
+			self::STR_ELEMENTOR_MCP_NOTE => array( 'label' => __( "Elementor's MCP server", 'emcp-tools' ), 'icon' => 'server', 'default' => true ),
 			'skills'             => array( 'label' => __( 'Skills catalog', 'emcp-tools' ), 'icon' => 'brain', 'default' => true ),
 			'memory'             => array( 'label' => __( 'Project memory', 'emcp-tools' ), 'icon' => 'history', 'default' => true ),
 		);
@@ -61,9 +64,9 @@ final class EMCP_Tools_Context_Sections {
 				array_keys( self::definitions() ),
 				static function ( string $id ): bool {
 					switch ( $id ) {
-						case 'woocommerce':
+						case self::STR_WOOCOMMERCE:
 							return self::woocommerce_active();
-						case 'elementor_mcp_note':
+						case self::STR_ELEMENTOR_MCP_NOTE:
 							return EMCP_Tools_Site_Context::elementor_mcp_enabled();
 						case 'skills':
 							return '' !== (string) apply_filters( 'emcp_tools_discovery_skills', '' );
@@ -95,7 +98,7 @@ final class EMCP_Tools_Context_Sections {
 			'theme'         => self::theme_summary(),
 			'global_styles' => self::styles_summary(),
 			'structure'     => self::structure_summary(),
-			'woocommerce'   => self::woocommerce_active() ? self::woocommerce_summary() : '',
+			self::STR_WOOCOMMERCE   => self::woocommerce_active() ? self::woocommerce_summary() : '',
 			'refreshedAt'   => time(),
 		);
 		set_transient( self::CACHE_KEY, $out, self::CACHE_TTL );
@@ -138,8 +141,8 @@ final class EMCP_Tools_Context_Sections {
 	}
 
 	private static function structure_summary(): string {
-		$pages = function_exists( 'wp_count_posts' ) ? (int) ( wp_count_posts( 'page' )->publish ?? 0 ) : 0;
-		$posts = function_exists( 'wp_count_posts' ) ? (int) ( wp_count_posts( 'post' )->publish ?? 0 ) : 0;
+		$pages = function_exists( self::STR_WP_COUNT_POSTS ) ? (int) ( wp_count_posts( 'page' )->publish ?? 0 ) : 0;
+		$posts = function_exists( self::STR_WP_COUNT_POSTS ) ? (int) ( wp_count_posts( 'post' )->publish ?? 0 ) : 0;
 		$menus = function_exists( 'wp_get_nav_menus' ) ? count( (array) wp_get_nav_menus() ) : 0;
 		return implode(
 			', ',
@@ -155,7 +158,7 @@ final class EMCP_Tools_Context_Sections {
 	}
 
 	private static function woocommerce_summary(): string {
-		$products = function_exists( 'wp_count_posts' ) ? (int) ( wp_count_posts( 'product' )->publish ?? 0 ) : 0;
+		$products = function_exists( self::STR_WP_COUNT_POSTS ) ? (int) ( wp_count_posts( 'product' )->publish ?? 0 ) : 0;
 		$cats     = function_exists( 'wp_count_terms' ) ? wp_count_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' => false ) ) : 0;
 		$cats     = is_numeric( $cats ) ? (int) $cats : 0;
 		/* translators: 1: products, 2: categories. */
@@ -183,7 +186,7 @@ final class EMCP_Tools_Context_Sections {
 					/* translators: %d: number of active plugins. */
 					$out[ $id ] = sprintf( _n( '%d active plugin', '%d active plugins', count( $active ), 'emcp-tools' ), count( $active ) );
 					break;
-				case 'elementor_mcp_note':
+				case self::STR_ELEMENTOR_MCP_NOTE:
 					$out[ $id ] = __( 'Tells agents which server to use for what', 'emcp-tools' );
 					break;
 				case 'skills':

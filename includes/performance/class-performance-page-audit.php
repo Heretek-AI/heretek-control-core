@@ -19,7 +19,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Performance_Page_Audit {
 
-	const FETCH_TIMEOUT     = 10;
+	private const STR_STATUS_CODE = 'status_code';
+    private const STR_RESPONSE_MS = 'response_ms';
+    private const STR_TOTAL_BYTES = 'total_bytes';
+    private const STR_PAGE_FETCH = 'page_fetch';
+    const FETCH_TIMEOUT     = 10;
 	const MAX_HTML_BYTES    = 2097152; // 2 MB cap for parsing.
 	const MAX_REDIRECTS     = 3;
 	const RESPONSE_WARN_MS  = 800;
@@ -54,9 +58,9 @@ class EMCP_Tools_Performance_Page_Audit {
 
 		return array(
 			'ok'          => ! empty( $fetched['ok'] ),
-			'status_code' => (int) ( $fetched['status_code'] ?? 0 ),
-			'response_ms' => (int) ( $fetched['response_ms'] ?? 0 ),
-			'total_bytes' => (int) ( $fetched['source_bytes'] ?? 0 ),
+			self::STR_STATUS_CODE => (int) ( $fetched[self::STR_STATUS_CODE] ?? 0 ),
+			self::STR_RESPONSE_MS => (int) ( $fetched[self::STR_RESPONSE_MS] ?? 0 ),
+			self::STR_TOTAL_BYTES => (int) ( $fetched['source_bytes'] ?? 0 ),
 			'headers'     => (array) ( $fetched['headers'] ?? array() ),
 			'body'        => (string) ( $fetched['body'] ?? '' ),
 			'error'       => $error ?: null,
@@ -106,24 +110,24 @@ class EMCP_Tools_Performance_Page_Audit {
 	public function analyze( array $fetched, bool $deep_assets ): array {
 		$page_fetch = array(
 			'ok'          => ! empty( $fetched['ok'] ),
-			'status_code' => (int) ( $fetched['status_code'] ?? 0 ),
-			'response_ms' => (int) ( $fetched['response_ms'] ?? 0 ),
-			'total_bytes' => (int) ( $fetched['total_bytes'] ?? 0 ),
+			self::STR_STATUS_CODE => (int) ( $fetched[self::STR_STATUS_CODE] ?? 0 ),
+			self::STR_RESPONSE_MS => (int) ( $fetched[self::STR_RESPONSE_MS] ?? 0 ),
+			self::STR_TOTAL_BYTES => (int) ( $fetched[self::STR_TOTAL_BYTES] ?? 0 ),
 			'error'       => $fetched['error'] ?? null,
 		);
 
 		if ( empty( $fetched['ok'] ) ) {
 			$findings = array(
-				EMCP_Tools_Performance_Finding::make( 'page_fetch', 'page', 'Page fetch', 'warning', false, sprintf( 'Could not fetch the page: %s', (string) ( $fetched['error'] ?? 'unknown error' ) ), 'The loopback request failed (often a local firewall, DNS, or self-SSL issue). Server and database checks are still reported.' ),
+				EMCP_Tools_Performance_Finding::make( self::STR_PAGE_FETCH, 'page', 'Page fetch', 'warning', false, sprintf( 'Could not fetch the page: %s', (string) ( $fetched['error'] ?? 'unknown error' ) ), 'The loopback request failed (often a local firewall, DNS, or self-SSL issue). Server and database checks are still reported.' ),
 			);
-			return array( 'findings' => $findings, 'page_fetch' => $page_fetch );
+			return array( 'findings' => $findings, self::STR_PAGE_FETCH => $page_fetch );
 		}
 
 		$headers  = (array) ( $fetched['headers'] ?? array() );
 		$body     = (string) ( $fetched['body'] ?? '' );
-		$bytes    = (int) ( $fetched['total_bytes'] ?? 0 );
-		$ms       = (int) ( $fetched['response_ms'] ?? 0 );
-		$status   = (int) ( $fetched['status_code'] ?? 0 );
+		$bytes    = (int) ( $fetched[self::STR_TOTAL_BYTES] ?? 0 );
+		$ms       = (int) ( $fetched[self::STR_RESPONSE_MS] ?? 0 );
+		$status   = (int) ( $fetched[self::STR_STATUS_CODE] ?? 0 );
 		$host     = (string) ( $fetched['host'] ?? '' );
 		$findings = array();
 
@@ -160,7 +164,7 @@ class EMCP_Tools_Performance_Page_Audit {
 			$findings = array_merge( $findings, $this->asset_findings( $dom, $host ) );
 		}
 
-		return array( 'findings' => $findings, 'page_fetch' => $page_fetch );
+		return array( 'findings' => $findings, self::STR_PAGE_FETCH => $page_fetch );
 	}
 
 	// ---- DOM helpers --------------------------------------------------

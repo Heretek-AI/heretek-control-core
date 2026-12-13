@@ -24,7 +24,25 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Page_Snapshot {
 
-	/**
+	private const STR_PERFORMANCE = 'performance';
+    private const STR_CONTAINERS = 'containers';
+    private const STR_BY_WIDGET_TYPE = 'by_widget_type';
+    private const STR_TOTAL_ELEMENTS = 'total_elements';
+    private const STR_WIDGETTYPE = 'widgetType';
+    private const STR_GLOBAL_COLORS = 'global_colors';
+    private const STR_GLOBAL_TYPOGRAPHY = 'global_typography';
+    private const STR_GLOBAL_CLASSES = 'global_classes';
+    private const STR_FONTS_IN_USE = 'fonts_in_use';
+    private const STR_COLORS_IN_USE = 'colors_in_use';
+    private const STR_GLOBALS = '__globals__';
+    private const STR_ELEMENT_ID = 'element_id';
+    private const STR_WORD_COUNT = 'word_count';
+    private const STR_IMAGE_COUNT = 'image_count';
+    private const STR_IMAGES_MISSING_ALT = 'images_missing_alt';
+    private const STR_LINK_COUNT = 'link_count';
+    private const STR_BUTTON_COUNT = 'button_count';
+    private const STR_HEADER_SIZE = 'header_size';
+    /**
 	 * The data access layer.
 	 *
 	 * @var EMCP_Tools_Data
@@ -176,10 +194,10 @@ class EMCP_Tools_Page_Snapshot {
 		$sections = array();
 
 		// Free: performance (page-level; needs manage_options).
-		if ( in_array( 'performance', $include, true ) ) {
-			$sections['performance'] = $this->cached_section(
+		if ( in_array( self::STR_PERFORMANCE, $include, true ) ) {
+			$sections[self::STR_PERFORMANCE] = $this->cached_section(
 				$post_id,
-				'performance',
+				self::STR_PERFORMANCE,
 				$fresh,
 				function () use ( $post_id, $args ) {
 					if ( ! ( function_exists( 'current_user_can' ) && current_user_can( 'manage_options' ) ) ) {
@@ -272,11 +290,11 @@ class EMCP_Tools_Page_Snapshot {
 	public static function normalize_tree( array $elements, int $depth = 0 ): array {
 		$tree   = array();
 		$counts = array(
-			'containers'     => 0,
+			self::STR_CONTAINERS     => 0,
 			'widgets'        => 0,
-			'by_widget_type' => array(),
+			self::STR_BY_WIDGET_TYPE => array(),
 			'max_depth'      => $depth,
-			'total_elements' => 0,
+			self::STR_TOTAL_ELEMENTS => 0,
 		);
 
 		foreach ( $elements as $el ) {
@@ -293,16 +311,16 @@ class EMCP_Tools_Page_Snapshot {
 			);
 
 			if ( $is_widget ) {
-				$wt                  = isset( $el['widgetType'] ) ? (string) $el['widgetType'] : '';
+				$wt                  = isset( $el[self::STR_WIDGETTYPE] ) ? (string) $el[self::STR_WIDGETTYPE] : '';
 				$node['widget_type'] = $wt;
 				++$counts['widgets'];
 				if ( '' !== $wt ) {
-					$counts['by_widget_type'][ $wt ] = ( $counts['by_widget_type'][ $wt ] ?? 0 ) + 1;
+					$counts[self::STR_BY_WIDGET_TYPE][ $wt ] = ( $counts[self::STR_BY_WIDGET_TYPE][ $wt ] ?? 0 ) + 1;
 				}
 			} else {
-				++$counts['containers'];
+				++$counts[self::STR_CONTAINERS];
 			}
-			++$counts['total_elements'];
+			++$counts[self::STR_TOTAL_ELEMENTS];
 
 			$label = self::element_label( $el );
 			if ( '' !== $label ) {
@@ -313,12 +331,12 @@ class EMCP_Tools_Page_Snapshot {
 			if ( $children ) {
 				$sub                       = self::normalize_tree( $children, $depth + 1 );
 				$node['children']          = $sub['tree'];
-				$counts['containers']     += $sub['counts']['containers'];
+				$counts[self::STR_CONTAINERS]     += $sub['counts'][self::STR_CONTAINERS];
 				$counts['widgets']        += $sub['counts']['widgets'];
-				$counts['total_elements'] += $sub['counts']['total_elements'];
+				$counts[self::STR_TOTAL_ELEMENTS] += $sub['counts'][self::STR_TOTAL_ELEMENTS];
 				$counts['max_depth']       = max( $counts['max_depth'], $sub['counts']['max_depth'] );
-				foreach ( $sub['counts']['by_widget_type'] as $k => $v ) {
-					$counts['by_widget_type'][ $k ] = ( $counts['by_widget_type'][ $k ] ?? 0 ) + $v;
+				foreach ( $sub['counts'][self::STR_BY_WIDGET_TYPE] as $k => $v ) {
+					$counts[self::STR_BY_WIDGET_TYPE][ $k ] = ( $counts[self::STR_BY_WIDGET_TYPE][ $k ] ?? 0 ) + $v;
 				}
 			} else {
 				$node['children'] = array();
@@ -361,15 +379,15 @@ class EMCP_Tools_Page_Snapshot {
 	 */
 	public static function extract_tokens( array $elements ): array {
 		$acc = array(
-			'global_colors'     => array(),
-			'global_typography' => array(),
-			'global_classes'    => array(),
-			'fonts_in_use'      => array(),
-			'colors_in_use'     => array(),
+			self::STR_GLOBAL_COLORS     => array(),
+			self::STR_GLOBAL_TYPOGRAPHY => array(),
+			self::STR_GLOBAL_CLASSES    => array(),
+			self::STR_FONTS_IN_USE      => array(),
+			self::STR_COLORS_IN_USE     => array(),
 		);
 		self::walk_tokens( $elements, $acc );
-		$acc['fonts_in_use']  = array_values( array_unique( $acc['fonts_in_use'] ) );
-		$acc['colors_in_use'] = array_values( array_unique( $acc['colors_in_use'] ) );
+		$acc[self::STR_FONTS_IN_USE]  = array_values( array_unique( $acc[self::STR_FONTS_IN_USE] ) );
+		$acc[self::STR_COLORS_IN_USE] = array_values( array_unique( $acc[self::STR_COLORS_IN_USE] ) );
 		return $acc;
 	}
 
@@ -387,15 +405,15 @@ class EMCP_Tools_Page_Snapshot {
 			$s = ( isset( $el['settings'] ) && is_array( $el['settings'] ) ) ? $el['settings'] : array();
 
 			// Global color/typography refs live in __globals__: "globals/colors?id=primary".
-			if ( ! empty( $s['__globals__'] ) && is_array( $s['__globals__'] ) ) {
-				foreach ( $s['__globals__'] as $ref ) {
+			if ( ! empty( $s[self::STR_GLOBALS] ) && is_array( $s[self::STR_GLOBALS] ) ) {
+				foreach ( $s[self::STR_GLOBALS] as $ref ) {
 					if ( ! is_string( $ref ) ) {
 						continue;
 					}
 					if ( preg_match( '#globals/colors\?id=([\w-]+)#', $ref, $m ) ) {
-						$acc['global_colors'][ $m[1] ] = ( $acc['global_colors'][ $m[1] ] ?? 0 ) + 1;
+						$acc[self::STR_GLOBAL_COLORS][ $m[1] ] = ( $acc[self::STR_GLOBAL_COLORS][ $m[1] ] ?? 0 ) + 1;
 					} elseif ( preg_match( '#globals/typography\?id=([\w-]+)#', $ref, $m ) ) {
-						$acc['global_typography'][ $m[1] ] = ( $acc['global_typography'][ $m[1] ] ?? 0 ) + 1;
+						$acc[self::STR_GLOBAL_TYPOGRAPHY][ $m[1] ] = ( $acc[self::STR_GLOBAL_TYPOGRAPHY][ $m[1] ] ?? 0 ) + 1;
 					}
 				}
 			}
@@ -405,7 +423,7 @@ class EMCP_Tools_Page_Snapshot {
 				if ( ! empty( $s[ $ck ] ) && is_string( $s[ $ck ] ) ) {
 					foreach ( preg_split( '/\s+/', $s[ $ck ] ) as $cls ) {
 						if ( '' !== $cls && 0 === strpos( $cls, 'g-' ) ) {
-							$acc['global_classes'][ $cls ] = ( $acc['global_classes'][ $cls ] ?? 0 ) + 1;
+							$acc[self::STR_GLOBAL_CLASSES][ $cls ] = ( $acc[self::STR_GLOBAL_CLASSES][ $cls ] ?? 0 ) + 1;
 						}
 					}
 				}
@@ -413,7 +431,7 @@ class EMCP_Tools_Page_Snapshot {
 			if ( isset( $s['classes']['value'] ) && is_array( $s['classes']['value'] ) ) {
 				foreach ( $s['classes']['value'] as $cls ) {
 					if ( is_string( $cls ) && 0 === strpos( $cls, 'g-' ) ) {
-						$acc['global_classes'][ $cls ] = ( $acc['global_classes'][ $cls ] ?? 0 ) + 1;
+						$acc[self::STR_GLOBAL_CLASSES][ $cls ] = ( $acc[self::STR_GLOBAL_CLASSES][ $cls ] ?? 0 ) + 1;
 					}
 				}
 			}
@@ -422,9 +440,9 @@ class EMCP_Tools_Page_Snapshot {
 			foreach ( $s as $key => $val ) {
 				if ( is_string( $val ) && '' !== $val ) {
 					if ( false !== strpos( (string) $key, 'font_family' ) ) {
-						$acc['fonts_in_use'][] = $val;
+						$acc[self::STR_FONTS_IN_USE][] = $val;
 					} elseif ( ( false !== strpos( (string) $key, 'color' ) ) && preg_match( '/^#([0-9a-f]{3}|[0-9a-f]{6})$/i', $val ) ) {
-						$acc['colors_in_use'][] = strtolower( $val );
+						$acc[self::STR_COLORS_IN_USE][] = strtolower( $val );
 					}
 				}
 			}
@@ -485,8 +503,8 @@ class EMCP_Tools_Page_Snapshot {
 			}
 			if ( $keys ) {
 				$overrides[] = array(
-					'element_id'  => isset( $el['id'] ) ? (string) $el['id'] : '',
-					'widget_type' => isset( $el['widgetType'] ) ? (string) $el['widgetType'] : '',
+					self::STR_ELEMENT_ID  => isset( $el['id'] ) ? (string) $el['id'] : '',
+					'widget_type' => isset( $el[self::STR_WIDGETTYPE] ) ? (string) $el[self::STR_WIDGETTYPE] : '',
 					'settings'    => $keys,
 				);
 				if ( $has_tablet ) {
@@ -514,11 +532,11 @@ class EMCP_Tools_Page_Snapshot {
 	public static function content_stats( array $elements ): array {
 		$acc = array(
 			'headings'           => array(),
-			'word_count'         => 0,
-			'image_count'        => 0,
-			'images_missing_alt' => 0,
-			'link_count'         => 0,
-			'button_count'       => 0,
+			self::STR_WORD_COUNT         => 0,
+			self::STR_IMAGE_COUNT        => 0,
+			self::STR_IMAGES_MISSING_ALT => 0,
+			self::STR_LINK_COUNT         => 0,
+			self::STR_BUTTON_COUNT       => 0,
 		);
 		self::walk_content( $elements, $acc );
 		return $acc;
@@ -535,15 +553,15 @@ class EMCP_Tools_Page_Snapshot {
 			if ( ! is_array( $el ) ) {
 				continue;
 			}
-			$wt = isset( $el['widgetType'] ) ? (string) $el['widgetType'] : '';
+			$wt = isset( $el[self::STR_WIDGETTYPE] ) ? (string) $el[self::STR_WIDGETTYPE] : '';
 			$s  = ( isset( $el['settings'] ) && is_array( $el['settings'] ) ) ? $el['settings'] : array();
 
 			if ( 'heading' === $wt && ! empty( $s['title'] ) && is_string( $s['title'] ) ) {
-				$tag               = ( ! empty( $s['header_size'] ) && is_string( $s['header_size'] ) ) ? $s['header_size'] : 'h2';
+				$tag               = ( ! empty( $s[self::STR_HEADER_SIZE] ) && is_string( $s[self::STR_HEADER_SIZE] ) ) ? $s[self::STR_HEADER_SIZE] : 'h2';
 				$acc['headings'][] = array(
 					'tag'        => $tag,
 					'text'       => self::snippet( trim( (string) preg_replace( '/<[^>]*>/', '', $s['title'] ) ), 120 ),
-					'element_id' => isset( $el['id'] ) ? (string) $el['id'] : '',
+					self::STR_ELEMENT_ID => isset( $el['id'] ) ? (string) $el['id'] : '',
 				);
 			}
 
@@ -553,7 +571,7 @@ class EMCP_Tools_Page_Snapshot {
 				$markup = $s[ 'html' === $wt ? 'html' : 'editor' ] ?? '';
 				if ( is_string( $markup ) && '' !== $markup ) {
 					foreach ( self::markup_headings( $markup ) as $h ) {
-						$h['element_id']   = isset( $el['id'] ) ? (string) $el['id'] : '';
+						$h[self::STR_ELEMENT_ID]   = isset( $el['id'] ) ? (string) $el['id'] : '';
 						$acc['headings'][] = $h;
 					}
 				}
@@ -562,24 +580,24 @@ class EMCP_Tools_Page_Snapshot {
 			// Word count from common text fields.
 			foreach ( array( 'title', 'editor', 'text', 'description_text', 'testimonial_content' ) as $tk ) {
 				if ( ! empty( $s[ $tk ] ) && is_string( $s[ $tk ] ) ) {
-					$acc['word_count'] += self::count_words( $s[ $tk ] );
+					$acc[self::STR_WORD_COUNT] += self::count_words( $s[ $tk ] );
 				}
 			}
 
 			if ( 'image' === $wt || 'theme-site-logo' === $wt ) {
 				if ( isset( $s['image'] ) && is_array( $s['image'] ) ) {
-					++$acc['image_count'];
+					++$acc[self::STR_IMAGE_COUNT];
 					if ( empty( $s['image']['alt'] ) ) {
-						++$acc['images_missing_alt'];
+						++$acc[self::STR_IMAGES_MISSING_ALT];
 					}
 				}
 			}
 
 			if ( 'button' === $wt ) {
-				++$acc['button_count'];
+				++$acc[self::STR_BUTTON_COUNT];
 			}
 			if ( isset( $s['link']['url'] ) && '' !== $s['link']['url'] ) {
-				++$acc['link_count'];
+				++$acc[self::STR_LINK_COUNT];
 			}
 
 			// Atomic (Elementor 4.0) widgets store their content as $$type-wrapped
@@ -593,31 +611,33 @@ class EMCP_Tools_Page_Snapshot {
 						$acc['headings'][] = array(
 							'tag'        => ( '' !== $atag ) ? $atag : 'h2',
 							'text'       => self::snippet( trim( (string) preg_replace( '/<[^>]*>/', '', $atext ) ), 120 ),
-							'element_id' => isset( $el['id'] ) ? (string) $el['id'] : '',
+							self::STR_ELEMENT_ID => isset( $el['id'] ) ? (string) $el['id'] : '',
 						);
-						$acc['word_count'] += self::count_words( $atext );
+						$acc[self::STR_WORD_COUNT] += self::count_words( $atext );
 					}
 					break;
 				case 'e-paragraph':
-					$acc['word_count'] += self::count_words( self::atomic_scalar( $s['paragraph'] ?? null ) );
+					$acc[self::STR_WORD_COUNT] += self::count_words( self::atomic_scalar( $s['paragraph'] ?? null ) );
 					break;
 				case 'e-button':
-					++$acc['button_count'];
-					$acc['word_count'] += self::count_words( self::atomic_scalar( $s['text'] ?? null ) );
+					++$acc[self::STR_BUTTON_COUNT];
+					$acc[self::STR_WORD_COUNT] += self::count_words( self::atomic_scalar( $s['text'] ?? null ) );
 					break;
 				case 'e-image':
 					if ( null !== self::atomic_image( $s['image'] ?? null ) ) {
-						++$acc['image_count'];
+						++$acc[self::STR_IMAGE_COUNT];
 						if ( '' === self::atomic_scalar( $s['alt'] ?? null ) ) {
-							++$acc['images_missing_alt'];
+							++$acc[self::STR_IMAGES_MISSING_ALT];
 						}
 					}
 					break;
+                default:
+                    break;
 			}
 			// Atomic link props are $$type-wrapped, so the classic check above
 			// (which expects settings.link.url) never fires for them.
 			if ( isset( $s['link']['$$type'] ) && '' !== self::atomic_scalar( $s['link'] ) ) {
-				++$acc['link_count'];
+				++$acc[self::STR_LINK_COUNT];
 			}
 
 			if ( ! empty( $el['elements'] ) && is_array( $el['elements'] ) ) {

@@ -20,7 +20,19 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Themer_Loop_Query {
 
-	const SOURCES          = array( 'posts', 'current', 'related', 'manual', 'products' );
+	private const STR_POST_TYPES = 'post_types';
+    private const STR_EXCLUDE_TERMS = 'exclude_terms';
+    private const STR_INCLUDE_IDS = 'include_ids';
+    private const STR_EXCLUDE_IDS = 'exclude_ids';
+    private const STR_EXCLUDE_CURRENT = 'exclude_current';
+    private const STR_IGNORE_STICKY = 'ignore_sticky';
+    private const STR_RELATED_TAXONOMY = 'related_taxonomy';
+    private const STR_HIDE_OUT_OF_STOCK = 'hide_out_of_stock';
+    private const STR_ON_SALE_ONLY = 'on_sale_only';
+    private const STR_FEATURED_ONLY = 'featured_only';
+    private const STR_CURRENT_SNAPSHOT = 'current_snapshot';
+    private const STR_POSTS_PER_PAGE = 'posts_per_page';
+    const SOURCES          = array( 'posts', 'current', 'related', 'manual', 'products' );
 	const MAX_PER_PAGE     = 100;
 	const DEFAULT_PER_PAGE = 6;
 	const MAX_OFFSET       = 1000;
@@ -121,7 +133,7 @@ class EMCP_Tools_Themer_Loop_Query {
 
 		$allowed = self::allowed_post_types();
 		$types   = array();
-		foreach ( (array) ( $q['post_types'] ?? array( 'post' ) ) as $t ) {
+		foreach ( (array) ( $q[self::STR_POST_TYPES] ?? array( 'post' ) ) as $t ) {
 			$t = sanitize_key( (string) $t );
 			if ( in_array( $t, $allowed, true ) ) {
 				$types[] = $t;
@@ -146,27 +158,27 @@ class EMCP_Tools_Themer_Loop_Query {
 
 		return array(
 			'source'            => $source,
-			'post_types'        => array_values( array_unique( $types ) ),
+			self::STR_POST_TYPES        => array_values( array_unique( $types ) ),
 			'per_page'          => max( 1, min( self::MAX_PER_PAGE, $per > 0 ? $per : self::DEFAULT_PER_PAGE ) ),
 			'offset'            => max( 0, min( self::MAX_OFFSET, (int) ( $q['offset'] ?? 0 ) ) ),
 			'orderby'           => $orderby,
 			'order'             => ( isset( $q['order'] ) && 'asc' === strtolower( (string) $q['order'] ) ) ? 'ASC' : 'DESC',
 			'meta_key'          => isset( $q['meta_key'] ) ? sanitize_key( (string) $q['meta_key'] ) : '',
 			'terms'             => self::term_refs( $q['terms'] ?? array() ),
-			'exclude_terms'     => self::term_refs( $q['exclude_terms'] ?? array() ),
+			self::STR_EXCLUDE_TERMS     => self::term_refs( $q[self::STR_EXCLUDE_TERMS] ?? array() ),
 			'authors'           => self::int_list( $q['authors'] ?? array() ),
-			'include_ids'       => self::int_list( $q['include_ids'] ?? array() ),
-			'exclude_ids'       => self::int_list( $q['exclude_ids'] ?? array() ),
-			'exclude_current'   => isset( $q['exclude_current'] ) ? EMCP_Tools_Themer_Element_Base::truthy( $q['exclude_current'] ) : ( 'related' === $source ),
-			'ignore_sticky'     => isset( $q['ignore_sticky'] ) ? EMCP_Tools_Themer_Element_Base::truthy( $q['ignore_sticky'] ) : true,
+			self::STR_INCLUDE_IDS       => self::int_list( $q[self::STR_INCLUDE_IDS] ?? array() ),
+			self::STR_EXCLUDE_IDS       => self::int_list( $q[self::STR_EXCLUDE_IDS] ?? array() ),
+			self::STR_EXCLUDE_CURRENT   => isset( $q[self::STR_EXCLUDE_CURRENT] ) ? EMCP_Tools_Themer_Element_Base::truthy( $q[self::STR_EXCLUDE_CURRENT] ) : ( 'related' === $source ),
+			self::STR_IGNORE_STICKY     => isset( $q[self::STR_IGNORE_STICKY] ) ? EMCP_Tools_Themer_Element_Base::truthy( $q[self::STR_IGNORE_STICKY] ) : true,
 			'date'              => $date,
 			'after'             => self::ymd( (string) ( $q['after'] ?? '' ) ),
 			'before'            => self::ymd( (string) ( $q['before'] ?? '' ) ),
-			'related_taxonomy'  => isset( $q['related_taxonomy'] ) && '' !== $q['related_taxonomy'] ? sanitize_key( (string) $q['related_taxonomy'] ) : 'category',
-			'hide_out_of_stock' => ! empty( $q['hide_out_of_stock'] ) && EMCP_Tools_Themer_Element_Base::truthy( $q['hide_out_of_stock'] ),
-			'on_sale_only'      => ! empty( $q['on_sale_only'] ) && EMCP_Tools_Themer_Element_Base::truthy( $q['on_sale_only'] ),
-			'featured_only'     => ! empty( $q['featured_only'] ) && EMCP_Tools_Themer_Element_Base::truthy( $q['featured_only'] ),
-			'current_snapshot'  => self::allowlist_snapshot( is_array( $q['current_snapshot'] ?? null ) ? $q['current_snapshot'] : array() ),
+			self::STR_RELATED_TAXONOMY  => isset( $q[self::STR_RELATED_TAXONOMY] ) && '' !== $q[self::STR_RELATED_TAXONOMY] ? sanitize_key( (string) $q[self::STR_RELATED_TAXONOMY] ) : 'category',
+			self::STR_HIDE_OUT_OF_STOCK => ! empty( $q[self::STR_HIDE_OUT_OF_STOCK] ) && EMCP_Tools_Themer_Element_Base::truthy( $q[self::STR_HIDE_OUT_OF_STOCK] ),
+			self::STR_ON_SALE_ONLY      => ! empty( $q[self::STR_ON_SALE_ONLY] ) && EMCP_Tools_Themer_Element_Base::truthy( $q[self::STR_ON_SALE_ONLY] ),
+			self::STR_FEATURED_ONLY     => ! empty( $q[self::STR_FEATURED_ONLY] ) && EMCP_Tools_Themer_Element_Base::truthy( $q[self::STR_FEATURED_ONLY] ),
+			self::STR_CURRENT_SNAPSHOT  => self::allowlist_snapshot( is_array( $q[self::STR_CURRENT_SNAPSHOT] ?? null ) ? $q[self::STR_CURRENT_SNAPSHOT] : array() ),
 		);
 	}
 
@@ -191,7 +203,7 @@ class EMCP_Tools_Themer_Loop_Query {
 		);
 
 		if ( 'current' === $q['source'] ) {
-			$args = array_merge( $q['current_snapshot'], $forced );
+			$args = array_merge( $q[self::STR_CURRENT_SNAPSHOT], $forced );
 
 			// The snapshot's post_type must still be forced to public types, the
 			// same guarantee every other source honours; a snapshot can carry a
@@ -201,16 +213,16 @@ class EMCP_Tools_Themer_Loop_Query {
 			$allowed_types  = array_values( array_intersect( $snapshot_types, self::allowed_post_types() ) );
 
 			$args['post_type'] = $allowed_types ? $allowed_types : 'post';
-			if ( empty( $args['posts_per_page'] ) || (int) $args['posts_per_page'] < 1 ) {
-				$args['posts_per_page'] = (int) get_option( 'posts_per_page', 10 );
+			if ( empty( $args[self::STR_POSTS_PER_PAGE] ) || (int) $args[self::STR_POSTS_PER_PAGE] < 1 ) {
+				$args[self::STR_POSTS_PER_PAGE] = (int) get_option( self::STR_POSTS_PER_PAGE, 10 );
 			}
 			// The snapshot (the site's own posts_per_page option, or whatever a
 			// main-query-only filter set it to) is not bound by the per-page cap
 			// every other source honours; enforce it here too.
-			$args['posts_per_page'] = min( self::MAX_PER_PAGE, (int) $args['posts_per_page'] );
+			$args[self::STR_POSTS_PER_PAGE] = min( self::MAX_PER_PAGE, (int) $args[self::STR_POSTS_PER_PAGE] );
 			if ( isset( $args['offset'] ) ) {
 				// A main query with an offset paginates by hand, like everything else here.
-				$args['offset'] = (int) $args['offset'] + ( $page - 1 ) * (int) $args['posts_per_page'];
+				$args['offset'] = (int) $args['offset'] + ( $page - 1 ) * (int) $args[self::STR_POSTS_PER_PAGE];
 			} else {
 				$args['paged'] = $page;
 			}
@@ -220,8 +232,8 @@ class EMCP_Tools_Themer_Loop_Query {
 		$args = array_merge(
 			$forced,
 			array(
-				'ignore_sticky_posts' => $q['ignore_sticky'],
-				'posts_per_page'      => $q['per_page'],
+				'ignore_sticky_posts' => $q[self::STR_IGNORE_STICKY],
+				self::STR_POSTS_PER_PAGE      => $q['per_page'],
 				'offset'              => $q['offset'] + ( $page - 1 ) * $q['per_page'],
 				'orderby'             => $q['orderby'],
 				'order'               => $q['order'],
@@ -230,52 +242,52 @@ class EMCP_Tools_Themer_Loop_Query {
 
 		if ( 'manual' === $q['source'] ) {
 			$args['post_type'] = 'any';
-			$args['post__in']  = $q['include_ids'] ? $q['include_ids'] : array( 0 );
+			$args['post__in']  = $q[self::STR_INCLUDE_IDS] ? $q[self::STR_INCLUDE_IDS] : array( 0 );
 			$args['orderby']   = 'post__in';
 			unset( $args['order'] );
 			return $args;
 		}
 
-		$args['post_type'] = 'products' === $q['source'] ? 'product' : $q['post_types'];
+		$args['post_type'] = 'products' === $q['source'] ? 'product' : $q[self::STR_POST_TYPES];
 
 		$tax_query = array();
 		foreach ( self::group_terms( $q['terms'] ) as $taxonomy => $ids ) {
 			$tax_query[] = array( 'taxonomy' => $taxonomy, 'field' => 'term_id', 'terms' => $ids, 'operator' => 'IN' );
 		}
-		foreach ( self::group_terms( $q['exclude_terms'] ) as $taxonomy => $ids ) {
+		foreach ( self::group_terms( $q[self::STR_EXCLUDE_TERMS] ) as $taxonomy => $ids ) {
 			$tax_query[] = array( 'taxonomy' => $taxonomy, 'field' => 'term_id', 'terms' => $ids, 'operator' => 'NOT IN' );
 		}
 
-		$not_in = $q['exclude_ids'];
+		$not_in = $q[self::STR_EXCLUDE_IDS];
 
 		if ( 'related' === $q['source'] ) {
 			$terms = array();
 			if ( $current > 0 ) {
-				$found = wp_get_object_terms( $current, $q['related_taxonomy'], array( 'fields' => 'ids' ) );
+				$found = wp_get_object_terms( $current, $q[self::STR_RELATED_TAXONOMY], array( 'fields' => 'ids' ) );
 				$terms = is_array( $found ) ? array_values( array_map( 'intval', $found ) ) : array();
 			}
 			if ( ! $terms ) {
 				$args['post__in'] = array( 0 );
 				return $args;
 			}
-			$tax_query[] = array( 'taxonomy' => $q['related_taxonomy'], 'field' => 'term_id', 'terms' => $terms, 'operator' => 'IN' );
+			$tax_query[] = array( 'taxonomy' => $q[self::STR_RELATED_TAXONOMY], 'field' => 'term_id', 'terms' => $terms, 'operator' => 'IN' );
 		}
 		// Related defaults to excluding the current post (sanitize()), and
 		// now honours an explicit choice to keep it, like every other source.
-		if ( $q['exclude_current'] && $current > 0 ) {
+		if ( $q[self::STR_EXCLUDE_CURRENT] && $current > 0 ) {
 			$not_in[] = $current;
 		}
 
 		if ( 'products' === $q['source'] ) {
 			$hidden = array( 'exclude-from-catalog' );
-			if ( $q['hide_out_of_stock'] ) {
+			if ( $q[self::STR_HIDE_OUT_OF_STOCK] ) {
 				$hidden[] = 'outofstock';
 			}
 			$tax_query[] = array( 'taxonomy' => 'product_visibility', 'field' => 'name', 'terms' => $hidden, 'operator' => 'NOT IN' );
-			if ( $q['featured_only'] ) {
+			if ( $q[self::STR_FEATURED_ONLY] ) {
 				$tax_query[] = array( 'taxonomy' => 'product_visibility', 'field' => 'name', 'terms' => array( 'featured' ), 'operator' => 'IN' );
 			}
-			if ( $q['on_sale_only'] && function_exists( 'wc_get_product_ids_on_sale' ) ) {
+			if ( $q[self::STR_ON_SALE_ONLY] && function_exists( 'wc_get_product_ids_on_sale' ) ) {
 				$sale             = array_map( 'intval', (array) wc_get_product_ids_on_sale() );
 				$args['post__in'] = $sale ? $sale : array( 0 );
 			}
@@ -300,8 +312,8 @@ class EMCP_Tools_Themer_Loop_Query {
 		if ( $q['authors'] ) {
 			$args['author__in'] = $q['authors'];
 		}
-		if ( $q['include_ids'] && ! isset( $args['post__in'] ) ) {
-			$args['post__in'] = $q['include_ids'];
+		if ( $q[self::STR_INCLUDE_IDS] && ! isset( $args['post__in'] ) ) {
+			$args['post__in'] = $q[self::STR_INCLUDE_IDS];
 		}
 		if ( $not_in ) {
 			$args['post__not_in'] = array_values( array_unique( $not_in ) );
@@ -328,8 +340,8 @@ class EMCP_Tools_Themer_Loop_Query {
 		$clean = self::sanitize( $q );
 		$args  = self::build_args( $clean, $ctx, $page );
 		$wpq   = new WP_Query( $args );
-		$per   = max( 1, (int) ( $args['posts_per_page'] ?? $clean['per_page'] ) );
-		$base  = 'current' === $clean['source'] ? (int) ( $clean['current_snapshot']['offset'] ?? 0 ) : $clean['offset'];
+		$per   = max( 1, (int) ( $args[self::STR_POSTS_PER_PAGE] ?? $clean['per_page'] ) );
+		$base  = 'current' === $clean['source'] ? (int) ( $clean[self::STR_CURRENT_SNAPSHOT]['offset'] ?? 0 ) : $clean['offset'];
 		$found = (int) $wpq->found_posts;
 		return array(
 			'posts'     => (array) $wpq->posts,

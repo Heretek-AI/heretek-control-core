@@ -24,7 +24,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_OAuth_Authorize {
 
-	const NONCE_ACTION = 'emcp_oauth_consent';
+	private const STR_REQUEST_URI = 'REQUEST_URI';
+    private const STR_REQUEST_METHOD = 'REQUEST_METHOD';
+    private const STR_REDIRECT_URI = 'redirect_uri';
+    private const STR_CLIENT_NAME = 'client_name';
+    private const STR_CODE_CHALLENGE = 'code_challenge';
+    private const STR_INVALID_REQUEST = 'invalid_request';
+    const NONCE_ACTION = 'emcp_oauth_consent';
 
 	/**
 	 * The browser-facing authorize path. This is served as a normal front-end
@@ -63,11 +69,15 @@ class EMCP_Tools_OAuth_Authorize {
 	 * @param WP $wp Current environment (unused).
 	 */
 	public static function maybe_serve( $wp = null ): void {
-		$uri  = isset( $_SERVER['REQUEST_URI'] ) && is_string( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
+		$uri  = isset( $_SERVER[self::STR_REQUEST_URI] ) && is_string( $_SERVER[self::STR_REQUEST_URI] ) ? esc_url_raw( wp_unslash( $_SERVER[self::STR_REQUEST_URI] ) ) : '';
 		$path = (string) wp_parse_url( $uri, PHP_URL_PATH );
-		$path = class_exists( 'EMCP_Tools_OAuth_Metadata' )
-			? EMCP_Tools_OAuth_Metadata::normalize_request_path( $path )
-			: ( '/' === $path ? $path : rtrim( $path, '/' ) );
+		if (class_exists( 'EMCP_Tools_OAuth_Metadata' )) {
+            $path = EMCP_Tools_OAuth_Metadata::normalize_request_path( $path );
+        } elseif ('/' === $path) {
+            $path = $path;
+        } else {
+            $path = rtrim( $path, '/' );
+        }
 		if ( self::PATH !== $path ) {
 			return;
 		}
@@ -80,7 +90,7 @@ class EMCP_Tools_OAuth_Authorize {
 			self::error_page( __( 'OAuth sign-in is not enabled on this site.', 'emcp-tools' ) );
 		}
 
-		if ( 'POST' === strtoupper( sanitize_key( wp_unslash( isset( $_SERVER['REQUEST_METHOD'] ) && is_string( $_SERVER['REQUEST_METHOD'] ) ? $_SERVER['REQUEST_METHOD'] : 'GET' ) ) ) ) {
+		if ( 'POST' === strtoupper( sanitize_key( wp_unslash( isset( $_SERVER[self::STR_REQUEST_METHOD] ) && is_string( $_SERVER[self::STR_REQUEST_METHOD] ) ? $_SERVER[self::STR_REQUEST_METHOD] : 'GET' ) ) ) ) {
 			self::handle_post();
 		} else {
 			self::handle_get();
@@ -120,7 +130,7 @@ class EMCP_Tools_OAuth_Authorize {
 	private static function handle_get(): void {
 		$params       = self::request_params( $_GET ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- public authorization endpoint; params validated below, the only write on GET is the throttled unknown-app diagnostic (EMCP_Tools_OAuth_Events::add_untrusted).
 		$client_id    = (string) ( $params['client_id'] ?? '' );
-		$redirect_uri = (string) ( $params['redirect_uri'] ?? '' );
+		$redirect_uri = (string) ( $params[self::STR_REDIRECT_URI] ?? '' );
 		$client       = self::lookup_client( $client_id );
 
 		// Client + redirect must be valid before we trust redirect_uri as a target.
@@ -164,7 +174,7 @@ class EMCP_Tools_OAuth_Authorize {
 			self::error_page( __( 'Only administrators can authorize an MCP connection on this site.', 'emcp-tools' ) );
 		}
 
-		echo self::render_consent( array_merge( $valid, array( 'client_name' => $client['client_name'], 'client_created' => (int) ( $client['created_at'] ?? 0 ) ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- render_consent escapes.
+		echo self::render_consent( array_merge( $valid, array( self::STR_CLIENT_NAME => $client[self::STR_CLIENT_NAME], 'client_created' => (int) ( $client['created_at'] ?? 0 ) ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- render_consent escapes.
 		exit;
 	}
 
@@ -184,7 +194,7 @@ class EMCP_Tools_OAuth_Authorize {
 		}
 
 		$client_id    = (string) ( $p['client_id'] ?? '' );
-		$raw_redirect = (string) ( $p['redirect_uri'] ?? '' );
+		$raw_redirect = (string) ( $p[self::STR_REDIRECT_URI] ?? '' );
 		$client       = self::lookup_client( $client_id );
 		if ( null === $client ) {
 			EMCP_Tools_OAuth_Events::add_untrusted( 'authorize', 'unknown_client', $client_id );
@@ -206,9 +216,9 @@ class EMCP_Tools_OAuth_Authorize {
 			self::redirect_error( $redirect_uri, 'access_denied', $state );
 		}
 
-		$challenge = (string) ( $p['code_challenge'] ?? '' );
+		$challenge = (string) ( $p[self::STR_CODE_CHALLENGE] ?? '' );
 		if ( '' === $challenge ) {
-			self::redirect_error( $redirect_uri, 'invalid_request', $state );
+			self::redirect_error( $redirect_uri, self::STR_INVALID_REQUEST, $state );
 		}
 		$resource = (string) ( $p['resource'] ?? '' );
 		if ( '' === $resource ) {
@@ -228,8 +238,8 @@ class EMCP_Tools_OAuth_Authorize {
 			array(
 				'client_id'      => $client['client_id'],
 				'user_id'        => get_current_user_id(),
-				'redirect_uri'   => $redirect_uri,
-				'code_challenge' => $challenge,
+				self::STR_REDIRECT_URI   => $redirect_uri,
+				self::STR_CODE_CHALLENGE => $challenge,
 				'scopes'         => (string) ( $p['scope'] ?? EMCP_Tools_OAuth_Server::SCOPE ),
 				'resource'       => EMCP_Tools_OAuth_Metadata::resource(),
 			)
@@ -256,10 +266,10 @@ class EMCP_Tools_OAuth_Authorize {
 			return new WP_Error( 'unsupported_response_type', 'Only response_type=code is supported.' );
 		}
 		if ( null === $client ) {
-			return new WP_Error( 'invalid_request', 'Unknown client.' );
+			return new WP_Error( self::STR_INVALID_REQUEST, 'Unknown client.' );
 		}
-		if ( 'S256' !== ( $params['code_challenge_method'] ?? '' ) || '' === (string) ( $params['code_challenge'] ?? '' ) ) {
-			return new WP_Error( 'invalid_request', 'PKCE with S256 is required.' );
+		if ( 'S256' !== ( $params['code_challenge_method'] ?? '' ) || '' === (string) ( $params[self::STR_CODE_CHALLENGE] ?? '' ) ) {
+			return new WP_Error( self::STR_INVALID_REQUEST, 'PKCE with S256 is required.' );
 		}
 		$resource = trim( (string) ( $params['resource'] ?? '' ) );
 		if ( '' === $resource ) {
@@ -272,8 +282,8 @@ class EMCP_Tools_OAuth_Authorize {
 		}
 		return array(
 			'client_id'      => (string) ( $params['client_id'] ?? '' ),
-			'redirect_uri'   => (string) ( $params['redirect_uri'] ?? '' ),
-			'code_challenge' => (string) $params['code_challenge'],
+			self::STR_REDIRECT_URI   => (string) ( $params[self::STR_REDIRECT_URI] ?? '' ),
+			self::STR_CODE_CHALLENGE => (string) $params[self::STR_CODE_CHALLENGE],
 			'state'          => (string) ( $params['state'] ?? '' ),
 			'scope'          => (string) ( $params['scope'] ?? EMCP_Tools_OAuth_Server::SCOPE ),
 			'resource'       => EMCP_Tools_OAuth_Metadata::resource(),
@@ -368,12 +378,12 @@ class EMCP_Tools_OAuth_Authorize {
 	public static function render_consent( array $ctx ): string {
 		$user       = wp_get_current_user();
 		$site       = get_bloginfo( 'name' );
-		$client     = (string) ( $ctx['client_name'] ?? 'An MCP client' );
+		$client     = (string) ( $ctx[self::STR_CLIENT_NAME] ?? 'An MCP client' );
 		$nonce      = wp_create_nonce( self::NONCE_ACTION );
 		$deny_label = __( 'Deny', 'emcp-tools' );
 
 		$hidden = '';
-		foreach ( array( 'client_id', 'redirect_uri', 'code_challenge', 'state', 'scope', 'resource' ) as $k ) {
+		foreach ( array( 'client_id', self::STR_REDIRECT_URI, self::STR_CODE_CHALLENGE, 'state', 'scope', 'resource' ) as $k ) {
 			$hidden .= '<input type="hidden" name="' . esc_attr( $k ) . '" value="' . esc_attr( (string) ( $ctx[ $k ] ?? '' ) ) . '" />';
 		}
 		$hidden .= '<input type="hidden" name="_emcp_oauth_nonce" value="' . esc_attr( $nonce ) . '" />';
@@ -397,7 +407,7 @@ class EMCP_Tools_OAuth_Authorize {
 				esc_html( $site )
 			) . '</h1>'
 			. '<p>' . esc_html__( 'It will connect as your WordPress account and can do anything you can through the MCP tools you have enabled.', 'emcp-tools' ) . '</p>'
-			. self::render_target( (string) ( $ctx['redirect_uri'] ?? '' ), (int) ( $ctx['client_created'] ?? 0 ) )
+			. self::render_target( (string) ( $ctx[self::STR_REDIRECT_URI] ?? '' ), (int) ( $ctx['client_created'] ?? 0 ) )
 			. '<div class="who">' . sprintf(
 				/* translators: 1: display name, 2: user login */
 				esc_html__( 'Signed in as %1$s (%2$s)', 'emcp-tools' ),
@@ -539,7 +549,7 @@ class EMCP_Tools_OAuth_Authorize {
 	private static function current_url(): string {
 		// The destination uses the configured origin, never a request Host header.
 		$params = self::request_params( $_GET ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Login return only; no state change.
-		$params = array_intersect_key( $params, array_flip( array( 'response_type', 'client_id', 'redirect_uri', 'code_challenge', 'code_challenge_method', 'state', 'scope', 'resource' ) ) );
+		$params = array_intersect_key( $params, array_flip( array( 'response_type', 'client_id', self::STR_REDIRECT_URI, self::STR_CODE_CHALLENGE, 'code_challenge_method', 'state', 'scope', 'resource' ) ) );
 		return esc_url_raw( add_query_arg( $params, self::endpoint_url() ) );
 	}
 }

@@ -21,7 +21,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Atomic_Styles {
 
-	/**
+	private const STR_COLUMN_GAP = 'column_gap';
+    private const STR_BLOCK_START = 'block-start';
+    private const STR_INLINE_START = 'inline-start';
+    private const STR_INLINE_END = 'inline-end';
+    /**
 	 * Creates a local style class structure for an element.
 	 *
 	 * @param string $element_id The element's ID.
@@ -159,8 +163,8 @@ class EMCP_Tools_Atomic_Styles {
 			$props['row-gap'] = self::normalize_size_prop( $params['row_gap'], $params['row_gap_unit'] ?? null, 'row_gap' );
 		}
 
-		if ( isset( $params['column_gap'] ) ) {
-			$props['column-gap'] = self::normalize_size_prop( $params['column_gap'], $params['column_gap_unit'] ?? null, 'column_gap' );
+		if ( isset( $params[self::STR_COLUMN_GAP] ) ) {
+			$props['column-gap'] = self::normalize_size_prop( $params[self::STR_COLUMN_GAP], $params['column_gap_unit'] ?? null, self::STR_COLUMN_GAP );
 		}
 
 		return $props;
@@ -201,10 +205,10 @@ class EMCP_Tools_Atomic_Styles {
 			$params,
 			'padding',
 			array(
-				'block-start'  => 'padding_top',
+				self::STR_BLOCK_START  => 'padding_top',
 				'block-end'    => 'padding_bottom',
-				'inline-start' => 'padding_left',
-				'inline-end'   => 'padding_right',
+				self::STR_INLINE_START => 'padding_left',
+				self::STR_INLINE_END   => 'padding_right',
 			)
 		);
 		if ( null !== $padding ) {
@@ -215,10 +219,10 @@ class EMCP_Tools_Atomic_Styles {
 			$params,
 			'margin',
 			array(
-				'block-start'  => 'margin_top',
+				self::STR_BLOCK_START  => 'margin_top',
 				'block-end'    => 'margin_bottom',
-				'inline-start' => 'margin_left',
-				'inline-end'   => 'margin_right',
+				self::STR_INLINE_START => 'margin_left',
+				self::STR_INLINE_END   => 'margin_right',
 			)
 		);
 		if ( null !== $margin ) {
@@ -264,10 +268,10 @@ class EMCP_Tools_Atomic_Styles {
 
 			return EMCP_Tools_Atomic_Props::dimensions(
 				array(
-					'block-start'  => $val,
+					self::STR_BLOCK_START  => $val,
 					'block-end'    => $val,
-					'inline-start' => $val,
-					'inline-end'   => $val,
+					self::STR_INLINE_START => $val,
+					self::STR_INLINE_END   => $val,
 				)
 			);
 		}

@@ -57,7 +57,14 @@ interface EMCP_Tools_Sitekit_SC_Driver {
 
 class EMCP_Tools_Sitekit_Search_Console_Api {
 
-	/** Floor for the Search Console surface (sitekit-read stays 1.190.0). */
+	private const STR_PROPERTYID = 'propertyID';
+    private const STR_START_DATE = 'start_date';
+    private const STR_DIMENSIONS = 'dimensions';
+    private const STR_EXPRESSION = 'expression';
+    private const STR_SEARCH_CONSOLE_BACKOFF = 'search_console_backoff';
+    private const STR_GOOGLE_RATE_LIMITED_SEARCH_CONSO = 'Google rate-limited Search Console for this property. Wait a few minutes and retry.';
+    private const STR_RETRY_AFTER = 'retry_after';
+    /** Floor for the Search Console surface (sitekit-read stays 1.190.0). */
 	const TESTED_VERSION = '1.192.0';
 
 	const CACHE_TTL   = 3600;
@@ -98,8 +105,8 @@ class EMCP_Tools_Sitekit_Search_Console_Api {
 	 */
 	public static function property_id(): string {
 		$settings = get_option( 'googlesitekit_search-console_settings' );
-		if ( is_array( $settings ) && isset( $settings['propertyID'] ) && is_string( $settings['propertyID'] ) ) {
-			return trim( $settings['propertyID'] );
+		if ( is_array( $settings ) && isset( $settings[self::STR_PROPERTYID] ) && is_string( $settings[self::STR_PROPERTYID] ) ) {
+			return trim( $settings[self::STR_PROPERTYID] );
 		}
 		return '';
 	}
@@ -115,10 +122,10 @@ class EMCP_Tools_Sitekit_Search_Console_Api {
 	 * @return array|WP_Error Normalised report.
 	 */
 	public static function validate_report( array $args ) {
-		$start = isset( $args['start_date'] ) ? (string) $args['start_date'] : '';
+		$start = isset( $args[self::STR_START_DATE] ) ? (string) $args[self::STR_START_DATE] : '';
 		$end   = isset( $args['end_date'] ) ? (string) $args['end_date'] : '';
 
-		foreach ( array( 'start_date' => $start, 'end_date' => $end ) as $field => $value ) {
+		foreach ( array( self::STR_START_DATE => $start, 'end_date' => $end ) as $field => $value ) {
 			if ( '' === $value ) {
 				return new WP_Error(
 					'search_console_date_required',
@@ -150,11 +157,11 @@ class EMCP_Tools_Sitekit_Search_Console_Api {
 		}
 
 		$dimensions = array();
-		if ( isset( $args['dimensions'] ) ) {
-			if ( ! is_array( $args['dimensions'] ) ) {
+		if ( isset( $args[self::STR_DIMENSIONS] ) ) {
+			if ( ! is_array( $args[self::STR_DIMENSIONS] ) ) {
 				return new WP_Error( 'search_console_dimensions', __( 'dimensions must be a list.', 'emcp-tools' ) );
 			}
-			foreach ( $args['dimensions'] as $dim ) {
+			foreach ( $args[self::STR_DIMENSIONS] as $dim ) {
 				$dim = (string) $dim;
 				if ( ! in_array( $dim, self::DIMENSIONS, true ) ) {
 					return new WP_Error(
@@ -179,7 +186,7 @@ class EMCP_Tools_Sitekit_Search_Console_Api {
 		$filters = array();
 		if ( isset( $args['filters'] ) && is_array( $args['filters'] ) ) {
 			foreach ( $args['filters'] as $filter ) {
-				if ( ! is_array( $filter ) || ! isset( $filter['dimension'] ) || ! isset( $filter['expression'] ) ) {
+				if ( ! is_array( $filter ) || ! isset( $filter['dimension'] ) || ! isset( $filter[self::STR_EXPRESSION] ) ) {
 					return new WP_Error(
 						'search_console_filter_invalid',
 						__( 'Every filter needs dimension and expression.', 'emcp-tools' )
@@ -188,7 +195,7 @@ class EMCP_Tools_Sitekit_Search_Console_Api {
 				$filters[] = array(
 					'dimension'  => (string) $filter['dimension'],
 					'operator'   => isset( $filter['operator'] ) ? (string) $filter['operator'] : 'contains',
-					'expression' => (string) $filter['expression'],
+					self::STR_EXPRESSION => (string) $filter[self::STR_EXPRESSION],
 				);
 			}
 		}
@@ -201,7 +208,7 @@ class EMCP_Tools_Sitekit_Search_Console_Api {
 		$report = array(
 			'startDate' => $start,
 			'endDate'   => $end,
-			'dimensions' => $dimensions,
+			self::STR_DIMENSIONS => $dimensions,
 			'rowLimit'  => $row_limit,
 		);
 		if ( $filters ) {
@@ -224,7 +231,7 @@ class EMCP_Tools_Sitekit_Search_Console_Api {
 					__( 'Site Kit Search Console supports at most one page URL filter per report.', 'emcp-tools' )
 				);
 			}
-			$report['url'] = $filters[0]['expression'];
+			$report['url'] = $filters[0][self::STR_EXPRESSION];
 		}
 
 		return $report;
@@ -243,9 +250,9 @@ class EMCP_Tools_Sitekit_Search_Console_Api {
 		$until       = get_transient( $backoff_key );
 		if ( is_numeric( $until ) && (int) $until > time() ) {
 			return new WP_Error(
-				'search_console_backoff',
-				__( 'Google rate-limited Search Console for this property. Wait a few minutes and retry.', 'emcp-tools' ),
-				array( 'retry_after' => (int) $until - time() )
+				self::STR_SEARCH_CONSOLE_BACKOFF,
+				__( self::STR_GOOGLE_RATE_LIMITED_SEARCH_CONSO, 'emcp-tools' ),
+				array( self::STR_RETRY_AFTER => (int) $until - time() )
 			);
 		}
 
@@ -290,9 +297,9 @@ class EMCP_Tools_Sitekit_Search_Console_Api {
 		$until       = get_transient( $backoff_key );
 		if ( is_numeric( $until ) && (int) $until > time() ) {
 			return new WP_Error(
-				'search_console_backoff',
-				__( 'Google rate-limited Search Console for this property. Wait a few minutes and retry.', 'emcp-tools' ),
-				array( 'retry_after' => (int) $until - time() )
+				self::STR_SEARCH_CONSOLE_BACKOFF,
+				__( self::STR_GOOGLE_RATE_LIMITED_SEARCH_CONSO, 'emcp-tools' ),
+				array( self::STR_RETRY_AFTER => (int) $until - time() )
 			);
 		}
 
@@ -333,9 +340,9 @@ class EMCP_Tools_Sitekit_Search_Console_Api {
 			if ( is_wp_error( $retry ) && self::is_quota_error( $retry ) ) {
 				set_transient( $backoff_key, time() + self::BACKOFF_TTL, self::BACKOFF_TTL );
 				return new WP_Error(
-					'search_console_backoff',
-					__( 'Google rate-limited Search Console for this property. Wait a few minutes and retry.', 'emcp-tools' ),
-					array( 'retry_after' => self::BACKOFF_TTL )
+					self::STR_SEARCH_CONSOLE_BACKOFF,
+					__( self::STR_GOOGLE_RATE_LIMITED_SEARCH_CONSO, 'emcp-tools' ),
+					array( self::STR_RETRY_AFTER => self::BACKOFF_TTL )
 				);
 			}
 			return $result;
@@ -454,7 +461,7 @@ class EMCP_Tools_Sitekit_Search_Console_Api {
 	 */
 	public static function scrub_error( WP_Error $error ): WP_Error {
 		$code = $error->get_error_code();
-		if ( in_array( $code, array( 'search_console_bad_request', 'search_console_quota', 'search_console_backoff', 'search_console_unavailable' ), true ) ) {
+		if ( in_array( $code, array( 'search_console_bad_request', 'search_console_quota', self::STR_SEARCH_CONSOLE_BACKOFF, 'search_console_unavailable' ), true ) ) {
 			return $error;
 		}
 		$data   = $error->get_error_data();

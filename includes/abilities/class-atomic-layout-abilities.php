@@ -20,7 +20,20 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Atomic_Layout_Abilities {
 
-	/** @var EMCP_Tools_Data */
+	private const STR_DESCRIPTION = 'description';
+    private const STR_EXECUTE_CALLBACK = 'execute_callback';
+    private const STR_PERMISSION_CALLBACK = 'permission_callback';
+    private const STR_INPUT_SCHEMA = 'input_schema';
+    private const STR_PROPERTIES = 'properties';
+    private const STR_BACKGROUND_COLOR = 'background_color';
+    private const STR_MIN_HEIGHT = 'min_height';
+    private const STR_OUTPUT_SCHEMA = 'output_schema';
+    private const STR_ELEMENT_ID = 'element_id';
+    private const STR_ANNOTATIONS = 'annotations';
+    private const STR_DESTRUCTIVE = 'destructive';
+    private const STR_IDEMPOTENT = 'idempotent';
+    private const STR_SHOW_IN_REST = 'show_in_rest';
+    /** @var EMCP_Tools_Data */
 	private $data;
 
 	/** @var EMCP_Tools_Element_Factory */
@@ -87,40 +100,40 @@ class EMCP_Tools_Atomic_Layout_Abilities {
 			$name,
 			array(
 				'label'               => __( 'Add Flexbox', 'emcp-tools' ),
-				'description'         => __( 'Adds an Elementor 4.0 flexbox container. Layout properties (direction, justify, align, gap) are applied as local styles automatically. Use this instead of add-container for Elementor 4.0+ sites.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Adds an Elementor 4.0 flexbox container. Layout properties (direction, justify, align, gap) are applied as local styles automatically. Use this instead of add-container for Elementor 4.0+ sites.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_add_flexbox' ),
-				'permission_callback' => array( $this, 'check_edit_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_add_flexbox' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, 'check_edit_permission' ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'post_id'         => array( 'type' => 'integer', 'description' => __( 'The post/page ID.', 'emcp-tools' ) ),
-						'parent_id'       => array( 'type' => 'string', 'description' => __( 'Parent element ID. Empty for top-level.', 'emcp-tools' ) ),
-						'position'        => array( 'type' => 'integer', 'description' => __( 'Insert position. -1 = append.', 'emcp-tools' ) ),
-						'tag'             => array( 'type' => 'string', 'enum' => array( 'div', 'header', 'section', 'article', 'aside', 'footer' ), 'description' => __( 'HTML tag. Default: div.', 'emcp-tools' ) ),
-						'direction'       => array( 'type' => 'string', 'enum' => array( 'row', 'column', 'row-reverse', 'column-reverse' ), 'description' => __( 'Flex direction. Default: column.', 'emcp-tools' ) ),
-						'justify'         => array( 'type' => 'string', 'enum' => array( 'flex-start', 'center', 'flex-end', 'space-between', 'space-around', 'space-evenly' ), 'description' => __( 'Justify content.', 'emcp-tools' ) ),
-						'align'           => array( 'type' => 'string', 'enum' => array( 'flex-start', 'center', 'flex-end', 'stretch', 'baseline' ), 'description' => __( 'Align items.', 'emcp-tools' ) ),
-						'gap'             => array( 'type' => 'number', 'description' => __( 'Gap between children (px by default).', 'emcp-tools' ) ),
-						'gap_unit'        => array( 'type' => 'string', 'enum' => array( 'px', 'em', 'rem', '%', 'vw' ), 'description' => __( 'Gap unit. Default: px.', 'emcp-tools' ) ),
-						'wrap'            => array( 'type' => 'string', 'enum' => array( 'nowrap', 'wrap', 'wrap-reverse' ), 'description' => __( 'Flex wrap.', 'emcp-tools' ) ),
-						'css_id'          => array( 'type' => 'string', 'description' => __( 'Optional CSS ID.', 'emcp-tools' ) ),
-						'padding'         => array( 'type' => 'number', 'description' => __( 'Padding on all sides (px by default).', 'emcp-tools' ) ),
-						'background_color' => array( 'type' => 'string', 'description' => __( 'Background color (hex/rgba).', 'emcp-tools' ) ),
-						'min_height'      => array( 'type' => 'number', 'description' => __( 'Minimum height (px by default).', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'post_id'         => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'The post/page ID.', 'emcp-tools' ) ),
+						'parent_id'       => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Parent element ID. Empty for top-level.', 'emcp-tools' ) ),
+						'position'        => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'Insert position. -1 = append.', 'emcp-tools' ) ),
+						'tag'             => array( 'type' => 'string', 'enum' => array( 'div', 'header', 'section', 'article', 'aside', 'footer' ), self::STR_DESCRIPTION => __( 'HTML tag. Default: div.', 'emcp-tools' ) ),
+						'direction'       => array( 'type' => 'string', 'enum' => array( 'row', 'column', 'row-reverse', 'column-reverse' ), self::STR_DESCRIPTION => __( 'Flex direction. Default: column.', 'emcp-tools' ) ),
+						'justify'         => array( 'type' => 'string', 'enum' => array( 'flex-start', 'center', 'flex-end', 'space-between', 'space-around', 'space-evenly' ), self::STR_DESCRIPTION => __( 'Justify content.', 'emcp-tools' ) ),
+						'align'           => array( 'type' => 'string', 'enum' => array( 'flex-start', 'center', 'flex-end', 'stretch', 'baseline' ), self::STR_DESCRIPTION => __( 'Align items.', 'emcp-tools' ) ),
+						'gap'             => array( 'type' => 'number', self::STR_DESCRIPTION => __( 'Gap between children (px by default).', 'emcp-tools' ) ),
+						'gap_unit'        => array( 'type' => 'string', 'enum' => array( 'px', 'em', 'rem', '%', 'vw' ), self::STR_DESCRIPTION => __( 'Gap unit. Default: px.', 'emcp-tools' ) ),
+						'wrap'            => array( 'type' => 'string', 'enum' => array( 'nowrap', 'wrap', 'wrap-reverse' ), self::STR_DESCRIPTION => __( 'Flex wrap.', 'emcp-tools' ) ),
+						'css_id'          => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Optional CSS ID.', 'emcp-tools' ) ),
+						'padding'         => array( 'type' => 'number', self::STR_DESCRIPTION => __( 'Padding on all sides (px by default).', 'emcp-tools' ) ),
+						self::STR_BACKGROUND_COLOR => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Background color (hex/rgba).', 'emcp-tools' ) ),
+						self::STR_MIN_HEIGHT      => array( 'type' => 'number', self::STR_DESCRIPTION => __( 'Minimum height (px by default).', 'emcp-tools' ) ),
 					),
 					'required'   => array( 'post_id' ),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
-						'element_id' => array( 'type' => 'string' ),
+					self::STR_PROPERTIES => array(
+						self::STR_ELEMENT_ID => array( 'type' => 'string' ),
 						'post_id'    => array( 'type' => 'integer' ),
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array( 'readonly' => false, 'destructive' => false, 'idempotent' => false ),
-					'show_in_rest' => true,
+					self::STR_ANNOTATIONS  => array( 'readonly' => false, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => false ),
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -146,7 +159,7 @@ class EMCP_Tools_Atomic_Layout_Abilities {
 
 		// Style props extracted from input.
 		$style_params = array();
-		$style_keys   = array( 'direction', 'flex_direction', 'justify', 'justify_content', 'align', 'align_items', 'wrap', 'flex_wrap', 'gap', 'gap_unit', 'row_gap', 'column_gap', 'padding', 'padding_unit', 'padding_top', 'padding_right', 'padding_bottom', 'padding_left', 'margin_top', 'margin_bottom', 'background_color', 'color', 'min_height', 'width', 'border_radius' );
+		$style_keys   = array( 'direction', 'flex_direction', 'justify', 'justify_content', 'align', 'align_items', 'wrap', 'flex_wrap', 'gap', 'gap_unit', 'row_gap', 'column_gap', 'padding', 'padding_unit', 'padding_top', 'padding_right', 'padding_bottom', 'padding_left', 'margin_top', 'margin_bottom', self::STR_BACKGROUND_COLOR, 'color', self::STR_MIN_HEIGHT, 'width', 'border_radius' );
 
 		foreach ( $style_keys as $key ) {
 			if ( isset( $input[ $key ] ) ) {
@@ -181,7 +194,7 @@ class EMCP_Tools_Atomic_Layout_Abilities {
 		}
 
 		return array(
-			'element_id' => $element['id'],
+			self::STR_ELEMENT_ID => $element['id'],
 			'post_id'    => $post_id,
 		);
 	}
@@ -198,33 +211,33 @@ class EMCP_Tools_Atomic_Layout_Abilities {
 			$name,
 			array(
 				'label'               => __( 'Add Div Block', 'emcp-tools' ),
-				'description'         => __( 'Adds an Elementor 4.0 div-block container (block flow layout). Use for non-flex containers.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Adds an Elementor 4.0 div-block container (block flow layout). Use for non-flex containers.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_add_div_block' ),
-				'permission_callback' => array( $this, 'check_edit_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_add_div_block' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, 'check_edit_permission' ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'post_id'          => array( 'type' => 'integer', 'description' => __( 'The post/page ID.', 'emcp-tools' ) ),
-						'parent_id'        => array( 'type' => 'string', 'description' => __( 'Parent element ID. Empty for top-level.', 'emcp-tools' ) ),
-						'position'         => array( 'type' => 'integer', 'description' => __( 'Insert position. -1 = append.', 'emcp-tools' ) ),
-						'tag'              => array( 'type' => 'string', 'enum' => array( 'div', 'header', 'section', 'article', 'aside', 'footer' ), 'description' => __( 'HTML tag. Default: div.', 'emcp-tools' ) ),
-						'css_id'           => array( 'type' => 'string', 'description' => __( 'Optional CSS ID.', 'emcp-tools' ) ),
-						'padding'          => array( 'type' => 'number', 'description' => __( 'Padding on all sides (px by default).', 'emcp-tools' ) ),
-						'background_color' => array( 'type' => 'string', 'description' => __( 'Background color (hex/rgba).', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'post_id'          => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'The post/page ID.', 'emcp-tools' ) ),
+						'parent_id'        => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Parent element ID. Empty for top-level.', 'emcp-tools' ) ),
+						'position'         => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'Insert position. -1 = append.', 'emcp-tools' ) ),
+						'tag'              => array( 'type' => 'string', 'enum' => array( 'div', 'header', 'section', 'article', 'aside', 'footer' ), self::STR_DESCRIPTION => __( 'HTML tag. Default: div.', 'emcp-tools' ) ),
+						'css_id'           => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Optional CSS ID.', 'emcp-tools' ) ),
+						'padding'          => array( 'type' => 'number', self::STR_DESCRIPTION => __( 'Padding on all sides (px by default).', 'emcp-tools' ) ),
+						self::STR_BACKGROUND_COLOR => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Background color (hex/rgba).', 'emcp-tools' ) ),
 					),
 					'required'   => array( 'post_id' ),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
-						'element_id' => array( 'type' => 'string' ),
+					self::STR_PROPERTIES => array(
+						self::STR_ELEMENT_ID => array( 'type' => 'string' ),
 						'post_id'    => array( 'type' => 'integer' ),
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array( 'readonly' => false, 'destructive' => false, 'idempotent' => false ),
-					'show_in_rest' => true,
+					self::STR_ANNOTATIONS  => array( 'readonly' => false, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => false ),
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -249,7 +262,7 @@ class EMCP_Tools_Atomic_Layout_Abilities {
 		}
 
 		$style_params = array();
-		$style_keys   = array( 'padding', 'padding_unit', 'padding_top', 'padding_right', 'padding_bottom', 'padding_left', 'margin_top', 'margin_bottom', 'background_color', 'color', 'min_height', 'width', 'border_radius' );
+		$style_keys   = array( 'padding', 'padding_unit', 'padding_top', 'padding_right', 'padding_bottom', 'padding_left', 'margin_top', 'margin_bottom', self::STR_BACKGROUND_COLOR, 'color', self::STR_MIN_HEIGHT, 'width', 'border_radius' );
 
 		foreach ( $style_keys as $key ) {
 			if ( isset( $input[ $key ] ) ) {
@@ -283,7 +296,7 @@ class EMCP_Tools_Atomic_Layout_Abilities {
 		}
 
 		return array(
-			'element_id' => $element['id'],
+			self::STR_ELEMENT_ID => $element['id'],
 			'post_id'    => $post_id,
 		);
 	}
@@ -300,9 +313,9 @@ class EMCP_Tools_Atomic_Layout_Abilities {
 			$name,
 			array(
 				'label'               => __( 'Detect Elementor Version', 'emcp-tools' ),
-				'description'         => __( 'Returns the Elementor version and whether atomic elements (v4.0+) are supported. Call this first to decide whether to use legacy tools (add-free-widget, add-container) or atomic tools (add-atomic-heading, add-flexbox).', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Returns the Elementor version and whether atomic elements (v4.0+) are supported. Call this first to decide whether to use legacy tools (add-free-widget, add-container) or atomic tools (add-atomic-heading, add-flexbox).', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => function () {
+				self::STR_EXECUTE_CALLBACK    => function () {
 					$core_version = defined( 'ELEMENTOR_VERSION' ) ? ELEMENTOR_VERSION : 'unknown';
 					$pro_version  = defined( 'ELEMENTOR_PRO_VERSION' ) ? ELEMENTOR_PRO_VERSION : '';
 
@@ -331,16 +344,16 @@ class EMCP_Tools_Atomic_Layout_Abilities {
 
 					return $out;
 				},
-				'permission_callback' => function () {
+				self::STR_PERMISSION_CALLBACK => function () {
 					return current_user_can( 'edit_posts' ) ? true : new \WP_Error( 'forbidden', __( 'Insufficient permissions.', 'emcp-tools' ) );
 				},
-				'input_schema'        => array(
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => new \stdClass(),
+					self::STR_PROPERTIES => new \stdClass(),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'elementor_version'     => array( 'type' => 'string' ),
 						'elementor_pro_version' => array( 'type' => 'string' ),
 						'supports_atomic'       => array( 'type' => 'boolean' ),
@@ -350,8 +363,8 @@ class EMCP_Tools_Atomic_Layout_Abilities {
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array( 'readonly' => true, 'destructive' => false, 'idempotent' => true ),
-					'show_in_rest' => true,
+					self::STR_ANNOTATIONS  => array( 'readonly' => true, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => true ),
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);

@@ -9,7 +9,8 @@
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 class EMCP_Tools_GenerateBlocks_Catalog {
-	const PLUGIN_FILE = 'generateblocks/plugin.php';
+	private const STR_GENERATEBLOCKS = 'generateblocks';
+    const PLUGIN_FILE = 'generateblocks/plugin.php';
 
 	public static function is_active(): bool {
 		return defined( 'GENERATEBLOCKS_VERSION' )
@@ -19,12 +20,12 @@ class EMCP_Tools_GenerateBlocks_Catalog {
 
 	public static function get_blocks(): array {
 		return array(
-			'generateblocks/container' => array( 'title' => 'Container', 'category' => 'generateblocks' ),
-			'generateblocks/grid'      => array( 'title' => 'Grid', 'category' => 'generateblocks' ),
-			'generateblocks/headline'  => array( 'title' => 'Headline', 'category' => 'generateblocks' ),
-			'generateblocks/button'    => array( 'title' => 'Button', 'category' => 'generateblocks' ),
-			'generateblocks/image'     => array( 'title' => 'Image', 'category' => 'generateblocks' ),
-			'generateblocks/query-loop'=> array( 'title' => 'Query Loop', 'category' => 'generateblocks' ),
+			'generateblocks/container' => array( 'title' => 'Container', 'category' => self::STR_GENERATEBLOCKS ),
+			'generateblocks/grid'      => array( 'title' => 'Grid', 'category' => self::STR_GENERATEBLOCKS ),
+			'generateblocks/headline'  => array( 'title' => 'Headline', 'category' => self::STR_GENERATEBLOCKS ),
+			'generateblocks/button'    => array( 'title' => 'Button', 'category' => self::STR_GENERATEBLOCKS ),
+			'generateblocks/image'     => array( 'title' => 'Image', 'category' => self::STR_GENERATEBLOCKS ),
+			'generateblocks/query-loop'=> array( 'title' => 'Query Loop', 'category' => self::STR_GENERATEBLOCKS ),
 		);
 	}
 }

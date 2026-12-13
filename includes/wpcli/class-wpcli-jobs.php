@@ -29,7 +29,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_WPCLI_Jobs {
 
-	/** Keep at most this many job directories; older ones are pruned. */
+	private const STR_META_JSON = '/meta.json';
+    private const STR_STDOUT_LOG = '/stdout.log';
+    private const STR_STDERR_LOG = '/stderr.log';
+    private const STR_EXIT_CODE = '/exit_code';
+    /** Keep at most this many job directories; older ones are pruned. */
 	const KEEP = 50;
 
 	/** Absolute path to the jobs base directory (created + web-protected on demand). */
@@ -80,19 +84,19 @@ class EMCP_Tools_WPCLI_Jobs {
 			'exit_code'  => null,
 			'user'       => get_current_user_id(),
 		);
-		file_put_contents( $dir . '/meta.json', wp_json_encode( $meta ) ); // phpcs:ignore
-		file_put_contents( $dir . '/stdout.log', '' ); // phpcs:ignore
-		file_put_contents( $dir . '/stderr.log', '' ); // phpcs:ignore
+		file_put_contents( $dir . self::STR_META_JSON, wp_json_encode( $meta ) ); // phpcs:ignore
+		file_put_contents( $dir . self::STR_STDOUT_LOG, '' ); // phpcs:ignore
+		file_put_contents( $dir . self::STR_STDERR_LOG, '' ); // phpcs:ignore
 
 		if ( ! $this->spawn( $argv, $dir ) ) {
 			$meta['status'] = 'failed';
 			$meta['finished'] = time();
-			file_put_contents( $dir . '/meta.json', wp_json_encode( $meta ) ); // phpcs:ignore
+			file_put_contents( $dir . self::STR_META_JSON, wp_json_encode( $meta ) ); // phpcs:ignore
 			return new \WP_Error( 'wpcli_spawn_failed', __( 'Could not start the background job.', 'emcp-tools' ) );
 		}
 		$meta['status']  = 'running';
 		$meta['started'] = time();
-		file_put_contents( $dir . '/meta.json', wp_json_encode( $meta ) ); // phpcs:ignore
+		file_put_contents( $dir . self::STR_META_JSON, wp_json_encode( $meta ) ); // phpcs:ignore
 
 		return array( 'job_id' => $id, 'status' => 'running' );
 	}
@@ -106,21 +110,21 @@ class EMCP_Tools_WPCLI_Jobs {
 	public function get( string $id ) {
 		$id  = preg_replace( '/[^a-z0-9\-]/i', '', $id );
 		$dir = $this->dir() . '/' . $id;
-		if ( '' === $id || ! is_file( $dir . '/meta.json' ) ) {
+		if ( '' === $id || ! is_file( $dir . self::STR_META_JSON ) ) {
 			return new \WP_Error( 'wpcli_job_not_found', __( 'Job not found.', 'emcp-tools' ) );
 		}
-		$meta = json_decode( (string) file_get_contents( $dir . '/meta.json' ), true ); // phpcs:ignore
+		$meta = json_decode( (string) file_get_contents( $dir . self::STR_META_JSON ), true ); // phpcs:ignore
 		$meta = is_array( $meta ) ? $meta : array();
 
 		// Derive terminal state from the exit_code file the launcher writes.
-		if ( is_file( $dir . '/exit_code' ) ) {
-			$code               = (int) trim( (string) file_get_contents( $dir . '/exit_code' ) ); // phpcs:ignore
+		if ( is_file( $dir . self::STR_EXIT_CODE ) ) {
+			$code               = (int) trim( (string) file_get_contents( $dir . self::STR_EXIT_CODE ) ); // phpcs:ignore
 			$meta['status']     = 0 === $code ? 'completed' : 'failed';
 			$meta['exit_code']  = $code;
-			$meta['finished']   = $meta['finished'] ?: filemtime( $dir . '/exit_code' );
+			$meta['finished']   = $meta['finished'] ?: filemtime( $dir . self::STR_EXIT_CODE );
 		}
-		$meta['stdout'] = $this->tail( $dir . '/stdout.log' );
-		$meta['stderr'] = $this->tail( $dir . '/stderr.log' );
+		$meta['stdout'] = $this->tail( $dir . self::STR_STDOUT_LOG );
+		$meta['stderr'] = $this->tail( $dir . self::STR_STDERR_LOG );
 		return $meta;
 	}
 
@@ -129,7 +133,7 @@ class EMCP_Tools_WPCLI_Jobs {
 		$base = $this->dir();
 		$out  = array();
 		foreach ( (array) glob( $base . '/*', GLOB_ONLYDIR ) as $dir ) {
-			if ( ! is_file( $dir . '/meta.json' ) ) {
+			if ( ! is_file( $dir . self::STR_META_JSON ) ) {
 				continue;
 			}
 			$id   = basename( $dir );
@@ -169,9 +173,9 @@ class EMCP_Tools_WPCLI_Jobs {
 			return false;
 		}
 		$cmd = implode( ' ', array_map( 'escapeshellarg', $argv ) );
-		$out = $dir . '/stdout.log';
-		$err = $dir . '/stderr.log';
-		$ec  = $dir . '/exit_code';
+		$out = $dir . self::STR_STDOUT_LOG;
+		$err = $dir . self::STR_STDERR_LOG;
+		$ec  = $dir . self::STR_EXIT_CODE;
 		$win = 0 === stripos( PHP_OS, 'WIN' );
 
 		if ( $win ) {

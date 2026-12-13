@@ -16,7 +16,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class EMCP_Tools_Admin_REST_History extends EMCP_Tools_Admin_REST_Controller {
 
-	const ID = '(?P<id>[a-f0-9]{6,32})';
+	private const STR_STOPPED_AT = 'stopped_at';
+    const ID = '(?P<id>[a-f0-9]{6,32})';
 
 	public function register_routes(): void {
 		// Literal routes first: the first matching route wins.
@@ -162,12 +163,12 @@ final class EMCP_Tools_Admin_REST_History extends EMCP_Tools_Admin_REST_Controll
 		if ( is_wp_error( $result ) ) {
 			return self::status( $result );
 		}
-		$stopped = null !== $result['stopped_at'] ? EMCP_Tools_Change_Log::get( (string) $result['stopped_at'] ) : null;
+		$stopped = null !== $result[self::STR_STOPPED_AT] ? EMCP_Tools_Change_Log::get( (string) $result[self::STR_STOPPED_AT] ) : null;
 		return self::done(
 			$request,
 			array(
 				'undone'       => $result['undone'],
-				'stoppedAt'    => $result['stopped_at'],
+				'stoppedAt'    => $result[self::STR_STOPPED_AT],
 				'stoppedTitle' => $stopped ? ( '' !== $stopped['summary'] ? $stopped['summary'] : $stopped['action'] ) : '',
 				'reason'       => (string) $result['reason'],
 				'remaining'    => (int) $result['remaining'],

@@ -15,7 +15,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class EMCP_Tools_Changelog_Parser {
 
-	const ISSUES = 'https://github.com/msrbuilds/elementor-mcp/issues/';
+	private const STR_UNRELEASED = 'unreleased';
+    const ISSUES = 'https://github.com/msrbuilds/elementor-mcp/issues/';
 
 	const ALLOWED = array(
 		'strong' => array(),
@@ -48,7 +49,7 @@ final class EMCP_Tools_Changelog_Parser {
 				}
 				$current = array(
 					'version'    => trim( $m[1] ),
-					'unreleased' => false !== stripos( $m[2], 'unreleased' ),
+					self::STR_UNRELEASED => false !== stripos( $m[2], self::STR_UNRELEASED ),
 					'notes'      => array(),
 					'raw'        => array(),
 				);
@@ -106,7 +107,7 @@ final class EMCP_Tools_Changelog_Parser {
 		}
 		return array(
 			'version'    => $r['version'],
-			'unreleased' => $r['unreleased'],
+			self::STR_UNRELEASED => $r[self::STR_UNRELEASED],
 			'summary'    => self::clean( self::inline( implode( ' ', $r['notes'] ) ) ),
 			'items'      => $items,
 			'counts'     => $counts,

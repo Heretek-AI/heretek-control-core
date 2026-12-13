@@ -3,7 +3,14 @@
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 class EMCP_Tools_Cloud_Onboarding {
-	/**
+	private const STR_CLOUD_CONNECTED = 'cloud_connected';
+    private const STR_AWAITING_APPROVAL = 'awaiting_approval';
+    private const STR_ONBOARDING_SITE_UUID = 'onboarding_site_uuid';
+    private const STR_REGISTRATION_PROOF = 'registration_proof';
+    private const STR_WORKSPACE_ID = 'workspace_id';
+    private const STR_GATEWAY_UPLOADED = 'gateway_uploaded';
+    private const STR_ONBOARDING_EXPIRES = 'onboarding_expires';
+    /**
 	 * Inspect, prepare Cloud approval, or resume Gateway onboarding.
 	 *
 	 * ## OPTIONS
@@ -44,7 +51,7 @@ class EMCP_Tools_Cloud_Onboarding {
 			'contract_version' => 1, 'state' => 'ready', 'site_url' => EMCP_Tools_Cloud::installation_base(),
 			'site_uuid' => (string) get_option( EMCP_Tools_Cloud::OPTION_SITE_UUID, '' ),
 			'plugin_version' => defined( 'EMCP_TOOLS_VERSION' ) ? EMCP_TOOLS_VERSION : '',
-			'license' => $license, 'cloud_connected' => EMCP_Tools_Cloud::is_connected(),
+			'license' => $license, self::STR_CLOUD_CONNECTED => EMCP_Tools_Cloud::is_connected(),
 			'gateway_local' => (bool) get_option( EMCP_Tools_Gateway_Credential::OPTION_FLAG, false ),
 			'identity_conflict' => EMCP_Tools_Cloud::identity_conflict(), 'health' => 'not_checked',
 		);
@@ -84,7 +91,7 @@ class EMCP_Tools_Cloud_Onboarding {
 
 	/** Enrollment credentials stay in memory and never enter CLI output or options. */
 	private static function enroll( array $result, string $workspace, bool $gateway, string $grant ): array {
-		if ( $result['cloud_connected'] ) {
+		if ( $result[self::STR_CLOUD_CONNECTED] ) {
 			return self::advance( $result, $gateway ? 'resume' : 'prepare', $workspace, $gateway );
 		}
 		if ( ! preg_match( '/^emcp_enroll_[A-Za-z0-9_-]{43}$/D', $grant ) ) { return self::stop( $result, 'enrollment_grant_required' ); }
@@ -95,14 +102,14 @@ class EMCP_Tools_Cloud_Onboarding {
 		$prepared = self::advance( $result, 'prepare', $workspace, false );
 		// Do not return an authorization URL containing the registration proof.
 		unset( $prepared['authorization_url'] );
-		if ( 'awaiting_approval' !== $prepared['state'] ) { return $prepared; }
+		if ( self::STR_AWAITING_APPROVAL !== $prepared['state'] ) { return $prepared; }
 		$pending = get_transient( EMCP_Tools_Cloud_Connect::PENDING_TRANSIENT );
 		$response = EMCP_Tools_Cloud_Http::request( 'POST', EMCP_Tools_Cloud::base_url() . '/api/emcp/enroll', array(
 			'redirection' => 0,
 			'headers' => array( 'Content-Type' => 'application/json', 'Authorization' => 'Bearer ' . $grant ),
 			'body' => wp_json_encode( array(
-				'workspace' => $workspace, 'siteUuid' => $pending['onboarding_site_uuid'], 'clientId' => $pending['client_id'],
-				'redirectUri' => EMCP_Tools_Cloud_Connect::redirect_uri(), 'registrationProof' => $pending['registration_proof'],
+				'workspace' => $workspace, 'siteUuid' => $pending[self::STR_ONBOARDING_SITE_UUID], 'clientId' => $pending['client_id'],
+				'redirectUri' => EMCP_Tools_Cloud_Connect::redirect_uri(), 'registrationProof' => $pending[self::STR_REGISTRATION_PROOF],
 				'challenge' => EMCP_Tools_OAuth_Util::code_challenge_s256( $pending['verifier'] ),
 				'name' => substr( get_bloginfo( 'name' ), 0, 200 ), 'gateway' => $gateway,
 			) ),
@@ -111,7 +118,7 @@ class EMCP_Tools_Cloud_Onboarding {
 			return self::stop( $result, 'enrollment_unavailable', 'retry' );
 		}
 		$body = $response['json'];
-		if ( 200 !== (int) $response['code'] || empty( $body['code'] ) || ( $body['workspace_id'] ?? '' ) !== $workspace ||
+		if ( 200 !== (int) $response['code'] || empty( $body['code'] ) || ( $body[self::STR_WORKSPACE_ID] ?? '' ) !== $workspace ||
 			( $gateway && true !== ( $body['gateway_allowed'] ?? false ) ) ) {
 			return self::stop( $result, 'enrollment_rejected' );
 		}
@@ -130,33 +137,33 @@ class EMCP_Tools_Cloud_Onboarding {
 	private static function advance( array $result, string $phase, string $workspace, bool $gateway ): array {
 		// Reuse the site's actual OAuth and Gateway state as the recovery journal.
 		// Never reconnect an existing installation or replace its identity automatically.
-		if ( $result['cloud_connected'] ) {
+		if ( $result[self::STR_CLOUD_CONNECTED] ) {
 			$status = self::status( false );
 			if ( is_wp_error( $status ) ) { return self::stop( $result, 'cloud_status_unavailable', 'retry' ); }
-			if ( ( $status['workspace_id'] ?? '' ) !== $workspace ) { return self::stop( $result, 'workspace_mismatch' ); }
+			if ( ( $status[self::STR_WORKSPACE_ID] ?? '' ) !== $workspace ) { return self::stop( $result, 'workspace_mismatch' ); }
 			if ( ! self::same_site( $status ) ) { return self::stop( $result, 'site_binding_mismatch' ); }
 			$result['cloud_bound'] = true;
-			$result['gateway_uploaded'] = ! empty( $status['gateway_uploaded'] );
+			$result[self::STR_GATEWAY_UPLOADED] = ! empty( $status[self::STR_GATEWAY_UPLOADED] );
 			if ( 'prepare' === $phase ) { return array_merge( $result, array( 'state' => 'connected' ) ); }
 			if ( empty( $status['gateway_allowed'] ) ) { return self::stop( $result, 'gateway_requires_paid' ); }
-			if ( ! $result['gateway_uploaded'] ) {
+			if ( ! $result[self::STR_GATEWAY_UPLOADED] ) {
 				if ( ! $gateway ) { return self::stop( $result, 'gateway_consent_required' ); }
 				if ( ! EMCP_Tools_Gateway_Credential::provision( get_current_user_id() ) ) {
 					return self::stop( $result, 'gateway_upload_failed', 'retry' );
 				}
-				$result['gateway_uploaded'] = true;
+				$result[self::STR_GATEWAY_UPLOADED] = true;
 				$result['gateway_local'] = true;
 			}
 			$status = self::status( true );
 			if ( is_wp_error( $status ) ) { return self::stop( $result, 'health_unavailable', 'retry' ); }
-			if ( ( $status['workspace_id'] ?? '' ) !== $workspace ) { return self::stop( $result, 'workspace_mismatch' ); }
+			if ( ( $status[self::STR_WORKSPACE_ID] ?? '' ) !== $workspace ) { return self::stop( $result, 'workspace_mismatch' ); }
 			if ( ! self::same_site( $status ) ) { return self::stop( $result, 'site_binding_mismatch' ); }
 			$result['health'] = (string) ( $status['health']['status'] ?? 'not_checked' );
 			$result['state'] = 'available' === $result['health'] ? 'complete' : 'retry';
 			if ( 'complete' !== $result['state'] ) { $result['reason'] = 'health_not_available'; }
 			return $result;
 		}
-		if ( 'resume' === $phase ) { return self::stop( $result, 'cloud_approval_required', 'awaiting_approval' ); }
+		if ( 'resume' === $phase ) { return self::stop( $result, 'cloud_approval_required', self::STR_AWAITING_APPROVAL ); }
 		$capability = EMCP_Tools_Cloud_Http::request( 'GET', EMCP_Tools_Cloud::base_url() . '/api/emcp/onboarding', array() );
 		if ( is_wp_error( $capability ) || 200 !== (int) $capability['code'] ||
 			1 !== ( $capability['json']['version'] ?? null ) || true !== ( $capability['json']['expected_workspace'] ?? false ) ) {
@@ -167,8 +174,8 @@ class EMCP_Tools_Cloud_Onboarding {
 			if ( ( $pending['onboarding_workspace'] ?? '' ) !== $workspace ||
 				(int) ( $pending['onboarding_user'] ?? 0 ) !== get_current_user_id() ||
 				( $pending['installation_base'] ?? '' ) !== EMCP_Tools_Cloud::installation_base() ||
-				( $pending['onboarding_site_uuid'] ?? '' ) !== (string) get_option( EMCP_Tools_Cloud::OPTION_SITE_UUID, '' ) ||
-				(int) ( $pending['onboarding_expires'] ?? 0 ) <= time() ) {
+				( $pending[self::STR_ONBOARDING_SITE_UUID] ?? '' ) !== (string) get_option( EMCP_Tools_Cloud::OPTION_SITE_UUID, '' ) ||
+				(int) ( $pending[self::STR_ONBOARDING_EXPIRES] ?? 0 ) <= time() ) {
 				return self::stop( $result, 'another_approval_pending' );
 			}
 		} else {
@@ -176,22 +183,22 @@ class EMCP_Tools_Cloud_Onboarding {
 			if ( is_wp_error( $registration ) ) { return self::stop( $result, 'registration_failed', 'retry' ); }
 			$pending = EMCP_Tools_Cloud_Connect::pending_record(
 				EMCP_Tools_OAuth_Util::generate_code_verifier(), EMCP_Tools_OAuth_Util::generate_token(),
-				$registration['client_id'], $registration['registration_proof'], false
+				$registration['client_id'], $registration[self::STR_REGISTRATION_PROOF], false
 			);
 			$pending['onboarding_workspace'] = $workspace;
 			$pending['onboarding_user'] = get_current_user_id();
-			$pending['onboarding_site_uuid'] = EMCP_Tools_Cloud::site_uuid();
-			$pending['onboarding_expires'] = time() + 600;
-			$pending['registration_proof'] = $registration['registration_proof'];
+			$pending[self::STR_ONBOARDING_SITE_UUID] = EMCP_Tools_Cloud::site_uuid();
+			$pending[self::STR_ONBOARDING_EXPIRES] = time() + 600;
+			$pending[self::STR_REGISTRATION_PROOF] = $registration[self::STR_REGISTRATION_PROOF];
 			if ( ! set_transient( EMCP_Tools_Cloud_Connect::PENDING_TRANSIENT, $pending, 600 ) ) {
 				return self::stop( $result, 'pending_save_failed', 'retry' );
 			}
 		}
-		$result['site_uuid'] = $pending['onboarding_site_uuid'];
-		$result['state'] = 'awaiting_approval';
-		$result['expires_at'] = gmdate( 'c', $pending['onboarding_expires'] );
+		$result['site_uuid'] = $pending[self::STR_ONBOARDING_SITE_UUID];
+		$result['state'] = self::STR_AWAITING_APPROVAL;
+		$result['expires_at'] = gmdate( 'c', $pending[self::STR_ONBOARDING_EXPIRES] );
 		$result['authorization_url'] = EMCP_Tools_Cloud_Connect::authorize_url(
-			$pending['client_id'], $pending['verifier'], $pending['csrf'], $pending['registration_proof'], $workspace
+			$pending['client_id'], $pending['verifier'], $pending['csrf'], $pending[self::STR_REGISTRATION_PROOF], $workspace
 		);
 		return $result;
 	}

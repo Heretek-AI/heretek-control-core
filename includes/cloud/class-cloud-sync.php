@@ -10,7 +10,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class EMCP_Tools_Cloud_Sync {
-	/**
+	private const STR_UNKNOWN_KIND = 'unknown_kind';
+    private const STR_UNKNOWN_ARTIFACT_KIND = 'Unknown artifact kind.';
+    private const STR_ARTIFACT_UUID = 'artifact_uuid';
+    /**
 	 * @return EMCP_Tools_Sandbox_Cloud_Abilities
 	 */
 	private static function abilities(): EMCP_Tools_Sandbox_Cloud_Abilities {
@@ -54,7 +57,7 @@ class EMCP_Tools_Cloud_Sync {
 		}
 		$art = self::abilities()->resolve_artifact( $kind );
 		if ( ! $art ) {
-			return new \WP_Error( 'unknown_kind', __( 'Unknown artifact kind.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_UNKNOWN_KIND, __( self::STR_UNKNOWN_ARTIFACT_KIND, 'emcp-tools' ) );
 		}
 		$bundle = $art->to_bundle( $id );
 		if ( is_wp_error( $bundle ) ) {
@@ -63,7 +66,7 @@ class EMCP_Tools_Cloud_Sync {
 		return EMCP_Tools_Cloud_Client::put(
 			'/api/cloud/v1/artifacts',
 			array(
-				'artifact_uuid'    => (string) ( $bundle['uuid'] ?? '' ),
+				self::STR_ARTIFACT_UUID    => (string) ( $bundle['uuid'] ?? '' ),
 				'kind'             => (string) ( $bundle['kind'] ?? $kind ),
 				'title'            => (string) ( $bundle['meta']['title'] ?? '' ),
 				'origin_site_uuid' => EMCP_Tools_Cloud::site_uuid(),
@@ -189,7 +192,7 @@ class EMCP_Tools_Cloud_Sync {
 		}
 		$art = self::abilities()->resolve_artifact( '' !== $kind ? $kind : (string) ( $bundle['kind'] ?? '' ) );
 		if ( ! $art ) {
-			return new \WP_Error( 'unknown_kind', __( 'Unknown artifact kind.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_UNKNOWN_KIND, __( self::STR_UNKNOWN_ARTIFACT_KIND, 'emcp-tools' ) );
 		}
 		$new_id = $art->apply_bundle( $bundle );
 		return is_wp_error( $new_id ) ? $new_id : array( 'id' => (int) $new_id );
@@ -300,7 +303,7 @@ class EMCP_Tools_Cloud_Sync {
 		}
 		return EMCP_Tools_Cloud_Client::put(
 			'/api/cloud/v1/marketplace',
-			array( 'artifact_uuid' => $artifact_uuid, 'title' => $title, 'summary' => $summary, 'category' => $category )
+			array( self::STR_ARTIFACT_UUID => $artifact_uuid, 'title' => $title, 'summary' => $summary, 'category' => $category )
 		);
 	}
 
@@ -328,7 +331,7 @@ class EMCP_Tools_Cloud_Sync {
 		}
 		$art = self::abilities()->resolve_artifact( (string) ( $res['kind'] ?? $bundle['kind'] ?? '' ) );
 		if ( ! $art ) {
-			return new \WP_Error( 'unknown_kind', __( 'Unknown artifact kind.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_UNKNOWN_KIND, __( self::STR_UNKNOWN_ARTIFACT_KIND, 'emcp-tools' ) );
 		}
 		$new_id = $art->apply_bundle( $bundle );
 		if ( is_wp_error( $new_id ) ) {
@@ -361,7 +364,7 @@ class EMCP_Tools_Cloud_Sync {
 		}
 		$art = self::abilities()->resolve_artifact( $kind );
 		if ( ! $art ) {
-			return new \WP_Error( 'unknown_kind', __( 'Unknown artifact kind.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_UNKNOWN_KIND, __( self::STR_UNKNOWN_ARTIFACT_KIND, 'emcp-tools' ) );
 		}
 		$uuid = (string) $art->uuid( $id );
 		if ( '' === $uuid ) {
@@ -387,12 +390,12 @@ class EMCP_Tools_Cloud_Sync {
 		}
 		$art = self::abilities()->resolve_artifact( $kind );
 		if ( ! $art ) {
-			return new \WP_Error( 'unknown_kind', __( 'Unknown artifact kind.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_UNKNOWN_KIND, __( self::STR_UNKNOWN_ARTIFACT_KIND, 'emcp-tools' ) );
 		}
 		return EMCP_Tools_Cloud_Client::request(
 			'POST',
 			'/api/cloud/v1/marketplace/update',
-			array( 'artifact_uuid' => (string) $art->uuid( $id ), 'changelog' => $changelog )
+			array( self::STR_ARTIFACT_UUID => (string) $art->uuid( $id ), 'changelog' => $changelog )
 		);
 	}
 

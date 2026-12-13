@@ -18,7 +18,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Access_Log_Parser {
 
-	/** Longest line (in bytes) returned to the caller; the rest is cut. */
+	private const STR_USER_AGENT = 'user_agent';
+    private const STR_PATH_CONTAINS = 'path_contains';
+    private const STR_EMCP_ACCESS_LOG_BAD_INPUT = 'emcp_access_log_bad_input';
+    private const STR_INCLUDE_QUERY = 'include_query';
+    /** Longest line (in bytes) returned to the caller; the rest is cut. */
 	const MAX_LINE_BYTES = 1000;
 
 	/** Default and ceiling for the number of returned matches. */
@@ -118,7 +122,7 @@ class EMCP_Tools_Access_Log_Parser {
 			'bytes'      => '-' === $m[7] ? null : (int) $m[7],
 			'host'       => $rest['host'],
 			'referer'    => $rest['referer'],
-			'user_agent' => $rest['user_agent'],
+			self::STR_USER_AGENT => $rest[self::STR_USER_AGENT],
 		);
 	}
 
@@ -157,7 +161,7 @@ class EMCP_Tools_Access_Log_Parser {
 		return array(
 			'host'       => $dash( $bare[0] ?? null ),
 			'referer'    => $dash( $quoted[0] ?? null ),
-			'user_agent' => $dash( $quoted[1] ?? null ),
+			self::STR_USER_AGENT => $dash( $quoted[1] ?? null ),
 		);
 	}
 
@@ -213,23 +217,23 @@ class EMCP_Tools_Access_Log_Parser {
 		$list_files = ! empty( $input['list_files'] );
 
 		$text = array();
-		foreach ( array( 'contains', 'ip', 'path_contains' ) as $key ) {
+		foreach ( array( 'contains', 'ip', self::STR_PATH_CONTAINS ) as $key ) {
 			$value = isset( $input[ $key ] ) && is_scalar( $input[ $key ] ) ? trim( (string) $input[ $key ] ) : '';
 			if ( strlen( $value ) > self::MAX_FILTER_CHARS ) {
 				/* translators: %s: input field name. */
-				return new \WP_Error( 'emcp_access_log_bad_input', sprintf( __( '%s is too long.', 'emcp-tools' ), $key ) );
+				return new \WP_Error( self::STR_EMCP_ACCESS_LOG_BAD_INPUT, sprintf( __( '%s is too long.', 'emcp-tools' ), $key ) );
 			}
 			$text[ $key ] = $value;
 		}
 		if ( ! $list_files && '' === $text['contains'] ) {
-			return new \WP_Error( 'emcp_access_log_bad_input', __( 'contains is required (or pass list_files: true to see the detected logs).', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_EMCP_ACCESS_LOG_BAD_INPUT, __( 'contains is required (or pass list_files: true to see the detected logs).', 'emcp-tools' ) );
 		}
 
 		$method = '';
 		if ( isset( $input['method'] ) && '' !== (string) $input['method'] ) {
 			$method = strtoupper( trim( (string) $input['method'] ) );
 			if ( ! preg_match( '/^[A-Z]{1,16}$/', $method ) ) {
-				return new \WP_Error( 'emcp_access_log_bad_input', __( 'method must be an HTTP method such as GET or POST.', 'emcp-tools' ) );
+				return new \WP_Error( self::STR_EMCP_ACCESS_LOG_BAD_INPUT, __( 'method must be an HTTP method such as GET or POST.', 'emcp-tools' ) );
 			}
 		}
 
@@ -237,7 +241,7 @@ class EMCP_Tools_Access_Log_Parser {
 		if ( isset( $input['status'] ) && '' !== (string) $input['status'] ) {
 			$status = strtolower( trim( (string) $input['status'] ) );
 			if ( ! preg_match( '/^[1-5](\d\d|xx)$/', $status ) ) {
-				return new \WP_Error( 'emcp_access_log_bad_input', __( 'status must be a code such as 200 or a class such as 4xx.', 'emcp-tools' ) );
+				return new \WP_Error( self::STR_EMCP_ACCESS_LOG_BAD_INPUT, __( 'status must be a code such as 200 or a class such as 4xx.', 'emcp-tools' ) );
 			}
 		}
 
@@ -248,7 +252,7 @@ class EMCP_Tools_Access_Log_Parser {
 				$bounds[ $key ] = self::parse_bound( $input[ $key ] );
 				if ( null === $bounds[ $key ] ) {
 					/* translators: %s: input field name. */
-					return new \WP_Error( 'emcp_access_log_bad_input', sprintf( __( '%s is not a date or time this tool understands. Use ISO 8601, unix seconds or the log format.', 'emcp-tools' ), $key ) );
+					return new \WP_Error( self::STR_EMCP_ACCESS_LOG_BAD_INPUT, sprintf( __( '%s is not a date or time this tool understands. Use ISO 8601, unix seconds or the log format.', 'emcp-tools' ), $key ) );
 				}
 			}
 		}
@@ -256,11 +260,11 @@ class EMCP_Tools_Access_Log_Parser {
 		$files = array();
 		if ( isset( $input['files'] ) ) {
 			if ( ! is_array( $input['files'] ) ) {
-				return new \WP_Error( 'emcp_access_log_bad_input', __( 'files must be a list of detected log names.', 'emcp-tools' ) );
+				return new \WP_Error( self::STR_EMCP_ACCESS_LOG_BAD_INPUT, __( 'files must be a list of detected log names.', 'emcp-tools' ) );
 			}
 			foreach ( $input['files'] as $name ) {
 				if ( ! is_string( $name ) || '' === trim( $name ) ) {
-					return new \WP_Error( 'emcp_access_log_bad_input', __( 'files must be a list of detected log names.', 'emcp-tools' ) );
+					return new \WP_Error( self::STR_EMCP_ACCESS_LOG_BAD_INPUT, __( 'files must be a list of detected log names.', 'emcp-tools' ) );
 				}
 				$files[] = trim( $name );
 			}
@@ -270,13 +274,13 @@ class EMCP_Tools_Access_Log_Parser {
 			'list_files'    => $list_files,
 			'contains'      => $text['contains'],
 			'ip'            => $text['ip'],
-			'path_contains' => $text['path_contains'],
+			self::STR_PATH_CONTAINS => $text[self::STR_PATH_CONTAINS],
 			'method'        => $method,
 			'status'        => $status,
 			'since'         => $bounds['since'],
 			'until'         => $bounds['until'],
 			'files'         => array_values( array_unique( $files ) ),
-			'include_query' => ! empty( $input['include_query'] ),
+			self::STR_INCLUDE_QUERY => ! empty( $input[self::STR_INCLUDE_QUERY] ),
 			'limit'         => self::clamp( $input['limit'] ?? null, self::DEFAULT_LIMIT, 1, self::MAX_LIMIT ),
 			'max_seconds'   => self::clamp( $input['max_seconds'] ?? null, self::DEFAULT_SECONDS, 1, self::MAX_SECONDS ),
 			'max_mb'        => self::clamp( $input['max_mb'] ?? null, self::DEFAULT_MB, 1, self::MAX_MB ),
@@ -328,9 +332,9 @@ class EMCP_Tools_Access_Log_Parser {
 		if ( null !== $filters['status'] && ! self::status_matches( $raw, $fields, $filters['status'] ) ) {
 			return false;
 		}
-		if ( '' !== $filters['path_contains'] ) {
+		if ( '' !== $filters[self::STR_PATH_CONTAINS] ) {
 			$haystack = ( null !== $fields && null !== $fields['path'] ) ? $fields['path'] : $raw;
-			if ( false === stripos( $haystack, $filters['path_contains'] ) ) {
+			if ( false === stripos( $haystack, $filters[self::STR_PATH_CONTAINS] ) ) {
 				return false;
 			}
 		}
@@ -428,15 +432,15 @@ class EMCP_Tools_Access_Log_Parser {
 			return null;
 		}
 
-		$line = $filters['include_query'] ? $raw : self::strip_query( $raw );
+		$line = $filters[self::STR_INCLUDE_QUERY] ? $raw : self::strip_query( $raw );
 		$cap  = self::cap( $line );
 
 		if ( null !== $fields ) {
-			foreach ( array( 'path', 'request', 'referer', 'user_agent', 'host', 'user' ) as $key ) {
+			foreach ( array( 'path', 'request', 'referer', self::STR_USER_AGENT, 'host', 'user' ) as $key ) {
 				if ( null === $fields[ $key ] ) {
 					continue;
 				}
-				$value          = ( ! $filters['include_query'] && in_array( $key, array( 'path', 'request', 'referer' ), true ) )
+				$value          = ( ! $filters[self::STR_INCLUDE_QUERY] && in_array( $key, array( 'path', 'request', 'referer' ), true ) )
 					? self::strip_query( $fields[ $key ] )
 					: $fields[ $key ];
 				$fields[ $key ] = self::cap( $value, 500 )['text'];

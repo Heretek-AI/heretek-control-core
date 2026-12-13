@@ -17,7 +17,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class EMCP_Tools_Admin_Frame {
 
-	/** User meta: '1' while the user keeps the sidebar collapsed to its icon rail. */
+	private const STR_ARIA_LABEL = '" aria-label="';
+    private const STR_A_CLASS_EUI_FRAME_ICONLINK_HREF = '<a class="eui-frame-iconlink" href="';
+    /** User meta: '1' while the user keeps the sidebar collapsed to its icon rail. */
 	const SIDEBAR_META = 'emcp_tools_sidebar_collapsed';
 
 	/** Cookie the toggle writes, so the next page renders the new state at once. */
@@ -38,9 +40,13 @@ final class EMCP_Tools_Admin_Frame {
 	 * @return string[]
 	 */
 	public static function closed_groups( int $user_id, ?string $cookie = null ): array {
-		$list = null !== $cookie
-			? explode( ',', $cookie )
-			: ( $user_id > 0 ? (array) get_user_meta( $user_id, self::GROUPS_META, true ) : array() );
+		if (null !== $cookie) {
+            $list = explode( ',', $cookie );
+        } elseif ($user_id > 0) {
+            $list = (array) get_user_meta( $user_id, self::GROUPS_META, true );
+        } else {
+            $list = array();
+        }
 		return self::known_groups( $list );
 	}
 
@@ -227,7 +233,7 @@ final class EMCP_Tools_Admin_Frame {
 	public static function topbar( array $crumbs, array $status, int $unread, array $user, array $links = array(), bool $collapsed = false, ?array $cloud = null ): string {
 		// A div, not <header>: a banner landmark cannot sit inside core's role="main".
 		$toggle = $collapsed ? __( 'Expand sidebar', 'emcp-tools' ) : __( 'Collapse sidebar', 'emcp-tools' );
-		$html   = '<div class="eui-frame__topbar"><button type="button" class="eui-frame-iconlink eui-frame-collapse" data-emcp-sidebar-toggle aria-controls="emcp-frame-sidebar" aria-expanded="' . ( $collapsed ? 'false' : 'true' ) . '" aria-label="' . esc_attr( $toggle ) . '" title="' . esc_attr( $toggle ) . '">'
+		$html   = '<div class="eui-frame__topbar"><button type="button" class="eui-frame-iconlink eui-frame-collapse" data-emcp-sidebar-toggle aria-controls="emcp-frame-sidebar" aria-expanded="' . ( $collapsed ? 'false' : 'true' ) . self::STR_ARIA_LABEL . esc_attr( $toggle ) . '" title="' . esc_attr( $toggle ) . '">'
 			. '<span class="eui-frame-collapse__close">' . EMCP_Tools_Admin_Icons::svg( 'panel-left-close', 18 ) . '</span>'
 			. '<span class="eui-frame-collapse__open">' . EMCP_Tools_Admin_Icons::svg( 'panel-left-open', 18 ) . '</span></button>';
 		$html  .= '<nav aria-label="' . esc_attr__( 'Breadcrumb', 'emcp-tools' ) . '"><ol class="eui-frame-crumbs">';
@@ -262,14 +268,14 @@ final class EMCP_Tools_Admin_Frame {
 		}
 		if ( isset( $links['help'] ) ) {
 			$help  = __( 'Get help (opens in a new tab)', 'emcp-tools' );
-			$html .= '<a class="eui-frame-iconlink" href="' . esc_url( $links['help']['url'] ) . '" target="_blank" rel="noopener noreferrer" aria-label="' . esc_attr( $help ) . '" title="' . esc_attr__( 'Get help', 'emcp-tools' ) . '">' . EMCP_Tools_Admin_Icons::svg( 'life-buoy', 18 ) . '</a>';
+			$html .= self::STR_A_CLASS_EUI_FRAME_ICONLINK_HREF . esc_url( $links['help']['url'] ) . '" target="_blank" rel="noopener noreferrer" aria-label="' . esc_attr( $help ) . '" title="' . esc_attr__( 'Get help', 'emcp-tools' ) . '">' . EMCP_Tools_Admin_Icons::svg( 'life-buoy', 18 ) . '</a>';
 		}
 		if ( isset( $links['affiliate'] ) ) {
-			$html .= '<a class="eui-frame-iconlink" href="' . esc_url( $links['affiliate']['url'] ) . '" aria-label="' . esc_attr__( 'Affiliate', 'emcp-tools' ) . '" title="' . esc_attr__( 'Affiliate', 'emcp-tools' ) . '">' . EMCP_Tools_Admin_Icons::svg( 'dollar-sign', 18 ) . '</a>';
+			$html .= self::STR_A_CLASS_EUI_FRAME_ICONLINK_HREF . esc_url( $links['affiliate']['url'] ) . self::STR_ARIA_LABEL . esc_attr__( 'Affiliate', 'emcp-tools' ) . '" title="' . esc_attr__( 'Affiliate', 'emcp-tools' ) . '">' . EMCP_Tools_Admin_Icons::svg( 'dollar-sign', 18 ) . '</a>';
 		}
 		// The sidebar's static New badge moved here as a dot.
 		$changelog = __( 'Changelog: new release', 'emcp-tools' );
-		$html     .= '<a class="eui-frame-iconlink" href="' . esc_url( EMCP_Tools_Admin_Nav::url( 'changelog' ) ) . '" aria-label="' . esc_attr( $changelog ) . '" title="' . esc_attr__( 'Changelog', 'emcp-tools' ) . '">' . EMCP_Tools_Admin_Icons::svg( 'newspaper', 18 ) . '<span class="eui-frame-iconlink__dot" aria-hidden="true"></span></a>';
+		$html     .= self::STR_A_CLASS_EUI_FRAME_ICONLINK_HREF . esc_url( EMCP_Tools_Admin_Nav::url( 'changelog' ) ) . self::STR_ARIA_LABEL . esc_attr( $changelog ) . '" title="' . esc_attr__( 'Changelog', 'emcp-tools' ) . '">' . EMCP_Tools_Admin_Icons::svg( 'newspaper', 18 ) . '<span class="eui-frame-iconlink__dot" aria-hidden="true"></span></a>';
 		$bell_label = $unread > 0
 			/* translators: %d: number of unread notifications. */
 			? sprintf( _n( 'Notifications (%d unread)', 'Notifications (%d unread)', $unread, 'emcp-tools' ), $unread )
@@ -282,7 +288,7 @@ final class EMCP_Tools_Admin_Frame {
 		if ( isset( $links['account'] ) ) {
 			/* translators: %s: user display name. */
 			$label = sprintf( __( 'Account: %s', 'emcp-tools' ), (string) ( $user['name'] ?? '' ) );
-			return $html . '<a class="eui-frame-user" href="' . esc_url( $links['account']['url'] ) . '" aria-label="' . esc_attr( $label ) . '" title="' . esc_attr( $label ) . '">' . $avatar . '</a></div></div>';
+			return $html . '<a class="eui-frame-user" href="' . esc_url( $links['account']['url'] ) . self::STR_ARIA_LABEL . esc_attr( $label ) . '" title="' . esc_attr( $label ) . '">' . $avatar . '</a></div></div>';
 		}
 		return $html . '<span class="eui-frame-user" title="' . esc_attr( $user['name'] ?? '' ) . '">' . $avatar . '<span class="eui-visually-hidden">' . esc_html( $user['name'] ?? '' ) . '</span></span></div></div>';
 	}

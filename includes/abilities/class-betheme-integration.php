@@ -10,7 +10,8 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 class EMCP_Tools_BeTheme_Integration extends EMCP_Tools_Theme_Integration {
 
-	public function id(): string { return 'betheme'; }
+	private const STR_MFN_THEME_OPTIONS = 'mfn_theme_options';
+    public function id(): string { return 'betheme'; }
 	public function label(): string { return 'BeTheme'; }
 	public function is_available(): bool { return 'betheme' === get_template(); }
 
@@ -25,14 +26,14 @@ class EMCP_Tools_BeTheme_Integration extends EMCP_Tools_Theme_Integration {
 	}
 
 	public function op_get_options( array $args = array() ) {
-		$opts = get_option( 'mfn_theme_options', array() );
+		$opts = get_option( self::STR_MFN_THEME_OPTIONS, array() );
 		return array( 'options' => (array) $opts );
 	}
 
 	public function op_update_options( array $args ) {
 		$vals = (array) ( $args['options'] ?? array() );
-		$cur  = (array) get_option( 'mfn_theme_options', array() );
-		update_option( 'mfn_theme_options', array_merge( $cur, $vals ) );
+		$cur  = (array) get_option( self::STR_MFN_THEME_OPTIONS, array() );
+		update_option( self::STR_MFN_THEME_OPTIONS, array_merge( $cur, $vals ) );
 		return array( 'success' => true );
 	}
 

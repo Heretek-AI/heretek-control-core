@@ -10,7 +10,20 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 class EMCP_Tools_Migrate_Abilities {
 
-	public function get_ability_names(): array {
+	private const STR_DESCRIPTION = 'description';
+    private const STR_INPUT_SCHEMA = 'input_schema';
+    private const STR_PROPERTIES = 'properties';
+    private const STR_INCLUDE_FILES = 'include_files';
+    private const STR_OUTPUT_SCHEMA = 'output_schema';
+    private const STR_PERMISSION_CALLBACK = 'permission_callback';
+    private const STR_CHECK_PERMISSION = 'check_permission';
+    private const STR_EXECUTE_CALLBACK = 'execute_callback';
+    private const STR_REMOTE_URL = 'remote_url';
+    private const STR_EMCP_TOOLS_PACKAGER = 'EMCP_Tools_Packager';
+    private const STR_EMCP_TOOLS_MIGRATION_ENGINE = 'EMCP_Tools_Migration_Engine';
+    private const STR_ENGINE_UNAVAILABLE = 'engine_unavailable';
+    private const STR_BEFORE_ROWS = 'before_rows';
+    public function get_ability_names(): array {
 		return array(
 			'emcp-tools/create-backup',
 			'emcp-tools/list-backups',
@@ -29,18 +42,18 @@ class EMCP_Tools_Migrate_Abilities {
 			'emcp-tools/create-backup',
 			array(
 				'label'               => __( 'Create Site Backup', 'emcp-tools' ),
-				'description'         => __( 'Create a portable .emcp backup archive containing the database and site structure.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Create a portable .emcp backup archive containing the database and site structure.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'input_schema'        => array(
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'name'         => array( 'type' => 'string', 'description' => __( 'Optional backup name.', 'emcp-tools' ) ),
-						'include_files' => array( 'type' => 'boolean', 'description' => __( 'Also bundle site files (uploads/plugins/themes). Off by default — the DB dump is always included.', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'name'         => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Optional backup name.', 'emcp-tools' ) ),
+						self::STR_INCLUDE_FILES => array( 'type' => 'boolean', self::STR_DESCRIPTION => __( 'Also bundle site files (uploads/plugins/themes). Off by default — the DB dump is always included.', 'emcp-tools' ) ),
 					),
 				),
-				'output_schema'       => array( 'type' => 'object' ),
-				'permission_callback' => array( $this, 'check_permission' ),
-				'execute_callback'    => array( $this, 'execute_create_backup' ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_PERMISSION ),
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_create_backup' ),
 			)
 		);
 
@@ -48,12 +61,12 @@ class EMCP_Tools_Migrate_Abilities {
 			'emcp-tools/list-backups',
 			array(
 				'label'               => __( 'List Site Backups', 'emcp-tools' ),
-				'description'         => __( 'List all available .emcp backup archives.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'List all available .emcp backup archives.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'input_schema'        => array( 'type' => 'object', 'properties' => array() ),
-				'output_schema'       => array( 'type' => 'object' ),
-				'permission_callback' => array( $this, 'check_permission' ),
-				'execute_callback'    => array( $this, 'execute_list_backups' ),
+				self::STR_INPUT_SCHEMA        => array( 'type' => 'object', self::STR_PROPERTIES => array() ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_PERMISSION ),
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_list_backups' ),
 			)
 		);
 
@@ -61,24 +74,24 @@ class EMCP_Tools_Migrate_Abilities {
 			'emcp-tools/migrate-site',
 			array(
 				'label'               => __( 'Migrate Site', 'emcp-tools' ),
-				'description'         => __( 'Push this site (as a .emcp archive) to a remote destination running the EMCP connector. Streams the archive in HMAC-signed 2 MB packets over the connector REST API and waits for the destination restore. Address a paired target with target_id, or pass remote_url + secret_key for a one-off push. direction is always "push" in this build.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Push this site (as a .emcp archive) to a remote destination running the EMCP connector. Streams the archive in HMAC-signed 2 MB packets over the connector REST API and waits for the destination restore. Address a paired target with target_id, or pass remote_url + secret_key for a one-off push. direction is always "push" in this build.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'input_schema'        => array(
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'target_id'     => array( 'type' => 'integer', 'description' => __( 'ID of a paired destination (from the Backup & Migrate admin). Takes precedence over remote_url.', 'emcp-tools' ) ),
-						'remote_url'    => array( 'type' => 'string', 'description' => __( 'Destination site URL (the connector is installed there).', 'emcp-tools' ) ),
-						'secret_key'    => array( 'type' => 'string', 'description' => __( 'Shared secret (must match EMCP_CONNECTOR_SECRET on the destination).', 'emcp-tools' ) ),
-						'direction'     => array( 'type' => 'string', 'enum' => array( 'push', 'pull' ), 'description' => __( '"push" uploads to the connector; "pull" reaches execute and returns a clear unsupported error.', 'emcp-tools' ) ),
-						'backup_id'     => array( 'type' => 'string', 'description' => __( 'Reuse an existing backup filename instead of building a fresh one.', 'emcp-tools' ) ),
-						'include_files' => array( 'type' => 'boolean', 'description' => __( 'Bundle site files when building a fresh backup (default false).', 'emcp-tools' ) ),
-						'confirm'       => array( 'type' => 'boolean', 'description' => __( 'Restoring over the destination replaces its database — must be true.', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'target_id'     => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'ID of a paired destination (from the Backup & Migrate admin). Takes precedence over remote_url.', 'emcp-tools' ) ),
+						self::STR_REMOTE_URL    => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Destination site URL (the connector is installed there).', 'emcp-tools' ) ),
+						'secret_key'    => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Shared secret (must match EMCP_CONNECTOR_SECRET on the destination).', 'emcp-tools' ) ),
+						'direction'     => array( 'type' => 'string', 'enum' => array( 'push', 'pull' ), self::STR_DESCRIPTION => __( '"push" uploads to the connector; "pull" reaches execute and returns a clear unsupported error.', 'emcp-tools' ) ),
+						'backup_id'     => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Reuse an existing backup filename instead of building a fresh one.', 'emcp-tools' ) ),
+						self::STR_INCLUDE_FILES => array( 'type' => 'boolean', self::STR_DESCRIPTION => __( 'Bundle site files when building a fresh backup (default false).', 'emcp-tools' ) ),
+						'confirm'       => array( 'type' => 'boolean', self::STR_DESCRIPTION => __( 'Restoring over the destination replaces its database — must be true.', 'emcp-tools' ) ),
 					),
 					'required'   => array( 'confirm' ),
 				),
-				'output_schema'       => array( 'type' => 'object' ),
-				'permission_callback' => array( $this, 'check_permission' ),
-				'execute_callback'    => array( $this, 'execute_migrate' ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_PERMISSION ),
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_migrate' ),
 			)
 		);
 
@@ -86,18 +99,18 @@ class EMCP_Tools_Migrate_Abilities {
 			'emcp-tools/sync-to-live',
 			array(
 				'label'               => __( 'Sync to Live', 'emcp-tools' ),
-				'description'         => __( 'Push a scope of this site (full, or selected tables and/or file roots) to a live destination running the EMCP connector 1.2.0+, and wait for the scoped restore. The destination imports only the archived tables/files and rewrites URLs only over those tables. Address a paired target with target_id, or pass remote_url + secret_key.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Push a scope of this site (full, or selected tables and/or file roots) to a live destination running the EMCP connector 1.2.0+, and wait for the scoped restore. The destination imports only the archived tables/files and rewrites URLs only over those tables. Address a paired target with target_id, or pass remote_url + secret_key.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'input_schema'        => array(
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'target_id'  => array( 'type' => 'integer', 'description' => __( 'ID of a paired destination (from the Backup & Migrate admin). Takes precedence over remote_url.', 'emcp-tools' ) ),
-						'remote_url' => array( 'type' => 'string', 'description' => __( 'Destination site URL (the connector is installed there).', 'emcp-tools' ) ),
-						'secret_key' => array( 'type' => 'string', 'description' => __( 'Shared secret (must match EMCP_CONNECTOR_SECRET on the destination).', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'target_id'  => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'ID of a paired destination (from the Backup & Migrate admin). Takes precedence over remote_url.', 'emcp-tools' ) ),
+						self::STR_REMOTE_URL => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Destination site URL (the connector is installed there).', 'emcp-tools' ) ),
+						'secret_key' => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Shared secret (must match EMCP_CONNECTOR_SECRET on the destination).', 'emcp-tools' ) ),
 						'scope'      => array(
 							'type'        => 'object',
-							'description' => __( 'What to sync. Omit the whole scope for a full site. Each of tables / file_roots is "all", "none", or a list — an empty list maps to "none". tables lists DB tables; file_roots lists uploads/plugins/themes (or a wp-content-relative path).', 'emcp-tools' ),
-							'properties'  => array(
+							self::STR_DESCRIPTION => __( 'What to sync. Omit the whole scope for a full site. Each of tables / file_roots is "all", "none", or a list — an empty list maps to "none". tables lists DB tables; file_roots lists uploads/plugins/themes (or a wp-content-relative path).', 'emcp-tools' ),
+							self::STR_PROPERTIES  => array(
 								'tables'     => array(
 									'oneOf' => array(
 										array( 'type' => 'array', 'items' => array( 'type' => 'string' ) ),
@@ -112,13 +125,13 @@ class EMCP_Tools_Migrate_Abilities {
 								),
 							),
 						),
-						'confirm'    => array( 'type' => 'boolean', 'description' => __( 'Overwrites the selected tables/files on the destination — must be true.', 'emcp-tools' ) ),
+						'confirm'    => array( 'type' => 'boolean', self::STR_DESCRIPTION => __( 'Overwrites the selected tables/files on the destination — must be true.', 'emcp-tools' ) ),
 					),
 					'required'   => array( 'confirm' ),
 				),
-				'output_schema'       => array( 'type' => 'object' ),
-				'permission_callback' => array( $this, 'check_permission' ),
-				'execute_callback'    => array( $this, 'execute_sync' ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_PERMISSION ),
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_sync' ),
 			)
 		);
 
@@ -126,20 +139,20 @@ class EMCP_Tools_Migrate_Abilities {
 			'emcp-tools/url-search-replace',
 			array(
 				'label'               => __( 'URL Search & Replace', 'emcp-tools' ),
-				'description'         => __( 'Run a serialization-safe URL search-replace across the database (old_url → new_url). Useful after restoring/migrating to rewrite stored URLs in place. Ledger-recorded so the rewrites stay reversible in History.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Run a serialization-safe URL search-replace across the database (old_url → new_url). Useful after restoring/migrating to rewrite stored URLs in place. Ledger-recorded so the rewrites stay reversible in History.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'input_schema'        => array(
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'old_url' => array( 'type' => 'string', 'description' => __( 'The URL to replace.', 'emcp-tools' ) ),
-						'new_url' => array( 'type' => 'string', 'description' => __( 'The replacement URL.', 'emcp-tools' ) ),
-						'confirm' => array( 'type' => 'boolean', 'description' => __( 'Rewrites rows across the database — must be true.', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'old_url' => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'The URL to replace.', 'emcp-tools' ) ),
+						'new_url' => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'The replacement URL.', 'emcp-tools' ) ),
+						'confirm' => array( 'type' => 'boolean', self::STR_DESCRIPTION => __( 'Rewrites rows across the database — must be true.', 'emcp-tools' ) ),
 					),
 					'required'   => array( 'old_url', 'new_url', 'confirm' ),
 				),
-				'output_schema'       => array( 'type' => 'object' ),
-				'permission_callback' => array( $this, 'check_permission' ),
-				'execute_callback'    => array( $this, 'execute_url_search_replace' ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_PERMISSION ),
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_url_search_replace' ),
 			)
 		);
 	}
@@ -163,12 +176,12 @@ class EMCP_Tools_Migrate_Abilities {
 
 	public function execute_create_backup( array $args ): array {
 		self::ensure_engines();
-		if ( ! class_exists( 'EMCP_Tools_Packager' ) ) {
+		if ( ! class_exists( self::STR_EMCP_TOOLS_PACKAGER ) ) {
 			return array( 'success' => false, 'message' => __( 'Packager engine is not available.', 'emcp-tools' ) );
 		}
 		$name          = sanitize_file_name( (string) ( $args['name'] ?? '' ) );
-		$include_files = ! empty( $args['include_files'] );
-		$file          = EMCP_Tools_Packager::create_archive( $name, array( 'include_files' => $include_files ) );
+		$include_files = ! empty( $args[self::STR_INCLUDE_FILES] );
+		$file          = EMCP_Tools_Packager::create_archive( $name, array( self::STR_INCLUDE_FILES => $include_files ) );
 		if ( ! $file ) {
 			return array( 'success' => false, 'message' => __( 'Failed to create backup archive.', 'emcp-tools' ) );
 		}
@@ -178,14 +191,14 @@ class EMCP_Tools_Migrate_Abilities {
 			'filename'     => basename( $file ),
 			'path'         => $file,
 			'size'         => size_format( filesize( $file ) ),
-			'include_files'=> (bool) $include_files,
+			self::STR_INCLUDE_FILES=> (bool) $include_files,
 			'db_stats'     => isset( $manifest['db_stats'] ) ? $manifest['db_stats'] : array(),
 		);
 	}
 
 	public function execute_list_backups(): array {
 		self::ensure_engines();
-		if ( ! class_exists( 'EMCP_Tools_Packager' ) ) {
+		if ( ! class_exists( self::STR_EMCP_TOOLS_PACKAGER ) ) {
 			return array( 'backups' => array() );
 		}
 		return array( 'backups' => EMCP_Tools_Packager::list_archives() );
@@ -199,8 +212,8 @@ class EMCP_Tools_Migrate_Abilities {
 	 * @return array{endpoint:string,secret:string,label:string,target_url:string}|WP_Error
 	 */
 	private function resolve_destination( array $args ) {
-		if ( ! class_exists( 'EMCP_Tools_Migration_Engine' ) ) {
-			return new WP_Error( 'engine_unavailable', __( 'The migrate engine is not available.', 'emcp-tools' ) );
+		if ( ! class_exists( self::STR_EMCP_TOOLS_MIGRATION_ENGINE ) ) {
+			return new WP_Error( self::STR_ENGINE_UNAVAILABLE, __( 'The migrate engine is not available.', 'emcp-tools' ) );
 		}
 		return EMCP_Tools_Migration_Engine::destination_from_input( $args );
 	}
@@ -213,8 +226,8 @@ class EMCP_Tools_Migrate_Abilities {
 	 */
 	public function execute_migrate( array $args ) {
 		self::ensure_engines();
-		if ( ! class_exists( 'EMCP_Tools_Packager' ) || ! class_exists( 'EMCP_Tools_Migration_Engine' ) ) {
-			return new WP_Error( 'engine_unavailable', __( 'The migrate engine is not available.', 'emcp-tools' ) );
+		if ( ! class_exists( self::STR_EMCP_TOOLS_PACKAGER ) || ! class_exists( self::STR_EMCP_TOOLS_MIGRATION_ENGINE ) ) {
+			return new WP_Error( self::STR_ENGINE_UNAVAILABLE, __( 'The migrate engine is not available.', 'emcp-tools' ) );
 		}
 		if ( empty( $args['confirm'] ) || true !== $args['confirm'] ) {
 			return new WP_Error( 'confirm_required', __( 'migrate-site overwrites the destination — provide confirm:true.', 'emcp-tools' ) );
@@ -249,7 +262,7 @@ class EMCP_Tools_Migrate_Abilities {
 		}
 
 		$result['message']    = __( 'Archive pushed and restored on the destination.', 'emcp-tools' );
-		$result['remote_url'] = $dest['target_url'];
+		$result[self::STR_REMOTE_URL] = $dest['target_url'];
 		return $result;
 	}
 
@@ -261,8 +274,8 @@ class EMCP_Tools_Migrate_Abilities {
 	 */
 	public function execute_sync( array $args ) {
 		self::ensure_engines();
-		if ( ! class_exists( 'EMCP_Tools_Sync_Engine' ) || ! class_exists( 'EMCP_Tools_Migration_Engine' ) ) {
-			return new WP_Error( 'engine_unavailable', __( 'The sync engine is not available.', 'emcp-tools' ) );
+		if ( ! class_exists( 'EMCP_Tools_Sync_Engine' ) || ! class_exists( self::STR_EMCP_TOOLS_MIGRATION_ENGINE ) ) {
+			return new WP_Error( self::STR_ENGINE_UNAVAILABLE, __( 'The sync engine is not available.', 'emcp-tools' ) );
 		}
 
 		$dest = $this->resolve_destination( $args );
@@ -298,7 +311,7 @@ class EMCP_Tools_Migrate_Abilities {
 			return new WP_Error( 'confirm_required', __( 'Must provide confirm: true to run URL search-replace.', 'emcp-tools' ) );
 		}
 		if ( ! class_exists( 'EMCP_Tools_Serialized_Search_Replace' ) ) {
-			return new WP_Error( 'engine_unavailable', __( 'The search-replace engine is not available.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_ENGINE_UNAVAILABLE, __( 'The search-replace engine is not available.', 'emcp-tools' ) );
 		}
 		$old = (string) ( $args['old_url'] ?? '' );
 		$new = (string) ( $args['new_url'] ?? '' );
@@ -347,7 +360,7 @@ class EMCP_Tools_Migrate_Abilities {
 	 * @param string $new   New URL.
 	 */
 	private function record_url_replace( string $table, array $r, string $old, string $new ): void {
-		if ( '' === (string) $r['pk'] || empty( $r['before_rows'] ) ) {
+		if ( '' === (string) $r['pk'] || empty( $r[self::STR_BEFORE_ROWS] ) ) {
 			return;
 		}
 		EMCP_Tools_Change_Recorder::record_db( array(
@@ -367,8 +380,8 @@ class EMCP_Tools_Migrate_Abilities {
 				'op'          => 'update',
 				'table'       => $table,
 				'key_cols'    => array( $r['pk'] ),
-				'before_rows' => $r['before_rows'],
-				'partial'     => ( ! empty( $r['partial'] ) || count( $r['before_rows'] ) >= 200 ),
+				self::STR_BEFORE_ROWS => $r[self::STR_BEFORE_ROWS],
+				'partial'     => ( ! empty( $r['partial'] ) || count( $r[self::STR_BEFORE_ROWS] ) >= 200 ),
 			),
 		) );
 	}

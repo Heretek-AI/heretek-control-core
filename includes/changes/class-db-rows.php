@@ -95,7 +95,7 @@ class EMCP_Tools_DB_Rows {
 		// A failed read (a lock wait timeout, a deadlock) must never look like "no rows":
 		// the caller's transaction catches this and changes nothing.
 		if ( '' !== (string) $wpdb->last_error ) {
-			throw new RuntimeException( (string) $wpdb->last_error );
+			throw new \EMCP_Tools_Runtime_Exception( (string) $wpdb->last_error );
 		}
 		return is_array( $rows ) ? $rows : array();
 	}

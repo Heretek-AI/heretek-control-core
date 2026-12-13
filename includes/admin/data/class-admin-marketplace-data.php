@@ -14,7 +14,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class EMCP_Tools_Admin_Marketplace_Data {
 
-	const PER_PAGE  = 20;
+	private const STR_CATEGORIES = 'categories';
+    const PER_PAGE  = 20;
 	const CACHE_TTL = 300;
 	const ERROR_TTL = 60;
 	/** Set for ERROR_TTL after any Cloud failure, whatever the query, so typing through an outage makes no requests. */
@@ -62,18 +63,18 @@ final class EMCP_Tools_Admin_Marketplace_Data {
 		}
 		$down = get_transient( self::DOWN_KEY );
 		if ( is_string( $down ) && '' !== $down ) {
-			return array( 'rows' => array(), 'categories' => array(), 'error' => $down );
+			return array( 'rows' => array(), self::STR_CATEGORIES => array(), 'error' => $down );
 		}
 		$res = EMCP_Tools_Cloud_Sync::marketplace_list( $remote );
 		if ( is_wp_error( $res ) ) {
 			$message = $res->get_error_message();
 			set_transient( self::DOWN_KEY, '' !== $message ? $message : __( 'EMCP Cloud did not answer.', 'emcp-tools' ), self::ERROR_TTL );
-			return array( 'rows' => array(), 'categories' => array(), 'error' => $message );
+			return array( 'rows' => array(), self::STR_CATEGORIES => array(), 'error' => $message );
 		}
 		delete_transient( self::DOWN_KEY );
 		$out = array(
 			'rows'       => is_array( $res['listings'] ?? null ) ? $res['listings'] : array(),
-			'categories' => array_values( array_map( 'strval', (array) ( $res['facets']['categories'] ?? array() ) ) ),
+			self::STR_CATEGORIES => array_values( array_map( 'strval', (array) ( $res['facets'][self::STR_CATEGORIES] ?? array() ) ) ),
 			'error'      => '',
 		);
 		set_transient( $key, $out, self::CACHE_TTL );
@@ -114,7 +115,7 @@ final class EMCP_Tools_Admin_Marketplace_Data {
 			'page'       => 1,
 			'pages'      => 1,
 			'counts'     => array_merge( array( 'all' => 0 ), array_fill_keys( self::TYPES, 0 ) ),
-			'categories' => array(),
+			self::STR_CATEGORIES => array(),
 			'error'      => '',
 		);
 		if ( ! $empty['connected'] ) {
@@ -178,7 +179,7 @@ final class EMCP_Tools_Admin_Marketplace_Data {
 				'page'       => $page,
 				'pages'      => $pages,
 				'counts'     => $counts,
-				'categories' => $set['categories'],
+				self::STR_CATEGORIES => $set[self::STR_CATEGORIES],
 				'error'      => $set['error'],
 			)
 		);

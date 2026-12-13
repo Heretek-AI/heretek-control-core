@@ -25,7 +25,28 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Media_Library_Abilities {
 
-	/**
+	private const STR_DESCRIPTION = 'description';
+    private const STR_EXECUTE_CALLBACK = 'execute_callback';
+    private const STR_PERMISSION_CALLBACK = 'permission_callback';
+    private const STR_INPUT_SCHEMA = 'input_schema';
+    private const STR_PROPERTIES = 'properties';
+    private const STR_OUTPUT_SCHEMA = 'output_schema';
+    private const STR_RESULT_COUNT = 'result_count';
+    private const STR_PAGE_COUNT = 'page_count';
+    private const STR_ANNOTATIONS = 'annotations';
+    private const STR_DESTRUCTIVE = 'destructive';
+    private const STR_IDEMPOTENT = 'idempotent';
+    private const STR_SHOW_IN_REST = 'show_in_rest';
+    private const STR_ATTACHMENT = 'attachment';
+    private const STR_POST_MIME_TYPE = 'post_mime_type';
+    private const STR_WP_ATTACHMENT_IMAGE_ALT = '_wp_attachment_image_alt';
+    private const STR_ATTACHMENT_ID = 'Attachment ID.';
+    private const STR_EMCP_TOOLS_CHANGE_RECORDER = 'EMCP_Tools_Change_Recorder';
+    private const STR_POST_TITLE = 'post_title';
+    private const STR_POST_EXCERPT = 'post_excerpt';
+    private const STR_POST_CONTENT = 'post_content';
+    private const STR_CONVERT_WEBP = 'convert_webp';
+    /**
 	 * The data access layer.
 	 *
 	 * @var EMCP_Tools_Data
@@ -108,53 +129,53 @@ class EMCP_Tools_Media_Library_Abilities {
 			'emcp-tools/list-media',
 			array(
 				'label'               => __( 'List Media', 'emcp-tools' ),
-				'description'         => __( 'Lists and searches images already in the WordPress Media Library. Use this to find a site\'s own uploaded photos (e.g. a client\'s product or job-site images) before reaching for stock photos. The optional "search" matches the title, alt text, caption, and description. Returns attachment IDs and URLs you can pass straight to add-free-widget.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Lists and searches images already in the WordPress Media Library. Use this to find a site\'s own uploaded photos (e.g. a client\'s product or job-site images) before reaching for stock photos. The optional "search" matches the title, alt text, caption, and description. Returns attachment IDs and URLs you can pass straight to add-free-widget.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_list_media' ),
-				'permission_callback' => array( $this, 'check_read_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_list_media' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, 'check_read_permission' ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'search'    => array(
 							'type'        => 'string',
-							'description' => __( 'Keyword to match against the attachment title, alt text, caption, and description. Omit to list everything.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Keyword to match against the attachment title, alt text, caption, and description. Omit to list everything.', 'emcp-tools' ),
 						),
 						'mime_type' => array(
 							'type'        => 'string',
-							'description' => __( 'MIME type filter. Accepts a top-level type ("image") or a specific type ("image/jpeg", "image/png"). Use "any" for all media types. Default: image.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'MIME type filter. Accepts a top-level type ("image") or a specific type ("image/jpeg", "image/png"). Use "any" for all media types. Default: image.', 'emcp-tools' ),
 						),
 						'page'      => array(
 							'type'        => 'integer',
-							'description' => __( 'Page number (1-based). Default: 1.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Page number (1-based). Default: 1.', 'emcp-tools' ),
 						),
 						'per_page'  => array(
 							'type'        => 'integer',
-							'description' => __( 'Results per page (1-100). Default: 20.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Results per page (1-100). Default: 20.', 'emcp-tools' ),
 						),
 						'orderby'   => array(
 							'type'        => 'string',
 							'enum'        => array( 'date', 'title' ),
-							'description' => __( 'Sort field. Default: date (newest first).', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Sort field. Default: date (newest first).', 'emcp-tools' ),
 						),
 						'order'     => array(
 							'type'        => 'string',
 							'enum'        => array( 'desc', 'asc' ),
-							'description' => __( 'Sort direction. Default: desc.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Sort direction. Default: desc.', 'emcp-tools' ),
 						),
 					),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
-						'result_count' => array( 'type' => 'integer' ),
+					self::STR_PROPERTIES => array(
+						self::STR_RESULT_COUNT => array( 'type' => 'integer' ),
 						'page'         => array( 'type' => 'integer' ),
-						'page_count'   => array( 'type' => 'integer' ),
+						self::STR_PAGE_COUNT   => array( 'type' => 'integer' ),
 						'total'        => array( 'type' => 'integer' ),
 						'results'      => array(
 							'type'  => 'array',
 							'items' => array(
 								'type'       => 'object',
-								'properties' => array(
+								self::STR_PROPERTIES => array(
 									'id'            => array( 'type' => 'integer' ),
 									'title'         => array( 'type' => 'string' ),
 									'url'           => array( 'type' => 'string' ),
@@ -171,12 +192,12 @@ class EMCP_Tools_Media_Library_Abilities {
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array(
+					self::STR_ANNOTATIONS  => array(
 						'readonly'    => true,
-						'destructive' => false,
-						'idempotent'  => true,
+						self::STR_DESTRUCTIVE => false,
+						self::STR_IDEMPOTENT  => true,
 					),
-					'show_in_rest' => true,
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -201,7 +222,7 @@ class EMCP_Tools_Media_Library_Abilities {
 		$order   = ( isset( $input['order'] ) && 'asc' === strtolower( (string) $input['order'] ) ) ? 'ASC' : 'DESC';
 
 		$args = array(
-			'post_type'      => 'attachment',
+			'post_type'      => self::STR_ATTACHMENT,
 			'post_status'    => 'inherit',
 			'posts_per_page' => $per_page,
 			'paged'          => $page,
@@ -211,7 +232,7 @@ class EMCP_Tools_Media_Library_Abilities {
 
 		// Default to images; allow a specific MIME or "any" to widen.
 		if ( '' !== $mime && 'any' !== strtolower( $mime ) && '*' !== $mime ) {
-			$args['post_mime_type'] = $mime;
+			$args[self::STR_POST_MIME_TYPE] = $mime;
 		}
 
 		// Keyword search. WP_Query's `s` covers the title, caption (excerpt) and
@@ -221,14 +242,14 @@ class EMCP_Tools_Media_Library_Abilities {
 		// query via post__in — no global query filters, nothing to leak.
 		if ( '' !== $search ) {
 			$id_args = array(
-				'post_type'      => 'attachment',
+				'post_type'      => self::STR_ATTACHMENT,
 				'post_status'    => 'inherit',
 				'fields'         => 'ids',
 				'posts_per_page' => -1,
 				'no_found_rows'  => true,
 			);
-			if ( isset( $args['post_mime_type'] ) ) {
-				$id_args['post_mime_type'] = $args['post_mime_type'];
+			if ( isset( $args[self::STR_POST_MIME_TYPE] ) ) {
+				$id_args[self::STR_POST_MIME_TYPE] = $args[self::STR_POST_MIME_TYPE];
 			}
 
 			$text_ids = get_posts( array_merge( $id_args, array( 's' => $search ) ) );
@@ -238,7 +259,7 @@ class EMCP_Tools_Media_Library_Abilities {
 					array(
 						'meta_query' => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- bounded to attachments; the alt-text postmeta has no dedicated column.
 							array(
-								'key'     => '_wp_attachment_image_alt',
+								'key'     => self::STR_WP_ATTACHMENT_IMAGE_ALT,
 								'value'   => $search,
 								'compare' => 'LIKE',
 							),
@@ -251,9 +272,9 @@ class EMCP_Tools_Media_Library_Abilities {
 
 			if ( empty( $ids ) ) {
 				return array(
-					'result_count' => 0,
+					self::STR_RESULT_COUNT => 0,
 					'page'         => $page,
-					'page_count'   => 0,
+					self::STR_PAGE_COUNT   => 0,
 					'total'        => 0,
 					'results'      => array(),
 				);
@@ -269,9 +290,9 @@ class EMCP_Tools_Media_Library_Abilities {
 		}
 
 		return array(
-			'result_count' => count( $results ),
+			self::STR_RESULT_COUNT => count( $results ),
 			'page'         => $page,
-			'page_count'   => (int) $query->max_num_pages,
+			self::STR_PAGE_COUNT   => (int) $query->max_num_pages,
 			'total'        => (int) $query->found_posts,
 			'results'      => $results,
 		);
@@ -317,7 +338,7 @@ class EMCP_Tools_Media_Library_Abilities {
 		if ( ! $post ) {
 			return new \WP_Error( 'attachment_not_found', __( 'Attachment not found.', 'emcp-tools' ) );
 		}
-		if ( 'attachment' !== ( $post->post_type ?? '' ) ) {
+		if ( self::STR_ATTACHMENT !== ( $post->post_type ?? '' ) ) {
 			return new \WP_Error( 'not_an_attachment', __( 'That ID is not a media attachment.', 'emcp-tools' ) );
 		}
 		return $post;
@@ -332,26 +353,26 @@ class EMCP_Tools_Media_Library_Abilities {
 			'emcp-tools/get-media',
 			array(
 				'label'               => __( 'Get Media', 'emcp-tools' ),
-				'description'         => __( 'Returns full detail for one Media Library attachment: title, URL, every registered image size (url + dimensions), mime type, filesize, alt text, caption, description, and raw attachment metadata. The single-item complement to list-media.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Returns full detail for one Media Library attachment: title, URL, every registered image size (url + dimensions), mime type, filesize, alt text, caption, description, and raw attachment metadata. The single-item complement to list-media.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_get_media' ),
-				'permission_callback' => array( $this, 'check_read_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_get_media' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, 'check_read_permission' ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array( 'id' => array( 'type' => 'integer', 'description' => __( 'Attachment ID.', 'emcp-tools' ) ) ),
+					self::STR_PROPERTIES => array( 'id' => array( 'type' => 'integer', self::STR_DESCRIPTION => __( self::STR_ATTACHMENT_ID, 'emcp-tools' ) ) ),
 					'required'   => array( 'id' ),
 				),
-				'output_schema'       => array( 'type' => 'object', 'properties' => array(
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object', self::STR_PROPERTIES => array(
 					'id' => array( 'type' => 'integer' ), 'title' => array( 'type' => 'string' ),
 					'slug' => array( 'type' => 'string' ), 'url' => array( 'type' => 'string' ),
 					'mime_type' => array( 'type' => 'string' ), 'filesize' => array( 'type' => 'integer' ),
 					'alt' => array( 'type' => 'string' ), 'caption' => array( 'type' => 'string' ),
-					'description' => array( 'type' => 'string' ), 'date' => array( 'type' => 'string' ),
+					self::STR_DESCRIPTION => array( 'type' => 'string' ), 'date' => array( 'type' => 'string' ),
 					'author' => array( 'type' => 'object' ), 'post_parent' => array( 'type' => 'integer' ),
 					'width' => array( 'type' => 'integer' ), 'height' => array( 'type' => 'integer' ),
 					'sizes' => array( 'type' => 'object' ), 'metadata' => array( 'type' => 'object' ),
 				) ),
-				'meta'                => array( 'annotations' => array( 'readonly' => true, 'destructive' => false, 'idempotent' => true ), 'show_in_rest' => true ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( 'readonly' => true, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => true ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 	}
@@ -394,9 +415,9 @@ class EMCP_Tools_Media_Library_Abilities {
 			'url'         => (string) wp_get_attachment_url( $id ),
 			'mime_type'   => (string) ( $post->post_mime_type ?? '' ),
 			'filesize'    => $filesize,
-			'alt'         => (string) get_post_meta( $id, '_wp_attachment_image_alt', true ),
+			'alt'         => (string) get_post_meta( $id, self::STR_WP_ATTACHMENT_IMAGE_ALT, true ),
 			'caption'     => (string) $post->post_excerpt,
-			'description' => (string) $post->post_content,
+			self::STR_DESCRIPTION => (string) $post->post_content,
 			'date'        => (string) ( $post->post_date ?? '' ),
 			'author'      => array( 'id' => $author_id, 'name' => $author_obj ? (string) $author_obj->display_name : '' ),
 			'post_parent' => (int) ( $post->post_parent ?? 0 ),
@@ -416,27 +437,27 @@ class EMCP_Tools_Media_Library_Abilities {
 			'emcp-tools/update-media',
 			array(
 				'label'               => __( 'Update Media', 'emcp-tools' ),
-				'description'         => __( 'Updates an existing attachment\'s metadata: title, alt text, caption, and/or description. Only the fields you pass change. Great for fixing missing alt text (accessibility/SEO) on images already in the library.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Updates an existing attachment\'s metadata: title, alt text, caption, and/or description. Only the fields you pass change. Great for fixing missing alt text (accessibility/SEO) on images already in the library.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_update_media' ),
-				'permission_callback' => array( $this, 'check_edit_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_update_media' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, 'check_edit_permission' ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'id'          => array( 'type' => 'integer', 'description' => __( 'Attachment ID.', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'id'          => array( 'type' => 'integer', self::STR_DESCRIPTION => __( self::STR_ATTACHMENT_ID, 'emcp-tools' ) ),
 						'title'       => array( 'type' => 'string' ),
-						'alt'         => array( 'type' => 'string', 'description' => __( 'Alt text (accessibility).', 'emcp-tools' ) ),
+						'alt'         => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Alt text (accessibility).', 'emcp-tools' ) ),
 						'caption'     => array( 'type' => 'string' ),
-						'description' => array( 'type' => 'string' ),
+						self::STR_DESCRIPTION => array( 'type' => 'string' ),
 					),
 					'required'   => array( 'id' ),
 				),
-				'output_schema'       => array( 'type' => 'object', 'properties' => array(
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object', self::STR_PROPERTIES => array(
 					'id' => array( 'type' => 'integer' ), 'updated' => array( 'type' => 'array', 'items' => array( 'type' => 'string' ) ),
 					'alt' => array( 'type' => 'string' ), 'title' => array( 'type' => 'string' ),
-					'caption' => array( 'type' => 'string' ), 'description' => array( 'type' => 'string' ),
+					'caption' => array( 'type' => 'string' ), self::STR_DESCRIPTION => array( 'type' => 'string' ),
 				) ),
-				'meta'                => array( 'annotations' => array( 'readonly' => false, 'destructive' => false, 'idempotent' => false ), 'show_in_rest' => true ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( 'readonly' => false, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => false ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 	}
@@ -455,15 +476,15 @@ class EMCP_Tools_Media_Library_Abilities {
 
 		// Capture the before-image of exactly what this update changes, for rollback.
 		$emcp_before = null;
-		if ( class_exists( 'EMCP_Tools_Change_Recorder' ) ) {
+		if ( class_exists( self::STR_EMCP_TOOLS_CHANGE_RECORDER ) ) {
 			$emcp_bf = array();
-			if ( array_key_exists( 'title', $input ) )       { $emcp_bf['post_title'] = $post->post_title; }
-			if ( array_key_exists( 'caption', $input ) )     { $emcp_bf['post_excerpt'] = $post->post_excerpt; }
-			if ( array_key_exists( 'description', $input ) ) { $emcp_bf['post_content'] = $post->post_content; }
+			if ( array_key_exists( 'title', $input ) )       { $emcp_bf[self::STR_POST_TITLE] = $post->post_title; }
+			if ( array_key_exists( 'caption', $input ) )     { $emcp_bf[self::STR_POST_EXCERPT] = $post->post_excerpt; }
+			if ( array_key_exists( self::STR_DESCRIPTION, $input ) ) { $emcp_bf[self::STR_POST_CONTENT] = $post->post_content; }
 			$emcp_bm = array();
 			if ( array_key_exists( 'alt', $input ) ) {
-				$emcp_prior_alt = get_post_meta( $id, '_wp_attachment_image_alt', true );
-				$emcp_bm['_wp_attachment_image_alt'] = ( '' === $emcp_prior_alt ) ? '__DELETE__' : $emcp_prior_alt;
+				$emcp_prior_alt = get_post_meta( $id, self::STR_WP_ATTACHMENT_IMAGE_ALT, true );
+				$emcp_bm[self::STR_WP_ATTACHMENT_IMAGE_ALT] = ( '' === $emcp_prior_alt ) ? '__DELETE__' : $emcp_prior_alt;
 			}
 			if ( $emcp_bf || $emcp_bm ) {
 				$emcp_before = array( 'fields' => $emcp_bf, 'meta' => $emcp_bm, 'terms' => array() );
@@ -472,20 +493,20 @@ class EMCP_Tools_Media_Library_Abilities {
 
 		$postarr = array( 'ID' => $id );
 		if ( array_key_exists( 'title', $input ) ) {
-			$postarr['post_title'] = sanitize_text_field( (string) $input['title'] );
+			$postarr[self::STR_POST_TITLE] = sanitize_text_field( (string) $input['title'] );
 			$updated[]             = 'title';
 		}
 		if ( array_key_exists( 'caption', $input ) ) {
-			$postarr['post_excerpt'] = sanitize_text_field( (string) $input['caption'] );
+			$postarr[self::STR_POST_EXCERPT] = sanitize_text_field( (string) $input['caption'] );
 			$updated[]               = 'caption';
 		}
-		if ( array_key_exists( 'description', $input ) ) {
+		if ( array_key_exists( self::STR_DESCRIPTION, $input ) ) {
 			// Description maps to post_content, which allows HTML by design;
 			// wp_update_post applies wp_filter_post_kses for users without
 			// unfiltered_html. Do NOT sanitize_text_field this (it would strip
 			// legitimate markup) — title/caption are plain-text, so they are.
-			$postarr['post_content'] = (string) $input['description'];
-			$updated[]               = 'description';
+			$postarr[self::STR_POST_CONTENT] = (string) $input[self::STR_DESCRIPTION];
+			$updated[]               = self::STR_DESCRIPTION;
 		}
 		if ( count( $postarr ) > 1 ) {
 			$res = wp_update_post( wp_slash( $postarr ), true );
@@ -494,7 +515,7 @@ class EMCP_Tools_Media_Library_Abilities {
 			}
 		}
 		if ( array_key_exists( 'alt', $input ) ) {
-			update_post_meta( $id, '_wp_attachment_image_alt', sanitize_text_field( (string) $input['alt'] ) );
+			update_post_meta( $id, self::STR_WP_ATTACHMENT_IMAGE_ALT, sanitize_text_field( (string) $input['alt'] ) );
 			$updated[] = 'alt';
 		}
 
@@ -513,10 +534,10 @@ class EMCP_Tools_Media_Library_Abilities {
 		return array(
 			'id'          => $id,
 			'updated'     => $updated,
-			'alt'         => (string) get_post_meta( $id, '_wp_attachment_image_alt', true ),
+			'alt'         => (string) get_post_meta( $id, self::STR_WP_ATTACHMENT_IMAGE_ALT, true ),
 			'title'       => (string) ( $fresh->post_title ?? $post->post_title ),
 			'caption'     => (string) ( $fresh->post_excerpt ?? $post->post_excerpt ),
-			'description' => (string) ( $fresh->post_content ?? $post->post_content ),
+			self::STR_DESCRIPTION => (string) ( $fresh->post_content ?? $post->post_content ),
 		);
 	}
 
@@ -529,24 +550,24 @@ class EMCP_Tools_Media_Library_Abilities {
 			'emcp-tools/delete-media',
 			array(
 				'label'               => __( 'Delete Media', 'emcp-tools' ),
-				'description'         => __( 'Deletes a Media Library attachment. DESTRUCTIVE and effectively permanent, WordPress bypasses Trash for media unless MEDIA_TRASH is defined. Requires confirm:true. Pass force:true to skip Trash even when MEDIA_TRASH is on.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Deletes a Media Library attachment. DESTRUCTIVE and effectively permanent, WordPress bypasses Trash for media unless MEDIA_TRASH is defined. Requires confirm:true. Pass force:true to skip Trash even when MEDIA_TRASH is on.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_delete_media' ),
-				'permission_callback' => array( $this, 'check_delete_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_delete_media' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, 'check_delete_permission' ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'id'      => array( 'type' => 'integer', 'description' => __( 'Attachment ID.', 'emcp-tools' ) ),
-						'confirm' => array( 'type' => 'boolean', 'description' => __( 'Must be true to proceed (acknowledges permanent deletion).', 'emcp-tools' ) ),
-						'force'   => array( 'type' => 'boolean', 'description' => __( 'Skip Trash even when MEDIA_TRASH is defined. Default: false.', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'id'      => array( 'type' => 'integer', self::STR_DESCRIPTION => __( self::STR_ATTACHMENT_ID, 'emcp-tools' ) ),
+						'confirm' => array( 'type' => 'boolean', self::STR_DESCRIPTION => __( 'Must be true to proceed (acknowledges permanent deletion).', 'emcp-tools' ) ),
+						'force'   => array( 'type' => 'boolean', self::STR_DESCRIPTION => __( 'Skip Trash even when MEDIA_TRASH is defined. Default: false.', 'emcp-tools' ) ),
 					),
 					'required'   => array( 'id', 'confirm' ),
 				),
-				'output_schema'       => array( 'type' => 'object', 'properties' => array(
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object', self::STR_PROPERTIES => array(
 					'success' => array( 'type' => 'boolean' ), 'id' => array( 'type' => 'integer' ),
 					'deleted' => array( 'type' => 'string' ),
 				) ),
-				'meta'                => array( 'annotations' => array( 'readonly' => false, 'destructive' => true, 'idempotent' => false ), 'show_in_rest' => true ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( 'readonly' => false, self::STR_DESTRUCTIVE => true, self::STR_IDEMPOTENT => false ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 	}
@@ -569,7 +590,7 @@ class EMCP_Tools_Media_Library_Abilities {
 
 		// Snapshot the attachment (post + meta + a trashed copy of every file)
 		// BEFORE deleting, so the delete is reversible from the change ledger.
-		$has_rec  = class_exists( 'EMCP_Tools_Change_Recorder' ) && ! EMCP_Tools_Change_Log::$suppress;
+		$has_rec  = class_exists( self::STR_EMCP_TOOLS_CHANGE_RECORDER ) && ! EMCP_Tools_Change_Log::$suppress;
 		$snapshot = ( $has_rec && ! $trashed ) ? EMCP_Tools_Change_Recorder::snapshot_attachment( $id ) : array();
 
 		$res = wp_delete_attachment( $id, $force );
@@ -607,51 +628,51 @@ class EMCP_Tools_Media_Library_Abilities {
 			'emcp-tools/upload-media',
 			array(
 				'label'               => __( 'Upload Media', 'emcp-tools' ),
-				'description'         => __( 'Uploads a file from the CLIENT machine into the WordPress Media Library by passing its raw bytes as base64. This is the companion to sideload-image: sideload-image fetches a URL the SERVER can reach, while upload-media takes a LOCAL file the client reads and base64-encodes. Use this when the user asks to upload an image (or other allowed media) from their own computer. Pass `filename` (with its real extension, e.g. "logo.png") and `data` (base64, with or without a `data:` URI prefix). Optionally set alt/title/caption/description and attach it to a post. Only WordPress-allowed file types are accepted (executable types are refused). Returns the new attachment id and URLs, ready for add-free-widget.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Uploads a file from the CLIENT machine into the WordPress Media Library by passing its raw bytes as base64. This is the companion to sideload-image: sideload-image fetches a URL the SERVER can reach, while upload-media takes a LOCAL file the client reads and base64-encodes. Use this when the user asks to upload an image (or other allowed media) from their own computer. Pass `filename` (with its real extension, e.g. "logo.png") and `data` (base64, with or without a `data:` URI prefix). Optionally set alt/title/caption/description and attach it to a post. Only WordPress-allowed file types are accepted (executable types are refused). Returns the new attachment id and URLs, ready for add-free-widget.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_upload_media' ),
-				'permission_callback' => array( $this, 'check_upload_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_upload_media' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, 'check_upload_permission' ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'filename'    => array(
 							'type'        => 'string',
-							'description' => __( 'The file name including its extension (e.g. "photo.jpg", "logo.png", "brochure.pdf"). The extension determines the file type, so it must be correct.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'The file name including its extension (e.g. "photo.jpg", "logo.png", "brochure.pdf"). The extension determines the file type, so it must be correct.', 'emcp-tools' ),
 						),
 						'data'        => array(
 							'type'        => 'string',
-							'description' => __( 'The file contents, base64-encoded. A `data:<mime>;base64,` prefix is accepted and stripped automatically.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'The file contents, base64-encoded. A `data:<mime>;base64,` prefix is accepted and stripped automatically.', 'emcp-tools' ),
 						),
 						'alt'         => array(
 							'type'        => 'string',
-							'description' => __( 'Alt text for the image (accessibility/SEO). Optional but recommended for images.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Alt text for the image (accessibility/SEO). Optional but recommended for images.', 'emcp-tools' ),
 						),
 						'title'       => array(
 							'type'        => 'string',
-							'description' => __( 'Attachment title. Defaults to the filename without its extension.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Attachment title. Defaults to the filename without its extension.', 'emcp-tools' ),
 						),
 						'caption'     => array(
 							'type'        => 'string',
-							'description' => __( 'Attachment caption. Optional.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Attachment caption. Optional.', 'emcp-tools' ),
 						),
-						'description' => array(
+						self::STR_DESCRIPTION => array(
 							'type'        => 'string',
-							'description' => __( 'Attachment description. Optional.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Attachment description. Optional.', 'emcp-tools' ),
 						),
 						'post_id'     => array(
 							'type'        => 'integer',
-							'description' => __( 'Optional post ID to attach the media to (sets post_parent). Omit to leave it unattached.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Optional post ID to attach the media to (sets post_parent). Omit to leave it unattached.', 'emcp-tools' ),
 						),
-						'convert_webp' => array(
+						self::STR_CONVERT_WEBP => array(
 							'type'        => 'boolean',
-							'description' => __( 'Set false to skip WebP conversion/optimization for this upload (useful on slow shared hosting). Default true.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Set false to skip WebP conversion/optimization for this upload (useful on slow shared hosting). Default true.', 'emcp-tools' ),
 						),
 					),
 					'required'   => array( 'filename', 'data' ),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'id'        => array( 'type' => 'integer' ),
 						'title'     => array( 'type' => 'string' ),
 						'url'       => array( 'type' => 'string' ),
@@ -664,8 +685,8 @@ class EMCP_Tools_Media_Library_Abilities {
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array( 'readonly' => false, 'destructive' => false, 'idempotent' => false ),
-					'show_in_rest' => true,
+					self::STR_ANNOTATIONS  => array( 'readonly' => false, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => false ),
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -760,13 +781,13 @@ class EMCP_Tools_Media_Library_Abilities {
 		$post_id   = isset( $input['post_id'] ) ? absint( $input['post_id'] ) : 0;
 		$post_data = array();
 		if ( ! empty( $input['title'] ) ) {
-			$post_data['post_title'] = sanitize_text_field( (string) $input['title'] );
+			$post_data[self::STR_POST_TITLE] = sanitize_text_field( (string) $input['title'] );
 		}
 		if ( isset( $input['caption'] ) ) {
-			$post_data['post_excerpt'] = sanitize_text_field( (string) $input['caption'] );
+			$post_data[self::STR_POST_EXCERPT] = sanitize_text_field( (string) $input['caption'] );
 		}
-		if ( isset( $input['description'] ) ) {
-			$post_data['post_content'] = sanitize_textarea_field( (string) $input['description'] );
+		if ( isset( $input[self::STR_DESCRIPTION] ) ) {
+			$post_data[self::STR_POST_CONTENT] = sanitize_textarea_field( (string) $input[self::STR_DESCRIPTION] );
 		}
 
 		$file_array = array(
@@ -777,7 +798,7 @@ class EMCP_Tools_Media_Library_Abilities {
 		// media_handle_sideload() runs wp_generate_attachment_metadata() synchronously,
 		// where the Image Optimization module compresses + generates WebP. Honor the
 		// same convert_webp:false opt-out sideload-image offers.
-		$skip_webp = array_key_exists( 'convert_webp', (array) $input ) && false === $input['convert_webp'];
+		$skip_webp = array_key_exists( self::STR_CONVERT_WEBP, (array) $input ) && false === $input[self::STR_CONVERT_WEBP];
 		if ( $skip_webp ) {
 			add_filter( 'emcp_tools_optimize_attachment', '__return_false', 99 );
 		}
@@ -806,11 +827,11 @@ class EMCP_Tools_Media_Library_Abilities {
 
 		// Alt text (image accessibility/SEO).
 		if ( isset( $input['alt'] ) && '' !== (string) $input['alt'] ) {
-			update_post_meta( (int) $attachment_id, '_wp_attachment_image_alt', sanitize_text_field( (string) $input['alt'] ) );
+			update_post_meta( (int) $attachment_id, self::STR_WP_ATTACHMENT_IMAGE_ALT, sanitize_text_field( (string) $input['alt'] ) );
 		}
 
 		$change_id = '';
-		if ( class_exists( 'EMCP_Tools_Change_Recorder' ) ) {
+		if ( class_exists( self::STR_EMCP_TOOLS_CHANGE_RECORDER ) ) {
 			$change_id = EMCP_Tools_Change_Recorder::record_resource_create( (int) $attachment_id, 'media', 'upload-media' );
 			if ( ! EMCP_Tools_Change_Log::$suppress && '' === $change_id ) {
 				return new \WP_Error( 'history_record_failed', __( 'The file was uploaded, but History could not save its creation. Inspect the attachment before retrying.', 'emcp-tools' ), array( 'attachment_id' => (int) $attachment_id ) );
@@ -853,7 +874,7 @@ class EMCP_Tools_Media_Library_Abilities {
 			'title'         => $attachment->post_title,
 			'url'           => (string) wp_get_attachment_url( $id ),
 			'thumbnail_url' => $thumb ? $thumb : '',
-			'alt'           => (string) get_post_meta( $id, '_wp_attachment_image_alt', true ),
+			'alt'           => (string) get_post_meta( $id, self::STR_WP_ATTACHMENT_IMAGE_ALT, true ),
 			'mime_type'     => $attachment->post_mime_type,
 			'width'         => isset( $meta['width'] ) ? (int) $meta['width'] : 0,
 			'height'        => isset( $meta['height'] ) ? (int) $meta['height'] : 0,

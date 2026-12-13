@@ -18,7 +18,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Site_Context {
 
-	/** Option holding the admin's markdown context. */
+	private const STR_WOOCOMMERCE = 'woocommerce';
+    /** Option holding the admin's markdown context. */
 	const OPTION_CONTEXT = 'emcp_tools_site_context';
 
 	/** Option holding the on/off toggle ('1' or '0'). Default on. */
@@ -233,15 +234,15 @@ class EMCP_Tools_Site_Context {
 			'theme'         => 'Theme',
 			'global_styles' => 'Global styles',
 			'structure'     => 'Site structure',
-			'woocommerce'   => 'WooCommerce',
+			self::STR_WOOCOMMERCE   => 'WooCommerce',
 		);
-		if ( $on['theme'] || $on['global_styles'] || $on['structure'] || $on['woocommerce'] ) {
+		if ( $on['theme'] || $on['global_styles'] || $on['structure'] || $on[self::STR_WOOCOMMERCE] ) {
 			$detected = EMCP_Tools_Context_Sections::detected();
 			foreach ( $new_labels as $id => $label ) {
 				if ( ! $on[ $id ] || '' === (string) ( $detected[ $id ] ?? '' ) ) {
 					continue;
 				}
-				if ( 'woocommerce' === $id && ! EMCP_Tools_Context_Sections::woocommerce_active() ) {
+				if ( self::STR_WOOCOMMERCE === $id && ! EMCP_Tools_Context_Sections::woocommerce_active() ) {
 					continue;
 				}
 				$lines[] = '- ' . $label . ': ' . $detected[ $id ];

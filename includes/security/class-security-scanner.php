@@ -18,7 +18,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Security_Scanner {
 
-	const CRITICAL_WEIGHT   = 20;
+	private const STR_FILES_SCANNED = 'files_scanned';
+    private const STR_FILES_SKIPPED_SIZE = 'files_skipped_size';
+    private const STR_TRUNCATED_REASON = 'truncated_reason';
+    private const STR_HEADERS_FETCH = 'headers_fetch';
+    private const STR_COMPROMISE = 'compromise';
+    private const STR_TOP_RECOMMENDATIONS = 'top_recommendations';
+    const CRITICAL_WEIGHT   = 20;
 	const WARNING_WEIGHT    = 5;
 	const CATEGORY_CRIT_CAP = 60;
 	const TOP_RECS          = 8;
@@ -146,15 +152,15 @@ class EMCP_Tools_Security_Scanner {
 		$started   = microtime( true );
 		$findings  = array();
 		$scan_meta = array(
-			'files_scanned'      => 0,
-			'files_skipped_size' => 0,
+			self::STR_FILES_SCANNED      => 0,
+			self::STR_FILES_SKIPPED_SIZE => 0,
 			'truncated'          => false,
-			'truncated_reason'   => null,
+			self::STR_TRUNCATED_REASON   => null,
 			'deep'               => $deep,
 			'checks_run'         => $checks,
 			'integrity_api'      => array( 'ok' => false, 'error' => 'not_run' ),
-			'headers_fetch'      => array( 'ok' => false, 'error' => 'not_run' ),
-			'compromise'         => array( 'error' => 'not_run' ),
+			self::STR_HEADERS_FETCH      => array( 'ok' => false, 'error' => 'not_run' ),
+			self::STR_COMPROMISE         => array( 'error' => 'not_run' ),
 			'malware_available'  => $has_malware,
 			'elapsed_ms'         => 0,
 		);
@@ -172,10 +178,10 @@ class EMCP_Tools_Security_Scanner {
 		} elseif ( in_array( 'malware', $checks, true ) ) {
 			$m = $this->malware()->run( $deep, $max_files, $max_seconds );
 			$findings = array_merge( $findings, $m['findings'] );
-			$scan_meta['files_scanned']      = (int) $m['stats']['files_scanned'];
-			$scan_meta['files_skipped_size'] = (int) $m['stats']['files_skipped_size'];
+			$scan_meta[self::STR_FILES_SCANNED]      = (int) $m['stats'][self::STR_FILES_SCANNED];
+			$scan_meta[self::STR_FILES_SKIPPED_SIZE] = (int) $m['stats'][self::STR_FILES_SKIPPED_SIZE];
 			$scan_meta['truncated']          = (bool) $m['stats']['truncated'];
-			$scan_meta['truncated_reason']   = $m['stats']['truncated_reason'];
+			$scan_meta[self::STR_TRUNCATED_REASON]   = $m['stats'][self::STR_TRUNCATED_REASON];
 		}
 		if ( in_array( 'integrity', $checks, true ) ) {
 			$i = $this->integrity()->run();
@@ -185,15 +191,15 @@ class EMCP_Tools_Security_Scanner {
 		if ( in_array( 'hardening', $checks, true ) ) {
 			$h = $this->hardening()->run();
 			$findings = array_merge( $findings, $h['findings'] );
-			$scan_meta['headers_fetch'] = $h['headers_fetch'];
+			$scan_meta[self::STR_HEADERS_FETCH] = $h[self::STR_HEADERS_FETCH];
 		}
 		if ( in_array( 'software', $checks, true ) ) {
 			$findings = array_merge( $findings, $this->software()->run() );
 		}
-		if ( in_array( 'compromise', $checks, true ) ) {
+		if ( in_array( self::STR_COMPROMISE, $checks, true ) ) {
 			$c = $this->compromise()->run( $max_seconds );
 			$findings = array_merge( $findings, $c['findings'] );
-			$scan_meta['compromise'] = $c['stats'];
+			$scan_meta[self::STR_COMPROMISE] = $c['stats'];
 		}
 
 		$summary               = $this->summarize( $findings );
@@ -207,7 +213,7 @@ class EMCP_Tools_Security_Scanner {
 			),
 			'sections'            => $this->group_by_category( $findings ),
 			'scan_meta'           => $scan_meta,
-			'top_recommendations' => $summary['top_recommendations'],
+			self::STR_TOP_RECOMMENDATIONS => $summary[self::STR_TOP_RECOMMENDATIONS],
 		);
 	}
 
@@ -248,7 +254,7 @@ class EMCP_Tools_Security_Scanner {
 			'counts'              => $counts,
 			'score'               => $score,
 			'grade'               => $grade,
-			'top_recommendations' => $this->rank_recommendations( $findings ),
+			self::STR_TOP_RECOMMENDATIONS => $this->rank_recommendations( $findings ),
 		);
 	}
 
@@ -257,7 +263,7 @@ class EMCP_Tools_Security_Scanner {
 	 * @return array category => Finding[]
 	 */
 	public function group_by_category( array $findings ): array {
-		$sections = array( 'malware' => array(), 'integrity' => array(), 'hardening' => array(), 'software' => array(), 'compromise' => array() );
+		$sections = array( 'malware' => array(), 'integrity' => array(), 'hardening' => array(), 'software' => array(), self::STR_COMPROMISE => array() );
 		foreach ( $findings as $f ) {
 			$cat = (string) ( $f['category'] ?? 'malware' );
 			if ( ! isset( $sections[ $cat ] ) ) {

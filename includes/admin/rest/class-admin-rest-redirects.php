@@ -17,7 +17,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class EMCP_Tools_Admin_REST_Redirects extends EMCP_Tools_Admin_REST_Controller {
 
-	/**
+	private const STR_SOURCE_PATH = 'source_path';
+    /**
 	 * Register the routes (literal routes first: the first match wins).
 	 */
 	public function register_routes(): void {
@@ -116,7 +117,13 @@ final class EMCP_Tools_Admin_REST_Redirects extends EMCP_Tools_Admin_REST_Contro
 	 */
 	private static function error( WP_Error $e ): WP_Error {
 		$data   = $e->get_error_data();
-		$status = is_array( $data ) && isset( $data['status'] ) ? (int) $data['status'] : ( 'not_found' === $e->get_error_code() ? 404 : 400 );
+		if (is_array( $data ) && isset( $data['status'] )) {
+            $status = (int) $data['status'];
+        } elseif ('not_found' === $e->get_error_code()) {
+            $status = 404;
+        } else {
+            $status = 400;
+        }
 		return new WP_Error( $e->get_error_code(), $e->get_error_message(), array( 'status' => $status ) );
 	}
 
@@ -157,7 +164,7 @@ final class EMCP_Tools_Admin_REST_Redirects extends EMCP_Tools_Admin_REST_Contro
 		if ( is_wp_error( $row ) ) {
 			return self::error( $row );
 		}
-		EMCP_Tools_Change_Recorder::record_redirect( 'create', array( 'id' => (int) $row['id'] ), sprintf( 'Created redirect %s', $row['source_path'] ), (string) $row['source_path'] );
+		EMCP_Tools_Change_Recorder::record_redirect( 'create', array( 'id' => (int) $row['id'] ), sprintf( 'Created redirect %s', $row[self::STR_SOURCE_PATH] ), (string) $row[self::STR_SOURCE_PATH] );
 		return $row;
 	}
 
@@ -176,7 +183,7 @@ final class EMCP_Tools_Admin_REST_Redirects extends EMCP_Tools_Admin_REST_Contro
 			$request,
 			array(
 				'row'     => EMCP_Tools_Admin_Redirects_Data::row( $row ),
-				'warning' => EMCP_Tools_Redirect_Store::shadow_warning( (string) $row['source_path'] ),
+				'warning' => EMCP_Tools_Redirect_Store::shadow_warning( (string) $row[self::STR_SOURCE_PATH] ),
 			)
 		);
 	}
@@ -199,7 +206,7 @@ final class EMCP_Tools_Admin_REST_Redirects extends EMCP_Tools_Admin_REST_Contro
 			return self::error( $row );
 		}
 		$verb = array( 'enabled' ) === array_keys( $data ) ? 'Toggled' : 'Updated';
-		EMCP_Tools_Change_Recorder::record_redirect( 'update', array( 'row' => $prior ), sprintf( '%s redirect %s', $verb, $row['source_path'] ), (string) $row['source_path'] );
+		EMCP_Tools_Change_Recorder::record_redirect( 'update', array( 'row' => $prior ), sprintf( '%s redirect %s', $verb, $row[self::STR_SOURCE_PATH] ), (string) $row[self::STR_SOURCE_PATH] );
 		return self::done(
 			$request,
 			array(
@@ -224,7 +231,7 @@ final class EMCP_Tools_Admin_REST_Redirects extends EMCP_Tools_Admin_REST_Contro
 		if ( ! $prior || ! EMCP_Tools_Redirect_Store::delete( $id ) ) {
 			return new WP_Error( 'not_found', __( 'Redirect not found.', 'emcp-tools' ), array( 'status' => 404 ) );
 		}
-		EMCP_Tools_Change_Recorder::record_redirect( 'delete', array( 'row' => $prior ), sprintf( 'Deleted redirect %s', $prior['source_path'] ), (string) $prior['source_path'] );
+		EMCP_Tools_Change_Recorder::record_redirect( 'delete', array( 'row' => $prior ), sprintf( 'Deleted redirect %s', $prior[self::STR_SOURCE_PATH] ), (string) $prior[self::STR_SOURCE_PATH] );
 		return self::done( $request, array( 'deleted' => true ) );
 	}
 
@@ -271,7 +278,7 @@ final class EMCP_Tools_Admin_REST_Redirects extends EMCP_Tools_Admin_REST_Contro
 			$request,
 			array(
 				'row'     => EMCP_Tools_Admin_Redirects_Data::row( $row ),
-				'warning' => EMCP_Tools_Redirect_Store::shadow_warning( (string) $row['source_path'] ),
+				'warning' => EMCP_Tools_Redirect_Store::shadow_warning( (string) $row[self::STR_SOURCE_PATH] ),
 			)
 		);
 	}

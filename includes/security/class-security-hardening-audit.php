@@ -19,7 +19,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Security_Hardening_Audit {
 
-	const FETCH_TIMEOUT = 8;
+	private const STR_HARDEN_DEBUG_DISPLAY = 'harden_debug_display';
+    private const STR_DEBUG_OUTPUT = 'Debug output';
+    const FETCH_TIMEOUT = 8;
 
 	public function evaluate_file_edit( bool $disallowed ): array {
 		return $disallowed
@@ -29,12 +31,12 @@ class EMCP_Tools_Security_Hardening_Audit {
 
 	public function evaluate_debug_display( bool $on, string $environment ): array {
 		if ( ! $on ) {
-			return EMCP_Tools_Security_Finding::make( 'harden_debug_display', 'hardening', 'Debug output', 'pass', false, 'WP_DEBUG_DISPLAY is off.' );
+			return EMCP_Tools_Security_Finding::make( self::STR_HARDEN_DEBUG_DISPLAY, 'hardening', self::STR_DEBUG_OUTPUT, 'pass', false, 'WP_DEBUG_DISPLAY is off.' );
 		}
 		if ( 'production' === $environment ) {
-			return EMCP_Tools_Security_Finding::make( 'harden_debug_display', 'hardening', 'Debug output', 'warning', true, 'Debug output is shown to visitors in production.', 'Set WP_DEBUG_DISPLAY to false in production; on-screen errors leak paths and internals.' );
+			return EMCP_Tools_Security_Finding::make( self::STR_HARDEN_DEBUG_DISPLAY, 'hardening', self::STR_DEBUG_OUTPUT, 'warning', true, 'Debug output is shown to visitors in production.', 'Set WP_DEBUG_DISPLAY to false in production; on-screen errors leak paths and internals.' );
 		}
-		return EMCP_Tools_Security_Finding::make( 'harden_debug_display', 'hardening', 'Debug output', 'info', true, sprintf( 'Debug output is on (environment: %s).', $environment ) );
+		return EMCP_Tools_Security_Finding::make( self::STR_HARDEN_DEBUG_DISPLAY, 'hardening', self::STR_DEBUG_OUTPUT, 'info', true, sprintf( 'Debug output is on (environment: %s).', $environment ) );
 	}
 
 	public function evaluate_admin_user( bool $exists ): array {

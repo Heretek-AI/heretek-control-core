@@ -19,7 +19,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 abstract class EMCP_Tools_Themer_Element_Loop_Base extends EMCP_Tools_Themer_Element_Base {
 
-	const PAGINATION   = array( 'none', 'numbers', 'prev_next', 'numbers_prev_next', 'load_more', 'infinite' );
+	private const STR_TEMPLATE_ID = 'template_id';
+    private const STR_PAGINATION = 'pagination';
+    private const STR_PAGE_LIMIT = 'page_limit';
+    private const STR_CURRENT_SNAPSHOT = 'current_snapshot';
+    private const STR_CONFIG_ATTRS = 'config_attrs';
+    private const STR_EMPTY_MESSAGE = 'empty_message';
+    const PAGINATION   = array( 'none', 'numbers', 'prev_next', 'numbers_prev_next', 'load_more', 'infinite' );
 	const APPEND_MODES = array( 'load_more', 'infinite' );
 
 	/**
@@ -83,7 +89,7 @@ abstract class EMCP_Tools_Themer_Element_Loop_Base extends EMCP_Tools_Themer_Ele
 		if ( '' === $local_id ) {
 			$identity = EMCP_Tools_Themer_Loop_Config::sort_recursive(
 				array(
-					'template_id' => $args['template_id'] ?? 0,
+					self::STR_TEMPLATE_ID => $args[self::STR_TEMPLATE_ID] ?? 0,
 					'query'       => is_array( $args['query'] ?? null ) ? $args['query'] : array(),
 					'tag'         => $args['tag'] ?? 'div',
 				)
@@ -145,7 +151,7 @@ abstract class EMCP_Tools_Themer_Element_Loop_Base extends EMCP_Tools_Themer_Ele
 	 * @return array|null
 	 */
 	protected static function prepare( array $args, string $kind ): ?array {
-		$template_id = (int) ( $args['template_id'] ?? 0 );
+		$template_id = (int) ( $args[self::STR_TEMPLATE_ID] ?? 0 );
 		if ( ! EMCP_Tools_Themer_CPT::is_published_loop_template( $template_id ) ) {
 			return null;
 		}
@@ -158,7 +164,7 @@ abstract class EMCP_Tools_Themer_Element_Loop_Base extends EMCP_Tools_Themer_Ele
 		// pagination feature), so the raw value must be captured once here: a
 		// second, uncoalesced read of $args['pagination'] in the ternary's true
 		// branch would warn on every caller that omits the key.
-		$pagination_raw = (string) ( $args['pagination'] ?? 'none' );
+		$pagination_raw = (string) ( $args[self::STR_PAGINATION] ?? 'none' );
 		$pagination     = in_array( $pagination_raw, self::PAGINATION, true ) ? $pagination_raw : 'none';
 		// A loop nested in a card that the loop REST route renders would build
 		// its page URLs from the REST request URI, which is no page a visitor
@@ -172,7 +178,7 @@ abstract class EMCP_Tools_Themer_Element_Loop_Base extends EMCP_Tools_Themer_Ele
 			$ajax = true; // load more and infinite scroll are AJAX by nature.
 		}
 
-		$page_limit = max( 0, (int) ( $args['page_limit'] ?? 0 ) );
+		$page_limit = max( 0, (int) ( $args[self::STR_PAGE_LIMIT] ?? 0 ) );
 
 		// Cap the requested page before it can reach the offset arithmetic
 		// below: a huge or malicious page number must not overflow the
@@ -192,7 +198,7 @@ abstract class EMCP_Tools_Themer_Element_Loop_Base extends EMCP_Tools_Themer_Ele
 
 		if ( 'current' === $q['source'] && ! $no_archive ) {
 			$main                  = $GLOBALS['wp_query'] ?? null;
-			$q['current_snapshot'] = EMCP_Tools_Themer_Loop_Query::snapshot_main_query( $main );
+			$q[self::STR_CURRENT_SNAPSHOT] = EMCP_Tools_Themer_Loop_Query::snapshot_main_query( $main );
 
 			if ( $ajax && 'none' !== $pagination ) {
 				// Run the replay once, at the page we are about to render, and
@@ -214,7 +220,7 @@ abstract class EMCP_Tools_Themer_Element_Loop_Base extends EMCP_Tools_Themer_Ele
 		// main query's own totals (see max_pages()'s base-offset subtraction),
 		// so route it through the same code path as every other page rather
 		// than let page one and page two disagree on the total.
-		$has_offset         = 'current' === $q['source'] && (int) ( $q['current_snapshot']['offset'] ?? 0 ) > 0;
+		$has_offset         = 'current' === $q['source'] && (int) ( $q[self::STR_CURRENT_SNAPSHOT]['offset'] ?? 0 ) > 0;
 		$use_main_shortcut  = ( 'current' === $q['source'] && 1 === $page && ! $has_offset && is_object( $main ) && ! self::in_loop_render() );
 
 		if ( $no_archive ) {
@@ -244,7 +250,7 @@ abstract class EMCP_Tools_Themer_Element_Loop_Base extends EMCP_Tools_Themer_Ele
 		// Capped the same way the query caps the snapshot's posts_per_page, so
 		// the index base never disagrees with the page the query returned.
 		$per_page = 'current' === $q['source']
-			? max( 1, min( EMCP_Tools_Themer_Loop_Query::MAX_PER_PAGE, (int) ( $q['current_snapshot']['posts_per_page'] ?? get_option( 'posts_per_page', 10 ) ) ) )
+			? max( 1, min( EMCP_Tools_Themer_Loop_Query::MAX_PER_PAGE, (int) ( $q[self::STR_CURRENT_SNAPSHOT]['posts_per_page'] ?? get_option( 'posts_per_page', 10 ) ) ) )
 			: $q['per_page'];
 		// Same reasoning as $pagination_raw above: the carousel does not declare
 		// 'tag' among its own args, so this must not re-read $args['tag'] raw.
@@ -253,14 +259,14 @@ abstract class EMCP_Tools_Themer_Element_Loop_Base extends EMCP_Tools_Themer_Ele
 
 		$config = array(
 			'uid'         => $uid,
-			'template_id' => $template_id,
+			self::STR_TEMPLATE_ID => $template_id,
 			'query'       => $q,
 			'layout'      => array_merge(
 				array(
 					'kind'       => $kind,
 					'tag'        => $tag,
 					'per_page'   => $per_page,
-					'page_limit' => $page_limit,
+					self::STR_PAGE_LIMIT => $page_limit,
 					'alternates' => self::normalize_alternates( $args['alternates'] ?? array() ),
 				),
 				static::layout_config( $args )
@@ -300,16 +306,16 @@ abstract class EMCP_Tools_Themer_Element_Loop_Base extends EMCP_Tools_Themer_Ele
 		return array(
 			'args'         => $args,
 			'uid'          => $uid,
-			'template_id'  => $template_id,
+			self::STR_TEMPLATE_ID  => $template_id,
 			'query'        => $q,
 			'page'         => $page,
 			'per_page'     => $per_page,
-			'page_limit'   => $page_limit,
-			'pagination'   => $pagination,
+			self::STR_PAGE_LIMIT   => $page_limit,
+			self::STR_PAGINATION   => $pagination,
 			'ajax'         => $ajax,
 			'result'       => $result,
 			'config'       => $config,
-			'config_attrs' => EMCP_Tools_Themer_Loop_Config::attributes( $config ),
+			self::STR_CONFIG_ATTRS => EMCP_Tools_Themer_Loop_Config::attributes( $config ),
 			'items'        => $items,
 			'notes'        => $notes,
 		);
@@ -373,13 +379,13 @@ abstract class EMCP_Tools_Themer_Element_Loop_Base extends EMCP_Tools_Themer_Ele
 			if ( ! is_array( $rule ) ) {
 				continue;
 			}
-			$tid = (int) ( $rule['template_id'] ?? 0 );
+			$tid = (int) ( $rule[self::STR_TEMPLATE_ID] ?? 0 );
 			$pos = (int) ( $rule['position'] ?? 0 );
 			if ( $tid <= 0 || $pos <= 0 ) {
 				continue;
 			}
 			$out[] = array(
-				'template_id' => $tid,
+				self::STR_TEMPLATE_ID => $tid,
 				'position'    => $pos,
 				'repeat'      => ! empty( $rule['repeat'] ) && self::truthy( $rule['repeat'] ),
 				'column_span' => max( 1, min( 6, (int) ( $rule['column_span'] ?? 1 ) ) ),
@@ -417,8 +423,8 @@ abstract class EMCP_Tools_Themer_Element_Loop_Base extends EMCP_Tools_Themer_Ele
 	 * @return string
 	 */
 	protected static function data_attributes( array $p ): string {
-		$mode = in_array( $p['pagination'], self::APPEND_MODES, true ) ? 'append' : 'replace';
-		return 'data-emcp-loop="' . esc_attr( $p['config_attrs']['config'] ) . '" data-emcp-sig="' . esc_attr( $p['config_attrs']['sig'] ) . '"'
+		$mode = in_array( $p[self::STR_PAGINATION], self::APPEND_MODES, true ) ? 'append' : 'replace';
+		return 'data-emcp-loop="' . esc_attr( $p[self::STR_CONFIG_ATTRS]['config'] ) . '" data-emcp-sig="' . esc_attr( $p[self::STR_CONFIG_ATTRS]['sig'] ) . '"'
 			. ' data-emcp-page="' . (int) $p['page'] . '" data-emcp-pages="' . (int) $p['result']['max_pages'] . '" data-emcp-total="' . (int) $p['result']['found'] . '"'
 			. ' data-emcp-mode="' . $mode . '" data-emcp-ajax="' . ( $p['ajax'] ? '1' : '0' ) . '" data-emcp-page-var="' . esc_attr( self::page_var( $p['uid'] ) ) . '"';
 	}
@@ -436,8 +442,8 @@ abstract class EMCP_Tools_Themer_Element_Loop_Base extends EMCP_Tools_Themer_Ele
 	 * @return string
 	 */
 	protected static function empty_html( array $args ): string {
-		$msg = isset( $args['empty_message'] ) && '' !== trim( (string) $args['empty_message'] )
-			? (string) $args['empty_message']
+		$msg = isset( $args[self::STR_EMPTY_MESSAGE] ) && '' !== trim( (string) $args[self::STR_EMPTY_MESSAGE] )
+			? (string) $args[self::STR_EMPTY_MESSAGE]
 			: __( 'No posts found.', 'emcp-tools' );
 		return '<p class="emcp-loop__empty">' . esc_html( $msg ) . '</p>';
 	}

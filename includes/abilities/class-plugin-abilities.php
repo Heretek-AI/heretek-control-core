@@ -23,7 +23,26 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Plugin_Abilities {
 
-	/** @since 3.0.0 @var string[] */
+	private const STR_ACTIVATE_PLUGINS = 'activate_plugins';
+    private const STR_UPDATE_PLUGINS = 'update_plugins';
+    private const STR_DESCRIPTION = 'description';
+    private const STR_EXECUTE_CALLBACK = 'execute_callback';
+    private const STR_PERMISSION_CALLBACK = 'permission_callback';
+    private const STR_INPUT_SCHEMA = 'input_schema';
+    private const STR_PROPERTIES = 'properties';
+    private const STR_OUTPUT_SCHEMA = 'output_schema';
+    private const STR_ANNOTATIONS = 'annotations';
+    private const STR_DESTRUCTIVE = 'destructive';
+    private const STR_IDEMPOTENT = 'idempotent';
+    private const STR_SHOW_IN_REST = 'show_in_rest';
+    private const STR_GET_PLUGINS = 'get_plugins';
+    private const STR_NEW_VERSION = 'new_version';
+    private const STR_MISSING_PARAMS = 'missing_params';
+    private const STR_PLUGIN_FILE_OR_FOLDER_SLUG = 'Plugin file or folder slug.';
+    private const STR_PROTECTED_PLUGIN = 'protected_plugin';
+    private const STR_UP_TO_DATE = 'up_to_date';
+    private const STR_OLD_VERSION = 'old_version';
+    /** @since 3.0.0 @var string[] */
 	private $ability_names = array();
 
 	/** @since 3.0.0 @return string[] */
@@ -46,10 +65,10 @@ class EMCP_Tools_Plugin_Abilities {
 	// Permission callbacks (per-op capability)
 	// -------------------------------------------------------------------
 
-	public function can_list(): bool { return current_user_can( 'activate_plugins' ); }
+	public function can_list(): bool { return current_user_can( self::STR_ACTIVATE_PLUGINS ); }
 	public function can_install(): bool { return current_user_can( 'install_plugins' ); }
-	public function can_activate(): bool { return current_user_can( 'activate_plugins' ); }
-	public function can_update(): bool { return current_user_can( 'update_plugins' ); }
+	public function can_activate(): bool { return current_user_can( self::STR_ACTIVATE_PLUGINS ); }
+	public function can_update(): bool { return current_user_can( self::STR_UPDATE_PLUGINS ); }
 	public function can_delete(): bool { return current_user_can( 'delete_plugins' ); }
 
 	// -------------------------------------------------------------------
@@ -62,18 +81,18 @@ class EMCP_Tools_Plugin_Abilities {
 			'emcp-tools/list-plugins',
 			array(
 				'label'               => __( 'List Plugins', 'emcp-tools' ),
-				'description'         => __( 'Lists installed WordPress plugins with status (active/inactive/network), version, whether an update is available, and whether the plugin is protected (EMCP Tools / Elementor can never be disabled via MCP). Optional "status" filter.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Lists installed WordPress plugins with status (active/inactive/network), version, whether an update is available, and whether the plugin is protected (EMCP Tools / Elementor can never be disabled via MCP). Optional "status" filter.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_list_plugins' ),
-				'permission_callback' => array( $this, 'can_list' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_list_plugins' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, 'can_list' ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'status' => array( 'type' => 'string', 'enum' => array( 'all', 'active', 'inactive' ), 'description' => __( 'Filter by status. Default: all.', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'status' => array( 'type' => 'string', 'enum' => array( 'all', 'active', 'inactive' ), self::STR_DESCRIPTION => __( 'Filter by status. Default: all.', 'emcp-tools' ) ),
 					),
 				),
-				'output_schema'       => array( 'type' => 'object', 'properties' => array( 'plugins' => array( 'type' => 'array', 'items' => array( 'type' => 'object' ) ) ) ),
-				'meta'                => array( 'annotations' => array( 'readonly' => true, 'destructive' => false, 'idempotent' => true ), 'show_in_rest' => true ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object', self::STR_PROPERTIES => array( 'plugins' => array( 'type' => 'array', 'items' => array( 'type' => 'object' ) ) ) ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( 'readonly' => true, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => true ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 	}
@@ -85,8 +104,8 @@ class EMCP_Tools_Plugin_Abilities {
 	public function execute_list_plugins( $input ): array {
 		EMCP_Tools_Package_Guard::load_upgrader_deps();
 		$filter  = in_array( $input['status'] ?? 'all', array( 'all', 'active', 'inactive' ), true ) ? ( $input['status'] ?? 'all' ) : 'all';
-		$all     = function_exists( 'get_plugins' ) ? get_plugins() : array();
-		$updates = get_site_transient( 'update_plugins' );
+		$all     = function_exists( self::STR_GET_PLUGINS ) ? get_plugins() : array();
+		$updates = get_site_transient( self::STR_UPDATE_PLUGINS );
 		$resp    = ( is_object( $updates ) && isset( $updates->response ) && is_array( $updates->response ) ) ? $updates->response : array();
 
 		$rows = array();
@@ -103,7 +122,7 @@ class EMCP_Tools_Plugin_Abilities {
 				'active'           => $active,
 				'is_protected'     => EMCP_Tools_Package_Guard::is_protected_plugin( (string) $file ),
 				'update_available' => isset( $resp[ $file ] ),
-				'new_version'      => isset( $resp[ $file ]->new_version ) ? (string) $resp[ $file ]->new_version : '',
+				self::STR_NEW_VERSION      => isset( $resp[ $file ]->new_version ) ? (string) $resp[ $file ]->new_version : '',
 			);
 		}
 		return array( 'plugins' => $rows );
@@ -119,20 +138,20 @@ class EMCP_Tools_Plugin_Abilities {
 			'emcp-tools/search-plugins',
 			array(
 				'label'               => __( 'Search Plugins', 'emcp-tools' ),
-				'description'         => __( 'Searches the wordpress.org plugin directory by keyword so you can find a slug to install. Returns slug, name, version, rating, and requirements. Read-only.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Searches the wordpress.org plugin directory by keyword so you can find a slug to install. Returns slug, name, version, rating, and requirements. Read-only.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_search_plugins' ),
-				'permission_callback' => array( $this, 'can_install' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_search_plugins' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, 'can_install' ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'search'   => array( 'type' => 'string', 'description' => __( 'Keyword(s) to search the .org directory.', 'emcp-tools' ) ),
-						'per_page' => array( 'type' => 'integer', 'description' => __( '1-50. Default: 10.', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'search'   => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Keyword(s) to search the .org directory.', 'emcp-tools' ) ),
+						'per_page' => array( 'type' => 'integer', self::STR_DESCRIPTION => __( '1-50. Default: 10.', 'emcp-tools' ) ),
 					),
 					'required'   => array( 'search' ),
 				),
-				'output_schema'       => array( 'type' => 'object', 'properties' => array( 'results' => array( 'type' => 'array', 'items' => array( 'type' => 'object' ) ) ) ),
-				'meta'                => array( 'annotations' => array( 'readonly' => true, 'destructive' => false, 'idempotent' => true ), 'show_in_rest' => true ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object', self::STR_PROPERTIES => array( 'results' => array( 'type' => 'array', 'items' => array( 'type' => 'object' ) ) ) ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( 'readonly' => true, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => true ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 	}
@@ -144,7 +163,7 @@ class EMCP_Tools_Plugin_Abilities {
 	public function execute_search_plugins( $input ) {
 		$search = sanitize_text_field( $input['search'] ?? '' );
 		if ( '' === $search ) {
-			return new \WP_Error( 'missing_params', __( 'A "search" keyword is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_PARAMS, __( 'A "search" keyword is required.', 'emcp-tools' ) );
 		}
 		EMCP_Tools_Package_Guard::load_upgrader_deps();
 		$per_page = max( 1, min( 50, absint( $input['per_page'] ?? 10 ) ) );
@@ -179,27 +198,27 @@ class EMCP_Tools_Plugin_Abilities {
 			'emcp-tools/install-plugin',
 			array(
 				'label'               => __( 'Install Plugin', 'emcp-tools' ),
-				'description'         => __( 'Installs a plugin from wordpress.org by slug, or from a validated ZIP previously stored by upload-media. Uploaded ZIPs require expected_sha256 and confirm:true. Arbitrary URLs and server paths are never accepted.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Installs a plugin from wordpress.org by slug, or from a validated ZIP previously stored by upload-media. Uploaded ZIPs require expected_sha256 and confirm:true. Arbitrary URLs and server paths are never accepted.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_install_plugin' ),
-				'permission_callback' => array( $this, 'can_install' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_install_plugin' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, 'can_install' ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'slug'                     => array( 'type' => 'string', 'description' => __( 'wordpress.org plugin slug. Pass exactly one of slug or zip_attachment_id.', 'emcp-tools' ) ),
-						'zip_attachment_id'        => array( 'type' => 'integer', 'description' => __( 'Media attachment ID of a plugin ZIP uploaded with upload-media.', 'emcp-tools' ) ),
-						'expected_sha256'          => array( 'type' => 'string', 'description' => __( 'Required SHA-256 for an uploaded ZIP.', 'emcp-tools' ) ),
-						'confirm'                  => array( 'type' => 'boolean', 'description' => __( 'Must be true for an uploaded ZIP because it installs executable PHP.', 'emcp-tools' ) ),
-						'activate'                 => array( 'type' => 'boolean', 'description' => __( 'Activate after install. Default: false.', 'emcp-tools' ) ),
-						'delete_zip_after_install' => array( 'type' => 'boolean', 'description' => __( 'Delete the media attachment after a successful install. Default: false.', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'slug'                     => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'wordpress.org plugin slug. Pass exactly one of slug or zip_attachment_id.', 'emcp-tools' ) ),
+						'zip_attachment_id'        => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'Media attachment ID of a plugin ZIP uploaded with upload-media.', 'emcp-tools' ) ),
+						'expected_sha256'          => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Required SHA-256 for an uploaded ZIP.', 'emcp-tools' ) ),
+						'confirm'                  => array( 'type' => 'boolean', self::STR_DESCRIPTION => __( 'Must be true for an uploaded ZIP because it installs executable PHP.', 'emcp-tools' ) ),
+						'activate'                 => array( 'type' => 'boolean', self::STR_DESCRIPTION => __( 'Activate after install. Default: false.', 'emcp-tools' ) ),
+						'delete_zip_after_install' => array( 'type' => 'boolean', self::STR_DESCRIPTION => __( 'Delete the media attachment after a successful install. Default: false.', 'emcp-tools' ) ),
 					),
 				),
-				'output_schema'       => array( 'type' => 'object', 'properties' => array(
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object', self::STR_PROPERTIES => array(
 					'installed' => array( 'type' => 'boolean' ), 'activated' => array( 'type' => 'boolean' ),
 					'file' => array( 'type' => 'string' ), 'slug' => array( 'type' => 'string' ),
 					'messages' => array( 'type' => 'array', 'items' => array( 'type' => 'string' ) ),
 				) ),
-				'meta'                => array( 'annotations' => array( 'readonly' => false, 'destructive' => false, 'idempotent' => false ), 'show_in_rest' => true ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( 'readonly' => false, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => false ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 	}
@@ -212,7 +231,7 @@ class EMCP_Tools_Plugin_Abilities {
 		$slug = sanitize_key( $input['slug'] ?? '' );
 		$zip_attachment_id = absint( $input['zip_attachment_id'] ?? 0 );
 		if ( '' === $slug && ! $zip_attachment_id ) {
-			return new \WP_Error( 'missing_params', __( 'A plugin slug or zip_attachment_id is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_PARAMS, __( 'A plugin slug or zip_attachment_id is required.', 'emcp-tools' ) );
 		}
 		if ( '' !== $slug && $zip_attachment_id ) {
 			return new \WP_Error( 'invalid_package_source', __( 'Pass exactly one package source: slug or zip_attachment_id.', 'emcp-tools' ) );
@@ -221,7 +240,7 @@ class EMCP_Tools_Plugin_Abilities {
 		if ( $zip_attachment_id && true !== ( $input['confirm'] ?? null ) ) {
 			return new \WP_Error( 'confirmation_required', __( 'Uploaded plugin ZIPs contain executable code. Pass confirm:true to install.', 'emcp-tools' ) );
 		}
-		if ( $activate && ! current_user_can( 'activate_plugins' ) ) {
+		if ( $activate && ! current_user_can( self::STR_ACTIVATE_PLUGINS ) ) {
 			return new \WP_Error( 'cannot_activate', __( 'You cannot activate plugins.', 'emcp-tools' ) );
 		}
 		$ready = EMCP_Tools_Package_Guard::filesystem_ready();
@@ -285,17 +304,17 @@ class EMCP_Tools_Plugin_Abilities {
 			'emcp-tools/activate-plugin',
 			array(
 				'label'               => __( 'Activate Plugin', 'emcp-tools' ),
-				'description'         => __( 'Activates an installed plugin by its file path (e.g. "akismet/akismet.php") or folder slug.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Activates an installed plugin by its file path (e.g. "akismet/akismet.php") or folder slug.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_activate_plugin' ),
-				'permission_callback' => array( $this, 'can_activate' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_activate_plugin' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, 'can_activate' ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array( 'plugin' => array( 'type' => 'string', 'description' => __( 'Plugin file (folder/file.php) or folder slug.', 'emcp-tools' ) ) ),
+					self::STR_PROPERTIES => array( 'plugin' => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Plugin file (folder/file.php) or folder slug.', 'emcp-tools' ) ) ),
 					'required'   => array( 'plugin' ),
 				),
-				'output_schema'       => array( 'type' => 'object', 'properties' => array( 'success' => array( 'type' => 'boolean' ), 'plugin' => array( 'type' => 'string' ), 'active' => array( 'type' => 'boolean' ) ) ),
-				'meta'                => array( 'annotations' => array( 'readonly' => false, 'destructive' => false, 'idempotent' => true ), 'show_in_rest' => true ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object', self::STR_PROPERTIES => array( 'success' => array( 'type' => 'boolean' ), 'plugin' => array( 'type' => 'string' ), 'active' => array( 'type' => 'boolean' ) ) ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( 'readonly' => false, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => true ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 	}
@@ -326,17 +345,17 @@ class EMCP_Tools_Plugin_Abilities {
 			'emcp-tools/deactivate-plugin',
 			array(
 				'label'               => __( 'Deactivate Plugin', 'emcp-tools' ),
-				'description'         => __( 'Deactivates an active plugin. Refuses to deactivate EMCP Tools itself or Elementor (its hard dependency).', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Deactivates an active plugin. Refuses to deactivate EMCP Tools itself or Elementor (its hard dependency).', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_deactivate_plugin' ),
-				'permission_callback' => array( $this, 'can_activate' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_deactivate_plugin' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, 'can_activate' ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array( 'plugin' => array( 'type' => 'string', 'description' => __( 'Plugin file or folder slug.', 'emcp-tools' ) ) ),
+					self::STR_PROPERTIES => array( 'plugin' => array( 'type' => 'string', self::STR_DESCRIPTION => __( self::STR_PLUGIN_FILE_OR_FOLDER_SLUG, 'emcp-tools' ) ) ),
 					'required'   => array( 'plugin' ),
 				),
-				'output_schema'       => array( 'type' => 'object', 'properties' => array( 'success' => array( 'type' => 'boolean' ), 'plugin' => array( 'type' => 'string' ), 'active' => array( 'type' => 'boolean' ) ) ),
-				'meta'                => array( 'annotations' => array( 'readonly' => false, 'destructive' => false, 'idempotent' => true ), 'show_in_rest' => true ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object', self::STR_PROPERTIES => array( 'success' => array( 'type' => 'boolean' ), 'plugin' => array( 'type' => 'string' ), 'active' => array( 'type' => 'boolean' ) ) ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( 'readonly' => false, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => true ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 	}
@@ -351,7 +370,7 @@ class EMCP_Tools_Plugin_Abilities {
 			return $file;
 		}
 		if ( EMCP_Tools_Package_Guard::is_protected_plugin( $file ) ) {
-			return new \WP_Error( 'protected_plugin', sprintf( /* translators: %s: plugin file */ __( '"%s" is protected and cannot be deactivated via MCP (it would break EMCP Tools or Elementor).', 'emcp-tools' ), $file ) );
+			return new \WP_Error( self::STR_PROTECTED_PLUGIN, sprintf( /* translators: %s: plugin file */ __( '"%s" is protected and cannot be deactivated via MCP (it would break EMCP Tools or Elementor).', 'emcp-tools' ), $file ) );
 		}
 		deactivate_plugins( array( $file ) );
 		return array( 'success' => true, 'plugin' => $file, 'active' => EMCP_Tools_Package_Guard::is_active_plugin( $file ) );
@@ -367,21 +386,21 @@ class EMCP_Tools_Plugin_Abilities {
 			'emcp-tools/update-plugin',
 			array(
 				'label'               => __( 'Update Plugin', 'emcp-tools' ),
-				'description'         => __( 'Updates an installed plugin to the latest wordpress.org version. Reports up_to_date when no update is pending.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Updates an installed plugin to the latest wordpress.org version. Reports up_to_date when no update is pending.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_update_plugin' ),
-				'permission_callback' => array( $this, 'can_update' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_update_plugin' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, 'can_update' ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array( 'plugin' => array( 'type' => 'string', 'description' => __( 'Plugin file or folder slug.', 'emcp-tools' ) ) ),
+					self::STR_PROPERTIES => array( 'plugin' => array( 'type' => 'string', self::STR_DESCRIPTION => __( self::STR_PLUGIN_FILE_OR_FOLDER_SLUG, 'emcp-tools' ) ) ),
 					'required'   => array( 'plugin' ),
 				),
-				'output_schema'       => array( 'type' => 'object', 'properties' => array(
-					'success' => array( 'type' => 'boolean' ), 'up_to_date' => array( 'type' => 'boolean' ),
-					'plugin' => array( 'type' => 'string' ), 'old_version' => array( 'type' => 'string' ),
-					'new_version' => array( 'type' => 'string' ), 'messages' => array( 'type' => 'array', 'items' => array( 'type' => 'string' ) ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object', self::STR_PROPERTIES => array(
+					'success' => array( 'type' => 'boolean' ), self::STR_UP_TO_DATE => array( 'type' => 'boolean' ),
+					'plugin' => array( 'type' => 'string' ), self::STR_OLD_VERSION => array( 'type' => 'string' ),
+					self::STR_NEW_VERSION => array( 'type' => 'string' ), 'messages' => array( 'type' => 'array', 'items' => array( 'type' => 'string' ) ),
 				) ),
-				'meta'                => array( 'annotations' => array( 'readonly' => false, 'destructive' => false, 'idempotent' => false ), 'show_in_rest' => true ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( 'readonly' => false, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => false ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 	}
@@ -399,7 +418,7 @@ class EMCP_Tools_Plugin_Abilities {
 		// mutated via MCP — including updates — matching deactivate/delete.
 		if ( EMCP_Tools_Package_Guard::is_protected_plugin( $file ) ) {
 			return new \WP_Error(
-				'protected_plugin',
+				self::STR_PROTECTED_PLUGIN,
 				/* translators: %s: plugin file */
 				sprintf( __( '"%s" is protected and cannot be updated via MCP.', 'emcp-tools' ), $file )
 			);
@@ -411,12 +430,12 @@ class EMCP_Tools_Plugin_Abilities {
 		if ( function_exists( 'wp_update_plugins' ) ) {
 			wp_update_plugins();
 		}
-		$updates = get_site_transient( 'update_plugins' );
+		$updates = get_site_transient( self::STR_UPDATE_PLUGINS );
 		$resp    = ( is_object( $updates ) && isset( $updates->response ) && is_array( $updates->response ) ) ? $updates->response : array();
-		$all     = function_exists( 'get_plugins' ) ? get_plugins() : array();
+		$all     = function_exists( self::STR_GET_PLUGINS ) ? get_plugins() : array();
 		$old     = (string) ( $all[ $file ]['Version'] ?? '' );
 		if ( ! isset( $resp[ $file ] ) ) {
-			return array( 'success' => true, 'up_to_date' => true, 'plugin' => $file, 'old_version' => $old, 'new_version' => $old, 'messages' => array() );
+			return array( 'success' => true, self::STR_UP_TO_DATE => true, 'plugin' => $file, self::STR_OLD_VERSION => $old, self::STR_NEW_VERSION => $old, 'messages' => array() );
 		}
 		$skin     = EMCP_Tools_Package_Guard::make_skin();
 		$upgrader = new \Plugin_Upgrader( $skin );
@@ -429,10 +448,10 @@ class EMCP_Tools_Plugin_Abilities {
 		}
 		return array(
 			'success'     => true,
-			'up_to_date'  => false,
+			self::STR_UP_TO_DATE  => false,
 			'plugin'      => $file,
-			'old_version' => $old,
-			'new_version' => (string) ( $resp[ $file ]->new_version ?? '' ),
+			self::STR_OLD_VERSION => $old,
+			self::STR_NEW_VERSION => (string) ( $resp[ $file ]->new_version ?? '' ),
 			'messages'    => EMCP_Tools_Package_Guard::skin_messages( $skin ),
 		);
 	}
@@ -447,17 +466,17 @@ class EMCP_Tools_Plugin_Abilities {
 			'emcp-tools/delete-plugin',
 			array(
 				'label'               => __( 'Delete Plugin', 'emcp-tools' ),
-				'description'         => __( 'Permanently deletes an installed plugin. Destructive. Refuses protected plugins (EMCP Tools / Elementor) and any active plugin (deactivate it first).', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Permanently deletes an installed plugin. Destructive. Refuses protected plugins (EMCP Tools / Elementor) and any active plugin (deactivate it first).', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_delete_plugin' ),
-				'permission_callback' => array( $this, 'can_delete' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_delete_plugin' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, 'can_delete' ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array( 'plugin' => array( 'type' => 'string', 'description' => __( 'Plugin file or folder slug.', 'emcp-tools' ) ) ),
+					self::STR_PROPERTIES => array( 'plugin' => array( 'type' => 'string', self::STR_DESCRIPTION => __( self::STR_PLUGIN_FILE_OR_FOLDER_SLUG, 'emcp-tools' ) ) ),
 					'required'   => array( 'plugin' ),
 				),
-				'output_schema'       => array( 'type' => 'object', 'properties' => array( 'deleted' => array( 'type' => 'boolean' ), 'plugin' => array( 'type' => 'string' ) ) ),
-				'meta'                => array( 'annotations' => array( 'readonly' => false, 'destructive' => true, 'idempotent' => false ), 'show_in_rest' => true ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object', self::STR_PROPERTIES => array( 'deleted' => array( 'type' => 'boolean' ), 'plugin' => array( 'type' => 'string' ) ) ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( 'readonly' => false, self::STR_DESTRUCTIVE => true, self::STR_IDEMPOTENT => false ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 	}
@@ -472,7 +491,7 @@ class EMCP_Tools_Plugin_Abilities {
 			return $file;
 		}
 		if ( EMCP_Tools_Package_Guard::is_protected_plugin( $file ) ) {
-			return new \WP_Error( 'protected_plugin', sprintf( /* translators: %s: plugin file */ __( '"%s" is protected and cannot be deleted via MCP.', 'emcp-tools' ), $file ) );
+			return new \WP_Error( self::STR_PROTECTED_PLUGIN, sprintf( /* translators: %s: plugin file */ __( '"%s" is protected and cannot be deleted via MCP.', 'emcp-tools' ), $file ) );
 		}
 		if ( EMCP_Tools_Package_Guard::is_active_plugin( $file ) ) {
 			return new \WP_Error( 'plugin_active', __( 'Deactivate the plugin before deleting it.', 'emcp-tools' ) );
@@ -505,10 +524,10 @@ class EMCP_Tools_Plugin_Abilities {
 	private function resolve_plugin_file( $ref ) {
 		$ref = (string) $ref;
 		if ( '' === $ref ) {
-			return new \WP_Error( 'missing_params', __( 'A "plugin" reference is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_PARAMS, __( 'A "plugin" reference is required.', 'emcp-tools' ) );
 		}
 		EMCP_Tools_Package_Guard::load_upgrader_deps();
-		$all = function_exists( 'get_plugins' ) ? get_plugins() : array();
+		$all = function_exists( self::STR_GET_PLUGINS ) ? get_plugins() : array();
 		if ( isset( $all[ $ref ] ) ) {
 			return $ref;
 		}

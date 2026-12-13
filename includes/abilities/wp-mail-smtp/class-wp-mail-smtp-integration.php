@@ -4,16 +4,19 @@ defined( 'ABSPATH' ) || exit;
 
 final class EMCP_Tools_Wp_Mail_Smtp_Integration {
 
-	public static function operations(): array {
+	private const STR_REQUEST_ID = 'request_id';
+    private const STR_PROPERTIES = 'properties';
+    private const STR_ADDITIONALPROPERTIES = 'additionalProperties';
+    public static function operations(): array {
 		return array(
 			'status' => array( 'read', '', array(), array() ),
-			'test-status' => array( 'read', '', array( 'request_id' ), array( 'request_id' ) ),
-			'send-test' => array( 'write', '', array( 'request_id', 'recipient' ), array( 'request_id', 'recipient' ) ),
+			'test-status' => array( 'read', '', array( self::STR_REQUEST_ID ), array( self::STR_REQUEST_ID ) ),
+			'send-test' => array( 'write', '', array( self::STR_REQUEST_ID, 'recipient' ), array( self::STR_REQUEST_ID, 'recipient' ) ),
 		);
 	}
 	public static function fields(): array {
 		return array(
-			'request_id' => array( 'type' => 'string', 'pattern' => '^[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-4[a-fA-F0-9]{3}-[89aAbB][a-fA-F0-9]{3}-[a-fA-F0-9]{12}$' ),
+			self::STR_REQUEST_ID => array( 'type' => 'string', 'pattern' => '^[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-4[a-fA-F0-9]{3}-[89aAbB][a-fA-F0-9]{3}-[a-fA-F0-9]{12}$' ),
 			'recipient' => array( 'type' => 'string', 'format' => 'email', 'maxLength' => 254 ),
 			'confirm' => array( 'type' => 'boolean' ),
 			'dry_run' => array( 'type' => 'boolean' ),
@@ -25,7 +28,7 @@ final class EMCP_Tools_Wp_Mail_Smtp_Integration {
 		$fields = $op[2];
 		$required = $op[3];
 		if ( 'write' === $op[0] ) { $fields = array_merge( $fields, array( 'confirm', 'dry_run' ) ); $required[] = 'confirm'; }
-		return array( 'type' => 'object', 'properties' => array_intersect_key( self::fields(), array_flip( $fields ) ), 'required' => $required, 'additionalProperties' => false );
+		return array( 'type' => 'object', self::STR_PROPERTIES => array_intersect_key( self::fields(), array_flip( $fields ) ), 'required' => $required, self::STR_ADDITIONALPROPERTIES => false );
 	}
 
 	public function get_ability_names(): array {
@@ -42,10 +45,10 @@ final class EMCP_Tools_Wp_Mail_Smtp_Integration {
 				'category' => 'emcp-tools',
 				'permission_callback' => array( $this, 'permission' ),
 				'execute_callback' => array( $this, 'run_' . $mode ),
-				'input_schema' => array( 'type' => 'object', 'properties' => array(
+				'input_schema' => array( 'type' => 'object', self::STR_PROPERTIES => array(
 					'operation' => array( 'type' => 'string' ),
-					'arguments' => array( 'type' => 'object', 'properties' => self::fields(), 'additionalProperties' => false ),
-				), 'additionalProperties' => false ),
+					'arguments' => array( 'type' => 'object', self::STR_PROPERTIES => self::fields(), self::STR_ADDITIONALPROPERTIES => false ),
+				), self::STR_ADDITIONALPROPERTIES => false ),
 				'meta' => array( 'show_in_rest' => true, 'annotations' => array( 'readonly' => 'read' === $mode, 'destructive' => 'write' === $mode, 'idempotent' => 'read' === $mode ) ),
 			) );
 		}

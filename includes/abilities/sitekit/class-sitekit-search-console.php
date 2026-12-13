@@ -19,18 +19,22 @@ require_once __DIR__ . '/class-sitekit-search-console-api.php';
 
 class EMCP_Tools_Sitekit_Search_Console {
 
-	public function get_ability_names(): array {
-		return array( 'emcp-tools/sitekit-search-console-read' );
+	private const STR_EMCP_TOOLS_SITEKIT_SEARCH_CONSOL = 'emcp-tools/sitekit-search-console-read';
+    private const STR_SEARCH_PERFORMANCE = 'search-performance';
+    private const STR_COMPARE_PERFORMANCE = 'compare-performance';
+    private const STR_DESCRIPTION = 'description';
+    public function get_ability_names(): array {
+		return array( self::STR_EMCP_TOOLS_SITEKIT_SEARCH_CONSOL );
 	}
 
 	public function register(): void {
-		$ops = array( 'get-setup', 'search-performance', 'compare-performance' );
+		$ops = array( 'get-setup', self::STR_SEARCH_PERFORMANCE, self::STR_COMPARE_PERFORMANCE );
 
 		emcp_tools_register_ability(
-			'emcp-tools/sitekit-search-console-read',
+			self::STR_EMCP_TOOLS_SITEKIT_SEARCH_CONSOL,
 			array(
 				'label'               => __( 'Search Console Read', 'emcp-tools' ),
-				'description'         => sprintf(
+				self::STR_DESCRIPTION         => sprintf(
 					/* translators: %s: comma-separated operation names */
 					__( 'Read Search Console clicks, impressions, CTR and average position through your own Site Kit connection. Calls Google; results include search queries. Pass operation and arguments, or omit operation for the catalog. Operations: %s.', 'emcp-tools' ),
 					implode( ', ', $ops )
@@ -42,11 +46,11 @@ class EMCP_Tools_Sitekit_Search_Console {
 						'operation' => array(
 							'type'        => 'string',
 							'enum'        => $ops,
-							'description' => __( 'The read operation to run. (Optional fields stay nullable: the Abilities schema check runs before the runner.)', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'The read operation to run. (Optional fields stay nullable: the Abilities schema check runs before the runner.)', 'emcp-tools' ),
 						),
 						'arguments' => array(
 							'type'        => array( 'object', 'null' ),
-							'description' => __( 'Arguments passed to the chosen operation.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Arguments passed to the chosen operation.', 'emcp-tools' ),
 						),
 					),
 				),
@@ -72,12 +76,12 @@ class EMCP_Tools_Sitekit_Search_Console {
 
 		if ( '' === $op ) {
 			return array(
-				'tool'        => 'emcp-tools/sitekit-search-console-read',
-				'description' => 'Search Console through Site Kit (caller connection only).',
+				'tool'        => self::STR_EMCP_TOOLS_SITEKIT_SEARCH_CONSOL,
+				self::STR_DESCRIPTION => 'Search Console through Site Kit (caller connection only).',
 				'operations'  => array(
-					'get-setup'           => array( 'mode' => 'read', 'description' => 'Property, version floor and connection state, locally.' ),
-					'search-performance'  => array( 'mode' => 'read', 'description' => 'One report: start_date, end_date, optional dimensions, filters, row_limit.' ),
-					'compare-performance' => array( 'mode' => 'read', 'description' => 'Up to five reports in one call: reports list.' ),
+					'get-setup'           => array( 'mode' => 'read', self::STR_DESCRIPTION => 'Property, version floor and connection state, locally.' ),
+					self::STR_SEARCH_PERFORMANCE  => array( 'mode' => 'read', self::STR_DESCRIPTION => 'One report: start_date, end_date, optional dimensions, filters, row_limit.' ),
+					self::STR_COMPARE_PERFORMANCE => array( 'mode' => 'read', self::STR_DESCRIPTION => 'Up to five reports in one call: reports list.' ),
 				),
 			);
 		}
@@ -98,7 +102,7 @@ class EMCP_Tools_Sitekit_Search_Console {
 					'dimensions'     => EMCP_Tools_Sitekit_Search_Console_Api::DIMENSIONS,
 				);
 
-			case 'search-performance':
+			case self::STR_SEARCH_PERFORMANCE:
 				$property = EMCP_Tools_Sitekit_Search_Console_Api::property_id();
 				if ( '' === $property ) {
 					return new WP_Error(
@@ -156,7 +160,7 @@ class EMCP_Tools_Sitekit_Search_Console {
 					'cached'   => false,
 				);
 
-			case 'compare-performance':
+			case self::STR_COMPARE_PERFORMANCE:
 				$property = EMCP_Tools_Sitekit_Search_Console_Api::property_id();
 				if ( '' === $property ) {
 					return new WP_Error(

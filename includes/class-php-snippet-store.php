@@ -28,7 +28,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_PHP_Snippet_Store {
 
-	const POST_TYPE       = 'emcp_php_snippet';
+	private const STR_PARSE_ERROR = 'parse_error';
+    private const STR_VALIDATION = 'validation';
+    private const STR_POST_STATUS = 'post_status';
+    private const STR_SNIPPET_NOT_FOUND = 'Snippet not found.';
+    private const STR_POSTS_PER_PAGE = 'posts_per_page';
+    private const STR_NO_FOUND_ROWS = 'no_found_rows';
+    const POST_TYPE       = 'emcp_php_snippet';
 	const META_CODE       = '_emcp_snippet_code';
 	const META_CONTEXT    = '_emcp_snippet_context';
 	const META_HOOK       = '_emcp_snippet_hook';
@@ -191,10 +197,10 @@ class EMCP_Tools_PHP_Snippet_Store {
 		$code       = isset( $args['code'] ) ? (string) $args['code'] : '';
 		$validation = EMCP_Tools_PHP_Snippet_Validator::validate( $code );
 		if ( ! $validation['valid'] ) {
-			return new WP_Error( 'invalid_php', sprintf( /* translators: %s: parse error */ __( 'The snippet is not valid PHP: %s', 'emcp-tools' ), $validation['parse_error'] ), array( 'validation' => $validation ) );
+			return new WP_Error( 'invalid_php', sprintf( /* translators: %s: parse error */ __( 'The snippet is not valid PHP: %s', 'emcp-tools' ), $validation[self::STR_PARSE_ERROR] ), array( self::STR_VALIDATION => $validation ) );
 		}
 		if ( ! $validation['safe'] ) {
-			return new WP_Error( 'unsafe_php', __( 'The snippet was blocked by the security validator (critical finding). See the validation report.', 'emcp-tools' ), array( 'validation' => $validation ) );
+			return new WP_Error( 'unsafe_php', __( 'The snippet was blocked by the security validator (critical finding). See the validation report.', 'emcp-tools' ), array( self::STR_VALIDATION => $validation ) );
 		}
 
 		$title = isset( $args['title'] ) && '' !== trim( (string) $args['title'] )
@@ -204,7 +210,7 @@ class EMCP_Tools_PHP_Snippet_Store {
 		$post_id = wp_insert_post(
 			array(
 				'post_type'   => self::POST_TYPE,
-				'post_status' => 'draft',
+				self::STR_POST_STATUS => 'draft',
 				'post_title'  => $title,
 				'post_author' => get_current_user_id(),
 			),
@@ -235,7 +241,7 @@ class EMCP_Tools_PHP_Snippet_Store {
 		}
 		$post = get_post( $post_id );
 		if ( ! $post || self::POST_TYPE !== $post->post_type ) {
-			return new WP_Error( 'not_found', __( 'Snippet not found.', 'emcp-tools' ) );
+			return new WP_Error( 'not_found', __( self::STR_SNIPPET_NOT_FOUND, 'emcp-tools' ) );
 		}
 
 		// Merge code: new code if given, else the stored code.
@@ -249,10 +255,10 @@ class EMCP_Tools_PHP_Snippet_Store {
 		}
 		$validation = EMCP_Tools_PHP_Snippet_Validator::validate( $code );
 		if ( ! $validation['valid'] ) {
-			return new WP_Error( 'invalid_php', sprintf( /* translators: %s: parse error */ __( 'The snippet is not valid PHP: %s', 'emcp-tools' ), $validation['parse_error'] ), array( 'validation' => $validation ) );
+			return new WP_Error( 'invalid_php', sprintf( /* translators: %s: parse error */ __( 'The snippet is not valid PHP: %s', 'emcp-tools' ), $validation[self::STR_PARSE_ERROR] ), array( self::STR_VALIDATION => $validation ) );
 		}
 		if ( ! $validation['safe'] ) {
-			return new WP_Error( 'unsafe_php', __( 'The snippet was blocked by the security validator (critical finding). See the validation report.', 'emcp-tools' ), array( 'validation' => $validation ) );
+			return new WP_Error( 'unsafe_php', __( 'The snippet was blocked by the security validator (critical finding). See the validation report.', 'emcp-tools' ), array( self::STR_VALIDATION => $validation ) );
 		}
 
 		if ( isset( $args['title'] ) && '' !== trim( (string) $args['title'] ) ) {
@@ -267,7 +273,7 @@ class EMCP_Tools_PHP_Snippet_Store {
 		if ( 'publish' === get_post_status( $post_id ) ) {
 			$written = self::write_executable( $post_id, $code );
 			if ( is_wp_error( $written ) ) {
-				wp_update_post( array( 'ID' => $post_id, 'post_status' => 'draft' ) );
+				wp_update_post( array( 'ID' => $post_id, self::STR_POST_STATUS => 'draft' ) );
 				update_post_meta( $post_id, self::META_ERROR, sanitize_text_field( $written->get_error_message() ) );
 			}
 			self::rebuild_manifest();
@@ -452,7 +458,7 @@ class EMCP_Tools_PHP_Snippet_Store {
 		}
 		$post = get_post( $post_id );
 		if ( ! $post || self::POST_TYPE !== $post->post_type ) {
-			return new WP_Error( 'not_found', __( 'Snippet not found.', 'emcp-tools' ) );
+			return new WP_Error( 'not_found', __( self::STR_SNIPPET_NOT_FOUND, 'emcp-tools' ) );
 		}
 
 		if ( 'active' === $status ) {
@@ -460,18 +466,18 @@ class EMCP_Tools_PHP_Snippet_Store {
 			$validation = EMCP_Tools_PHP_Snippet_Validator::validate( $code );
 			if ( ! $validation['valid'] || ! $validation['safe'] ) {
 				update_post_meta( $post_id, self::META_VALIDATION, wp_slash( (string) wp_json_encode( $validation ) ) );
-				return new WP_Error( 'activation_blocked', __( 'Cannot activate, the snippet fails validation. Fix the flagged code and try again.', 'emcp-tools' ), array( 'validation' => $validation ) );
+				return new WP_Error( 'activation_blocked', __( 'Cannot activate, the snippet fails validation. Fix the flagged code and try again.', 'emcp-tools' ), array( self::STR_VALIDATION => $validation ) );
 			}
 			$written = self::write_executable( $post_id, $code );
 			if ( is_wp_error( $written ) ) {
 				return $written;
 			}
 			delete_post_meta( $post_id, self::META_ERROR );
-			wp_update_post( array( 'ID' => $post_id, 'post_status' => 'publish' ) );
+			wp_update_post( array( 'ID' => $post_id, self::STR_POST_STATUS => 'publish' ) );
 		} else {
 			self::delete_file( self::php_path( $post_id ) );
 			delete_post_meta( $post_id, self::META_HASH );
-			wp_update_post( array( 'ID' => $post_id, 'post_status' => 'draft' ) );
+			wp_update_post( array( 'ID' => $post_id, self::STR_POST_STATUS => 'draft' ) );
 		}
 
 		self::flush_cache( $post_id );
@@ -493,7 +499,7 @@ class EMCP_Tools_PHP_Snippet_Store {
 		}
 		$post = get_post( $post_id );
 		if ( ! $post || self::POST_TYPE !== $post->post_type ) {
-			return new WP_Error( 'not_found', __( 'Snippet not found.', 'emcp-tools' ) );
+			return new WP_Error( 'not_found', __( self::STR_SNIPPET_NOT_FOUND, 'emcp-tools' ) );
 		}
 		self::delete_file( self::php_path( $post_id ) );
 		wp_delete_post( $post_id, true );
@@ -514,7 +520,7 @@ class EMCP_Tools_PHP_Snippet_Store {
 		update_post_meta( $post_id, self::META_ERROR, sanitize_text_field( $error ) );
 		self::delete_file( self::php_path( $post_id ) );
 		delete_post_meta( $post_id, self::META_HASH );
-		wp_update_post( array( 'ID' => $post_id, 'post_status' => 'draft' ) );
+		wp_update_post( array( 'ID' => $post_id, self::STR_POST_STATUS => 'draft' ) );
 		self::flush_cache( $post_id );
 		self::rebuild_manifest();
 	}
@@ -538,7 +544,7 @@ class EMCP_Tools_PHP_Snippet_Store {
 			return $summary;
 		}
 		$summary['code']       = self::meta( $meta, self::META_CODE );
-		$summary['validation'] = self::validation_from( $meta );
+		$summary[self::STR_VALIDATION] = self::validation_from( $meta );
 		return $summary;
 	}
 
@@ -555,7 +561,7 @@ class EMCP_Tools_PHP_Snippet_Store {
 	public static function summary( int $post_id, ?array $meta = null ) {
 		$post = get_post( $post_id );
 		if ( ! $post || self::POST_TYPE !== $post->post_type ) {
-			return new WP_Error( 'not_found', __( 'Snippet not found.', 'emcp-tools' ) );
+			return new WP_Error( 'not_found', __( self::STR_SNIPPET_NOT_FOUND, 'emcp-tools' ) );
 		}
 		if ( null === $meta ) {
 			$meta = self::stored_meta( $post_id );
@@ -593,10 +599,10 @@ class EMCP_Tools_PHP_Snippet_Store {
 	private static function validation_from( array $meta ): array {
 		$raw = $meta[ self::META_VALIDATION ] ?? '';
 		if ( empty( $raw ) ) {
-			return array( 'valid' => true, 'safe' => true, 'parse_error' => '', 'findings' => array() );
+			return array( 'valid' => true, 'safe' => true, self::STR_PARSE_ERROR => '', 'findings' => array() );
 		}
 		$data = json_decode( (string) $raw, true );
-		return is_array( $data ) ? $data : array( 'valid' => true, 'safe' => true, 'parse_error' => '', 'findings' => array() );
+		return is_array( $data ) ? $data : array( 'valid' => true, 'safe' => true, self::STR_PARSE_ERROR => '', 'findings' => array() );
 	}
 
 	/**
@@ -617,11 +623,11 @@ class EMCP_Tools_PHP_Snippet_Store {
 		$query = new WP_Query(
 			array(
 				'post_type'      => self::POST_TYPE,
-				'post_status'    => $post_status,
-				'posts_per_page' => 200,
+				self::STR_POST_STATUS    => $post_status,
+				self::STR_POSTS_PER_PAGE => 200,
 				'orderby'        => 'modified',
 				'order'          => 'DESC',
-				'no_found_rows'  => true,
+				self::STR_NO_FOUND_ROWS  => true,
 			)
 		);
 		$ids  = array_map( 'intval', wp_list_pluck( $query->posts, 'ID' ) );
@@ -685,9 +691,9 @@ class EMCP_Tools_PHP_Snippet_Store {
 		$query = new WP_Query(
 			array(
 				'post_type'      => self::POST_TYPE,
-				'post_status'    => 'publish',
-				'posts_per_page' => 200,
-				'no_found_rows'  => true,
+				self::STR_POST_STATUS    => 'publish',
+				self::STR_POSTS_PER_PAGE => 200,
+				self::STR_NO_FOUND_ROWS  => true,
 			)
 		);
 		$ids     = array_map( 'intval', wp_list_pluck( $query->posts, 'ID' ) );
@@ -740,10 +746,10 @@ class EMCP_Tools_PHP_Snippet_Store {
 		$query = new WP_Query(
 			array(
 				'post_type'      => self::POST_TYPE,
-				'post_status'    => 'any',
-				'posts_per_page' => -1,
+				self::STR_POST_STATUS    => 'any',
+				self::STR_POSTS_PER_PAGE => -1,
 				'fields'         => 'ids',
-				'no_found_rows'  => true,
+				self::STR_NO_FOUND_ROWS  => true,
 			)
 		);
 		foreach ( $query->posts as $id ) {

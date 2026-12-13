@@ -10,7 +10,9 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 class EMCP_Tools_FluentForms_Integration extends EMCP_Tools_Form_Integration {
 
-	public function id(): string { return 'fluentforms'; }
+	private const STR_FLUENTFORM_FORMS = 'fluentform_forms';
+    private const STR_FLUENTFORM_SUBMISSIONS = 'fluentform_submissions';
+    public function id(): string { return 'fluentforms'; }
 	public function label(): string { return 'Fluent Forms'; }
 	public function is_active(): bool { return defined( 'FLUENTFORM' ) || function_exists( 'wpFluent' ); }
 
@@ -29,35 +31,35 @@ class EMCP_Tools_FluentForms_Integration extends EMCP_Tools_Form_Integration {
 
 	public function op_list_forms( array $args = array() ) {
 		if ( ! function_exists( 'wpFluent' ) ) { return new WP_Error( 'inactive', 'Fluent Forms not active.' ); }
-		$forms = wpFluent()->table( 'fluentform_forms' )->select( array( 'id', 'title', 'status', 'created_at' ) )->get();
+		$forms = wpFluent()->table( self::STR_FLUENTFORM_FORMS )->select( array( 'id', 'title', 'status', 'created_at' ) )->get();
 		return array( 'forms' => (array) $forms, 'total' => count( (array) $forms ) );
 	}
 
 	public function op_get_form( array $args ) {
 		$id = (int) ( $args['form_id'] ?? 0 );
 		if ( ! $id || ! function_exists( 'wpFluent' ) ) { return new WP_Error( 'invalid', 'Invalid form ID.' ); }
-		$form = wpFluent()->table( 'fluentform_forms' )->find( $id );
+		$form = wpFluent()->table( self::STR_FLUENTFORM_FORMS )->find( $id );
 		return $form ? (array) $form : new WP_Error( 'not_found', 'Form not found.' );
 	}
 
 	public function op_list_entries( array $args ) {
 		$id = (int) ( $args['form_id'] ?? 0 );
 		if ( ! $id || ! function_exists( 'wpFluent' ) ) { return array( 'entries' => array(), 'total' => 0 ); }
-		$entries = wpFluent()->table( 'fluentform_submissions' )->where( 'form_id', $id )->get();
+		$entries = wpFluent()->table( self::STR_FLUENTFORM_SUBMISSIONS )->where( 'form_id', $id )->get();
 		return array( 'entries' => (array) $entries, 'total' => count( (array) $entries ) );
 	}
 
 	public function op_get_entry( array $args ) {
 		$id = (int) ( $args['entry_id'] ?? 0 );
 		if ( ! $id || ! function_exists( 'wpFluent' ) ) { return new WP_Error( 'invalid', 'Invalid entry ID.' ); }
-		$entry = wpFluent()->table( 'fluentform_submissions' )->find( $id );
+		$entry = wpFluent()->table( self::STR_FLUENTFORM_SUBMISSIONS )->find( $id );
 		return $entry ? (array) $entry : new WP_Error( 'not_found', 'Entry not found.' );
 	}
 
 	public function op_delete_entry( array $args ) {
 		$id = (int) ( $args['entry_id'] ?? 0 );
 		if ( ! $id || ! function_exists( 'wpFluent' ) ) { return new WP_Error( 'invalid', 'Invalid entry ID.' ); }
-		wpFluent()->table( 'fluentform_submissions' )->where( 'id', $id )->delete();
+		wpFluent()->table( self::STR_FLUENTFORM_SUBMISSIONS )->where( 'id', $id )->delete();
 		return array( 'success' => true );
 	}
 
@@ -68,7 +70,7 @@ class EMCP_Tools_FluentForms_Integration extends EMCP_Tools_Form_Integration {
 		if ( isset( $args['title'] ) ) { $data['title'] = sanitize_text_field( $args['title'] ); }
 		if ( isset( $args['status'] ) ) { $data['status'] = sanitize_text_field( $args['status'] ); }
 		if ( ! empty( $data ) ) {
-			wpFluent()->table( 'fluentform_forms' )->where( 'id', $id )->update( $data );
+			wpFluent()->table( self::STR_FLUENTFORM_FORMS )->where( 'id', $id )->update( $data );
 		}
 		return array( 'success' => true );
 	}

@@ -10,7 +10,8 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 class EMCP_Tools_SEOFramework_Integration extends EMCP_Tools_SEO_Integration {
 
-	public function id(): string { return 'seoframework'; }
+	private const STR_DESCRIPTION = 'description';
+    public function id(): string { return 'seoframework'; }
 	public function label(): string { return 'The SEO Framework'; }
 	public function is_active(): bool { return defined( 'THE_SEO_FRAMEWORK_VERSION' ) || function_exists( 'the_seo_framework' ); }
 
@@ -29,7 +30,7 @@ class EMCP_Tools_SEOFramework_Integration extends EMCP_Tools_SEO_Integration {
 		return array(
 			'post_id'     => $id,
 			'title'       => (string) get_post_meta( $id, '_genesis_title', true ),
-			'description' => (string) get_post_meta( $id, '_genesis_description', true ),
+			self::STR_DESCRIPTION => (string) get_post_meta( $id, '_genesis_description', true ),
 			'canonical'   => (string) get_post_meta( $id, '_genesis_canonical_uri', true ),
 			'noindex'     => (bool) get_post_meta( $id, '_genesis_noindex', true ),
 		);
@@ -38,7 +39,7 @@ class EMCP_Tools_SEOFramework_Integration extends EMCP_Tools_SEO_Integration {
 	public function op_update_post_seo( array $args ) {
 		$id = (int) ( $args['post_id'] ?? 0 );
 		if ( isset( $args['title'] ) ) { update_post_meta( $id, '_genesis_title', sanitize_text_field( $args['title'] ) ); }
-		if ( isset( $args['description'] ) ) { update_post_meta( $id, '_genesis_description', sanitize_textarea_field( $args['description'] ) ); }
+		if ( isset( $args[self::STR_DESCRIPTION] ) ) { update_post_meta( $id, '_genesis_description', sanitize_textarea_field( $args[self::STR_DESCRIPTION] ) ); }
 		return array( 'success' => true, 'post_id' => $id );
 	}
 

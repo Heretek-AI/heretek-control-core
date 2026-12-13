@@ -17,7 +17,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Control_Mapper {
 
-	/**
+	private const STR_DESCRIPTION = 'description';
+    private const STR_PROPERTIES = 'properties';
+    /**
 	 * Control types that are structural/UI-only and should be skipped.
 	 *
 	 * @var string[]
@@ -69,7 +71,7 @@ class EMCP_Tools_Control_Mapper {
 		}
 
 		if ( ! empty( $control['label'] ) ) {
-			$schema['description'] = $control['label'];
+			$schema[self::STR_DESCRIPTION] = $control['label'];
 		}
 
 		if ( isset( $control['default'] ) && ! is_array( $control['default'] ) ) {
@@ -109,7 +111,7 @@ class EMCP_Tools_Control_Mapper {
 			case 'slider':
 				return array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'size' => array( 'type' => 'number' ),
 						'unit' => array( 'type' => 'string' ),
 					),
@@ -127,19 +129,19 @@ class EMCP_Tools_Control_Mapper {
 				return array(
 					'type'        => 'string',
 					'enum'        => array( 'yes' ),
-					'description' => __( 'Toggle switch. Use "yes" to enable, omit or send empty string to disable.', 'emcp-tools' ),
+					self::STR_DESCRIPTION => __( 'Toggle switch. Use "yes" to enable, omit or send empty string to disable.', 'emcp-tools' ),
 				);
 
 			case 'color':
 				return array(
 					'type'        => 'string',
-					'description' => 'Hex or RGBA color value',
+					self::STR_DESCRIPTION => 'Hex or RGBA color value',
 				);
 
 			case 'url':
 				return array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'url'         => array( 'type' => 'string' ),
 						'is_external' => array( 'type' => 'boolean' ),
 						'nofollow'    => array( 'type' => 'boolean' ),
@@ -149,7 +151,7 @@ class EMCP_Tools_Control_Mapper {
 			case 'media':
 				return array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'url' => array( 'type' => 'string' ),
 						'id'  => array( 'type' => 'integer' ),
 					),
@@ -159,14 +161,14 @@ class EMCP_Tools_Control_Mapper {
 			case 'icon':
 				return array(
 					'type'        => 'object',
-					'description' => 'Font Awesome: { "value": "fas fa-star", "library": "fa-solid" }. SVG: { "value": { "id": 123, "url": "..." }, "library": "svg" }.',
-					'properties'  => array(
+					self::STR_DESCRIPTION => 'Font Awesome: { "value": "fas fa-star", "library": "fa-solid" }. SVG: { "value": { "id": 123, "url": "..." }, "library": "svg" }.',
+					self::STR_PROPERTIES  => array(
 						'value'   => array(
-							'description' => 'Font Awesome class string (e.g. "fas fa-star") or SVG object { "id": attachment_id, "url": "..." }.',
+							self::STR_DESCRIPTION => 'Font Awesome class string (e.g. "fas fa-star") or SVG object { "id": attachment_id, "url": "..." }.',
 						),
 						'library' => array(
 							'type'        => 'string',
-							'description' => 'Icon library: fa-solid, fa-regular, fa-brands, or svg.',
+							self::STR_DESCRIPTION => 'Icon library: fa-solid, fa-regular, fa-brands, or svg.',
 						),
 					),
 				);
@@ -174,7 +176,7 @@ class EMCP_Tools_Control_Mapper {
 			case 'dimensions':
 				return array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'top'      => array( 'type' => 'string' ),
 						'right'    => array( 'type' => 'string' ),
 						'bottom'   => array( 'type' => 'string' ),
@@ -198,7 +200,7 @@ class EMCP_Tools_Control_Mapper {
 					'type'  => 'array',
 					'items' => array(
 						'type'       => 'object',
-						'properties' => array(
+						self::STR_PROPERTIES => array(
 							'id'  => array( 'type' => 'integer' ),
 							'url' => array( 'type' => 'string' ),
 						),
@@ -208,7 +210,7 @@ class EMCP_Tools_Control_Mapper {
 			case 'image_dimensions':
 				return array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'width'  => array( 'type' => 'integer' ),
 						'height' => array( 'type' => 'integer' ),
 					),
@@ -217,7 +219,7 @@ class EMCP_Tools_Control_Mapper {
 			case 'box_shadow':
 				return array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'horizontal' => array( 'type' => 'integer' ),
 						'vertical'   => array( 'type' => 'integer' ),
 						'blur'       => array( 'type' => 'integer' ),
@@ -229,7 +231,7 @@ class EMCP_Tools_Control_Mapper {
 			case 'text_shadow':
 				return array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'horizontal' => array( 'type' => 'integer' ),
 						'vertical'   => array( 'type' => 'integer' ),
 						'blur'       => array( 'type' => 'integer' ),
@@ -241,13 +243,13 @@ class EMCP_Tools_Control_Mapper {
 				return array(
 					'type'        => 'string',
 					'enum'        => array( 'yes' ),
-					'description' => __( 'Popover toggle. Use "yes" to enable, omit or send empty string to disable.', 'emcp-tools' ),
+					self::STR_DESCRIPTION => __( 'Popover toggle. Use "yes" to enable, omit or send empty string to disable.', 'emcp-tools' ),
 				);
 
 			case 'gaps':
 				return array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'column'   => array( 'type' => 'string' ),
 						'row'      => array( 'type' => 'string' ),
 						'unit'     => array( 'type' => 'string' ),
@@ -332,7 +334,7 @@ class EMCP_Tools_Control_Mapper {
 			'type'  => 'array',
 			'items' => array(
 				'type'       => 'object',
-				'properties' => array(),
+				self::STR_PROPERTIES => array(),
 			),
 		);
 
@@ -345,7 +347,7 @@ class EMCP_Tools_Control_Mapper {
 
 				$field_schema = self::map( $field );
 				if ( ! empty( $field_schema ) ) {
-					$schema['items']['properties'][ $field_name ] = $field_schema;
+					$schema['items'][self::STR_PROPERTIES][ $field_name ] = $field_schema;
 				}
 			}
 		}

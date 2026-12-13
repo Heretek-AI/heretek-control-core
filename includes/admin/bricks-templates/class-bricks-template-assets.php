@@ -18,7 +18,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class EMCP_Tools_Bricks_Template_Assets {
 
-	const DEMO_HOST = 'demo.emcptools.com';
+	private const STR_POST_STATUS = 'post_status';
+    private const STR_WP_ADMIN_INCLUDES_IMAGE_PHP = 'wp-admin/includes/image.php';
+    private const STR_EMCP_TEMPLATE_SIZES_PENDING = '_emcp_template_sizes_pending';
+    const DEMO_HOST = 'demo.emcptools.com';
 	const DEMO_PATH_PREFIX = '/bricks/wp-content/uploads/';
 
 	const SIZES_EVENT = 'emcp_tools_template_image_sizes';
@@ -53,7 +56,7 @@ class EMCP_Tools_Bricks_Template_Assets {
 		}
 		$posts = get_posts( array(
 			'post_type'      => 'attachment',
-			'post_status'    => 'inherit',
+			self::STR_POST_STATUS    => 'inherit',
 			'posts_per_page' => 1,
 			'meta_key'       => '_emcp_template_source_url',
 			'meta_value'     => $source_url,
@@ -85,10 +88,10 @@ class EMCP_Tools_Bricks_Template_Assets {
 			require_once ABSPATH . 'wp-admin/includes/media.php';
 		}
 		if ( ! function_exists( 'wp_read_image_metadata' ) ) {
-			require_once ABSPATH . 'wp-admin/includes/image.php';
+			require_once ABSPATH . self::STR_WP_ADMIN_INCLUDES_IMAGE_PHP;
 		}
 		if ( ! function_exists( 'wp_generate_attachment_metadata' ) ) {
-			require_once ABSPATH . 'wp-admin/includes/image.php';
+			require_once ABSPATH . self::STR_WP_ADMIN_INCLUDES_IMAGE_PHP;
 		}
 
 		$tmp = function_exists( 'download_url' ) ? download_url( $source_url, 20 ) : new WP_Error( 'no_download', 'download_url unavailable' );
@@ -147,7 +150,7 @@ class EMCP_Tools_Bricks_Template_Assets {
 		$attachment = array(
 			'post_mime_type' => $type,
 			'post_content'   => '',
-			'post_status'    => 'inherit',
+			self::STR_POST_STATUS    => 'inherit',
 			'post_title'     => sanitize_file_name( pathinfo( $filename, PATHINFO_FILENAME ) ),
 		);
 		$id = function_exists( 'wp_insert_attachment' ) ? wp_insert_attachment( $attachment, $upload['file'] ) : 0;
@@ -157,7 +160,7 @@ class EMCP_Tools_Bricks_Template_Assets {
 		if ( function_exists( 'update_post_meta' ) ) {
 			update_post_meta( $id, '_wp_attachment_metadata', $meta );
 			update_post_meta( $id, '_emcp_template_source_url', $source_url );
-			update_post_meta( $id, '_emcp_template_sizes_pending', 1 );
+			update_post_meta( $id, self::STR_EMCP_TEMPLATE_SIZES_PENDING, 1 );
 			// Remember which template used it (filled by the importer).
 		}
 		self::schedule_sizes();
@@ -215,7 +218,7 @@ class EMCP_Tools_Bricks_Template_Assets {
 			}
 			// Claim by deleting the marker first.
 			if ( function_exists( 'delete_post_meta' ) ) {
-				delete_post_meta( $id, '_emcp_template_sizes_pending' );
+				delete_post_meta( $id, self::STR_EMCP_TEMPLATE_SIZES_PENDING );
 			}
 			self::generate_one( $id );
 			++$done;
@@ -235,9 +238,9 @@ class EMCP_Tools_Bricks_Template_Assets {
 		}
 		$posts = get_posts( array(
 			'post_type'      => 'attachment',
-			'post_status'    => 'inherit',
+			self::STR_POST_STATUS    => 'inherit',
 			'posts_per_page' => 1,
-			'meta_key'       => '_emcp_template_sizes_pending',
+			'meta_key'       => self::STR_EMCP_TEMPLATE_SIZES_PENDING,
 			'meta_value'     => '1',
 			'fields'         => 'ids',
 		) );
@@ -247,7 +250,7 @@ class EMCP_Tools_Bricks_Template_Assets {
 	/** Generate sizes for one attachment, cache-safe. */
 	public static function generate_one( int $id ): void {
 		if ( ! function_exists( 'wp_generate_attachment_metadata' ) ) {
-			require_once ABSPATH . 'wp-admin/includes/image.php';
+			require_once ABSPATH . self::STR_WP_ADMIN_INCLUDES_IMAGE_PHP;
 		}
 		if ( function_exists( 'clean_post_cache' ) ) {
 			clean_post_cache( $id );

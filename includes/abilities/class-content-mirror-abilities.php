@@ -17,7 +17,12 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Content_Mirror_Abilities {
 
-	/**
+	private const STR_DESCRIPTION = 'description';
+    private const STR_EXECUTE_CALLBACK = 'execute_callback';
+    private const STR_PERMISSION_CALLBACK = 'permission_callback';
+    private const STR_INPUT_SCHEMA = 'input_schema';
+    private const STR_PROPERTIES = 'properties';
+    /**
 	 * Ability names.
 	 *
 	 * @return string[]
@@ -58,14 +63,14 @@ class EMCP_Tools_Content_Mirror_Abilities {
 			'emcp-tools/export-content',
 			array(
 				'label'               => __( 'Export Content', 'emcp-tools' ),
-				'description'         => __( 'Exports Elementor page/template content to git-trackable JSON files under uploads/emcp-content-mirror/, so an external version-control system can diff and version your designs. Pass post_id to export one page/template, or omit it to export all. (Enable auto-export-on-save in EMCP Tools → Tools to keep the mirror current automatically.)', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Exports Elementor page/template content to git-trackable JSON files under uploads/emcp-content-mirror/, so an external version-control system can diff and version your designs. Pass post_id to export one page/template, or omit it to export all. (Enable auto-export-on-save in EMCP Tools → Tools to keep the mirror current automatically.)', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_export' ),
-				'permission_callback' => array( $this, 'check_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_export' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, 'check_permission' ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'post_id' => array( 'type' => 'integer', 'description' => __( 'Export just this page/template. Omit to export all.', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'post_id' => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'Export just this page/template. Omit to export all.', 'emcp-tools' ) ),
 					),
 				),
 			)
@@ -75,14 +80,14 @@ class EMCP_Tools_Content_Mirror_Abilities {
 			'emcp-tools/restore-content',
 			array(
 				'label'               => __( 'Restore Content', 'emcp-tools' ),
-				'description'         => __( 'Restores a page/template\'s Elementor content from its mirror file (the JSON previously written by export-content), a file-based undo. Overwrites the current content with the mirrored version.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Restores a page/template\'s Elementor content from its mirror file (the JSON previously written by export-content), a file-based undo. Overwrites the current content with the mirrored version.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_restore' ),
-				'permission_callback' => array( $this, 'check_restore_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_restore' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, 'check_restore_permission' ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'post_id' => array( 'type' => 'integer', 'description' => __( 'Page/template to restore from its mirror file.', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'post_id' => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'Page/template to restore from its mirror file.', 'emcp-tools' ) ),
 					),
 					'required'   => array( 'post_id' ),
 				),
@@ -93,11 +98,11 @@ class EMCP_Tools_Content_Mirror_Abilities {
 			'emcp-tools/list-content-exports',
 			array(
 				'label'               => __( 'List Content Exports', 'emcp-tools' ),
-				'description'         => __( 'Lists the mirror files currently on disk (id, type, title, exported time) so you can see what is versioned and pick something to restore. Read-only.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Lists the mirror files currently on disk (id, type, title, exported time) so you can see what is versioned and pick something to restore. Read-only.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_list' ),
-				'permission_callback' => array( $this, 'check_permission' ),
-				'input_schema'        => array( 'type' => 'object', 'properties' => array() ),
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_list' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, 'check_permission' ),
+				self::STR_INPUT_SCHEMA        => array( 'type' => 'object', self::STR_PROPERTIES => array() ),
 			)
 		);
 	}

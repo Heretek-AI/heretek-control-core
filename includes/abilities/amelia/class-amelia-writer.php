@@ -23,7 +23,13 @@ require_once __DIR__ . '/class-amelia-notification-rules.php';
 
 class EMCP_Tools_Amelia_Writer {
 
-	const TYPE = 'amelia-notification';
+	private const STR_NOTIFICATION = 'notification';
+    private const STR_TRANSLATIONS = 'translations';
+    private const STR_UNFILTERED_HTML = 'unfiltered_html';
+    private const STR_PRIVILEGED = 'privileged';
+    private const STR_AFTER_HASH = 'after_hash';
+    private const STR_ROLLBACK_FAILED = 'rollback_failed';
+    const TYPE = 'amelia-notification';
 
 	/** Lease name for a notification id. */
 	public static function lease_name( int $id ): string {
@@ -90,9 +96,9 @@ class EMCP_Tools_Amelia_Writer {
 		}
 
 		// Amelia's actions fire after the commit, never inside it.
-		if ( isset( $result['notification']['id'] ) ) {
+		if ( isset( $result[self::STR_NOTIFICATION]['id'] ) ) {
 			try {
-				EMCP_Tools_Amelia_Api::fire_updated_actions( (int) $result['notification']['id'] );
+				EMCP_Tools_Amelia_Api::fire_updated_actions( (int) $result[self::STR_NOTIFICATION]['id'] );
 			} catch ( Throwable $e ) {
 				$result['warning'] = 'amelia_after_save_error';
 			}
@@ -118,9 +124,9 @@ class EMCP_Tools_Amelia_Writer {
 			return new WP_Error( 'notification_not_found', __( 'No such notification.', 'emcp-tools' ) );
 		}
 
-		$stored = EMCP_Tools_Amelia_Notification_Rules::decode_translations( $row['translations'] ?? null );
+		$stored = EMCP_Tools_Amelia_Notification_Rules::decode_translations( $row[self::STR_TRANSLATIONS] ?? null );
 		$row_for_merge = $row;
-		$row_for_merge['translations'] = $stored;
+		$row_for_merge[self::STR_TRANSLATIONS] = $stored;
 
 		$merged = EMCP_Tools_Amelia_Notification_Rules::validate( $row_for_merge, $args );
 		if ( is_wp_error( $merged ) ) {
@@ -139,7 +145,7 @@ class EMCP_Tools_Amelia_Writer {
 
 		$kses = self::kses();
 		$privileged = EMCP_Tools_Amelia_Notification_Rules::is_privileged( $merged, $kses );
-		if ( $privileged && ! current_user_can( 'unfiltered_html' ) ) {
+		if ( $privileged && ! current_user_can( self::STR_UNFILTERED_HTML ) ) {
 			return new WP_Error(
 				'privileged_content',
 				__( 'This text contains markup that would be stripped for a user without unfiltered_html. Ask an administrator.', 'emcp-tools' )
@@ -149,7 +155,7 @@ class EMCP_Tools_Amelia_Writer {
 		$before = array(
 			'subject'      => isset( $row['subject'] ) ? (string) $row['subject'] : null,
 			'content'      => isset( $row['content'] ) ? (string) $row['content'] : null,
-			'translations' => $stored,
+			self::STR_TRANSLATIONS => $stored,
 		);
 		$changed = array();
 		foreach ( $merged as $key => $value ) {
@@ -159,10 +165,10 @@ class EMCP_Tools_Amelia_Writer {
 		}
 		if ( ! $changed ) {
 			return array(
-				'notification' => self::present( $row ),
+				self::STR_NOTIFICATION => self::present( $row ),
 				'columns'      => array(),
 				'warnings'     => array(),
-				'privileged'   => $privileged,
+				self::STR_PRIVILEGED   => $privileged,
 				'changed'      => false,
 			);
 		}
@@ -182,8 +188,8 @@ class EMCP_Tools_Amelia_Writer {
 			return new WP_Error( 'notification_readback_failed', __( 'The notification could not be read back after saving.', 'emcp-tools' ) );
 		}
 		foreach ( $changed as $key ) {
-			$after_val = ( 'translations' === $key )
-				? EMCP_Tools_Amelia_Notification_Rules::decode_translations( $after['translations'] ?? null )
+			$after_val = ( self::STR_TRANSLATIONS === $key )
+				? EMCP_Tools_Amelia_Notification_Rules::decode_translations( $after[self::STR_TRANSLATIONS] ?? null )
 				: (string) ( $after[ $key ] ?? '' );
 			if ( $after_val !== $merged[ $key ] ) {
 				return new WP_Error( 'notification_verify_failed', __( 'The saved notification does not match what was sent.', 'emcp-tools' ) );
@@ -198,10 +204,10 @@ class EMCP_Tools_Amelia_Writer {
 			'before'        => $before,
 			'columns'       => $changed,
 			'log_mark'      => $log_mark,
-			'privileged'    => $privileged,
+			self::STR_PRIVILEGED    => $privileged,
 			'transactional' => true,
 		);
-		$rb['after_hash'] = self::hash_columns( $merged, $changed );
+		$rb[self::STR_AFTER_HASH] = self::hash_columns( $merged, $changed );
 
 		$history_id = EMCP_Tools_Change_Log::record( array(
 			'domain'   => 'amelia',
@@ -219,10 +225,10 @@ class EMCP_Tools_Amelia_Writer {
 		}
 
 		return array(
-			'notification' => self::present( $after ),
+			self::STR_NOTIFICATION => self::present( $after ),
 			'columns'      => $changed,
 			'warnings'     => EMCP_Tools_Amelia_Notification_Rules::warnings( $merged, $kses ),
-			'privileged'   => $privileged,
+			self::STR_PRIVILEGED   => $privileged,
 			'changed'      => true,
 			'history_id'   => $history_id,
 		);
@@ -247,12 +253,12 @@ class EMCP_Tools_Amelia_Writer {
 		$before  = isset( $rb['before'] ) && is_array( $rb['before'] ) ? $rb['before'] : array();
 		$columns = isset( $rb['columns'] ) && is_array( $rb['columns'] ) ? $rb['columns'] : array();
 		if ( $id <= 0 || ! $columns ) {
-			return new WP_Error( 'rollback_failed', __( 'Cannot undo this notification change.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_ROLLBACK_FAILED, __( 'Cannot undo this notification change.', 'emcp-tools' ) );
 		}
 
 		// Privileged before-text needs unfiltered_html, force included.
 		$kses = self::kses();
-		if ( ! empty( $rb['privileged'] ) && ! current_user_can( 'unfiltered_html' ) ) {
+		if ( ! empty( $rb[self::STR_PRIVILEGED] ) && ! current_user_can( self::STR_UNFILTERED_HTML ) ) {
 			return new WP_Error(
 				'cannot_rollback_target',
 				__( 'You do not have permission to restore privileged notification text.', 'emcp-tools' )
@@ -262,7 +268,7 @@ class EMCP_Tools_Amelia_Writer {
 		foreach ( $columns as $key ) {
 			$restore[ $key ] = $before[ $key ] ?? null;
 		}
-		if ( EMCP_Tools_Amelia_Notification_Rules::is_privileged( $restore, $kses ) && ! current_user_can( 'unfiltered_html' ) ) {
+		if ( EMCP_Tools_Amelia_Notification_Rules::is_privileged( $restore, $kses ) && ! current_user_can( self::STR_UNFILTERED_HTML ) ) {
 			return new WP_Error(
 				'cannot_rollback_target',
 				__( 'You do not have permission to restore privileged notification text.', 'emcp-tools' )
@@ -273,20 +279,20 @@ class EMCP_Tools_Amelia_Writer {
 				try {
 					$row = EMCP_Tools_Amelia_Api::lock_notification( $id );
 				} catch ( Throwable $e ) {
-					return new WP_Error( 'rollback_failed', $e->getMessage() );
+					return new WP_Error( self::STR_ROLLBACK_FAILED, $e->getMessage() );
 				}
 				if ( null === $row ) {
-					return new WP_Error( 'rollback_failed', __( 'The notification no longer exists.', 'emcp-tools' ) );
+					return new WP_Error( self::STR_ROLLBACK_FAILED, __( 'The notification no longer exists.', 'emcp-tools' ) );
 				}
 
-				if ( ! $force && isset( $rb['after_hash'] ) ) {
+				if ( ! $force && isset( $rb[self::STR_AFTER_HASH] ) ) {
 					$current = array();
 					foreach ( $columns as $key ) {
-						$current[ $key ] = ( 'translations' === $key )
-							? EMCP_Tools_Amelia_Notification_Rules::decode_translations( $row['translations'] ?? null )
+						$current[ $key ] = ( self::STR_TRANSLATIONS === $key )
+							? EMCP_Tools_Amelia_Notification_Rules::decode_translations( $row[self::STR_TRANSLATIONS] ?? null )
 							: (string) ( $row[ $key ] ?? '' );
 					}
-					if ( self::hash_columns( $current, $columns ) !== (string) $rb['after_hash'] ) {
+					if ( self::hash_columns( $current, $columns ) !== (string) $rb[self::STR_AFTER_HASH] ) {
 						return new WP_Error(
 							'conflict',
 							__( 'This notification changed since the edit. Pass force to overwrite anyway.', 'emcp-tools' )
@@ -297,7 +303,7 @@ class EMCP_Tools_Amelia_Writer {
 				$values = array();
 				foreach ( $columns as $key ) {
 					$values[ $key ] = $before[ $key ] ?? null;
-					if ( null === $values[ $key ] && 'translations' !== $key ) {
+					if ( null === $values[ $key ] && self::STR_TRANSLATIONS !== $key ) {
 						$values[ $key ] = '';
 					}
 				}
@@ -320,7 +326,7 @@ class EMCP_Tools_Amelia_Writer {
 			'name'         => isset( $row['name'] ) ? (string) $row['name'] : '',
 			'subject'      => isset( $row['subject'] ) ? (string) $row['subject'] : '',
 			'content'      => isset( $row['content'] ) ? (string) $row['content'] : '',
-			'translations' => EMCP_Tools_Amelia_Notification_Rules::decode_translations( $row['translations'] ?? null ),
+			self::STR_TRANSLATIONS => EMCP_Tools_Amelia_Notification_Rules::decode_translations( $row[self::STR_TRANSLATIONS] ?? null ),
 			'status'       => isset( $row['status'] ) ? (string) $row['status'] : '',
 		);
 	}

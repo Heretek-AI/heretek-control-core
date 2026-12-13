@@ -11,7 +11,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class EMCP_Tools_Admin_Context_Data {
 
-	/** A fixed guide for start-of-session context, never enforced (spec 9.4). */
+	private const STR_INSTRUCTIONS = 'instructions';
+    /** A fixed guide for start-of-session context, never enforced (spec 9.4). */
 	const BUDGET = 8000;
 
 	public static function tokens( string $text ): int {
@@ -44,7 +45,7 @@ final class EMCP_Tools_Admin_Context_Data {
 			'voices'       => EMCP_Tools_Context_Sections::voices(),
 			'sections'     => $sections,
 			'refreshedAt'  => (int) ( EMCP_Tools_Context_Sections::detected()['refreshedAt'] ?? 0 ),
-			'instructions' => EMCP_Tools_Site_Context::get_context(),
+			self::STR_INSTRUCTIONS => EMCP_Tools_Site_Context::get_context(),
 			'enabled'      => EMCP_Tools_Site_Context::is_enabled(),
 			'maxChars'     => EMCP_Tools_Site_Context::MAX_CHARS,
 			'preview'      => $text,
@@ -74,8 +75,8 @@ final class EMCP_Tools_Admin_Context_Data {
 			}
 			update_option( EMCP_Tools_Context_Sections::OPTION, $stored, false );
 		}
-		if ( array_key_exists( 'instructions', $diff ) ) {
-			update_option( EMCP_Tools_Site_Context::OPTION_CONTEXT, self::clip( $diff['instructions'] ) );
+		if ( array_key_exists( self::STR_INSTRUCTIONS, $diff ) ) {
+			update_option( EMCP_Tools_Site_Context::OPTION_CONTEXT, self::clip( $diff[self::STR_INSTRUCTIONS] ) );
 		}
 		if ( array_key_exists( 'enabled', $diff ) ) {
 			update_option( EMCP_Tools_Site_Context::OPTION_ENABLED, rest_sanitize_boolean( $diff['enabled'] ) ? '1' : '0' );
@@ -104,8 +105,8 @@ final class EMCP_Tools_Admin_Context_Data {
 			}
 			$clean['sections'] = $map;
 		}
-		if ( array_key_exists( 'instructions', $draft ) ) {
-			$clean['instructions'] = self::clip( $draft['instructions'] );
+		if ( array_key_exists( self::STR_INSTRUCTIONS, $draft ) ) {
+			$clean[self::STR_INSTRUCTIONS] = self::clip( $draft[self::STR_INSTRUCTIONS] );
 		}
 		if ( array_key_exists( 'enabled', $draft ) ) {
 			$clean['enabled'] = rest_sanitize_boolean( $draft['enabled'] );

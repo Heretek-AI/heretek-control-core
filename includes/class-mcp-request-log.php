@@ -17,7 +17,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class EMCP_Tools_MCP_Request_Log {
 
-	const OPTION     = 'emcp_tools_mcp_request_log';
+	private const STR_CREDENTIAL = 'credential';
+    private const STR_FAILURE_REASON = 'failure_reason';
+    const OPTION     = 'emcp_tools_mcp_request_log';
 	const MAX_COUNT  = 500;
 	const REASON_MAX = 300;
 	const FIELD_MAX  = 100;
@@ -68,10 +70,10 @@ class EMCP_Tools_MCP_Request_Log {
 			'req_id'         => self::field( $entry['req_id'] ?? '' ),
 			'client'         => self::field( $entry['client'] ?? '' ),
 			'session'        => self::field( $entry['session'] ?? '' ),
-			'credential'     => self::field( $entry['credential'] ?? '' ),
+			self::STR_CREDENTIAL     => self::field( $entry[self::STR_CREDENTIAL] ?? '' ),
 			'setup'          => self::field( $entry['setup'] ?? '' ),
 			'stage'          => 'error' === $status ? self::field( $entry['stage'] ?? '' ) : '',
-			'failure_reason' => 'error' === $status ? self::reason( $entry['failure_reason'] ?? '' ) : '',
+			self::STR_FAILURE_REASON => 'error' === $status ? self::reason( $entry[self::STR_FAILURE_REASON] ?? '' ) : '',
 			'ledger'         => self::field( $entry['ledger'] ?? '' ),
 		);
 		if ( self::debug_enabled() && ! empty( $entry['error'] ) ) {
@@ -119,7 +121,7 @@ class EMCP_Tools_MCP_Request_Log {
 				continue;
 			}
 			if ( '' !== $needle ) {
-				$hay = strtolower( implode( ' ', array( $r['method'] ?? '', $r['tool'] ?? '', $r['client'] ?? '', $r['req_id'] ?? '', $r['failure_reason'] ?? '', $debug ? ( $r['error'] ?? '' ) : '' ) ) );
+				$hay = strtolower( implode( ' ', array( $r['method'] ?? '', $r['tool'] ?? '', $r['client'] ?? '', $r['req_id'] ?? '', $r[self::STR_FAILURE_REASON] ?? '', $debug ? ( $r['error'] ?? '' ) : '' ) ) );
 				if ( false === strpos( $hay, $needle ) ) {
 					continue;
 				}
@@ -176,7 +178,7 @@ class EMCP_Tools_MCP_Request_Log {
 	 */
 	public static function export_csv( array $filters, ?array $rows = null ): string {
 		$debug = self::debug_enabled();
-		$cols  = array( 'time_utc', 'method', 'tool', 'status', 'ms', 'request_id', 'client', 'session', 'credential', 'stage', 'failure_reason' );
+		$cols  = array( 'time_utc', 'method', 'tool', 'status', 'ms', 'request_id', 'client', 'session', self::STR_CREDENTIAL, 'stage', self::STR_FAILURE_REASON );
 		if ( $debug ) {
 			$cols[] = 'error';
 		}
@@ -192,9 +194,9 @@ class EMCP_Tools_MCP_Request_Log {
 				$r['req_id'] ?? '',
 				$r['client'] ?? '',
 				$r['session'] ?? '',
-				$r['credential'] ?? '',
+				$r[self::STR_CREDENTIAL] ?? '',
 				$r['stage'] ?? '',
-				$r['failure_reason'] ?? '',
+				$r[self::STR_FAILURE_REASON] ?? '',
 			);
 			if ( $debug ) {
 				$line[] = $r['error'] ?? '';

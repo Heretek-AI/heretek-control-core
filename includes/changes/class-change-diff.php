@@ -16,7 +16,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class EMCP_Tools_Change_Diff {
 
-	const MAX_BYTES = 262144;
+	private const STR_BEFORE_DATA = 'before_data';
+    private const STR_ABSENT = '__ABSENT__';
+    const MAX_BYTES = 262144;
 	const TYPES     = array( 'elementor-data', 'elementor-text', 'post-fields', 'meta-before-image', 'option', 'file-backup', 'file-create' );
 	const NOT_SET   = '(not set)';
 
@@ -52,8 +54,8 @@ final class EMCP_Tools_Change_Diff {
 				return self::json( $rb['before'] ?? array(), self::elementor_now( (int) ( $rb['post_id'] ?? 0 ) ) );
 			case 'elementor-text':
 				$before_tree = $rb['before']['elementor_data'] ?? array();
-				if ( isset( $rb['before_data'] ) && is_string( $rb['before_data'] ) && '' !== $rb['before_data'] ) {
-					$decoded = json_decode( $rb['before_data'], true );
+				if ( isset( $rb[self::STR_BEFORE_DATA] ) && is_string( $rb[self::STR_BEFORE_DATA] ) && '' !== $rb[self::STR_BEFORE_DATA] ) {
+					$decoded = json_decode( $rb[self::STR_BEFORE_DATA], true );
 					if ( is_array( $decoded ) ) {
 						$before_tree = $decoded;
 					}
@@ -118,9 +120,9 @@ final class EMCP_Tools_Change_Diff {
 		$before = array();
 		$after  = array();
 		foreach ( $values as $name => $value ) {
-			$before[ $name ] = '__ABSENT__' === $value ? self::NOT_SET : $value;
-			$now             = get_option( (string) $name, '__ABSENT__' );
-			$after[ $name ]  = '__ABSENT__' === $now ? self::NOT_SET : $now;
+			$before[ $name ] = self::STR_ABSENT === $value ? self::NOT_SET : $value;
+			$now             = get_option( (string) $name, self::STR_ABSENT );
+			$after[ $name ]  = self::STR_ABSENT === $now ? self::NOT_SET : $now;
 		}
 		return self::json( $before, $after );
 	}

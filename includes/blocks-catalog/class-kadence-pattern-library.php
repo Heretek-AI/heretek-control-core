@@ -28,7 +28,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Kadence_Pattern_Library {
 
-	const CONTROLLER = 'Kadence_Blocks_Prebuilt_Library_REST_Controller';
+	private const STR_KADENCE_PATTERN_CATALOG = '_kadence_pattern_catalog';
+    const CONTROLLER = 'Kadence_Blocks_Prebuilt_Library_REST_Controller';
 
 	/**
 	 * @var array<string,array>|null Cached metadata catalog (id => entry).
@@ -39,7 +40,7 @@ class EMCP_Tools_Kadence_Pattern_Library {
 	 * @return bool Whether the Kadence Prebuilt Library controller is available.
 	 */
 	public static function is_available(): bool {
-		return class_exists( self::CONTROLLER ) || isset( $GLOBALS['_kadence_pattern_catalog'] );
+		return class_exists( self::CONTROLLER ) || isset( $GLOBALS[self::STR_KADENCE_PATTERN_CATALOG] );
 	}
 
 	/**
@@ -49,8 +50,8 @@ class EMCP_Tools_Kadence_Pattern_Library {
 	 * @return array<string,array>
 	 */
 	public static function raw_catalog(): array {
-		if ( isset( $GLOBALS['_kadence_pattern_catalog'] ) ) {
-			return (array) $GLOBALS['_kadence_pattern_catalog'];
+		if ( isset( $GLOBALS[self::STR_KADENCE_PATTERN_CATALOG] ) ) {
+			return (array) $GLOBALS[self::STR_KADENCE_PATTERN_CATALOG];
 		}
 		if ( null !== self::$catalog_cache ) {
 			return self::$catalog_cache;

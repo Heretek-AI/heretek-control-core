@@ -18,7 +18,15 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Ads_Write_Operations {
 
-	/**
+	private const STR_DESCRIPTION = 'description';
+    private const STR_PROPERTIES = 'properties';
+    private const STR_DIMENSIONS = 'dimensions';
+    private const STR_PURGE_CACHE = 'purge_cache';
+    private const STR_APPEND_RECORDS = 'append_records';
+    private const STR_IDSUB_TYPE_FORMAT = 'idsub_type_format';
+    private const STR_QUADS_SETTINGS = 'quads_settings';
+    private const STR_QUADS_AD_OLD_ID = 'quads_ad_old_id';
+    /**
 	 * Single source of truth for the write dispatcher's per-operation argument schema.
 	 *
 	 * @return array<string, array{description:string,example:array,schema:array}>
@@ -26,7 +34,7 @@ class EMCP_Tools_Ads_Write_Operations {
 	public static function op_schema(): array {
 		return array(
 			'update-ad'           => array(
-				'description' => __( 'Update an existing ad unit with dual-write synchronization across WP Quads postmeta and quads_settings.', 'emcp-tools' ),
+				self::STR_DESCRIPTION => __( 'Update an existing ad unit with dual-write synchronization across WP Quads postmeta and quads_settings.', 'emcp-tools' ),
 				'example'     => array(
 					'id'   => 'ad1',
 					'code' => '<script async src="https://a.magsrv.com/ad-provider.js"></script><ins class="eas6a97888e2" data-zoneid="6020542"></ins><script>(AdProvider = window.AdProvider || []).push({"serve": {}});</script>',
@@ -34,41 +42,41 @@ class EMCP_Tools_Ads_Write_Operations {
 				'schema'      => array(
 					'type'       => 'object',
 					'required'   => array( 'id' ),
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'id'          => array(
 							'type'        => 'string',
-							'description' => __( 'Slot key (e.g. "ad1") or post ID (e.g. "13595").', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Slot key (e.g. "ad1") or post ID (e.g. "13595").', 'emcp-tools' ),
 						),
 						'code'        => array(
 							'type'        => 'string',
-							'description' => __( 'New HTML/JS tag markup for this ad unit.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'New HTML/JS tag markup for this ad unit.', 'emcp-tools' ),
 						),
 						'title'       => array(
 							'type'        => 'string',
-							'description' => __( 'Optional new label/title for the ad unit.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Optional new label/title for the ad unit.', 'emcp-tools' ),
 						),
 						'position'    => array(
 							'type'        => 'string',
-							'description' => __( 'Placement position (e.g. "custom", "before_post", "after_post").', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Placement position (e.g. "custom", "before_post", "after_post").', 'emcp-tools' ),
 						),
-						'dimensions'  => array(
+						self::STR_DIMENSIONS  => array(
 							'type'        => 'string',
-							'description' => __( 'Ad dimensions (e.g. "728x90", "300x250").', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Ad dimensions (e.g. "728x90", "300x250").', 'emcp-tools' ),
 						),
 						'settings'    => array(
 							'type'        => 'object',
-							'description' => __( 'Additional WP Quads settings parameters.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Additional WP Quads settings parameters.', 'emcp-tools' ),
 						),
-						'purge_cache' => array(
+						self::STR_PURGE_CACHE => array(
 							'type'        => 'boolean',
 							'default'     => true,
-							'description' => __( 'Whether to purge page cache and object cache after updating.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Whether to purge page cache and object cache after updating.', 'emcp-tools' ),
 						),
 					),
 				),
 			),
 			'create-ad'           => array(
-				'description' => __( 'Create a new ad unit with dual-write to WP Quads posts and serialized options.', 'emcp-tools' ),
+				self::STR_DESCRIPTION => __( 'Create a new ad unit with dual-write to WP Quads posts and serialized options.', 'emcp-tools' ),
 				'example'     => array(
 					'title'    => 'Footer Ad',
 					'code'     => '<ins data-zoneid="6020534"></ins>',
@@ -77,42 +85,42 @@ class EMCP_Tools_Ads_Write_Operations {
 				'schema'      => array(
 					'type'       => 'object',
 					'required'   => array( 'title', 'code' ),
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'title'       => array(
 							'type'        => 'string',
-							'description' => __( 'Name / label for the ad slot.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Name / label for the ad slot.', 'emcp-tools' ),
 						),
 						'code'        => array(
 							'type'        => 'string',
-							'description' => __( 'HTML/JS tag markup for the ad unit.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'HTML/JS tag markup for the ad unit.', 'emcp-tools' ),
 						),
 						'slot_key'    => array(
 							'type'        => 'string',
-							'description' => __( 'WP Quads slot key (e.g. "ad12"). If omitted, auto-generated based on existing keys.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'WP Quads slot key (e.g. "ad12"). If omitted, auto-generated based on existing keys.', 'emcp-tools' ),
 						),
 						'position'    => array(
 							'type'        => 'string',
 							'default'     => 'custom',
-							'description' => __( 'Placement position.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Placement position.', 'emcp-tools' ),
 						),
-						'dimensions'  => array(
+						self::STR_DIMENSIONS  => array(
 							'type'        => 'string',
-							'description' => __( 'Dimensions string (e.g. "728x90").', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Dimensions string (e.g. "728x90").', 'emcp-tools' ),
 						),
 						'settings'    => array(
 							'type'        => 'object',
-							'description' => __( 'Additional WP Quads options dict.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Additional WP Quads options dict.', 'emcp-tools' ),
 						),
-						'purge_cache' => array(
+						self::STR_PURGE_CACHE => array(
 							'type'        => 'boolean',
 							'default'     => true,
-							'description' => __( 'Whether to flush cache after creation.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Whether to flush cache after creation.', 'emcp-tools' ),
 						),
 					),
 				),
 			),
 			'delete-ad'           => array(
-				'description' => __( 'Delete or deactivate an ad unit from WP Quads and quads_settings with safety confirmation guard.', 'emcp-tools' ),
+				self::STR_DESCRIPTION => __( 'Delete or deactivate an ad unit from WP Quads and quads_settings with safety confirmation guard.', 'emcp-tools' ),
 				'example'     => array(
 					'id'      => 'ad12',
 					'confirm' => true,
@@ -120,118 +128,118 @@ class EMCP_Tools_Ads_Write_Operations {
 				'schema'      => array(
 					'type'       => 'object',
 					'required'   => array( 'id', 'confirm' ),
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'id'          => array(
 							'type'        => 'string',
-							'description' => __( 'Slot key or post ID to delete.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Slot key or post ID to delete.', 'emcp-tools' ),
 						),
 						'confirm'     => array(
 							'type'        => 'boolean',
-							'description' => __( 'Safety guard: must explicitly be true to execute deletion.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Safety guard: must explicitly be true to execute deletion.', 'emcp-tools' ),
 						),
-						'purge_cache' => array(
+						self::STR_PURGE_CACHE => array(
 							'type'        => 'boolean',
 							'default'     => true,
-							'description' => __( 'Whether to flush cache after deletion.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Whether to flush cache after deletion.', 'emcp-tools' ),
 						),
 					),
 				),
 			),
 			'set-ads-txt'         => array(
-				'description' => __( 'Set or append records to /ads.txt with IAB syntax validation and physical/option dual-write.', 'emcp-tools' ),
+				self::STR_DESCRIPTION => __( 'Set or append records to /ads.txt with IAB syntax validation and physical/option dual-write.', 'emcp-tools' ),
 				'example'     => array(
-					'append_records' => array( 'exoclick.com, 1111220, DIRECT, f6e6255c27770857' ),
+					self::STR_APPEND_RECORDS => array( 'exoclick.com, 1111220, DIRECT, f6e6255c27770857' ),
 				),
 				'schema'      => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'content'        => array(
 							'type'        => 'string',
-							'description' => __( 'Full text content to replace /ads.txt completely.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Full text content to replace /ads.txt completely.', 'emcp-tools' ),
 						),
-						'append_records' => array(
+						self::STR_APPEND_RECORDS => array(
 							'type'        => 'array',
 							'items'       => array( 'type' => 'string' ),
-							'description' => __( 'List of individual record lines to append to existing /ads.txt.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'List of individual record lines to append to existing /ads.txt.', 'emcp-tools' ),
 						),
 						'backup'         => array(
 							'type'        => 'boolean',
 							'default'     => true,
-							'description' => __( 'Whether to save previous content to backup option before changing.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Whether to save previous content to backup option before changing.', 'emcp-tools' ),
 						),
-						'purge_cache'    => array(
+						self::STR_PURGE_CACHE    => array(
 							'type'        => 'boolean',
 							'default'     => true,
-							'description' => __( 'Whether to flush page cache after updating ads.txt.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Whether to flush page cache after updating ads.txt.', 'emcp-tools' ),
 						),
 					),
 				),
 			),
 			'purge-ad-cache'      => array(
-				'description' => __( 'Flush LiteSpeed page cache, WP object cache, and temporary ExoClick API transients.', 'emcp-tools' ),
+				self::STR_DESCRIPTION => __( 'Flush LiteSpeed page cache, WP object cache, and temporary ExoClick API transients.', 'emcp-tools' ),
 				'example'     => array( 'all' => true ),
 				'schema'      => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'all' => array(
 							'type'        => 'boolean',
 							'default'     => true,
-							'description' => __( 'Flush all ad and site caches.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Flush all ad and site caches.', 'emcp-tools' ),
 						),
 					),
 				),
 			),
 			'exoclick-create-zone' => array(
-				'description' => __( 'Create a new ad zone on ExoClick via API and optionally install tag directly into WP Quads slot.', 'emcp-tools' ),
+				self::STR_DESCRIPTION => __( 'Create a new ad zone on ExoClick via API and optionally install tag directly into WP Quads slot.', 'emcp-tools' ),
 				'example'     => array(
 					'name'       => 'Header Banner',
-					'dimensions' => '728x90',
+					self::STR_DIMENSIONS => '728x90',
 					'idsite'     => 1111220,
 				),
 				'schema'      => array(
 					'type'       => 'object',
 					'required'   => array( 'name' ),
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'name'               => array(
 							'type'        => 'string',
-							'description' => __( 'Zone name (e.g. "Above Comic - 728x90").', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Zone name (e.g. "Above Comic - 728x90").', 'emcp-tools' ),
 						),
-						'dimensions'         => array(
+						self::STR_DIMENSIONS         => array(
 							'type'        => 'string',
-							'description' => __( 'Dimensions (e.g. "728x90", "300x250", "160x600").', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Dimensions (e.g. "728x90", "300x250", "160x600").', 'emcp-tools' ),
 						),
-						'idsub_type_format'  => array(
+						self::STR_IDSUB_TYPE_FORMAT  => array(
 							'type'        => 'integer',
-							'description' => __( 'ExoClick sub type format ID (e.g. 1 for banner, 7 for popunder).', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'ExoClick sub type format ID (e.g. 1 for banner, 7 for popunder).', 'emcp-tools' ),
 						),
 						'idsite'             => array(
 							'type'        => 'integer',
-							'description' => __( 'ExoClick Site ID (defaults to saved site ID).', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'ExoClick Site ID (defaults to saved site ID).', 'emcp-tools' ),
 						),
 						'api_token'          => array(
 							'type'        => 'string',
-							'description' => __( 'ExoClick API token (optional if configured).', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'ExoClick API token (optional if configured).', 'emcp-tools' ),
 						),
 						'install_to_slot'    => array(
 							'type'        => 'string',
-							'description' => __( 'WP Quads slot key (e.g. "ad1") or "create" to automatically install generated tag.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'WP Quads slot key (e.g. "ad1") or "create" to automatically install generated tag.', 'emcp-tools' ),
 						),
 					),
 				),
 			),
 			'exoclick-verify-site' => array(
-				'description' => __( 'Verify website ownership with ExoClick by deploying verification token and triggering API confirmation.', 'emcp-tools' ),
+				self::STR_DESCRIPTION => __( 'Verify website ownership with ExoClick by deploying verification token and triggering API confirmation.', 'emcp-tools' ),
 				'example'     => array( 'idsite' => 1111220 ),
 				'schema'      => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'idsite'    => array(
 							'type'        => 'integer',
-							'description' => __( 'ExoClick Site ID.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'ExoClick Site ID.', 'emcp-tools' ),
 						),
 						'api_token' => array(
 							'type'        => 'string',
-							'description' => __( 'ExoClick API token (optional if configured).', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'ExoClick API token (optional if configured).', 'emcp-tools' ),
 						),
 					),
 				),
@@ -282,7 +290,7 @@ class EMCP_Tools_Ads_Write_Operations {
 			return array( 'success' => false, 'error' => 'Argument "id" is required.' );
 		}
 
-		$settings  = get_option( 'quads_settings', array() );
+		$settings  = get_option( self::STR_QUADS_SETTINGS, array() );
 		if ( ! is_array( $settings ) ) {
 			$settings = array();
 		}
@@ -300,7 +308,7 @@ class EMCP_Tools_Ads_Write_Operations {
 				$found = get_posts(
 					array(
 						'post_type'   => 'quads-ads',
-						'meta_key'    => 'quads_ad_old_id',
+						'meta_key'    => self::STR_QUADS_AD_OLD_ID,
 						'meta_value'  => $slot_key,
 						'numberposts' => 1,
 					)
@@ -315,7 +323,7 @@ class EMCP_Tools_Ads_Write_Operations {
 			if ( $p && 'quads-ads' === $p->post_type ) {
 				$post    = $p;
 				$post_id = $p->ID;
-				$old_id  = (string) get_post_meta( $post_id, 'quads_ad_old_id', true );
+				$old_id  = (string) get_post_meta( $post_id, self::STR_QUADS_AD_OLD_ID, true );
 				$slot_key = ! empty( $old_id ) ? $old_id : 'ad_' . $post_id;
 			}
 		}
@@ -332,27 +340,27 @@ class EMCP_Tools_Ads_Write_Operations {
 		$new_code       = isset( $args['code'] ) ? (string) $args['code'] : ( $current_slot_data['code'] ?? '' );
 		$new_title      = isset( $args['title'] ) ? (string) $args['title'] : ( $current_slot_data['label'] ?? ( $post ? $post->post_title : $slot_key ) );
 		$new_position   = isset( $args['position'] ) ? (string) $args['position'] : ( $current_slot_data['position'] ?? 'custom' );
-		$new_dimensions = isset( $args['dimensions'] ) ? (string) $args['dimensions'] : ( $current_slot_data['dimensions'] ?? '' );
+		$new_dimensions = isset( $args[self::STR_DIMENSIONS] ) ? (string) $args[self::STR_DIMENSIONS] : ( $current_slot_data[self::STR_DIMENSIONS] ?? '' );
 
 		// 1. Dual-write to quads_settings
 		$current_slot_data['code']       = $new_code;
 		$current_slot_data['label']      = $new_title;
 		$current_slot_data['position']   = $new_position;
 		if ( ! empty( $new_dimensions ) ) {
-			$current_slot_data['dimensions'] = $new_dimensions;
+			$current_slot_data[self::STR_DIMENSIONS] = $new_dimensions;
 		}
 		if ( isset( $args['settings'] ) && is_array( $args['settings'] ) ) {
 			$current_slot_data = array_merge( $current_slot_data, $args['settings'] );
 		}
 		$settings['ads'][ $slot_key ] = $current_slot_data;
-		update_option( 'quads_settings', $settings );
+		update_option( self::STR_QUADS_SETTINGS, $settings );
 
 		// 2. Dual-write to quads-ads post if exists
 		if ( $post_id && function_exists( 'update_post_meta' ) ) {
 			update_post_meta( $post_id, 'code', $new_code );
 			update_post_meta( $post_id, 'position', $new_position );
 			if ( ! empty( $new_dimensions ) ) {
-				update_post_meta( $post_id, 'dimensions', $new_dimensions );
+				update_post_meta( $post_id, self::STR_DIMENSIONS, $new_dimensions );
 			}
 			if ( isset( $args['title'] ) && function_exists( 'wp_update_post' ) ) {
 				wp_update_post(
@@ -365,7 +373,7 @@ class EMCP_Tools_Ads_Write_Operations {
 		}
 
 		// 3. Cache flush
-		if ( $args['purge_cache'] ?? true ) {
+		if ( $args[self::STR_PURGE_CACHE] ?? true ) {
 			self::purge_ad_cache();
 		}
 
@@ -393,7 +401,7 @@ class EMCP_Tools_Ads_Write_Operations {
 			return array( 'success' => false, 'error' => 'Arguments "title" and "code" are required.' );
 		}
 
-		$settings = get_option( 'quads_settings', array() );
+		$settings = get_option( self::STR_QUADS_SETTINGS, array() );
 		if ( ! is_array( $settings ) ) {
 			$settings = array();
 		}
@@ -414,10 +422,10 @@ class EMCP_Tools_Ads_Write_Operations {
 		}
 
 		$position   = $args['position'] ?? 'custom';
-		$dimensions = $args['dimensions'] ?? '';
+		$dimensions = $args[self::STR_DIMENSIONS] ?? '';
 		if ( empty( $dimensions ) ) {
 			$parsed     = EMCP_Tools_Ads_Read_Operations::parse_ad_code( $code );
-			$dimensions = $parsed['dimensions'] ?? '';
+			$dimensions = $parsed[self::STR_DIMENSIONS] ?? '';
 		}
 
 		// 1. Create quads-ads post if post type exists
@@ -431,11 +439,11 @@ class EMCP_Tools_Ads_Write_Operations {
 				)
 			);
 			if ( $post_id && ! is_wp_error( $post_id ) ) {
-				update_post_meta( $post_id, 'quads_ad_old_id', $slot_key );
+				update_post_meta( $post_id, self::STR_QUADS_AD_OLD_ID, $slot_key );
 				update_post_meta( $post_id, 'code', $code );
 				update_post_meta( $post_id, 'position', $position );
 				if ( ! empty( $dimensions ) ) {
-					update_post_meta( $post_id, 'dimensions', $dimensions );
+					update_post_meta( $post_id, self::STR_DIMENSIONS, $dimensions );
 				}
 			} else {
 				$post_id = 0;
@@ -447,17 +455,17 @@ class EMCP_Tools_Ads_Write_Operations {
 			'code'       => $code,
 			'label'      => $title,
 			'position'   => $position,
-			'dimensions' => $dimensions,
+			self::STR_DIMENSIONS => $dimensions,
 			'ad_type'    => 'plain_text',
 		);
 		if ( isset( $args['settings'] ) && is_array( $args['settings'] ) ) {
 			$slot_entry = array_merge( $slot_entry, $args['settings'] );
 		}
 		$settings['ads'][ $slot_key ] = $slot_entry;
-		update_option( 'quads_settings', $settings );
+		update_option( self::STR_QUADS_SETTINGS, $settings );
 
 		// 3. Cache purge
-		if ( $args['purge_cache'] ?? true ) {
+		if ( $args[self::STR_PURGE_CACHE] ?? true ) {
 			self::purge_ad_cache();
 		}
 
@@ -494,20 +502,20 @@ class EMCP_Tools_Ads_Write_Operations {
 			);
 		}
 
-		$settings = get_option( 'quads_settings', array() );
+		$settings = get_option( self::STR_QUADS_SETTINGS, array() );
 		$slot_key = null;
 		$post_id  = 0;
 
 		if ( isset( $settings['ads'][ $id ] ) ) {
 			$slot_key = $id;
 			unset( $settings['ads'][ $id ] );
-			update_option( 'quads_settings', $settings );
+			update_option( self::STR_QUADS_SETTINGS, $settings );
 
 			if ( function_exists( 'get_posts' ) ) {
 				$found = get_posts(
 					array(
 						'post_type'   => 'quads-ads',
-						'meta_key'    => 'quads_ad_old_id',
+						'meta_key'    => self::STR_QUADS_AD_OLD_ID,
 						'meta_value'  => $slot_key,
 						'numberposts' => 1,
 					)
@@ -519,11 +527,11 @@ class EMCP_Tools_Ads_Write_Operations {
 		} elseif ( is_numeric( $id ) ) {
 			$post_id = (int) $id;
 			if ( function_exists( 'get_post_meta' ) ) {
-				$old_id = (string) get_post_meta( $post_id, 'quads_ad_old_id', true );
+				$old_id = (string) get_post_meta( $post_id, self::STR_QUADS_AD_OLD_ID, true );
 				if ( ! empty( $old_id ) && isset( $settings['ads'][ $old_id ] ) ) {
 					$slot_key = $old_id;
 					unset( $settings['ads'][ $old_id ] );
-					update_option( 'quads_settings', $settings );
+					update_option( self::STR_QUADS_SETTINGS, $settings );
 				}
 			}
 		}
@@ -532,7 +540,7 @@ class EMCP_Tools_Ads_Write_Operations {
 			wp_delete_post( $post_id, true );
 		}
 
-		if ( $args['purge_cache'] ?? true ) {
+		if ( $args[self::STR_PURGE_CACHE] ?? true ) {
 			self::purge_ad_cache();
 		}
 
@@ -568,9 +576,9 @@ class EMCP_Tools_Ads_Write_Operations {
 		$new_content = '';
 		if ( isset( $args['content'] ) && is_string( $args['content'] ) ) {
 			$new_content = trim( $args['content'] );
-		} elseif ( ! empty( $args['append_records'] ) && is_array( $args['append_records'] ) ) {
+		} elseif ( ! empty( $args[self::STR_APPEND_RECORDS] ) && is_array( $args[self::STR_APPEND_RECORDS] ) ) {
 			$existing_lines = array_filter( array_map( 'trim', explode( "\n", str_replace( "\r", '', $raw ) ) ) );
-			foreach ( $args['append_records'] as $rec ) {
+			foreach ( $args[self::STR_APPEND_RECORDS] as $rec ) {
 				$rec = trim( (string) $rec );
 				if ( ! empty( $rec ) && ! in_array( $rec, $existing_lines, true ) ) {
 					$existing_lines[] = $rec;
@@ -610,7 +618,7 @@ class EMCP_Tools_Ads_Write_Operations {
 		}
 
 		// 3. Purge cache
-		if ( $args['purge_cache'] ?? true ) {
+		if ( $args[self::STR_PURGE_CACHE] ?? true ) {
 			self::purge_ad_cache();
 		}
 
@@ -695,14 +703,14 @@ class EMCP_Tools_Ads_Write_Operations {
 		}
 
 		$site_id    = $args['idsite'] ?? get_option( 'emcp_tools_exoclick_site_id', 1111220 );
-		$dimensions = $args['dimensions'] ?? '300x250';
-		$format_id  = $args['idsub_type_format'] ?? 1; // 1 = Banner
+		$dimensions = $args[self::STR_DIMENSIONS] ?? '300x250';
+		$format_id  = $args[self::STR_IDSUB_TYPE_FORMAT] ?? 1; // 1 = Banner
 
 		$body = array(
 			'name'              => $name,
 			'idsite'            => absint( $site_id ),
-			'idsub_type_format' => absint( $format_id ),
-			'description'       => 'Created by Heretek Control Core',
+			self::STR_IDSUB_TYPE_FORMAT => absint( $format_id ),
+			self::STR_DESCRIPTION       => 'Created by Heretek Control Core',
 		);
 
 		$res = wp_remote_post(
@@ -749,7 +757,7 @@ class EMCP_Tools_Ads_Write_Operations {
 					array(
 						'title'      => $name,
 						'code'       => $snippet,
-						'dimensions' => $dimensions,
+						self::STR_DIMENSIONS => $dimensions,
 					)
 				);
 			} else {
@@ -758,7 +766,7 @@ class EMCP_Tools_Ads_Write_Operations {
 						'id'         => $slot_target,
 						'code'       => $snippet,
 						'title'      => $name,
-						'dimensions' => $dimensions,
+						self::STR_DIMENSIONS => $dimensions,
 					)
 				);
 			}

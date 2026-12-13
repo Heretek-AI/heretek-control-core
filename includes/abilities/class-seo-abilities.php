@@ -32,7 +32,38 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Seo_Abilities {
 
-	/**
+	private const STR_DESCRIPTION = 'description';
+    private const STR_EXECUTE_CALLBACK = 'execute_callback';
+    private const STR_PERMISSION_CALLBACK = 'permission_callback';
+    private const STR_CHECK_READ_PERMISSION = 'check_read_permission';
+    private const STR_INPUT_SCHEMA = 'input_schema';
+    private const STR_PROPERTIES = 'properties';
+    private const STR_TARGET_KEYWORD = 'target_keyword';
+    private const STR_OUTPUT_SCHEMA = 'output_schema';
+    private const STR_ANNOTATIONS = 'annotations';
+    private const STR_DESTRUCTIVE = 'destructive';
+    private const STR_IDEMPOTENT = 'idempotent';
+    private const STR_SHOW_IN_REST = 'show_in_rest';
+    private const STR_NO_LICENSE = 'no_license';
+    private const STR_A_VALID_EMCP_TOOLS_PRO_LICENSE_I = 'A valid EMCP Tools Pro license is required.';
+    private const STR_MISSING_POST_ID = 'missing_post_id';
+    private const STR_A_VALID_POST_ID_IS_REQUIRED = 'A valid post_id is required.';
+    private const STR_PROPOSED_TITLE = 'proposed_title';
+    private const STR_PROPOSED_DESCRIPTION = 'proposed_description';
+    private const STR_TITLE_LENGTH = 'title_length';
+    private const STR_WRITE_SOURCE = 'write_source';
+    private const STR_WRITTEN_FIELDS = 'written_fields';
+    private const STR_SCHEMA_TYPE = 'schema_type';
+    private const STR_LOCALBUSINESS = 'LocalBusiness';
+    private const STR_VACATIONRENTAL = 'VacationRental';
+    private const STR_DETECTED_TYPE = 'detected_type';
+    private const STR_ELEMENT_ID = 'element_id';
+    private const STR_MISSING_FIELDS = 'missing_fields';
+    private const STR_TEXT_BLOCKS = 'text_blocks';
+    private const STR_HTTPS_SCHEMA_ORG = 'https://schema.org';
+    private const STR_IDENTIFIER = 'identifier';
+    private const STR_CONTAINSPLACE = 'containsPlace';
+    /**
 	 * Data access layer.
 	 *
 	 * @var EMCP_Tools_Data
@@ -146,29 +177,29 @@ class EMCP_Tools_Seo_Abilities {
 			'emcp-tools/audit-page-seo',
 			array(
 				'label'               => __( 'Audit Page SEO', 'emcp-tools' ),
-				'description'         => __( 'Audits on-page SEO for an Elementor page (H1, title/meta length, canonical, heading hierarchy, image alts, internal links, word count, optional target-keyword usage). Read-only; returns a scored report.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Audits on-page SEO for an Elementor page (H1, title/meta length, canonical, heading hierarchy, image alts, internal links, word count, optional target-keyword usage). Read-only; returns a scored report.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_audit_page_seo' ),
-				'permission_callback' => array( $this, 'check_read_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_audit_page_seo' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_READ_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'post_id'        => array( 'type' => 'integer', 'description' => __( 'The page/post ID to audit.', 'emcp-tools' ) ),
-						'target_keyword' => array( 'type' => 'string', 'description' => __( 'Optional focus keyword to check usage of.', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'post_id'        => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'The page/post ID to audit.', 'emcp-tools' ) ),
+						self::STR_TARGET_KEYWORD => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Optional focus keyword to check usage of.', 'emcp-tools' ) ),
 					),
 					'required'   => array( 'post_id' ),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'score'   => array( 'type' => 'integer' ),
 						'checks'  => array( 'type' => 'array' ),
 						'summary' => array( 'type' => 'object' ),
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array( 'readonly' => true, 'destructive' => false, 'idempotent' => true ),
-					'show_in_rest' => true,
+					self::STR_ANNOTATIONS  => array( 'readonly' => true, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => true ),
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -180,18 +211,18 @@ class EMCP_Tools_Seo_Abilities {
 	 */
 	public function execute_audit_page_seo( $input ) {
 		if ( ! $this->has_access() ) {
-			return new \WP_Error( 'no_license', __( 'A valid EMCP Tools Pro license is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_NO_LICENSE, __( self::STR_A_VALID_EMCP_TOOLS_PRO_LICENSE_I, 'emcp-tools' ) );
 		}
 		$post_id = isset( $input['post_id'] ) ? absint( $input['post_id'] ) : 0;
 		if ( $post_id <= 0 ) {
-			return new \WP_Error( 'missing_post_id', __( 'A valid post_id is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_POST_ID, __( self::STR_A_VALID_POST_ID_IS_REQUIRED, 'emcp-tools' ) );
 		}
 		$extracted = $this->extracted( $post_id );
 		if ( is_wp_error( $extracted ) ) {
 			return $extracted;
 		}
 		$seo    = EMCP_Tools_Seo_Meta::get( $post_id );
-		$target = isset( $input['target_keyword'] ) ? sanitize_text_field( (string) $input['target_keyword'] ) : '';
+		$target = isset( $input[self::STR_TARGET_KEYWORD] ) ? sanitize_text_field( (string) $input[self::STR_TARGET_KEYWORD] ) : '';
 		return self::build_seo_report( $extracted, $seo, $target );
 	}
 
@@ -204,29 +235,29 @@ class EMCP_Tools_Seo_Abilities {
 			'emcp-tools/extract-keywords-from-content',
 			array(
 				'label'               => __( 'Extract Keywords from Content', 'emcp-tools' ),
-				'description'         => __( 'Extracts the most frequent meaningful keywords and two-word phrases from a page\'s text (stop-word filtered). No external service. Useful for choosing a target keyword.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Extracts the most frequent meaningful keywords and two-word phrases from a page\'s text (stop-word filtered). No external service. Useful for choosing a target keyword.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_extract_keywords' ),
-				'permission_callback' => array( $this, 'check_read_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_extract_keywords' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_READ_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'post_id' => array( 'type' => 'integer' ),
-						'limit'   => array( 'type' => 'integer', 'description' => __( 'Max keywords to return (default 20).', 'emcp-tools' ) ),
+						'limit'   => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'Max keywords to return (default 20).', 'emcp-tools' ) ),
 					),
 					'required'   => array( 'post_id' ),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'keywords'    => array( 'type' => 'array' ),
 						'bigrams'     => array( 'type' => 'array' ),
 						'total_words' => array( 'type' => 'integer' ),
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array( 'readonly' => true, 'destructive' => false, 'idempotent' => true ),
-					'show_in_rest' => true,
+					self::STR_ANNOTATIONS  => array( 'readonly' => true, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => true ),
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -238,11 +269,11 @@ class EMCP_Tools_Seo_Abilities {
 	 */
 	public function execute_extract_keywords( $input ) {
 		if ( ! $this->has_access() ) {
-			return new \WP_Error( 'no_license', __( 'A valid EMCP Tools Pro license is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_NO_LICENSE, __( self::STR_A_VALID_EMCP_TOOLS_PRO_LICENSE_I, 'emcp-tools' ) );
 		}
 		$post_id = isset( $input['post_id'] ) ? absint( $input['post_id'] ) : 0;
 		if ( $post_id <= 0 ) {
-			return new \WP_Error( 'missing_post_id', __( 'A valid post_id is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_POST_ID, __( self::STR_A_VALID_POST_ID_IS_REQUIRED, 'emcp-tools' ) );
 		}
 		$extracted = $this->extracted( $post_id );
 		if ( is_wp_error( $extracted ) ) {
@@ -261,35 +292,35 @@ class EMCP_Tools_Seo_Abilities {
 			'emcp-tools/generate-meta-tags',
 			array(
 				'label'               => __( 'Generate Meta Tags', 'emcp-tools' ),
-				'description'         => __( 'Proposes an SEO title (<=60 chars) and meta description (<=155 chars) from the page content, keyword-front-loaded when a target keyword is given. Dry-run by default; with apply:true writes them to the active SEO plugin (Yoast / Rank Math).', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Proposes an SEO title (<=60 chars) and meta description (<=155 chars) from the page content, keyword-front-loaded when a target keyword is given. Dry-run by default; with apply:true writes them to the active SEO plugin (Yoast / Rank Math).', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_generate_meta_tags' ),
-				'permission_callback' => array( $this, 'check_read_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_generate_meta_tags' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_READ_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'post_id'        => array( 'type' => 'integer' ),
-						'target_keyword' => array( 'type' => 'string' ),
-						'apply'          => array( 'type' => 'boolean', 'description' => __( 'Write the proposed meta to the active SEO plugin. Defaults to false (dry-run).', 'emcp-tools' ) ),
+						self::STR_TARGET_KEYWORD => array( 'type' => 'string' ),
+						'apply'          => array( 'type' => 'boolean', self::STR_DESCRIPTION => __( 'Write the proposed meta to the active SEO plugin. Defaults to false (dry-run).', 'emcp-tools' ) ),
 					),
 					'required'   => array( 'post_id' ),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
-						'proposed_title'       => array( 'type' => 'string' ),
-						'proposed_description' => array( 'type' => 'string' ),
-						'title_length'         => array( 'type' => 'integer' ),
+					self::STR_PROPERTIES => array(
+						self::STR_PROPOSED_TITLE       => array( 'type' => 'string' ),
+						self::STR_PROPOSED_DESCRIPTION => array( 'type' => 'string' ),
+						self::STR_TITLE_LENGTH         => array( 'type' => 'integer' ),
 						'description_length'   => array( 'type' => 'integer' ),
 						'applied'              => array( 'type' => 'boolean' ),
-						'write_source'         => array( 'type' => 'string' ),
-						'written_fields'       => array( 'type' => 'array' ),
+						self::STR_WRITE_SOURCE         => array( 'type' => 'string' ),
+						self::STR_WRITTEN_FIELDS       => array( 'type' => 'array' ),
 						'notes'                => array( 'type' => 'array' ),
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array( 'readonly' => false, 'destructive' => false, 'idempotent' => true ),
-					'show_in_rest' => true,
+					self::STR_ANNOTATIONS  => array( 'readonly' => false, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => true ),
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -301,33 +332,33 @@ class EMCP_Tools_Seo_Abilities {
 	 */
 	public function execute_generate_meta_tags( $input ) {
 		if ( ! $this->has_access() ) {
-			return new \WP_Error( 'no_license', __( 'A valid EMCP Tools Pro license is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_NO_LICENSE, __( self::STR_A_VALID_EMCP_TOOLS_PRO_LICENSE_I, 'emcp-tools' ) );
 		}
 		$post_id = isset( $input['post_id'] ) ? absint( $input['post_id'] ) : 0;
 		if ( $post_id <= 0 ) {
-			return new \WP_Error( 'missing_post_id', __( 'A valid post_id is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_POST_ID, __( self::STR_A_VALID_POST_ID_IS_REQUIRED, 'emcp-tools' ) );
 		}
 		$extracted = $this->extracted( $post_id );
 		if ( is_wp_error( $extracted ) ) {
 			return $extracted;
 		}
 		$seo       = EMCP_Tools_Seo_Meta::get( $post_id );
-		$target    = isset( $input['target_keyword'] ) ? sanitize_text_field( (string) $input['target_keyword'] ) : '';
+		$target    = isset( $input[self::STR_TARGET_KEYWORD] ) ? sanitize_text_field( (string) $input[self::STR_TARGET_KEYWORD] ) : '';
 		$site_name = function_exists( 'get_bloginfo' ) ? (string) get_bloginfo( 'name' ) : '';
 		$proposal  = self::propose_meta( $extracted, $seo, $target, $site_name );
 
 		$proposal['applied']        = false;
-		$proposal['write_source']   = '';
-		$proposal['written_fields'] = array();
+		$proposal[self::STR_WRITE_SOURCE]   = '';
+		$proposal[self::STR_WRITTEN_FIELDS] = array();
 
 		if ( ! empty( $input['apply'] ) ) {
 			if ( ! current_user_can( 'edit_post', $post_id ) ) {
 				return new \WP_Error( 'forbidden', __( 'You do not have permission to edit this page.', 'emcp-tools' ) );
 			}
-			$w                          = EMCP_Tools_Seo_Meta::write( $post_id, $proposal['proposed_title'], $proposal['proposed_description'] );
+			$w                          = EMCP_Tools_Seo_Meta::write( $post_id, $proposal[self::STR_PROPOSED_TITLE], $proposal[self::STR_PROPOSED_DESCRIPTION] );
 			$proposal['applied']        = $w['written'];
-			$proposal['write_source']   = $w['source'];
-			$proposal['written_fields'] = $w['fields'];
+			$proposal[self::STR_WRITE_SOURCE]   = $w['source'];
+			$proposal[self::STR_WRITTEN_FIELDS] = $w['fields'];
 			if ( ! $w['written'] && 'none' === $w['source'] ) {
 				$proposal['notes'][] = __( 'No SEO plugin (Yoast / Rank Math) detected — meta was not persisted. Install one, or add the tags via generate-schema-markup / a head snippet.', 'emcp-tools' );
 			}
@@ -345,54 +376,54 @@ class EMCP_Tools_Seo_Abilities {
 			'emcp-tools/generate-schema-markup',
 			array(
 				'label'               => __( 'Generate Schema Markup', 'emcp-tools' ),
-				'description'         => __( 'Generates JSON-LD structured data for the page (Article, LocalBusiness, FAQPage, Service, or Product). LocalBusiness requires a business object (name/address/phone). FAQPage uses a provided faqs array. Dry-run by default; with apply:true injects it into the page via a managed HTML widget (replaced in place on re-apply).', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Generates JSON-LD structured data for the page (Article, LocalBusiness, FAQPage, Service, or Product). LocalBusiness requires a business object (name/address/phone). FAQPage uses a provided faqs array. Dry-run by default; with apply:true injects it into the page via a managed HTML widget (replaced in place on re-apply).', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_generate_schema_markup' ),
-				'permission_callback' => array( $this, 'check_read_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_generate_schema_markup' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_READ_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'post_id'     => array( 'type' => 'integer' ),
-						'schema_type' => array(
+						self::STR_SCHEMA_TYPE => array(
 							'type'        => 'string',
-							'enum'        => array( 'auto', 'Article', 'LocalBusiness', 'FAQPage', 'Service', 'Product', 'VacationRental' ),
-							'description' => __( 'Schema type, or "auto" to infer. VacationRental follows Google vacation rental guide and lists missing required fields instead of writing incomplete markup.', 'emcp-tools' ),
+							'enum'        => array( 'auto', 'Article', self::STR_LOCALBUSINESS, 'FAQPage', 'Service', 'Product', self::STR_VACATIONRENTAL ),
+							self::STR_DESCRIPTION => __( 'Schema type, or "auto" to infer. VacationRental follows Google vacation rental guide and lists missing required fields instead of writing incomplete markup.', 'emcp-tools' ),
 						),
 						'business'    => array(
 							'type'        => 'object',
-							'description' => __( 'NAP for LocalBusiness: { name, street, locality, region, postal_code, country, phone, url, price_range }. For VacationRental pass { name, identifier, images[], latitude, longitude, occupancy, contains_place, address }.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'NAP for LocalBusiness: { name, street, locality, region, postal_code, country, phone, url, price_range }. For VacationRental pass { name, identifier, images[], latitude, longitude, occupancy, contains_place, address }.', 'emcp-tools' ),
 						),
 						'placement'   => array(
 							'type'        => 'string',
 							'enum'        => array( 'widget', 'head' ),
-							'description' => __( 'Where apply:true stores the JSON-LD: widget (managed HTML widget, Elementor pages) or head (post meta printed in wp_head, any post type). Default widget.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Where apply:true stores the JSON-LD: widget (managed HTML widget, Elementor pages) or head (post meta printed in wp_head, any post type). Default widget.', 'emcp-tools' ),
 						),
 						'force'       => array(
 							'type'        => 'boolean',
-							'description' => __( 'Write even when the same schema type or rating markup already exists on the page. Default false: the tool refuses with what it found.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Write even when the same schema type or rating markup already exists on the page. Default false: the tool refuses with what it found.', 'emcp-tools' ),
 						),
 						'faqs'        => array(
 							'type'        => 'array',
-							'description' => __( 'For FAQPage: array of { question, answer }.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'For FAQPage: array of { question, answer }.', 'emcp-tools' ),
 						),
-						'apply'       => array( 'type' => 'boolean', 'description' => __( 'Inject the JSON-LD into the page. Defaults to false (dry-run).', 'emcp-tools' ) ),
+						'apply'       => array( 'type' => 'boolean', self::STR_DESCRIPTION => __( 'Inject the JSON-LD into the page. Defaults to false (dry-run).', 'emcp-tools' ) ),
 					),
 					'required'   => array( 'post_id' ),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
-						'detected_type' => array( 'type' => 'string' ),
+					self::STR_PROPERTIES => array(
+						self::STR_DETECTED_TYPE => array( 'type' => 'string' ),
 						'jsonld'        => array( 'type' => 'string' ),
 						'insert_hint'   => array( 'type' => 'string' ),
 						'applied'        => array( 'type' => 'boolean' ),
-						'element_id'     => array( 'type' => 'string' ),
+						self::STR_ELEMENT_ID     => array( 'type' => 'string' ),
 						'notes'         => array( 'type' => 'array' ),
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array( 'readonly' => false, 'destructive' => false, 'idempotent' => true ),
-					'show_in_rest' => true,
+					self::STR_ANNOTATIONS  => array( 'readonly' => false, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => true ),
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -404,40 +435,40 @@ class EMCP_Tools_Seo_Abilities {
 	 */
 	public function execute_generate_schema_markup( $input ) {
 		if ( ! $this->has_access() ) {
-			return new \WP_Error( 'no_license', __( 'A valid EMCP Tools Pro license is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_NO_LICENSE, __( self::STR_A_VALID_EMCP_TOOLS_PRO_LICENSE_I, 'emcp-tools' ) );
 		}
 		$post_id = isset( $input['post_id'] ) ? absint( $input['post_id'] ) : 0;
 		if ( $post_id <= 0 ) {
-			return new \WP_Error( 'missing_post_id', __( 'A valid post_id is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_POST_ID, __( self::STR_A_VALID_POST_ID_IS_REQUIRED, 'emcp-tools' ) );
 		}
 		$extracted = $this->extracted( $post_id );
 		if ( is_wp_error( $extracted ) ) {
 			return $extracted;
 		}
 		$seo      = EMCP_Tools_Seo_Meta::get( $post_id );
-		$type     = isset( $input['schema_type'] ) ? sanitize_text_field( (string) $input['schema_type'] ) : 'auto';
+		$type     = isset( $input[self::STR_SCHEMA_TYPE] ) ? sanitize_text_field( (string) $input[self::STR_SCHEMA_TYPE] ) : 'auto';
 		$business = isset( $input['business'] ) && is_array( $input['business'] ) ? $input['business'] : array();
 		$faqs     = isset( $input['faqs'] ) && is_array( $input['faqs'] ) ? $input['faqs'] : array();
 		$url      = $seo['canonical'];
 		$result   = self::build_jsonld( $type, $extracted, $seo, $business, $faqs, $url );
 
 		$result['applied']    = false;
-		$result['element_id'] = '';
+		$result[self::STR_ELEMENT_ID] = '';
 
 		if ( ! empty( $input['apply'] ) ) {
 			if ( ! current_user_can( 'edit_post', $post_id ) ) {
 				return new \WP_Error( 'forbidden', __( 'You do not have permission to edit this page.', 'emcp-tools' ) );
 			}
-			if ( ! empty( $result['missing_fields'] ) ) {
+			if ( ! empty( $result[self::STR_MISSING_FIELDS] ) ) {
 				return new \WP_Error(
 					'schema_missing_required_fields',
 					sprintf(
 						/* translators: %s: comma-separated missing fields */
 						__( 'Cannot apply %1$s schema because required fields are missing: %2$s', 'emcp-tools' ),
-						(string) ( $result['detected_type'] ?? 'Schema' ),
-						implode( ', ', (array) $result['missing_fields'] )
+						(string) ( $result[self::STR_DETECTED_TYPE] ?? 'Schema' ),
+						implode( ', ', (array) $result[self::STR_MISSING_FIELDS] )
 					),
-					array( 'missing_fields' => $result['missing_fields'] )
+					array( self::STR_MISSING_FIELDS => $result[self::STR_MISSING_FIELDS] )
 				);
 			}
 			if ( '' === $result['jsonld'] ) {
@@ -448,7 +479,7 @@ class EMCP_Tools_Seo_Abilities {
 			// Duplicate check: refuse when the same type (or rating markup) is already there.
 			if ( empty( $input['force'] ) && class_exists( 'EMCP_Tools_Schema_Inspector' ) ) {
 				$existing = EMCP_Tools_Schema_Inspector::for_post( $post_id );
-				$type     = (string) ( $result['detected_type'] ?? '' );
+				$type     = (string) ( $result[self::STR_DETECTED_TYPE] ?? '' );
 				if ( EMCP_Tools_Schema_Inspector::has_duplicate( $existing['blocks'], $type )
 					|| EMCP_Tools_Schema_Inspector::has_duplicate( $existing['blocks'], 'AggregateRating' ) ) {
 					return new \WP_Error(
@@ -471,13 +502,13 @@ class EMCP_Tools_Seo_Abilities {
 				$stored = EMCP_Tools_Schema_Head::put( $post_id, $result['jsonld'], sprintf(
 					/* translators: %s: schema type */
 					__( 'Stored %s schema in page head', 'emcp-tools' ),
-					$result['detected_type']
+					$result[self::STR_DETECTED_TYPE]
 				) );
 				if ( is_wp_error( $stored ) ) {
 					return $stored;
 				}
 				$result['applied']    = true;
-				$result['element_id'] = '';
+				$result[self::STR_ELEMENT_ID] = '';
 				$result['placement']  = 'head';
 			} else {
 				$injected = $this->inject_schema( $post_id, $result['jsonld'] );
@@ -485,7 +516,7 @@ class EMCP_Tools_Seo_Abilities {
 					return $injected;
 				}
 				$result['applied']    = true;
-				$result['element_id'] = $injected;
+				$result[self::STR_ELEMENT_ID] = $injected;
 				$result['placement']  = 'widget';
 			}
 		}
@@ -498,28 +529,28 @@ class EMCP_Tools_Seo_Abilities {
 			'emcp-tools/list-page-schema',
 			array(
 				'label'               => __( 'List Page Schema', 'emcp-tools' ),
-				'description'         => __( 'Lists the JSON-LD on a published page with its types, rating markup and source, so new schema is not added twice. Read-only.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Lists the JSON-LD on a published page with its types, rating markup and source, so new schema is not added twice. Read-only.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_list_page_schema' ),
-				'permission_callback' => array( $this, 'check_read_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_list_page_schema' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_READ_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'post_id' => array( 'type' => 'integer', 'description' => __( 'Post to inspect.', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'post_id' => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'Post to inspect.', 'emcp-tools' ) ),
 					),
 					'required'   => array( 'post_id' ),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'post_id' => array( 'type' => 'integer' ),
 						'blocks'  => array( 'type' => 'array' ),
 						'sources' => array( 'type' => 'array' ),
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array( 'readonly' => true, 'destructive' => false, 'idempotent' => true ),
-					'show_in_rest' => true,
+					self::STR_ANNOTATIONS  => array( 'readonly' => true, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => true ),
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -527,11 +558,11 @@ class EMCP_Tools_Seo_Abilities {
 
 	public function execute_list_page_schema( $input ) {
 		if ( ! $this->has_access() ) {
-			return new \WP_Error( 'no_license', __( 'A valid EMCP Tools Pro license is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_NO_LICENSE, __( self::STR_A_VALID_EMCP_TOOLS_PRO_LICENSE_I, 'emcp-tools' ) );
 		}
 		$post_id = isset( $input['post_id'] ) ? absint( $input['post_id'] ) : 0;
 		if ( $post_id <= 0 ) {
-			return new \WP_Error( 'missing_post_id', __( 'A valid post_id is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_POST_ID, __( self::STR_A_VALID_POST_ID_IS_REQUIRED, 'emcp-tools' ) );
 		}
 		if ( ! class_exists( 'EMCP_Tools_Schema_Inspector' ) ) {
 			return new \WP_Error( 'schema_inspector_unavailable', __( 'The schema inspector is unavailable in this build.', 'emcp-tools' ) );
@@ -670,7 +701,7 @@ class EMCP_Tools_Seo_Abilities {
 		$title_len = self::mb_len( $seo['title'] ?? '' );
 		$tpl_note  = ! empty( $seo['title_is_template'] ) ? __( ' (contains SEO-plugin template tokens — length is approximate)', 'emcp-tools' ) : '';
 		$checks[]  = self::check(
-			'title_length',
+			self::STR_TITLE_LENGTH,
 			__( 'Title length', 'emcp-tools' ),
 			( 0 === $title_len ) ? 'fail' : ( ( $title_len >= 30 && $title_len <= 60 ) ? 'pass' : 'warn' ),
 			sprintf( /* translators: 1: length, 2: note */ __( 'SEO title is %1$d characters%2$s.', 'emcp-tools' ), $title_len, $tpl_note ),
@@ -678,7 +709,7 @@ class EMCP_Tools_Seo_Abilities {
 		);
 
 		// Meta description.
-		$desc_len = self::mb_len( $seo['description'] ?? '' );
+		$desc_len = self::mb_len( $seo[self::STR_DESCRIPTION] ?? '' );
 		$checks[] = self::check(
 			'meta_description',
 			__( 'Meta description', 'emcp-tools' ),
@@ -742,7 +773,7 @@ class EMCP_Tools_Seo_Abilities {
 		if ( '' !== $target ) {
 			$tk          = self::mb_lower( $target );
 			$title_has   = false !== mb_strpos( self::mb_lower( (string) ( $seo['title'] ?? '' ) ), $tk );
-			$desc_has    = false !== mb_strpos( self::mb_lower( (string) ( $seo['description'] ?? '' ) ), $tk );
+			$desc_has    = false !== mb_strpos( self::mb_lower( (string) ( $seo[self::STR_DESCRIPTION] ?? '' ) ), $tk );
 			$h1_text     = '';
 			foreach ( $ex['headings'] as $h ) {
 				if ( 1 === (int) $h['level'] ) {
@@ -787,7 +818,7 @@ class EMCP_Tools_Seo_Abilities {
 		foreach ( $ex['headings'] as $h ) {
 			$text .= ' ' . $h['text'];
 		}
-		foreach ( $ex['text_blocks'] as $t ) {
+		foreach ( $ex[self::STR_TEXT_BLOCKS] as $t ) {
 			$text .= ' ' . $t['text'];
 		}
 
@@ -879,14 +910,14 @@ class EMCP_Tools_Seo_Abilities {
 
 		// Description: first substantial text block, keyword-front-loaded.
 		$body = '';
-		foreach ( $ex['text_blocks'] as $t ) {
+		foreach ( $ex[self::STR_TEXT_BLOCKS] as $t ) {
 			if ( self::mb_len( $t['text'] ) >= 40 ) {
 				$body = $t['text'];
 				break;
 			}
 		}
-		if ( '' === $body && ! empty( $ex['text_blocks'] ) ) {
-			$body = $ex['text_blocks'][0]['text'];
+		if ( '' === $body && ! empty( $ex[self::STR_TEXT_BLOCKS] ) ) {
+			$body = $ex[self::STR_TEXT_BLOCKS][0]['text'];
 		}
 
 		$desc = $body;
@@ -900,9 +931,9 @@ class EMCP_Tools_Seo_Abilities {
 		}
 
 		return array(
-			'proposed_title'       => $title,
-			'proposed_description' => $desc,
-			'title_length'         => self::mb_len( $title ),
+			self::STR_PROPOSED_TITLE       => $title,
+			self::STR_PROPOSED_DESCRIPTION => $desc,
+			self::STR_TITLE_LENGTH         => self::mb_len( $title ),
 			'description_length'   => self::mb_len( $desc ),
 			'notes'                => $notes,
 		);
@@ -935,7 +966,7 @@ class EMCP_Tools_Seo_Abilities {
 		// Resolve 'auto'.
 		if ( '' === $type || 'auto' === $type ) {
 			if ( ! empty( $business ) ) {
-				$type = 'LocalBusiness';
+				$type = self::STR_LOCALBUSINESS;
 			} elseif ( ! empty( $faqs ) ) {
 				$type = 'FAQPage';
 			} else {
@@ -945,13 +976,13 @@ class EMCP_Tools_Seo_Abilities {
 		}
 
 		switch ( $type ) {
-			case 'LocalBusiness':
+			case self::STR_LOCALBUSINESS:
 				if ( empty( $business ) ) {
 					$notes[] = __( 'LocalBusiness needs a business object (name/address/phone) — emitting a minimal stub.', 'emcp-tools' );
 				}
 				$schema = array(
-					'@context' => 'https://schema.org',
-					'@type'    => 'LocalBusiness',
+					'@context' => self::STR_HTTPS_SCHEMA_ORG,
+					'@type'    => self::STR_LOCALBUSINESS,
 					'name'     => $business['name'] ?? $name,
 				);
 				if ( ! empty( $business['phone'] ) ) {
@@ -992,7 +1023,7 @@ class EMCP_Tools_Seo_Abilities {
 					$notes[] = __( 'FAQPage needs a faqs array of {question, answer} — none provided.', 'emcp-tools' );
 				}
 				$schema = array(
-					'@context'   => 'https://schema.org',
+					'@context'   => self::STR_HTTPS_SCHEMA_ORG,
 					'@type'      => 'FAQPage',
 					'mainEntity' => $entities,
 				);
@@ -1000,23 +1031,23 @@ class EMCP_Tools_Seo_Abilities {
 
 			case 'Product':
 				$schema = array(
-					'@context'    => 'https://schema.org',
+					'@context'    => self::STR_HTTPS_SCHEMA_ORG,
 					'@type'       => 'Product',
 					'name'        => $name,
-					'description' => (string) ( $seo['description'] ?? '' ),
+					self::STR_DESCRIPTION => (string) ( $seo[self::STR_DESCRIPTION] ?? '' ),
 				);
 				break;
 
 			case 'Service':
 				$schema = array(
-					'@context'    => 'https://schema.org',
+					'@context'    => self::STR_HTTPS_SCHEMA_ORG,
 					'@type'       => 'Service',
 					'name'        => $name,
-					'description' => (string) ( $seo['description'] ?? '' ),
+					self::STR_DESCRIPTION => (string) ( $seo[self::STR_DESCRIPTION] ?? '' ),
 				);
 				break;
 
-			case 'VacationRental':
+			case self::STR_VACATIONRENTAL:
 				// Google vacation rental guide: identifier, 8+ images,
 				// coordinates to 5 decimal places, occupancy. Missing
 				// fields are listed, never silently invented.
@@ -1027,8 +1058,8 @@ class EMCP_Tools_Seo_Abilities {
 				$lng      = isset( $rental['longitude'] ) && is_numeric( $rental['longitude'] ) ? (float) $rental['longitude'] : null;
 				$occupancy = isset( $rental['occupancy'] ) && is_numeric( $rental['occupancy'] ) ? (int) $rental['occupancy'] : 0;
 
-				if ( '' === trim( (string) ( $rental['identifier'] ?? '' ) ) ) {
-					$missing[] = 'identifier';
+				if ( '' === trim( (string) ( $rental[self::STR_IDENTIFIER] ?? '' ) ) ) {
+					$missing[] = self::STR_IDENTIFIER;
 				}
 				if ( count( $images ) < 8 ) {
 					$missing[] = sprintf(
@@ -1052,11 +1083,11 @@ class EMCP_Tools_Seo_Abilities {
 				}
 
 				$schema = array(
-					'@context'    => 'https://schema.org',
-					'@type'       => 'VacationRental',
+					'@context'    => self::STR_HTTPS_SCHEMA_ORG,
+					'@type'       => self::STR_VACATIONRENTAL,
 					'name'        => (string) ( $rental['name'] ?? $name ),
-					'description' => (string) ( $rental['description'] ?? ( $seo['description'] ?? '' ) ),
-					'identifier'  => (string) ( $rental['identifier'] ?? '' ),
+					self::STR_DESCRIPTION => (string) ( $rental[self::STR_DESCRIPTION] ?? ( $seo[self::STR_DESCRIPTION] ?? '' ) ),
+					self::STR_IDENTIFIER  => (string) ( $rental[self::STR_IDENTIFIER] ?? '' ),
 					'image'       => array_values( $images ),
 				);
 				if ( null !== $lat && null !== $lng ) {
@@ -1067,7 +1098,7 @@ class EMCP_Tools_Seo_Abilities {
 					);
 				}
 				if ( $occupancy > 0 ) {
-					$schema['containsPlace'] = array(
+					$schema[self::STR_CONTAINSPLACE] = array(
 						'@type'          => 'Accommodation',
 						'numberOfBedrooms' => isset( $rental['bedrooms'] ) ? (int) $rental['bedrooms'] : null,
 						'occupancy'      => array(
@@ -1076,7 +1107,7 @@ class EMCP_Tools_Seo_Abilities {
 							'unitCode' => 'C62',
 						),
 					);
-					$schema['containsPlace'] = array_filter( $schema['containsPlace'] );
+					$schema[self::STR_CONTAINSPLACE] = array_filter( $schema[self::STR_CONTAINSPLACE] );
 				}
 				if ( ! empty( $rental['address'] ) && is_array( $rental['address'] ) ) {
 					$schema['address'] = array_merge( array( '@type' => 'PostalAddress' ), $rental['address'] );
@@ -1087,10 +1118,10 @@ class EMCP_Tools_Seo_Abilities {
 			default:
 				$type   = 'Article';
 				$schema = array(
-					'@context'         => 'https://schema.org',
+					'@context'         => self::STR_HTTPS_SCHEMA_ORG,
 					'@type'            => 'Article',
 					'headline'         => $name,
-					'description'      => (string) ( $seo['description'] ?? '' ),
+					self::STR_DESCRIPTION      => (string) ( $seo[self::STR_DESCRIPTION] ?? '' ),
 				);
 				if ( '' !== $url ) {
 					$schema['mainEntityOfPage'] = $url;
@@ -1103,13 +1134,13 @@ class EMCP_Tools_Seo_Abilities {
 			: json_encode( $schema, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT );
 
 		$out = array(
-			'detected_type' => $type,
+			self::STR_DETECTED_TYPE => $type,
 			'jsonld'        => is_string( $jsonld ) ? $jsonld : '',
 			'insert_hint'   => __( 'Insert inside a <script type="application/ld+json"> tag in the page head or via your SEO plugin.', 'emcp-tools' ),
 			'notes'         => $notes,
 		);
 		if ( ! empty( $missing ) ) {
-			$out['missing_fields'] = $missing;
+			$out[self::STR_MISSING_FIELDS] = $missing;
 		}
 		return $out;
 	}

@@ -20,7 +20,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Global_Abilities {
 
-	/**
+	private const STR_DESCRIPTION = 'description';
+    private const STR_PROPERTIES = 'properties';
+    private const STR_ELEMENTOR_PAGE_SETTINGS = '_elementor_page_settings';
+    private const STR_CUSTOM_COLORS = 'custom_colors';
+    private const STR_TYPOGRAPHY = 'typography';
+    private const STR_CUSTOM_TYPOGRAPHY = 'custom_typography';
+    /**
 	 * The four `system_colors` slot ids. Writing them into `custom_colors`
 	 * shadows the system variable instead of changing it (#145).
 	 */
@@ -93,30 +99,30 @@ class EMCP_Tools_Global_Abilities {
 			'emcp-tools/update-global-colors',
 			array(
 				'label'               => __( 'Update Global Colors', 'emcp-tools' ),
-				'description'         => __( 'Adds or updates entries in the Elementor kit CUSTOM color palette (settings.custom_colors), matched by _id. Provide an array of color objects with _id, title, and color (hex). The four system slots (primary, secondary, text, accent) live in system_colors and are refused here; use replace-system-colors (Pro) or the Elementor Site Settings UI for those.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Adds or updates entries in the Elementor kit CUSTOM color palette (settings.custom_colors), matched by _id. Provide an array of color objects with _id, title, and color (hex). The four system slots (primary, secondary, text, accent) live in system_colors and are refused here; use replace-system-colors (Pro) or the Elementor Site Settings UI for those.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
 				'execute_callback'    => array( $this, 'execute_update_global_colors' ),
 				'permission_callback' => array( $this, 'check_manage_permission' ),
 				'input_schema'        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'colors' => array(
 							'type'        => 'array',
-							'description' => __( 'Array of color definitions.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Array of color definitions.', 'emcp-tools' ),
 							'items'       => array(
 								'type'       => 'object',
-								'properties' => array(
+								self::STR_PROPERTIES => array(
 									'_id'   => array(
 										'type'        => 'string',
-										'description' => __( 'Unique custom color ID (e.g. "brand"). primary, secondary, text and accent are reserved system slots and are refused.', 'emcp-tools' ),
+										self::STR_DESCRIPTION => __( 'Unique custom color ID (e.g. "brand"). primary, secondary, text and accent are reserved system slots and are refused.', 'emcp-tools' ),
 									),
 									'title' => array(
 										'type'        => 'string',
-										'description' => __( 'Human-readable title.', 'emcp-tools' ),
+										self::STR_DESCRIPTION => __( 'Human-readable title.', 'emcp-tools' ),
 									),
 									'color' => array(
 										'type'        => 'string',
-										'description' => __( 'Color value in hex format (e.g. "#FF5733").', 'emcp-tools' ),
+										self::STR_DESCRIPTION => __( 'Color value in hex format (e.g. "#FF5733").', 'emcp-tools' ),
 									),
 								),
 								'required' => array( '_id', 'title', 'color' ),
@@ -127,7 +133,7 @@ class EMCP_Tools_Global_Abilities {
 				),
 				'output_schema'       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'success' => array( 'type' => 'boolean' ),
 						'target'  => array( 'type' => 'string' ),
 						'written' => array(
@@ -170,7 +176,7 @@ class EMCP_Tools_Global_Abilities {
 	 */
 	private function stored_kit_settings( $kit ): array {
 		$settings = method_exists( $kit, 'get_meta' )
-			? $kit->get_meta( '_elementor_page_settings' )
+			? $kit->get_meta( self::STR_ELEMENTOR_PAGE_SETTINGS )
 			: $kit->get_settings();
 		return is_array( $settings ) ? $settings : array();
 	}
@@ -199,7 +205,7 @@ class EMCP_Tools_Global_Abilities {
 	 */
 	private function snapshot_kit_settings( $kit ): array {
 		$kit_id = (int) $kit->get_id();
-		return array( 'id' => $kit_id, 'before' => get_post_meta( $kit_id, '_elementor_page_settings', true ) );
+		return array( 'id' => $kit_id, 'before' => get_post_meta( $kit_id, self::STR_ELEMENTOR_PAGE_SETTINGS, true ) );
 	}
 
 	/**
@@ -213,7 +219,7 @@ class EMCP_Tools_Global_Abilities {
 			EMCP_Tools_Change_Recorder::record_meta(
 				'post',
 				(int) $snap['id'],
-				array( '_elementor_page_settings' => $snap['before'] ),
+				array( self::STR_ELEMENTOR_PAGE_SETTINGS => $snap['before'] ),
 				$summary,
 				'Elementor kit #' . (int) $snap['id'],
 				'globals',
@@ -269,7 +275,7 @@ class EMCP_Tools_Global_Abilities {
 		// Merge colors: update existing by _id, add new ones.
 		$kit_settings    = $this->stored_kit_settings( $kit );
 		// Keep the stored keys: update_settings() merges list entries by key.
-		$existing_colors = is_array( $kit_settings['custom_colors'] ?? null ) ? $kit_settings['custom_colors'] : array();
+		$existing_colors = is_array( $kit_settings[self::STR_CUSTOM_COLORS] ?? null ) ? $kit_settings[self::STR_CUSTOM_COLORS] : array();
 		$existing_map    = self::id_positions( $existing_colors );
 
 		$written = array();
@@ -303,12 +309,12 @@ class EMCP_Tools_Global_Abilities {
 		}
 
 		$emcp_kit_snap = $this->snapshot_kit_settings( $kit );
-		$kit->update_settings( array( 'custom_colors' => $existing_colors ) );
+		$kit->update_settings( array( self::STR_CUSTOM_COLORS => $existing_colors ) );
 		$this->record_kit_change( $emcp_kit_snap, 'Updated global colors' );
 
 		return array(
 			'success' => true,
-			'target'  => 'custom_colors',
+			'target'  => self::STR_CUSTOM_COLORS,
 			'written' => array_values( array_unique( $written ) ),
 			'updated' => array_values( array_unique( $updated ) ),
 			'added'   => array_values( array_unique( $added ) ),
@@ -328,93 +334,93 @@ class EMCP_Tools_Global_Abilities {
 			'emcp-tools/update-global-typography',
 			array(
 				'label'               => __( 'Update Global Typography', 'emcp-tools' ),
-				'description'         => __( 'Adds or updates entries in the Elementor kit CUSTOM typography list (settings.custom_typography), matched by _id: an existing _id is updated in place (only the fields you pass change), an unknown _id is added. The four system slots (primary, secondary, text, accent, and any other id in system_typography) are refused here; use replace-system-typography (Pro) or the Elementor Site Settings UI for those. Returns the ids updated and the ids added.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Adds or updates entries in the Elementor kit CUSTOM typography list (settings.custom_typography), matched by _id: an existing _id is updated in place (only the fields you pass change), an unknown _id is added. The four system slots (primary, secondary, text, accent, and any other id in system_typography) are refused here; use replace-system-typography (Pro) or the Elementor Site Settings UI for those. Returns the ids updated and the ids added.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
 				'execute_callback'    => array( $this, 'execute_update_global_typography' ),
 				'permission_callback' => array( $this, 'check_manage_permission' ),
 				'input_schema'        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'typography' => array(
+					self::STR_PROPERTIES => array(
+						self::STR_TYPOGRAPHY => array(
 							'type'        => 'array',
-							'description' => __( 'Array of typography definitions.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Array of typography definitions.', 'emcp-tools' ),
 							'items'       => array(
 								'type'       => 'object',
-								'properties' => array(
+								self::STR_PROPERTIES => array(
 									'_id'                      => array(
 										'type'        => 'string',
-										'description' => __( 'Unique custom typography ID (e.g. "body-copy"). primary, secondary, text and accent are reserved system slots and are refused.', 'emcp-tools' ),
+										self::STR_DESCRIPTION => __( 'Unique custom typography ID (e.g. "body-copy"). primary, secondary, text and accent are reserved system slots and are refused.', 'emcp-tools' ),
 									),
 									'title'                    => array(
 										'type'        => 'string',
-										'description' => __( 'Human-readable title.', 'emcp-tools' ),
+										self::STR_DESCRIPTION => __( 'Human-readable title.', 'emcp-tools' ),
 									),
 									'typography_font_family'   => array(
 										'type'        => 'string',
-										'description' => __( 'Font family name.', 'emcp-tools' ),
+										self::STR_DESCRIPTION => __( 'Font family name.', 'emcp-tools' ),
 									),
 									'typography_font_size'     => array(
 										...$responsive_size_schema,
-										'description' => __( 'Font size with size and unit.', 'emcp-tools' ),
+										self::STR_DESCRIPTION => __( 'Font size with size and unit.', 'emcp-tools' ),
 									),
 									'typography_font_size_tablet' => array(
 										...$responsive_size_schema,
-										'description' => __( 'Tablet font size with size and unit.', 'emcp-tools' ),
+										self::STR_DESCRIPTION => __( 'Tablet font size with size and unit.', 'emcp-tools' ),
 									),
 									'typography_font_size_mobile' => array(
 										...$responsive_size_schema,
-										'description' => __( 'Mobile font size with size and unit.', 'emcp-tools' ),
+										self::STR_DESCRIPTION => __( 'Mobile font size with size and unit.', 'emcp-tools' ),
 									),
 									'typography_font_weight'   => array(
 										'type'        => 'string',
-										'description' => __( 'Font weight (100-900, normal, bold).', 'emcp-tools' ),
+										self::STR_DESCRIPTION => __( 'Font weight (100-900, normal, bold).', 'emcp-tools' ),
 									),
 									'typography_line_height'   => array(
 										...$responsive_size_schema,
-										'description' => __( 'Line height with size and unit.', 'emcp-tools' ),
+										self::STR_DESCRIPTION => __( 'Line height with size and unit.', 'emcp-tools' ),
 									),
 									'typography_line_height_tablet' => array(
 										...$responsive_size_schema,
-										'description' => __( 'Tablet line height with size and unit.', 'emcp-tools' ),
+										self::STR_DESCRIPTION => __( 'Tablet line height with size and unit.', 'emcp-tools' ),
 									),
 									'typography_line_height_mobile' => array(
 										...$responsive_size_schema,
-										'description' => __( 'Mobile line height with size and unit.', 'emcp-tools' ),
+										self::STR_DESCRIPTION => __( 'Mobile line height with size and unit.', 'emcp-tools' ),
 									),
 									'typography_letter_spacing' => array(
 										...$responsive_size_schema,
-										'description' => __( 'Letter spacing with size and unit.', 'emcp-tools' ),
+										self::STR_DESCRIPTION => __( 'Letter spacing with size and unit.', 'emcp-tools' ),
 									),
 									'typography_letter_spacing_tablet' => array(
 										...$responsive_size_schema,
-										'description' => __( 'Tablet letter spacing with size and unit.', 'emcp-tools' ),
+										self::STR_DESCRIPTION => __( 'Tablet letter spacing with size and unit.', 'emcp-tools' ),
 									),
 									'typography_letter_spacing_mobile' => array(
 										...$responsive_size_schema,
-										'description' => __( 'Mobile letter spacing with size and unit.', 'emcp-tools' ),
+										self::STR_DESCRIPTION => __( 'Mobile letter spacing with size and unit.', 'emcp-tools' ),
 									),
 									'typography_word_spacing' => array(
 										...$responsive_size_schema,
-										'description' => __( 'Word spacing with size and unit.', 'emcp-tools' ),
+										self::STR_DESCRIPTION => __( 'Word spacing with size and unit.', 'emcp-tools' ),
 									),
 									'typography_word_spacing_tablet' => array(
 										...$responsive_size_schema,
-										'description' => __( 'Tablet word spacing with size and unit.', 'emcp-tools' ),
+										self::STR_DESCRIPTION => __( 'Tablet word spacing with size and unit.', 'emcp-tools' ),
 									),
 									'typography_word_spacing_mobile' => array(
 										...$responsive_size_schema,
-										'description' => __( 'Mobile word spacing with size and unit.', 'emcp-tools' ),
+										self::STR_DESCRIPTION => __( 'Mobile word spacing with size and unit.', 'emcp-tools' ),
 									),
 								),
 								'required' => array( '_id', 'title' ),
 							),
 						),
 					),
-					'required'   => array( 'typography' ),
+					'required'   => array( self::STR_TYPOGRAPHY ),
 				),
 				'output_schema'       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'success' => array( 'type' => 'boolean' ),
 						'target'  => array( 'type' => 'string' ),
 						'written' => array(
@@ -452,7 +458,7 @@ class EMCP_Tools_Global_Abilities {
 	 * @return array|\WP_Error
 	 */
 	public function execute_update_global_typography( $input ) {
-		$typography = $input['typography'] ?? array();
+		$typography = $input[self::STR_TYPOGRAPHY] ?? array();
 
 		if ( empty( $typography ) || ! is_array( $typography ) ) {
 			return new \WP_Error( 'missing_typography', __( 'The typography parameter is required and must be an array.', 'emcp-tools' ) );
@@ -496,7 +502,7 @@ class EMCP_Tools_Global_Abilities {
 		// Keep the stored keys: Kit::update_settings() merges with
 		// array_replace_recursive(), which matches list entries by key, so a
 		// reindexed list would merge entries into the wrong stored ones.
-		$existing_typo = is_array( $kit_settings['custom_typography'] ?? null ) ? $kit_settings['custom_typography'] : array();
+		$existing_typo = is_array( $kit_settings[self::STR_CUSTOM_TYPOGRAPHY] ?? null ) ? $kit_settings[self::STR_CUSTOM_TYPOGRAPHY] : array();
 		$existing_map  = self::id_positions( $existing_typo );
 		$updated       = array();
 		$added         = array();
@@ -551,12 +557,12 @@ class EMCP_Tools_Global_Abilities {
 		}
 
 		$emcp_kit_snap = $this->snapshot_kit_settings( $kit );
-		$kit->update_settings( array( 'custom_typography' => $existing_typo ) );
+		$kit->update_settings( array( self::STR_CUSTOM_TYPOGRAPHY => $existing_typo ) );
 		$this->record_kit_change( $emcp_kit_snap, 'Updated global typography' );
 
 		return array(
 			'success' => true,
-			'target'  => 'custom_typography',
+			'target'  => self::STR_CUSTOM_TYPOGRAPHY,
 			'updated' => array_values( array_unique( $updated ) ),
 			'added'   => array_values( array_unique( $added ) ),
 		);

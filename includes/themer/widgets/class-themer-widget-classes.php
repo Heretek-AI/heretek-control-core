@@ -27,7 +27,10 @@ if ( ! class_exists( '\\Elementor\\Widget_Base' ) ) {
  */
 abstract class EMCP_Tools_Themer_Widget_Base extends \Elementor\Widget_Base {
 
-	/** The catalog key (post-title, archive-loop, …). */
+	private const STR_COLOR_VALUE = 'color: {{VALUE}};';
+    private const STR_SIZE_UNITS = 'size_units';
+    private const STR_WRAPPER_EMCP_DYN_CARD = '{{WRAPPER}} .emcp-dyn-card';
+    /** The catalog key (post-title, archive-loop, …). */
 	abstract protected function emcp_key(): string;
 
 	/** The fully-qualified subclass names to register. */
@@ -169,6 +172,8 @@ abstract class EMCP_Tools_Themer_Widget_Base extends \Elementor\Widget_Base {
 					'options' => $this->menu_options(),
 					'default' => '0',
 				);
+            default:
+                break;
 		}
 		return null;
 	}
@@ -209,7 +214,7 @@ abstract class EMCP_Tools_Themer_Widget_Base extends \Elementor\Widget_Base {
 			array(
 				'label'     => __( 'Text color', 'emcp-tools' ),
 				'type'      => \Elementor\Controls_Manager::COLOR,
-				'selectors' => array( '{{WRAPPER}} .emcp-dyn' => 'color: {{VALUE}};' ),
+				'selectors' => array( '{{WRAPPER}} .emcp-dyn' => self::STR_COLOR_VALUE ),
 			)
 		);
 		$this->add_control(
@@ -217,7 +222,7 @@ abstract class EMCP_Tools_Themer_Widget_Base extends \Elementor\Widget_Base {
 			array(
 				'label'     => __( 'Link color', 'emcp-tools' ),
 				'type'      => \Elementor\Controls_Manager::COLOR,
-				'selectors' => array( '{{WRAPPER}} .emcp-dyn a' => 'color: {{VALUE}};' ),
+				'selectors' => array( '{{WRAPPER}} .emcp-dyn a' => self::STR_COLOR_VALUE ),
 			)
 		);
 		if ( class_exists( '\\Elementor\\Group_Control_Typography' ) ) {
@@ -249,7 +254,7 @@ abstract class EMCP_Tools_Themer_Widget_Base extends \Elementor\Widget_Base {
 			array(
 				'label'      => __( 'Gap between cards', 'emcp-tools' ),
 				'type'       => \Elementor\Controls_Manager::SLIDER,
-				'size_units' => array( 'px' ),
+				self::STR_SIZE_UNITS => array( 'px' ),
 				'range'      => array( 'px' => array( 'min' => 0, 'max' => 80 ) ),
 				'selectors'  => array( '{{WRAPPER}} .emcp-dyn-archive-loop' => '--emcp-card-gap: {{SIZE}}{{UNIT}};' ),
 			)
@@ -259,7 +264,7 @@ abstract class EMCP_Tools_Themer_Widget_Base extends \Elementor\Widget_Base {
 			array(
 				'label'       => __( 'Image width (list)', 'emcp-tools' ),
 				'type'        => \Elementor\Controls_Manager::SLIDER,
-				'size_units'  => array( '%', 'px' ),
+				self::STR_SIZE_UNITS  => array( '%', 'px' ),
 				'range'       => array( '%' => array( 'min' => 15, 'max' => 60 ), 'px' => array( 'min' => 120, 'max' => 480 ) ),
 				'selectors'   => array( '{{WRAPPER}} .emcp-dyn-archive-loop--list .emcp-dyn-card-media' => 'flex-basis: {{SIZE}}{{UNIT}}; max-width: {{SIZE}}{{UNIT}};' ),
 				'description' => __( 'Only affects the List layout.', 'emcp-tools' ),
@@ -271,7 +276,7 @@ abstract class EMCP_Tools_Themer_Widget_Base extends \Elementor\Widget_Base {
 			array(
 				'label'     => __( 'Card background', 'emcp-tools' ),
 				'type'      => \Elementor\Controls_Manager::COLOR,
-				'selectors' => array( '{{WRAPPER}} .emcp-dyn-card' => 'background: {{VALUE}};' ),
+				'selectors' => array( self::STR_WRAPPER_EMCP_DYN_CARD => 'background: {{VALUE}};' ),
 			)
 		);
 		if ( class_exists( '\\Elementor\\Group_Control_Border' ) ) {
@@ -279,7 +284,7 @@ abstract class EMCP_Tools_Themer_Widget_Base extends \Elementor\Widget_Base {
 				\Elementor\Group_Control_Border::get_type(),
 				array(
 					'name'     => 'emcp_card_border',
-					'selector' => '{{WRAPPER}} .emcp-dyn-card',
+					'selector' => self::STR_WRAPPER_EMCP_DYN_CARD,
 				)
 			);
 		}
@@ -288,8 +293,8 @@ abstract class EMCP_Tools_Themer_Widget_Base extends \Elementor\Widget_Base {
 			array(
 				'label'      => __( 'Border radius', 'emcp-tools' ),
 				'type'       => \Elementor\Controls_Manager::DIMENSIONS,
-				'size_units' => array( 'px', '%' ),
-				'selectors'  => array( '{{WRAPPER}} .emcp-dyn-card' => 'border-radius: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}}; overflow: hidden;' ),
+				self::STR_SIZE_UNITS => array( 'px', '%' ),
+				'selectors'  => array( self::STR_WRAPPER_EMCP_DYN_CARD => 'border-radius: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}}; overflow: hidden;' ),
 			)
 		);
 		$this->add_responsive_control(
@@ -297,7 +302,7 @@ abstract class EMCP_Tools_Themer_Widget_Base extends \Elementor\Widget_Base {
 			array(
 				'label'      => __( 'Content padding', 'emcp-tools' ),
 				'type'       => \Elementor\Controls_Manager::DIMENSIONS,
-				'size_units' => array( 'px', 'em' ),
+				self::STR_SIZE_UNITS => array( 'px', 'em' ),
 				'selectors'  => array( '{{WRAPPER}} .emcp-dyn-card-body' => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ),
 			)
 		);
@@ -306,7 +311,7 @@ abstract class EMCP_Tools_Themer_Widget_Base extends \Elementor\Widget_Base {
 				\Elementor\Group_Control_Box_Shadow::get_type(),
 				array(
 					'name'     => 'emcp_card_shadow',
-					'selector' => '{{WRAPPER}} .emcp-dyn-card',
+					'selector' => self::STR_WRAPPER_EMCP_DYN_CARD,
 				)
 			);
 		}
@@ -317,7 +322,7 @@ abstract class EMCP_Tools_Themer_Widget_Base extends \Elementor\Widget_Base {
 				'label'     => __( 'Title color', 'emcp-tools' ),
 				'type'      => \Elementor\Controls_Manager::COLOR,
 				'separator' => 'before',
-				'selectors' => array( '{{WRAPPER}} .emcp-dyn-card-title, {{WRAPPER}} .emcp-dyn-card-title a' => 'color: {{VALUE}};' ),
+				'selectors' => array( '{{WRAPPER}} .emcp-dyn-card-title, {{WRAPPER}} .emcp-dyn-card-title a' => self::STR_COLOR_VALUE ),
 			)
 		);
 		$this->add_control(
@@ -341,7 +346,7 @@ abstract class EMCP_Tools_Themer_Widget_Base extends \Elementor\Widget_Base {
 			array(
 				'label'     => __( 'Read-more color', 'emcp-tools' ),
 				'type'      => \Elementor\Controls_Manager::COLOR,
-				'selectors' => array( '{{WRAPPER}} .emcp-dyn-card-more' => 'color: {{VALUE}};' ),
+				'selectors' => array( '{{WRAPPER}} .emcp-dyn-card-more' => self::STR_COLOR_VALUE ),
 			)
 		);
 

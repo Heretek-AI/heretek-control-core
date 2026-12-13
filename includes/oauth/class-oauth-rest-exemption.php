@@ -25,7 +25,10 @@ defined( 'ABSPATH' ) || exit;
 
 final class EMCP_Tools_OAuth_Rest_Exemption {
 
-	/** Routes under EMCP_Tools_OAuth_Server::REST_NAMESPACE that a signed-out client must reach. */
+	private const STR_HTTP_AUTHORIZATION = 'HTTP_AUTHORIZATION';
+    private const STR_REDIRECT_HTTP_AUTHORIZATION = 'REDIRECT_HTTP_AUTHORIZATION';
+    private const STR_REST_ROUTE = 'rest_route';
+    /** Routes under EMCP_Tools_OAuth_Server::REST_NAMESPACE that a signed-out client must reach. */
 	const PUBLIC_ROUTES = array( 'register', 'token', 'revoke', 'authorization-server', 'protected-resource', '.well-known/oauth-authorization-server', '.well-known/openid-configuration' );
 
 	/** @var callable|null Test seam: decides whether a Bearer token is a valid access token. */
@@ -87,7 +90,13 @@ final class EMCP_Tools_OAuth_Rest_Exemption {
 	public static function authentication_errors( $result ) {
 		$route = self::current_route();
 		if ( self::is_mcp_route( $route ) ) {
-			$header = isset( $_SERVER['HTTP_AUTHORIZATION'] ) ? (string) $_SERVER['HTTP_AUTHORIZATION'] : ( isset( $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ) ? (string) $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] : '' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+			if (isset( $_SERVER[self::STR_HTTP_AUTHORIZATION] )) {
+                $header = (string) $_SERVER[self::STR_HTTP_AUTHORIZATION];
+            } elseif (isset( $_SERVER[self::STR_REDIRECT_HTTP_AUTHORIZATION] )) {
+                $header = (string) $_SERVER[self::STR_REDIRECT_HTTP_AUTHORIZATION];
+            } else {
+                $header = '';
+            } // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 			return self::blanket( $result ) && self::valid_bearer( $header ) ? null : $result;
 		}
 		return self::clears( $result, $route, self::has_credentials() ) ? null : $result;
@@ -150,7 +159,7 @@ final class EMCP_Tools_OAuth_Rest_Exemption {
 	}
 
 	private static function has_credentials(): bool {
-		foreach ( array( 'HTTP_AUTHORIZATION', 'REDIRECT_HTTP_AUTHORIZATION', 'PHP_AUTH_USER' ) as $key ) {
+		foreach ( array( self::STR_HTTP_AUTHORIZATION, self::STR_REDIRECT_HTTP_AUTHORIZATION, 'PHP_AUTH_USER' ) as $key ) {
 			if ( ! empty( $_SERVER[ $key ] ) ) {
 				return true;
 			}
@@ -163,13 +172,13 @@ final class EMCP_Tools_OAuth_Rest_Exemption {
 		// Compare the route exactly as WordPress will dispatch it: no slash
 		// normalising, so `//emcp-tools/...` never counts as a public route.
 		$wp = $GLOBALS['wp'] ?? null;
-		if ( is_object( $wp ) && ! empty( $wp->query_vars['rest_route'] ) ) {
-			return self::slashed( (string) $wp->query_vars['rest_route'] );
+		if ( is_object( $wp ) && ! empty( $wp->query_vars[self::STR_REST_ROUTE] ) ) {
+			return self::slashed( (string) $wp->query_vars[self::STR_REST_ROUTE] );
 		}
 		// WP::parse_request() reads POST before GET.
 		foreach ( array( $_POST, $_GET ) as $source ) { // phpcs:ignore WordPress.Security.NonceVerification
-			if ( isset( $source['rest_route'] ) && is_string( $source['rest_route'] ) && '' !== $source['rest_route'] ) {
-				return self::slashed( wp_unslash( $source['rest_route'] ) );
+			if ( isset( $source[self::STR_REST_ROUTE] ) && is_string( $source[self::STR_REST_ROUTE] ) && '' !== $source[self::STR_REST_ROUTE] ) {
+				return self::slashed( wp_unslash( $source[self::STR_REST_ROUTE] ) );
 			}
 		}
 		$uri = isset( $_SERVER['REQUEST_URI'] ) ? (string) wp_unslash( $_SERVER['REQUEST_URI'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
@@ -179,8 +188,8 @@ final class EMCP_Tools_OAuth_Rest_Exemption {
 		$query = (string) wp_parse_url( $uri, PHP_URL_QUERY );
 		if ( '' !== $query ) {
 			parse_str( $query, $vars );
-			if ( ! empty( $vars['rest_route'] ) && is_string( $vars['rest_route'] ) ) {
-				return self::slashed( $vars['rest_route'] );
+			if ( ! empty( $vars[self::STR_REST_ROUTE] ) && is_string( $vars[self::STR_REST_ROUTE] ) ) {
+				return self::slashed( $vars[self::STR_REST_ROUTE] );
 			}
 		}
 		$prefix = '/' . trim( function_exists( 'rest_get_url_prefix' ) ? rest_get_url_prefix() : 'wp-json', '/' );

@@ -31,6 +31,7 @@ defined( 'ABSPATH' ) || exit;
  */
 class EMCP_Tools_Serialized_Search_Replace {
 
+    private const STR_BEFORE_ROWS = 'before_rows';
     /**
      * Replace an escaped (`\/`) plus an unescaped URL occurrence in a raw
      * string value (JSON or plain text). No length prefixes to fix in JSON, so
@@ -210,7 +211,7 @@ class EMCP_Tools_Serialized_Search_Replace {
             'affected'    => 0,
             'columns'     => array(),
             'partial'     => false,
-            'before_rows' => array(),
+            self::STR_BEFORE_ROWS => array(),
         );
         if ( '' === $search || '' === $table || $search === $replace ) {
             return $result;
@@ -284,8 +285,8 @@ class EMCP_Tools_Serialized_Search_Replace {
             // change ledger available); that is not truncation, so partial stays
             // untouched. Partial is reserved for real row/key/query truncation.
             if ( $before_cap > 0 ) {
-                if ( count( $result['before_rows'] ) < $before_cap ) {
-                    $result['before_rows'][] = $row;
+                if ( count( $result[self::STR_BEFORE_ROWS] ) < $before_cap ) {
+                    $result[self::STR_BEFORE_ROWS][] = $row;
                 } else {
                     $result['partial'] = true;
                 }

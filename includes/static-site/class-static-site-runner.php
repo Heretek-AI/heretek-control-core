@@ -13,7 +13,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class EMCP_Tools_Static_Site_Runner {
 
-	const LEASE      = 'static-site-build';
+	private const STR_RUN_EXISTS = 'run_exists';
+    private const STR_GENERATION = 'generation';
+    private const STR_REQUEST_ID = 'request_id';
+    private const STR_STARTED_AT = 'started_at';
+    private const STR_CANCELLING = 'cancelling';
+    private const STR_APPLIED_DELETED = 'applied:deleted';
+    private const STR_BUILD_TOO_LARGE = 'build_too_large';
+    private const STR_CONTENT_TYPE = 'content_type';
+    private const STR_CONTENT_HASH = 'content_hash';
+    const LEASE      = 'static-site-build';
 	const TTL        = 120;
 	const MAX_URLS   = 20000;
 	const BUILD_CAP  = 2147483648;
@@ -91,7 +100,7 @@ final class EMCP_Tools_Static_Site_Runner {
 	private static function error( string $code, int $status = 409 ): WP_Error {
 		$messages = array(
 			'busy'                   => __( 'Another request is working on this generation. Trying again shortly.', 'emcp-tools' ),
-			'run_exists'             => __( 'A generation is already open on this site.', 'emcp-tools' ),
+			self::STR_RUN_EXISTS             => __( 'A generation is already open on this site.', 'emcp-tools' ),
 			'stale'                  => __( 'This generation has moved on in another tab.', 'emcp-tools' ),
 			'elsewhere'              => __( 'This generation is running in another tab.', 'emcp-tools' ),
 			'already_promoted'       => __( 'This generation is already live and can no longer be cancelled.', 'emcp-tools' ),
@@ -142,7 +151,7 @@ final class EMCP_Tools_Static_Site_Runner {
 			array( $this->site_lock() ),
 			function () use ( $mode, $urls, $owner ) {
 				if ( null !== $this->store->state( 'run' ) ) {
-					return self::error( 'run_exists' );
+					return self::error( self::STR_RUN_EXISTS );
 				}
 				$ok = ( $this->fn['preflight'] )( $mode );
 				if ( is_wp_error( $ok ) ) {
@@ -152,9 +161,9 @@ final class EMCP_Tools_Static_Site_Runner {
 					return self::error( 'elsewhere' );
 				}
 				$run = array(
-					'generation' => wp_generate_uuid4(),
+					self::STR_GENERATION => wp_generate_uuid4(),
 					'dir'        => 'gen-' . EMCP_Tools_Static_Site_Files::random_hex( 16 ),
-					'request_id' => wp_generate_uuid4(),
+					self::STR_REQUEST_ID => wp_generate_uuid4(),
 					'token'      => EMCP_Tools_Static_Site_Files::random_hex( 32 ),
 					'crawl_key'  => EMCP_Tools_Static_Site_Files::random_hex( 16 ),
 					'cloud_id'   => '',
@@ -170,12 +179,12 @@ final class EMCP_Tools_Static_Site_Runner {
 					'rounds'     => 0,
 					'zip'        => '',
 					'error'      => '',
-					'started_at' => time(),
+					self::STR_STARTED_AT => time(),
 					'since'      => time(),
 				);
 				if ( ! $this->store->put_state( 'run', null, $run ) ) {
 					$this->lease->release( self::LEASE, $owner );
-					return self::error( 'run_exists' );
+					return self::error( self::STR_RUN_EXISTS );
 				}
 				return $this->store->state( 'run' );
 			}
@@ -192,13 +201,13 @@ final class EMCP_Tools_Static_Site_Runner {
 	 * @param bool $first True only for the call made right after the record was created.
 	 */
 	private function reserve_call( array $run, bool $first ) {
-		$out    = $this->credits->reserve( $run['request_id'], hash( 'sha256', $run['token'] ), $run['mode'], $this->uuid );
+		$out    = $this->credits->reserve( $run[self::STR_REQUEST_ID], hash( 'sha256', $run['token'] ), $run['mode'], $this->uuid );
 		$result = $this->apply(
 			$run,
 			function ( array $now ) use ( $out, $first ) {
 				if ( 'ok' === $out['kind'] ) {
 					$now['cloud_id'] = (string) ( $out['data']['id'] ?? '' );
-					if ( 'cancelling' === $now['cloud'] ) {
+					if ( self::STR_CANCELLING === $now['cloud'] ) {
 						return $now;
 					}
 					if ( ! in_array( $now['cloud'], array( 'reserving', 'uncertain' ), true ) ) {
@@ -211,7 +220,7 @@ final class EMCP_Tools_Static_Site_Runner {
 				if ( 'voided' === $out['kind'] || ( 'refused' === $out['kind'] && $first ) ) {
 					return null;
 				}
-				if ( 'cancelling' !== $now['cloud'] ) {
+				if ( self::STR_CANCELLING !== $now['cloud'] ) {
 					$now['cloud'] = 'uncertain';
 				}
 				return $now;
@@ -219,10 +228,10 @@ final class EMCP_Tools_Static_Site_Runner {
 		);
 		if ( 'gone' === $result && 'ok' === $out['kind'] ) {
 			// Only after a void receipt or a completed cancel: an idempotent safety net.
-			$this->credits->void( $run['request_id'], $run['token'] );
+			$this->credits->void( $run[self::STR_REQUEST_ID], $run['token'] );
 			( $this->fn['log'] )( 'static_site_orphan_voided' );
 		}
-		if ( 'applied:deleted' === $result ) {
+		if ( self::STR_APPLIED_DELETED === $result ) {
 			$this->lease->release( self::LEASE, $run['owner'] );
 			EMCP_Tools_Static_Site_Credits_Cache::forget();
 			if ( 'refused' === $out['kind'] ) {
@@ -231,7 +240,7 @@ final class EMCP_Tools_Static_Site_Runner {
 			return array( 'phase' => 'none' );
 		}
 		$now = $this->store->state( 'run' );
-		if ( null !== $now && 'cancelling' === $now['cloud'] && '' !== $now['cloud_id'] && ! $first ) {
+		if ( null !== $now && self::STR_CANCELLING === $now['cloud'] && '' !== $now['cloud_id'] && ! $first ) {
 			return $this->cancel_call( $now );
 		}
 		return $this->view();
@@ -240,13 +249,13 @@ final class EMCP_Tools_Static_Site_Runner {
 	/** Retry whatever Cloud call the record is waiting on, with the same identity. */
 	public function resolve( string $gen ) {
 		$run = $this->store->state( 'run' );
-		if ( null === $run || $run['generation'] !== $gen ) {
+		if ( null === $run || $run[self::STR_GENERATION] !== $gen ) {
 			return array( 'phase' => 'none' );
 		}
 		if ( in_array( $run['cloud'], array( 'reserving', 'uncertain' ), true ) ) {
 			return $this->reserve_call( $run, false );
 		}
-		if ( 'cancelling' === $run['cloud'] ) {
+		if ( self::STR_CANCELLING === $run['cloud'] ) {
 			return $this->cancel_call( $run );
 		}
 		if ( $this->promoted( $run ) || 'completing' === $run['cloud'] ) {
@@ -264,10 +273,10 @@ final class EMCP_Tools_Static_Site_Runner {
 	 */
 	private function apply( array $seen, callable $mutate ): string {
 		$r = EMCP_Tools_Static_Site_Locks::with(
-			array( $this->site_lock(), $this->step_lock( $seen['generation'] ) ),
+			array( $this->site_lock(), $this->step_lock( $seen[self::STR_GENERATION] ) ),
 			function () use ( $seen, $mutate ) {
 				$run = $this->store->state( 'run' );
-				if ( null === $run || $run['request_id'] !== $seen['request_id'] ) {
+				if ( null === $run || $run[self::STR_REQUEST_ID] !== $seen[self::STR_REQUEST_ID] ) {
 					return 'gone';
 				}
 				if ( (int) $run['epoch'] !== (int) $seen['epoch'] ) {
@@ -280,7 +289,7 @@ final class EMCP_Tools_Static_Site_Runner {
 				if ( ! $this->save( $run, $next ) ) {
 					return 'raced';
 				}
-				return null === $next ? 'applied:deleted' : 'applied';
+				return null === $next ? self::STR_APPLIED_DELETED : 'applied';
 			}
 		);
 		return is_wp_error( $r ) ? 'busy' : (string) $r;
@@ -291,7 +300,7 @@ final class EMCP_Tools_Static_Site_Runner {
 	// ------------------------------------------------------------------
 
 	private function check( ?array $run, string $gen, string $owner, int $epoch ) {
-		if ( null === $run || $run['generation'] !== $gen || (int) $run['epoch'] !== $epoch ) {
+		if ( null === $run || $run[self::STR_GENERATION] !== $gen || (int) $run['epoch'] !== $epoch ) {
 			return self::error( 'stale' );
 		}
 		if ( $run['owner'] !== $owner || ! $this->lease->renew( self::LEASE, $owner, self::TTL ) ) {
@@ -311,14 +320,14 @@ final class EMCP_Tools_Static_Site_Runner {
 	 */
 	private function ended( string $gen ): array {
 		$current = (array) $this->store->state( 'current' );
-		if ( ( $current['generation'] ?? '' ) === $gen ) {
-			return array( 'phase' => 'done', 'generation' => $gen );
+		if ( ( $current[self::STR_GENERATION] ?? '' ) === $gen ) {
+			return array( 'phase' => 'done', self::STR_GENERATION => $gen );
 		}
 		$last = get_option( 'emcp_tools_static_last_cancel', null );
-		if ( is_array( $last ) && ( $last['generation'] ?? '' ) === $gen ) {
-			return array( 'phase' => 'cancelled', 'generation' => $gen, 'error' => (string) ( $last['error'] ?? '' ), 'refunded' => ! empty( $last['refunded'] ) );
+		if ( is_array( $last ) && ( $last[self::STR_GENERATION] ?? '' ) === $gen ) {
+			return array( 'phase' => 'cancelled', self::STR_GENERATION => $gen, 'error' => (string) ( $last['error'] ?? '' ), 'refunded' => ! empty( $last['refunded'] ) );
 		}
-		return array( 'phase' => 'none', 'generation' => $gen );
+		return array( 'phase' => 'none', self::STR_GENERATION => $gen );
 	}
 
 	public function step( string $gen, string $owner, int $epoch ) {
@@ -369,14 +378,16 @@ final class EMCP_Tools_Static_Site_Runner {
 						case 'recheck':
 							$next = $this->phase_recheck( $run, $deadline );
 							break;
+                        default:
+                            break;
 					}
 				} catch ( Throwable $e ) {
-					$next = $this->failed( $run, 'build_too_large' === $e->getMessage() ? 'build_too_large' : 'write_failed' );
+					$next = $this->failed( $run, self::STR_BUILD_TOO_LARGE === $e->getMessage() ? self::STR_BUILD_TOO_LARGE : 'write_failed' );
 				}
 				if ( ! $this->save( $run, $next ) ) {
 					return self::error( 'stale' );
 				}
-				return 'cancelling' === $next['cloud'] ? 'cancel' : $this->view();
+				return self::STR_CANCELLING === $next['cloud'] ? 'cancel' : $this->view();
 			}
 		);
 		if ( 'cancel' === $out ) {
@@ -387,7 +398,7 @@ final class EMCP_Tools_Static_Site_Runner {
 
 	private function failed( array $run, string $code ): array {
 		EMCP_Tools_Static_Site_Files::remove_tree( $this->dir( $run ) );
-		$run['cloud'] = 'cancelling';
+		$run['cloud'] = self::STR_CANCELLING;
 		$run['phase'] = 'cancelled';
 		$run['error'] = $code;
 		return $run;
@@ -424,7 +435,7 @@ final class EMCP_Tools_Static_Site_Runner {
 			}
 		);
 		$now = $this->store->state( 'run' );
-		if ( 'applied' === $res && null !== $now && 'cancelling' === $now['cloud'] ) {
+		if ( 'applied' === $res && null !== $now && self::STR_CANCELLING === $now['cloud'] ) {
 			return $this->cancel_call( $now );
 		}
 		return $this->view();
@@ -436,7 +447,7 @@ final class EMCP_Tools_Static_Site_Runner {
 			EMCP_Tools_Static_Site_Files::ensure_dir( $this->dir( $run ) . '/' . $sub );
 		}
 		EMCP_Tools_Static_Site_Files::ensure_dir( $this->root( $run ) );
-		$this->store->journal_ack_all( $run['generation'] );
+		$this->store->journal_ack_all( $run[self::STR_GENERATION] );
 		if ( 'pages' === $run['mode'] ) {
 			foreach ( $run['urls'] as $raw ) {
 				$this->enqueue( $run, $raw, '' );
@@ -455,7 +466,7 @@ final class EMCP_Tools_Static_Site_Runner {
 			return;
 		}
 		$status = $this->paths->is_page( $url ) && $this->paths->has_query( $url ) ? 'skipped' : 'pending';
-		$this->store->add_url( $run['generation'], $url, $status );
+		$this->store->add_url( $run[self::STR_GENERATION], $url, $status );
 	}
 
 	/**
@@ -491,7 +502,7 @@ final class EMCP_Tools_Static_Site_Runner {
 				$this->enqueue( $run, (string) $url, '' );
 			}
 			$run['cursor'] = $batch['cursor'];
-			if ( array_sum( $this->store->counts( $run['generation'] ) ) > self::MAX_URLS ) {
+			if ( array_sum( $this->store->counts( $run[self::STR_GENERATION] ) ) > self::MAX_URLS ) {
 				return $this->failed( $run, 'too_many_urls' );
 			}
 		}
@@ -502,7 +513,7 @@ final class EMCP_Tools_Static_Site_Runner {
 	}
 
 	private function phase_fetch( array $run, float $deadline ): array {
-		$gen      = $run['generation'];
+		$gen      = $run[self::STR_GENERATION];
 		$fetcher  = ( $this->fn['fetch'] )( $this->paths, $this->exclusions( $run ), $run['crawl_key'], EMCP_Tools_Static_Site_Module::verify_tls( $run['settings'] ) );
 		$registry = new EMCP_Tools_Static_Site_Registry( $this->store->taken_paths( $gen ) );
 		foreach ( $this->store->rows( $gen, array( 'pending' ), (int) $run['settings']['batch_size'] ) as $row ) {
@@ -540,11 +551,16 @@ final class EMCP_Tools_Static_Site_Runner {
 			}
 			$run['stats']['bytes'] += $size;
 			if ( $run['stats']['bytes'] > self::BUILD_CAP ) {
-				throw new RuntimeException( 'build_too_large' );
+				throw new \EMCP_Tools_Runtime_Exception( self::STR_BUILD_TOO_LARGE );
 			}
-			// An asset URL that answered HTML is stored as an opaque file, never rewritten as a page.
-			$type = $html ? 'text/html' : ( str_contains( $res['type'], 'text/html' ) ? 'application/octet-stream' : $res['type'] );
-			$this->store->update_row( $row['id'], array( 'status' => 'fetched', 'file_path' => $path, 'content_type' => $type, 'content_hash' => substr( hash( 'sha256', $res['body'] ), 0, 32 ), 'bytes' => strlen( $res['body'] ), 'http_code' => $res['code'] ) );
+			if ($html) {
+                $type = 'text/html';
+            } elseif (str_contains( $res['type'], 'text/html' )) {
+                $type = 'application/octet-stream';
+            } else {
+                $type = $res['type'];
+            }
+			$this->store->update_row( $row['id'], array( 'status' => 'fetched', 'file_path' => $path, self::STR_CONTENT_TYPE => $type, self::STR_CONTENT_HASH => substr( hash( 'sha256', $res['body'] ), 0, 32 ), 'bytes' => strlen( $res['body'] ), 'http_code' => $res['code'] ) );
 			if ( $html ) {
 				foreach ( EMCP_Tools_Static_Site_Extractor::from_html( $res['body'], 'pages' === $run['mode'], $this->site ) as $raw ) {
 					$this->enqueue( $run, $raw, $row['url'] );
@@ -565,7 +581,7 @@ final class EMCP_Tools_Static_Site_Runner {
 	}
 
 	private function phase_rewrite( array $run, float $deadline ): array {
-		$gen      = $run['generation'];
+		$gen      = $run[self::STR_GENERATION];
 		$manifest = $this->store->manifest( $gen );
 		$rewriter = new EMCP_Tools_Static_Site_Rewriter(
 			$this->paths,
@@ -579,7 +595,7 @@ final class EMCP_Tools_Static_Site_Runner {
 				break;
 			}
 			$file = EMCP_Tools_Static_Site_Paths::confine( $this->root( $run ), (string) $row['file_path'] );
-			$type = (string) $row['content_type'];
+			$type = (string) $row[self::STR_CONTENT_TYPE];
 			if ( is_file( $file ) && ( str_contains( $type, 'text/html' ) || str_contains( $type, 'text/css' ) ) ) {
 				$body = (string) file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions
 				$body = str_contains( $type, 'text/html' ) ? $rewriter->html( $body, $row['url'], $row['file_path'] ) : $rewriter->css( $body, $row['url'], $row['file_path'] );
@@ -594,7 +610,7 @@ final class EMCP_Tools_Static_Site_Runner {
 	}
 
 	private function phase_package( array $run, float $deadline ): array {
-		$gen = $run['generation'];
+		$gen = $run[self::STR_GENERATION];
 		if ( 'local' === $run['settings']['delivery'] ) {
 			$this->store->set_status( $gen, 'saved', 'zipped' );
 			$run['phase'] = 'recheck';
@@ -634,7 +650,7 @@ final class EMCP_Tools_Static_Site_Runner {
 	}
 
 	private function phase_recheck( array $run, float $deadline ): array {
-		$gen     = $run['generation'];
+		$gen     = $run[self::STR_GENERATION];
 		$pending = $this->store->journal_pending( 200 );
 		if ( ! $pending ) {
 			$run['phase'] = 'promote';
@@ -658,7 +674,7 @@ final class EMCP_Tools_Static_Site_Runner {
 				continue;
 			}
 			$row = $this->store->find( $gen, $this->paths->normalize( $entry['url'] ) );
-			if ( null === $row || ! str_contains( (string) $row['content_type'], 'text/html' ) || null === $row['file_path'] ) {
+			if ( null === $row || ! str_contains( (string) $row[self::STR_CONTENT_TYPE], 'text/html' ) || null === $row['file_path'] ) {
 				continue;
 			}
 			$serve = EMCP_Tools_Static_Site_Paths::confine( $this->dir( $run ) . '/serve', $row['file_path'] );
@@ -673,10 +689,10 @@ final class EMCP_Tools_Static_Site_Runner {
 				continue;
 			}
 			$body_hash = substr( hash( 'sha256', $res['body'] ), 0, 32 );
-			if ( $body_hash !== $row['content_hash'] ) {
+			if ( $body_hash !== $row[self::STR_CONTENT_HASH] ) {
 				EMCP_Tools_Static_Site_Files::write( $serve, $res['body'] );
 				EMCP_Tools_Static_Site_Files::write( $build, $res['body'] );
-				$this->store->update_row( $row['id'], array( 'status' => 'fetched', 'content_hash' => $body_hash ) );
+				$this->store->update_row( $row['id'], array( 'status' => 'fetched', self::STR_CONTENT_HASH => $body_hash ) );
 				$changed = true;
 			}
 		}
@@ -703,7 +719,7 @@ final class EMCP_Tools_Static_Site_Runner {
 				}
 				$counts  = $this->store->counts( $gen );
 				$current = array(
-					'generation' => $gen,
+					self::STR_GENERATION => $gen,
 					'dir'        => $run['dir'],
 					'cloud_id'   => $run['cloud_id'],
 					'date'       => gmdate( 'c' ),
@@ -715,7 +731,7 @@ final class EMCP_Tools_Static_Site_Runner {
 					'pages'      => $this->html_count( $gen ),
 					'bytes'      => (int) $run['stats']['bytes'],
 					'errors'     => (int) $run['stats']['errors'],
-					'duration'   => time() - (int) $run['started_at'],
+					'duration'   => time() - (int) $run[self::STR_STARTED_AT],
 				);
 				if ( ! $this->store->promote( $current ) ) {
 					$run['phase'] = 'recheck';
@@ -737,7 +753,7 @@ final class EMCP_Tools_Static_Site_Runner {
 	private function html_count( string $gen ): int {
 		$n = 0;
 		foreach ( $this->store->rows( $gen, array( 'zipped' ), self::MAX_URLS ) as $row ) {
-			if ( str_contains( (string) $row['content_type'], 'text/html' ) ) {
+			if ( str_contains( (string) $row[self::STR_CONTENT_TYPE], 'text/html' ) ) {
 				$n++;
 			}
 		}
@@ -763,14 +779,14 @@ final class EMCP_Tools_Static_Site_Runner {
 			$run,
 			static fn( array $now ) => ( 'ok' === $out['kind'] || $lost ) ? null : false
 		);
-		if ( 'applied:deleted' === $res ) {
+		if ( self::STR_APPLIED_DELETED === $res ) {
 			$this->lease->release( self::LEASE, $run['owner'] );
 			EMCP_Tools_Static_Site_Credits_Cache::forget();
-			$this->store->journal_prune( $run['generation'] );
+			$this->store->journal_prune( $run[self::STR_GENERATION] );
 			if ( $lost ) {
 				( $this->fn['log'] )( 'static_site_completion_lost' );
 			}
-			return array( 'phase' => 'done', 'generation' => $run['generation'] );
+			return array( 'phase' => 'done', self::STR_GENERATION => $run[self::STR_GENERATION] );
 		}
 		return $this->view();
 	}
@@ -784,7 +800,7 @@ final class EMCP_Tools_Static_Site_Runner {
 			array( $this->site_lock(), $this->step_lock( $gen ) ),
 			function () use ( $gen, $owner, $epoch ) {
 				$run = $this->store->state( 'run' );
-				if ( null === $run || $run['generation'] !== $gen ) {
+				if ( null === $run || $run[self::STR_GENERATION] !== $gen ) {
 					return self::error( 'stale' );
 				}
 				$lease_free = ! $this->lease->active( self::LEASE );
@@ -802,7 +818,7 @@ final class EMCP_Tools_Static_Site_Runner {
 	}
 
 	private function cancel_call( array $run ) {
-		$out = '' !== $run['cloud_id'] ? $this->credits->cancel( $run['cloud_id'], $run['token'] ) : $this->credits->void( $run['request_id'], $run['token'] );
+		$out = '' !== $run['cloud_id'] ? $this->credits->cancel( $run['cloud_id'], $run['token'] ) : $this->credits->void( $run[self::STR_REQUEST_ID], $run['token'] );
 		// Cloud no longer knows this generation for this site (another account,
 		// a token it rejects, or no connection at all): retrying can never
 		// succeed, so close it here; Cloud's sweeper settles any open row.
@@ -812,17 +828,17 @@ final class EMCP_Tools_Static_Site_Runner {
 			$out['data']  = array( 'refunded' => false );
 		}
 		if ( $lost || in_array( $out['kind'], array( 'ok', 'voided' ), true ) ) {
-			$res = $this->apply( $run, static fn( array $now ) => 'cancelling' === $now['cloud'] ? null : false );
-			if ( 'applied:deleted' === $res ) {
-				$this->store->drop_rows( $run['generation'] );
+			$res = $this->apply( $run, static fn( array $now ) => self::STR_CANCELLING === $now['cloud'] ? null : false );
+			if ( self::STR_APPLIED_DELETED === $res ) {
+				$this->store->drop_rows( $run[self::STR_GENERATION] );
 				$this->lease->release( self::LEASE, $run['owner'] );
 				EMCP_Tools_Static_Site_Credits_Cache::forget();
 				update_option(
 					'emcp_tools_static_last_cancel',
-					array( 'generation' => $run['generation'], 'refunded' => ! empty( $out['data']['refunded'] ), 'error' => $run['error'], 'at' => time() ),
+					array( self::STR_GENERATION => $run[self::STR_GENERATION], 'refunded' => ! empty( $out['data']['refunded'] ), 'error' => $run['error'], 'at' => time() ),
 					false
 				);
-				return array( 'phase' => 'cancelled', 'generation' => $run['generation'], 'error' => $run['error'], 'refunded' => ! empty( $out['data']['refunded'] ) );
+				return array( 'phase' => 'cancelled', self::STR_GENERATION => $run[self::STR_GENERATION], 'error' => $run['error'], 'refunded' => ! empty( $out['data']['refunded'] ) );
 			}
 		}
 		return $this->view();
@@ -833,7 +849,7 @@ final class EMCP_Tools_Static_Site_Runner {
 			array( $this->site_lock(), $this->step_lock( $gen ) ),
 			function () use ( $gen, $owner ) {
 				$run = $this->store->state( 'run' );
-				if ( null === $run || $run['generation'] !== $gen ) {
+				if ( null === $run || $run[self::STR_GENERATION] !== $gen ) {
 					return self::error( 'stale' );
 				}
 				if ( $this->lease->active( self::LEASE ) || ! $this->lease->acquire( self::LEASE, $owner, self::TTL ) ) {
@@ -861,15 +877,15 @@ final class EMCP_Tools_Static_Site_Runner {
 			return null;
 		}
 		return array(
-			'generation'   => $run['generation'],
+			self::STR_GENERATION   => $run[self::STR_GENERATION],
 			'mode'         => $run['mode'],
 			'phase'        => $run['phase'],
 			'cloud'        => $run['cloud'],
 			'owner'        => $run['owner'],
 			'epoch'        => (int) $run['epoch'],
-			'counts'       => $this->store->counts( $run['generation'] ),
+			'counts'       => $this->store->counts( $run[self::STR_GENERATION] ),
 			'error'        => (string) $run['error'],
-			'started_at'   => (int) $run['started_at'],
+			self::STR_STARTED_AT   => (int) $run[self::STR_STARTED_AT],
 			'promoted'     => $this->promoted( $run ),
 			'lease_active' => $this->lease->active( self::LEASE ),
 		);

@@ -2,16 +2,23 @@
 /** Bounded native Pods access for ordinary post/meta storage. */
 defined( 'ABSPATH' ) || exit;
 final class EMCP_Tools_Pods_Api {
-	/** Oldest qualified release. Later releases in the same major series are accepted (#211). */
+	private const STR_BYPASS_CACHE = 'bypass_cache';
+    /** Oldest qualified release. Later releases in the same major series are accepted (#211). */
 	public const TESTED_VERSION = '3.3.9.2';
 	const TYPES = array( 'text', 'paragraph', 'number', 'boolean' );
 	public static function active(): bool { return defined( 'PODS_VERSION' ) && class_exists( 'Pods' ) && function_exists( 'pods_api' ); }
 	public static function allowed(): bool { return current_user_can( 'manage_options' ) && function_exists( 'pods_is_admin' ) && pods_is_admin(); }
 	public static function error( string $code, string $message ): WP_Error { return new WP_Error( $code, $message ); }
-	public static function ready() { return ! self::active() ? self::error( 'plugin_inactive', 'Activate Pods first.' ) : ( EMCP_Tools_Version_Gate::accepts( PODS_VERSION, self::TESTED_VERSION ) ? true : self::error( 'unsupported_version', EMCP_Tools_Version_Gate::message( 'Pods', self::TESTED_VERSION ) ) ); }
+	public static function ready() { if (! self::active()) {
+        return self::error( 'plugin_inactive', 'Activate Pods first.' );
+    } elseif (EMCP_Tools_Version_Gate::accepts( PODS_VERSION, self::TESTED_VERSION )) {
+        return true;
+    } else {
+        return self::error( 'unsupported_version', EMCP_Tools_Version_Gate::message( 'Pods', self::TESTED_VERSION ) );
+    } }
 	public static function protected_name( string $name ): bool { return (bool) preg_match( '/^(?:_|wp_|emcp_|elementor|acf_)/', $name ) || in_array( $name, array( 'attachment', 'revision', 'nav_menu_item', 'user', 'users', 'comment', 'comments', 'settings' ), true ); }
 	public static function pod( string $name ) {
-		$pod = pods_api()->load_pod( array( 'name' => $name, 'bypass_cache' => true ) );
+		$pod = pods_api()->load_pod( array( 'name' => $name, self::STR_BYPASS_CACHE => true ) );
 		if ( ! $pod ) { return self::error( 'not_found', 'Pod not found.' ); }
 		$type = get_post_type_object( $pod['object'] ?: $pod['name'] );
 		if ( 'post_type' !== $pod['type'] || 'meta' !== $pod['storage'] || self::protected_name( $pod['name'] ) || ! $type || 'post' !== $type->capability_type || ! $type->public ) {
@@ -26,14 +33,14 @@ final class EMCP_Tools_Pods_Api {
 	}
 	public static function schema_hash( $pod ): string {
 		$state = array(); $ids = array( (int) $pod['id'] );
-		foreach ( $pod->get_fields( array( 'bypass_cache' => true ) ) as $field ) { $ids[] = (int) $field['id']; if ( $field->get_group_id() ) { $ids[] = $field->get_group_id(); } }
+		foreach ( $pod->get_fields( array( self::STR_BYPASS_CACHE => true ) ) as $field ) { $ids[] = (int) $field['id']; if ( $field->get_group_id() ) { $ids[] = $field->get_group_id(); } }
 		$ids = array_unique( $ids ); sort( $ids );
 		foreach ( $ids as $id ) { clean_post_cache( $id ); $post = get_post( $id ); $state[] = array( $post ? (array) $post : null, get_post_meta( $id ) ); }
 		return hash( 'sha256', wp_json_encode( $state ) );
 	}
 	public static function schema( $pod ): array {
 		$fields = array();
-		foreach ( $pod->get_fields( array( 'bypass_cache' => true ) ) as $field ) { if ( pods_permission( $field ) ) { $fields[] = array( 'name' => $field['name'], 'label' => $field['label'], 'type' => $field['type'], 'writable' => self::field_supported( $field ) ); } }
+		foreach ( $pod->get_fields( array( self::STR_BYPASS_CACHE => true ) ) as $field ) { if ( pods_permission( $field ) ) { $fields[] = array( 'name' => $field['name'], 'label' => $field['label'], 'type' => $field['type'], 'writable' => self::field_supported( $field ) ); } }
 		return array( 'id' => (int) $pod['id'], 'name' => $pod['name'], 'label' => $pod['label'], 'storage' => 'meta', 'type' => 'post_type', 'fields' => $fields, 'version' => self::schema_hash( $pod ) );
 	}
 	public static function record( $pod, int $id, bool $write = false ) {
@@ -48,13 +55,13 @@ final class EMCP_Tools_Pods_Api {
 	}
 	public static function values( $pod, int $id ): array {
 		$instance = new Pods( $pod['name'], $id ); $values = array();
-		foreach ( $pod->get_fields( array( 'bypass_cache' => true ) ) as $field ) {
+		foreach ( $pod->get_fields( array( self::STR_BYPASS_CACHE => true ) ) as $field ) {
 			if ( self::field_supported( $field ) && pods_permission( $field ) ) { $values[ $field['name'] ] = $instance->field( $field['name'], true, true ); }
 		}
 		return $values;
 	}
 	public static function validate_values( $pod, array $values ) {
-		$fields = $pod->get_fields( array( 'bypass_cache' => true ) ); $data = array();
+		$fields = $pod->get_fields( array( self::STR_BYPASS_CACHE => true ) ); $data = array();
 		foreach ( $values as $value ) {
 			$name = $value['name']; $field = $fields[ $name ] ?? null;
 			if ( ! $field || ! self::field_supported( $field ) || ! pods_permission( $field ) || array_key_exists( $name, $data ) ) { return self::error( 'unsupported_field', 'Use each supported, permitted scalar field once.' ); }

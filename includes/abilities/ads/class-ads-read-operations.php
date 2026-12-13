@@ -18,7 +18,15 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Ads_Read_Operations {
 
-	/**
+	private const STR_DESCRIPTION = 'description';
+    private const STR_PROPERTIES = 'properties';
+    private const STR_DIMENSIONS = 'dimensions';
+    private const STR_QUADS_AD_OLD_ID = 'quads_ad_old_id';
+    private const STR_DETECTED_NETWORK = 'detected_network';
+    private const STR_TOTAL_RECORDS = 'total_records';
+    private const STR_USER_AGENT = 'User-Agent';
+    private const STR_EMCP_TOOLS_WORDPRESS = 'EMCP-Tools/WordPress';
+    /**
 	 * Single source of truth for the read dispatcher's per-operation argument schema.
 	 *
 	 * @return array<string, array{description:string,example:array,schema:array}>
@@ -26,96 +34,96 @@ class EMCP_Tools_Ads_Read_Operations {
 	public static function op_schema(): array {
 		return array(
 			'list-ads'           => array(
-				'description' => __( 'List all registered ad units from WP Quads and active ad locations with detected networks and dimensions.', 'emcp-tools' ),
+				self::STR_DESCRIPTION => __( 'List all registered ad units from WP Quads and active ad locations with detected networks and dimensions.', 'emcp-tools' ),
 				'example'     => array( 'status' => 'all' ),
 				'schema'      => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'status' => array(
 							'type'        => 'string',
 							'enum'        => array( 'all', 'active', 'inactive' ),
 							'default'     => 'all',
-							'description' => __( 'Filter ads by status.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Filter ads by status.', 'emcp-tools' ),
 						),
 					),
 				),
 			),
 			'get-ad'             => array(
-				'description' => __( 'Get complete configuration, dimensions, code, and placement for a specific ad slot by Post ID or Quads key (e.g. ad1).', 'emcp-tools' ),
+				self::STR_DESCRIPTION => __( 'Get complete configuration, dimensions, code, and placement for a specific ad slot by Post ID or Quads key (e.g. ad1).', 'emcp-tools' ),
 				'example'     => array( 'id' => 'ad1' ),
 				'schema'      => array(
 					'type'       => 'object',
 					'required'   => array( 'id' ),
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'id' => array(
 							'type'        => 'string',
-							'description' => __( 'Post ID (e.g. "13595") or WP Quads slot key (e.g. "ad1", "ad2").', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Post ID (e.g. "13595") or WP Quads slot key (e.g. "ad1", "ad2").', 'emcp-tools' ),
 						),
 					),
 				),
 			),
 			'get-ads-txt'        => array(
-				'description' => __( 'Read and parse /ads.txt records, validate IAB compliance, and check authorized sellers.', 'emcp-tools' ),
+				self::STR_DESCRIPTION => __( 'Read and parse /ads.txt records, validate IAB compliance, and check authorized sellers.', 'emcp-tools' ),
 				'example'     => array(),
 				'schema'      => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'validate_syntax' => array(
 							'type'        => 'boolean',
 							'default'     => true,
-							'description' => __( 'Whether to validate IAB formatting for each record.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Whether to validate IAB formatting for each record.', 'emcp-tools' ),
 						),
 					),
 				),
 			),
 			'audit-monetization' => array(
-				'description' => __( 'Run comprehensive diagnostic audit on site ads: check ads.txt health, detect duplicate pop scripts, inspect mobile responsive styling, and verify affiliate cache status.', 'emcp-tools' ),
+				self::STR_DESCRIPTION => __( 'Run comprehensive diagnostic audit on site ads: check ads.txt health, detect duplicate pop scripts, inspect mobile responsive styling, and verify affiliate cache status.', 'emcp-tools' ),
 				'example'     => array(),
 				'schema'      => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'check_remote' => array(
 							'type'        => 'boolean',
 							'default'     => false,
-							'description' => __( 'Perform live HTTP check on /ads.txt endpoint.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Perform live HTTP check on /ads.txt endpoint.', 'emcp-tools' ),
 						),
 					),
 				),
 			),
 			'exoclick-list-zones' => array(
-				'description' => __( 'Query ExoClick REST API to list all ad zones for a site ID, showing dimensions, refresh rates, and active status.', 'emcp-tools' ),
+				self::STR_DESCRIPTION => __( 'Query ExoClick REST API to list all ad zones for a site ID, showing dimensions, refresh rates, and active status.', 'emcp-tools' ),
 				'example'     => array( 'idsite' => 1111220 ),
 				'schema'      => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'api_token' => array(
 							'type'        => 'string',
-							'description' => __( 'ExoClick API token (optional if configured in settings).', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'ExoClick API token (optional if configured in settings).', 'emcp-tools' ),
 						),
 						'idsite'    => array(
 							'type'        => 'integer',
-							'description' => __( 'ExoClick Site ID (defaults to saved site ID).', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'ExoClick Site ID (defaults to saved site ID).', 'emcp-tools' ),
 						),
 					),
 				),
 			),
 			'exoclick-get-stats'  => array(
-				'description' => __( 'Query ExoClick reporting API for impression, click, CTR, eCPM, and revenue metrics.', 'emcp-tools' ),
+				self::STR_DESCRIPTION => __( 'Query ExoClick reporting API for impression, click, CTR, eCPM, and revenue metrics.', 'emcp-tools' ),
 				'example'     => array( 'date_from' => '2026-09-01', 'date_to' => '2026-09-05' ),
 				'schema'      => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'api_token' => array(
 							'type'        => 'string',
-							'description' => __( 'ExoClick API token (optional if configured in settings).', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'ExoClick API token (optional if configured in settings).', 'emcp-tools' ),
 						),
 						'date_from' => array(
 							'type'        => 'string',
-							'description' => __( 'Start date in YYYY-MM-DD format.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Start date in YYYY-MM-DD format.', 'emcp-tools' ),
 						),
 						'date_to'   => array(
 							'type'        => 'string',
-							'description' => __( 'End date in YYYY-MM-DD format.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'End date in YYYY-MM-DD format.', 'emcp-tools' ),
 						),
 					),
 				),
@@ -158,7 +166,7 @@ class EMCP_Tools_Ads_Read_Operations {
 		return array(
 			'network'    => $network,
 			'zone_id'    => $zone_id,
-			'dimensions' => $dimensions,
+			self::STR_DIMENSIONS => $dimensions,
 		);
 	}
 
@@ -214,7 +222,7 @@ class EMCP_Tools_Ads_Read_Operations {
 
 		$post_map = array();
 		foreach ( $posts as $p ) {
-			$old_id = get_post_meta( $p->ID, 'quads_ad_old_id', true ) ?: '';
+			$old_id = get_post_meta( $p->ID, self::STR_QUADS_AD_OLD_ID, true ) ?: '';
 			if ( ! empty( $old_id ) ) {
 				$post_map[ $old_id ] = $p;
 			}
@@ -246,9 +254,9 @@ class EMCP_Tools_Ads_Read_Operations {
 				'post_id'          => $post_id,
 				'title'            => $title,
 				'position'         => $position,
-				'detected_network' => $parsed['network'],
+				self::STR_DETECTED_NETWORK => $parsed['network'],
 				'zone_id'          => $parsed['zone_id'],
-				'dimensions'       => $parsed['dimensions'] ?: ( $slot_data['dimensions'] ?? null ),
+				self::STR_DIMENSIONS       => $parsed[self::STR_DIMENSIONS] ?: ( $slot_data[self::STR_DIMENSIONS] ?? null ),
 				'is_active'        => $is_active,
 				'code_preview'     => mb_substr( trim( $code ), 0, 150 ) . ( mb_strlen( $code ) > 150 ? '...' : '' ),
 			);
@@ -286,7 +294,7 @@ class EMCP_Tools_Ads_Read_Operations {
 				$found = get_posts(
 					array(
 						'post_type'   => 'quads-ads',
-						'meta_key'    => 'quads_ad_old_id',
+						'meta_key'    => self::STR_QUADS_AD_OLD_ID,
 						'meta_value'  => $slot_key,
 						'numberposts' => 1,
 					)
@@ -299,7 +307,7 @@ class EMCP_Tools_Ads_Read_Operations {
 			$p = get_post( (int) $id );
 			if ( $p && 'quads-ads' === $p->post_type ) {
 				$post_id  = $p->ID;
-				$old_id   = (string) get_post_meta( $post_id, 'quads_ad_old_id', true );
+				$old_id   = (string) get_post_meta( $post_id, self::STR_QUADS_AD_OLD_ID, true );
 				if ( ! empty( $old_id ) && isset( $settings['ads'][ $old_id ] ) ) {
 					$slot_data = $settings['ads'][ $old_id ];
 					$slot_key  = $old_id;
@@ -389,7 +397,7 @@ class EMCP_Tools_Ads_Read_Operations {
 		return array(
 			'success'       => true,
 			'raw'           => $raw,
-			'total_records' => count( $records ),
+			self::STR_TOTAL_RECORDS => count( $records ),
 			'records'       => $records,
 			'warnings'      => $warnings,
 			'source'        => ! empty( $option ) ? 'option' : ( defined( 'ABSPATH' ) && file_exists( ABSPATH . 'ads.txt' ) ? 'file' : 'live_url' ),
@@ -407,7 +415,7 @@ class EMCP_Tools_Ads_Read_Operations {
 		$recommendations = array();
 
 		$ads_txt = self::get_ads_txt();
-		if ( 0 === $ads_txt['total_records'] ) {
+		if ( 0 === $ads_txt[self::STR_TOTAL_RECORDS] ) {
 			$issues[]          = 'No ads.txt records found. Major SSPs and programmatic buyers will refuse to bid on site inventory.';
 			$recommendations[] = 'Configure /ads.txt with authorized publisher lines for active networks (ExoClick, TrafficStars, JuicyAds).';
 		} elseif ( ! empty( $ads_txt['warnings'] ) ) {
@@ -425,9 +433,9 @@ class EMCP_Tools_Ads_Read_Operations {
 		$juicy_count = 0;
 		$exo_count   = 0;
 		foreach ( $active_ads as $ad ) {
-			if ( 'JuicyAds' === $ad['detected_network'] ) {
+			if ( 'JuicyAds' === $ad[self::STR_DETECTED_NETWORK] ) {
 				$juicy_count++;
-			} elseif ( 'ExoClick' === $ad['detected_network'] ) {
+			} elseif ( 'ExoClick' === $ad[self::STR_DETECTED_NETWORK] ) {
 				$exo_count++;
 			}
 		}
@@ -440,7 +448,7 @@ class EMCP_Tools_Ads_Read_Operations {
 			'success'         => true,
 			'status'          => empty( $issues ) ? 'healthy' : 'attention_required',
 			'active_ad_units' => count( $active_ads ),
-			'ads_txt_records' => $ads_txt['total_records'],
+			'ads_txt_records' => $ads_txt[self::STR_TOTAL_RECORDS],
 			'issues'          => $issues,
 			'recommendations' => $recommendations,
 		);
@@ -491,7 +499,7 @@ class EMCP_Tools_Ads_Read_Operations {
 			array(
 				'headers' => array(
 					'Authorization' => 'Bearer ' . $bearer,
-					'User-Agent'    => 'EMCP-Tools/WordPress',
+					self::STR_USER_AGENT    => self::STR_EMCP_TOOLS_WORDPRESS,
 				),
 				'timeout' => 10,
 			)
@@ -542,7 +550,7 @@ class EMCP_Tools_Ads_Read_Operations {
 			array(
 				'headers' => array(
 					'Authorization' => 'Bearer ' . $bearer,
-					'User-Agent'    => 'EMCP-Tools/WordPress',
+					self::STR_USER_AGENT    => self::STR_EMCP_TOOLS_WORDPRESS,
 				),
 				'timeout' => 15,
 			)
@@ -582,7 +590,7 @@ class EMCP_Tools_Ads_Read_Operations {
 			array(
 				'headers' => array(
 					'Content-Type' => 'application/json',
-					'User-Agent'   => 'EMCP-Tools/WordPress',
+					self::STR_USER_AGENT   => self::STR_EMCP_TOOLS_WORDPRESS,
 				),
 				'body'    => $body,
 				'timeout' => 10,

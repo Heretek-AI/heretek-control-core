@@ -23,7 +23,14 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Grid' ) && class_exists( 'EM
 	 */
 	class EMCP_Tools_Themer_Widget_Loop_Grid extends EMCP_Tools_Themer_Widget_Loop_Base {
 
-		/** @return string */
+		private const STR_EMCP_MASONRY = 'emcp_masonry';
+        private const STR_DESCRIPTION = 'description';
+        private const STR_PAGINATION = 'Pagination';
+        private const STR_EMCP_PAGINATION = 'emcp_pagination';
+        private const STR_NUMBERS_PREV_NEXT = 'numbers_prev_next';
+        private const STR_SIZE_UNITS = 'size_units';
+        private const STR_COLOR_VALUE = 'color: {{VALUE}};';
+        /** @return string */
 		protected function emcp_kind(): string {
 			return 'grid';
 		}
@@ -89,11 +96,11 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Grid' ) && class_exists( 'EM
 				)
 			);
 			$this->add_control(
-				'emcp_masonry',
+				self::STR_EMCP_MASONRY,
 				array(
 					'label'       => __( 'Masonry', 'emcp-tools' ),
 					'type'        => \Elementor\Controls_Manager::SWITCHER,
-					'description' => __( 'Cards keep their own height and fill the gaps.', 'emcp-tools' ),
+					self::STR_DESCRIPTION => __( 'Cards keep their own height and fill the gaps.', 'emcp-tools' ),
 				)
 			);
 			$this->add_control(
@@ -101,7 +108,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Grid' ) && class_exists( 'EM
 				array(
 					'label'     => __( 'Equal height', 'emcp-tools' ),
 					'type'      => \Elementor\Controls_Manager::SWITCHER,
-					'condition' => array( 'emcp_masonry' => '' ),
+					'condition' => array( self::STR_EMCP_MASONRY => '' ),
 				)
 			);
 			$this->add_control(
@@ -112,8 +119,8 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Grid' ) && class_exists( 'EM
 					'min'         => 1,
 					'max'         => 6,
 					'default'     => (int) $d['first_item_span'],
-					'description' => __( 'Columns the first card occupies on desktop, for a featured post at the top of the grid. Never more than the column count.', 'emcp-tools' ),
-					'condition'   => array( 'emcp_masonry' => '' ),
+					self::STR_DESCRIPTION => __( 'Columns the first card occupies on desktop, for a featured post at the top of the grid. Never more than the column count.', 'emcp-tools' ),
+					'condition'   => array( self::STR_EMCP_MASONRY => '' ),
 				)
 			);
 			$this->end_controls_section();
@@ -121,18 +128,18 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Grid' ) && class_exists( 'EM
 			$this->emcp_register_query_section();
 
 			// ---- Content: pagination ----
-			$this->start_controls_section( 'emcp_section_pagination', array( 'label' => __( 'Pagination', 'emcp-tools' ) ) );
+			$this->start_controls_section( 'emcp_section_pagination', array( 'label' => __( self::STR_PAGINATION, 'emcp-tools' ) ) );
 			$this->add_control(
-				'emcp_pagination',
+				self::STR_EMCP_PAGINATION,
 				array(
-					'label'   => __( 'Pagination', 'emcp-tools' ),
+					'label'   => __( self::STR_PAGINATION, 'emcp-tools' ),
 					'type'    => \Elementor\Controls_Manager::SELECT,
 					'options' => self::emcp_select_options(
 						array(
 							'none'              => __( 'None', 'emcp-tools' ),
 							'numbers'           => __( 'Numbers', 'emcp-tools' ),
 							'prev_next'         => __( 'Previous / Next', 'emcp-tools' ),
-							'numbers_prev_next' => __( 'Numbers + Previous / Next', 'emcp-tools' ),
+							self::STR_NUMBERS_PREV_NEXT => __( 'Numbers + Previous / Next', 'emcp-tools' ),
 							'load_more'         => __( 'Load more button', 'emcp-tools' ),
 							'infinite'          => __( 'Infinite scroll', 'emcp-tools' ),
 						)
@@ -152,8 +159,8 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Grid' ) && class_exists( 'EM
 						)
 					),
 					'default'     => 'reload',
-					'description' => __( 'AJAX replaces the cards without reloading the page and keeps the URL in step.', 'emcp-tools' ),
-					'condition'   => array( 'emcp_pagination' => array( 'numbers', 'prev_next', 'numbers_prev_next' ) ),
+					self::STR_DESCRIPTION => __( 'AJAX replaces the cards without reloading the page and keeps the URL in step.', 'emcp-tools' ),
+					'condition'   => array( self::STR_EMCP_PAGINATION => array( 'numbers', 'prev_next', self::STR_NUMBERS_PREV_NEXT ) ),
 				)
 			);
 			$this->add_control(
@@ -163,7 +170,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Grid' ) && class_exists( 'EM
 					'type'        => \Elementor\Controls_Manager::NUMBER,
 					'min'         => 0,
 					'default'     => (int) $d['page_limit'],
-					'description' => __( '0 shows every page.', 'emcp-tools' ),
+					self::STR_DESCRIPTION => __( '0 shows every page.', 'emcp-tools' ),
 					'condition'   => array( 'emcp_pagination!' => 'none' ),
 				)
 			);
@@ -172,7 +179,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Grid' ) && class_exists( 'EM
 				array(
 					'label'     => __( 'Shorten', 'emcp-tools' ),
 					'type'      => \Elementor\Controls_Manager::SWITCHER,
-					'condition' => array( 'emcp_pagination' => array( 'numbers', 'numbers_prev_next' ) ),
+					'condition' => array( self::STR_EMCP_PAGINATION => array( 'numbers', self::STR_NUMBERS_PREV_NEXT ) ),
 				)
 			);
 			$this->add_control(
@@ -181,7 +188,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Grid' ) && class_exists( 'EM
 					'label'     => __( 'Previous label', 'emcp-tools' ),
 					'type'      => \Elementor\Controls_Manager::TEXT,
 					'default'   => __( 'Previous', 'emcp-tools' ),
-					'condition' => array( 'emcp_pagination' => array( 'prev_next', 'numbers_prev_next' ) ),
+					'condition' => array( self::STR_EMCP_PAGINATION => array( 'prev_next', self::STR_NUMBERS_PREV_NEXT ) ),
 				)
 			);
 			$this->add_control(
@@ -190,7 +197,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Grid' ) && class_exists( 'EM
 					'label'     => __( 'Next label', 'emcp-tools' ),
 					'type'      => \Elementor\Controls_Manager::TEXT,
 					'default'   => __( 'Next', 'emcp-tools' ),
-					'condition' => array( 'emcp_pagination' => array( 'prev_next', 'numbers_prev_next' ) ),
+					'condition' => array( self::STR_EMCP_PAGINATION => array( 'prev_next', self::STR_NUMBERS_PREV_NEXT ) ),
 				)
 			);
 			$this->add_control(
@@ -199,7 +206,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Grid' ) && class_exists( 'EM
 					'label'     => __( 'Button text', 'emcp-tools' ),
 					'type'      => \Elementor\Controls_Manager::TEXT,
 					'default'   => __( 'Load more', 'emcp-tools' ),
-					'condition' => array( 'emcp_pagination' => 'load_more' ),
+					'condition' => array( self::STR_EMCP_PAGINATION => 'load_more' ),
 				)
 			);
 			$this->add_control(
@@ -210,8 +217,8 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Grid' ) && class_exists( 'EM
 					'min'         => 0,
 					'max'         => 2000,
 					'default'     => (int) $d['infinite_offset'],
-					'description' => __( 'How far before the end of the grid the next page starts loading.', 'emcp-tools' ),
-					'condition'   => array( 'emcp_pagination' => 'infinite' ),
+					self::STR_DESCRIPTION => __( 'How far before the end of the grid the next page starts loading.', 'emcp-tools' ),
+					'condition'   => array( self::STR_EMCP_PAGINATION => 'infinite' ),
 				)
 			);
 			$this->end_controls_section();
@@ -260,7 +267,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Grid' ) && class_exists( 'EM
 				array(
 					'label'      => __( 'Max grid width', 'emcp-tools' ),
 					'type'       => \Elementor\Controls_Manager::SLIDER,
-					'size_units' => array( 'px', '%' ),
+					self::STR_SIZE_UNITS => array( 'px', '%' ),
 					'range'      => self::emcp_px( 200, 2000 ),
 					'devices'    => self::DEVICES,
 					'selectors'  => array( EMCP_Tools_Themer_Loop_Widget_Map::selector( '> .emcp-loop__items' ) => 'max-width: {{SIZE}}{{UNIT}}; margin-inline: auto;' ),
@@ -321,7 +328,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Grid' ) && class_exists( 'EM
 					'default'     => array( 'size' => (int) EMCP_Tools_Themer_Element_Loop_Grid::defaults()['animation_step'] ),
 					// Read by the script (getComputedStyle), not the stylesheet.
 					'selectors'   => array( $root => '--emcp-anim-step: {{SIZE}}ms;' ),
-					'description' => __( 'Delay added per item, so the cards appear one after another.', 'emcp-tools' ),
+					self::STR_DESCRIPTION => __( 'Delay added per item, so the cards appear one after another.', 'emcp-tools' ),
 					'condition'   => array( 'emcp_animation!' => 'none' ),
 				)
 			);
@@ -334,9 +341,9 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Grid' ) && class_exists( 'EM
 			$this->start_controls_section(
 				'emcp_style_pagination',
 				array(
-					'label'     => __( 'Pagination', 'emcp-tools' ),
+					'label'     => __( self::STR_PAGINATION, 'emcp-tools' ),
 					'tab'       => \Elementor\Controls_Manager::TAB_STYLE,
-					'condition' => array( 'emcp_pagination' => array( 'numbers', 'prev_next', 'numbers_prev_next' ) ),
+					'condition' => array( self::STR_EMCP_PAGINATION => array( 'numbers', 'prev_next', self::STR_NUMBERS_PREV_NEXT ) ),
 				)
 			);
 			$this->add_group_control(
@@ -354,7 +361,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Grid' ) && class_exists( 'EM
 					// Not the current page: its own colours come from the two
 					// current-page controls below, and this rule is more
 					// specific than the stylesheet's current-page rule.
-					'selectors' => array( EMCP_Tools_Themer_Loop_Widget_Map::selector( '> .emcp-loop__pagination .page-numbers:not(.current)' ) => 'color: {{VALUE}};' ),
+					'selectors' => array( EMCP_Tools_Themer_Loop_Widget_Map::selector( '> .emcp-loop__pagination .page-numbers:not(.current)' ) => self::STR_COLOR_VALUE ),
 				)
 			);
 			$this->add_control(
@@ -362,7 +369,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Grid' ) && class_exists( 'EM
 				array(
 					'label'     => __( 'Hover color', 'emcp-tools' ),
 					'type'      => \Elementor\Controls_Manager::COLOR,
-					'selectors' => array( EMCP_Tools_Themer_Loop_Widget_Map::selector( '> .emcp-loop__pagination a.page-numbers:hover' ) => 'color: {{VALUE}};' ),
+					'selectors' => array( EMCP_Tools_Themer_Loop_Widget_Map::selector( '> .emcp-loop__pagination a.page-numbers:hover' ) => self::STR_COLOR_VALUE ),
 				)
 			);
 			$this->add_control(
@@ -422,7 +429,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Grid' ) && class_exists( 'EM
 				array(
 					'label'     => __( 'Load more button', 'emcp-tools' ),
 					'tab'       => \Elementor\Controls_Manager::TAB_STYLE,
-					'condition' => array( 'emcp_pagination' => 'load_more' ),
+					'condition' => array( self::STR_EMCP_PAGINATION => 'load_more' ),
 				)
 			);
 			$this->add_group_control(
@@ -437,7 +444,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Grid' ) && class_exists( 'EM
 				array(
 					'label'      => __( 'Padding', 'emcp-tools' ),
 					'type'       => \Elementor\Controls_Manager::DIMENSIONS,
-					'size_units' => array( 'px', 'em' ),
+					self::STR_SIZE_UNITS => array( 'px', 'em' ),
 					'devices'    => self::DEVICES,
 					'selectors'  => array( $btn => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ),
 				)
@@ -449,7 +456,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Grid' ) && class_exists( 'EM
 				array(
 					'label'     => __( 'Text color', 'emcp-tools' ),
 					'type'      => \Elementor\Controls_Manager::COLOR,
-					'selectors' => array( $btn => 'color: {{VALUE}};' ),
+					'selectors' => array( $btn => self::STR_COLOR_VALUE ),
 				)
 			);
 			$this->add_control(
@@ -467,7 +474,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Grid' ) && class_exists( 'EM
 				array(
 					'label'     => __( 'Text color', 'emcp-tools' ),
 					'type'      => \Elementor\Controls_Manager::COLOR,
-					'selectors' => array( EMCP_Tools_Themer_Loop_Widget_Map::selector( '> .emcp-loop__more > .emcp-loop__more-btn:hover' ) => 'color: {{VALUE}};' ),
+					'selectors' => array( EMCP_Tools_Themer_Loop_Widget_Map::selector( '> .emcp-loop__more > .emcp-loop__more-btn:hover' ) => self::STR_COLOR_VALUE ),
 				)
 			);
 			$this->add_control(
@@ -493,7 +500,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Grid' ) && class_exists( 'EM
 				array(
 					'label'      => __( 'Border radius', 'emcp-tools' ),
 					'type'       => \Elementor\Controls_Manager::DIMENSIONS,
-					'size_units' => array( 'px', '%' ),
+					self::STR_SIZE_UNITS => array( 'px', '%' ),
 					'selectors'  => array( $btn => 'border-radius: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ),
 				)
 			);

@@ -27,7 +27,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_OAuth_Metadata {
 
-	const PATH_PROTECTED_RESOURCE = '/.well-known/oauth-protected-resource';
+	private const STR_REQUEST_URI = 'REQUEST_URI';
+    const PATH_PROTECTED_RESOURCE = '/.well-known/oauth-protected-resource';
 	const PATH_AUTH_SERVER        = '/.well-known/oauth-authorization-server';
 	const PATH_OIDC               = '/.well-known/openid-configuration';
 
@@ -440,7 +441,7 @@ class EMCP_Tools_OAuth_Metadata {
 	 * @return string
 	 */
 	private static function request_path(): string {
-		$uri  = isset( $_SERVER['REQUEST_URI'] ) && is_string( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
+		$uri  = isset( $_SERVER[self::STR_REQUEST_URI] ) && is_string( $_SERVER[self::STR_REQUEST_URI] ) ? esc_url_raw( wp_unslash( $_SERVER[self::STR_REQUEST_URI] ) ) : '';
 		$path = (string) wp_parse_url( $uri, PHP_URL_PATH );
 
 		// Subdirectory installs (e.g. WordPress at /gpt-build/) receive the request

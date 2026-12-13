@@ -22,7 +22,25 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Theme_Abilities {
 
-	/** @since 3.0.0 @var string[] */
+	private const STR_SWITCH_THEMES = 'switch_themes';
+    private const STR_UPDATE_THEMES = 'update_themes';
+    private const STR_DESCRIPTION = 'description';
+    private const STR_EXECUTE_CALLBACK = 'execute_callback';
+    private const STR_PERMISSION_CALLBACK = 'permission_callback';
+    private const STR_INPUT_SCHEMA = 'input_schema';
+    private const STR_PROPERTIES = 'properties';
+    private const STR_OUTPUT_SCHEMA = 'output_schema';
+    private const STR_ANNOTATIONS = 'annotations';
+    private const STR_DESTRUCTIVE = 'destructive';
+    private const STR_IDEMPOTENT = 'idempotent';
+    private const STR_SHOW_IN_REST = 'show_in_rest';
+    private const STR_STYLESHEET = 'stylesheet';
+    private const STR_NEW_VERSION = 'new_version';
+    private const STR_MISSING_PARAMS = 'missing_params';
+    private const STR_THEME_STYLESHEET_FOLDER_NAME = 'Theme stylesheet/folder name.';
+    private const STR_UP_TO_DATE = 'up_to_date';
+    private const STR_OLD_VERSION = 'old_version';
+    /** @since 3.0.0 @var string[] */
 	private $ability_names = array();
 
 	/** @since 3.0.0 @return string[] */
@@ -40,10 +58,10 @@ class EMCP_Tools_Theme_Abilities {
 		$this->register_delete_theme();
 	}
 
-	public function can_list(): bool { return current_user_can( 'switch_themes' ); }
+	public function can_list(): bool { return current_user_can( self::STR_SWITCH_THEMES ); }
 	public function can_install(): bool { return current_user_can( 'install_themes' ); }
-	public function can_switch(): bool { return current_user_can( 'switch_themes' ); }
-	public function can_update(): bool { return current_user_can( 'update_themes' ); }
+	public function can_switch(): bool { return current_user_can( self::STR_SWITCH_THEMES ); }
+	public function can_update(): bool { return current_user_can( self::STR_UPDATE_THEMES ); }
 	public function can_delete(): bool { return current_user_can( 'delete_themes' ); }
 
 	// -------------------------------------------------------------------
@@ -56,13 +74,13 @@ class EMCP_Tools_Theme_Abilities {
 			'emcp-tools/list-themes',
 			array(
 				'label'               => __( 'List Themes', 'emcp-tools' ),
-				'description'         => __( 'Lists installed themes with version, active status, parent (for child themes), and whether an update is available.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Lists installed themes with version, active status, parent (for child themes), and whether an update is available.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_list_themes' ),
-				'permission_callback' => array( $this, 'can_list' ),
-				'input_schema'        => array( 'type' => 'object', 'properties' => new \stdClass() ),
-				'output_schema'       => array( 'type' => 'object', 'properties' => array( 'themes' => array( 'type' => 'array', 'items' => array( 'type' => 'object' ) ) ) ),
-				'meta'                => array( 'annotations' => array( 'readonly' => true, 'destructive' => false, 'idempotent' => true ), 'show_in_rest' => true ),
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_list_themes' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, 'can_list' ),
+				self::STR_INPUT_SCHEMA        => array( 'type' => 'object', self::STR_PROPERTIES => new \stdClass() ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object', self::STR_PROPERTIES => array( 'themes' => array( 'type' => 'array', 'items' => array( 'type' => 'object' ) ) ) ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( 'readonly' => true, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => true ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 	}
@@ -74,7 +92,7 @@ class EMCP_Tools_Theme_Abilities {
 	public function execute_list_themes( $input ): array {
 		EMCP_Tools_Package_Guard::load_upgrader_deps();
 		$active  = function_exists( 'get_stylesheet' ) ? (string) get_stylesheet() : '';
-		$updates = get_site_transient( 'update_themes' );
+		$updates = get_site_transient( self::STR_UPDATE_THEMES );
 		$resp    = ( is_object( $updates ) && isset( $updates->response ) && is_array( $updates->response ) ) ? $updates->response : array();
 		$themes  = function_exists( 'wp_get_themes' ) ? wp_get_themes() : array();
 
@@ -83,13 +101,13 @@ class EMCP_Tools_Theme_Abilities {
 			$stylesheet = (string) $stylesheet;
 			$parent     = ( is_object( $theme ) && method_exists( $theme, 'get_template' ) ) ? (string) $theme->get_template() : $stylesheet;
 			$rows[]     = array(
-				'stylesheet'       => $stylesheet,
+				self::STR_STYLESHEET       => $stylesheet,
 				'name'             => is_object( $theme ) ? (string) $theme->get( 'Name' ) : $stylesheet,
 				'version'          => is_object( $theme ) ? (string) $theme->get( 'Version' ) : '',
 				'parent'           => ( $parent !== $stylesheet ) ? $parent : '',
 				'is_active'        => ( $stylesheet === $active ),
 				'update_available' => isset( $resp[ $stylesheet ] ),
-				'new_version'      => isset( $resp[ $stylesheet ]['new_version'] ) ? (string) $resp[ $stylesheet ]['new_version'] : '',
+				self::STR_NEW_VERSION      => isset( $resp[ $stylesheet ][self::STR_NEW_VERSION] ) ? (string) $resp[ $stylesheet ][self::STR_NEW_VERSION] : '',
 			);
 		}
 		return array( 'themes' => $rows );
@@ -105,20 +123,20 @@ class EMCP_Tools_Theme_Abilities {
 			'emcp-tools/search-themes',
 			array(
 				'label'               => __( 'Search Themes', 'emcp-tools' ),
-				'description'         => __( 'Searches the wordpress.org theme directory by keyword. Returns slug, name, version, rating, and requirements. Read-only.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Searches the wordpress.org theme directory by keyword. Returns slug, name, version, rating, and requirements. Read-only.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_search_themes' ),
-				'permission_callback' => array( $this, 'can_install' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_search_themes' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, 'can_install' ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'search'   => array( 'type' => 'string', 'description' => __( 'Keyword(s) to search the .org directory.', 'emcp-tools' ) ),
-						'per_page' => array( 'type' => 'integer', 'description' => __( '1-50. Default: 10.', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'search'   => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Keyword(s) to search the .org directory.', 'emcp-tools' ) ),
+						'per_page' => array( 'type' => 'integer', self::STR_DESCRIPTION => __( '1-50. Default: 10.', 'emcp-tools' ) ),
 					),
 					'required'   => array( 'search' ),
 				),
-				'output_schema'       => array( 'type' => 'object', 'properties' => array( 'results' => array( 'type' => 'array', 'items' => array( 'type' => 'object' ) ) ) ),
-				'meta'                => array( 'annotations' => array( 'readonly' => true, 'destructive' => false, 'idempotent' => true ), 'show_in_rest' => true ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object', self::STR_PROPERTIES => array( 'results' => array( 'type' => 'array', 'items' => array( 'type' => 'object' ) ) ) ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( 'readonly' => true, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => true ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 	}
@@ -130,11 +148,11 @@ class EMCP_Tools_Theme_Abilities {
 	public function execute_search_themes( $input ) {
 		$search = sanitize_text_field( $input['search'] ?? '' );
 		if ( '' === $search ) {
-			return new \WP_Error( 'missing_params', __( 'A "search" keyword is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_PARAMS, __( 'A "search" keyword is required.', 'emcp-tools' ) );
 		}
 		EMCP_Tools_Package_Guard::load_upgrader_deps();
 		$per_page = max( 1, min( 50, absint( $input['per_page'] ?? 10 ) ) );
-		$api      = themes_api( 'query_themes', array( 'search' => $search, 'per_page' => $per_page, 'fields' => array( 'description' => false ) ) );
+		$api      = themes_api( 'query_themes', array( 'search' => $search, 'per_page' => $per_page, 'fields' => array( self::STR_DESCRIPTION => false ) ) );
 		if ( is_wp_error( $api ) ) {
 			return $api;
 		}
@@ -162,26 +180,26 @@ class EMCP_Tools_Theme_Abilities {
 			'emcp-tools/install-theme',
 			array(
 				'label'               => __( 'Install Theme', 'emcp-tools' ),
-				'description'         => __( 'Installs a theme from wordpress.org by slug, or from a validated ZIP previously stored by upload-media. Uploaded ZIPs require expected_sha256 and confirm:true. Arbitrary URLs and server paths are never accepted.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Installs a theme from wordpress.org by slug, or from a validated ZIP previously stored by upload-media. Uploaded ZIPs require expected_sha256 and confirm:true. Arbitrary URLs and server paths are never accepted.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_install_theme' ),
-				'permission_callback' => array( $this, 'can_install' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_install_theme' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, 'can_install' ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'slug'                     => array( 'type' => 'string', 'description' => __( 'wordpress.org theme slug. Pass exactly one of slug or zip_attachment_id.', 'emcp-tools' ) ),
-						'zip_attachment_id'        => array( 'type' => 'integer', 'description' => __( 'Media attachment ID of a theme ZIP uploaded with upload-media.', 'emcp-tools' ) ),
-						'expected_sha256'          => array( 'type' => 'string', 'description' => __( 'Required SHA-256 for an uploaded ZIP.', 'emcp-tools' ) ),
-						'confirm'                  => array( 'type' => 'boolean', 'description' => __( 'Must be true for an uploaded ZIP because it installs executable code.', 'emcp-tools' ) ),
-						'activate'                 => array( 'type' => 'boolean', 'description' => __( 'Activate after install. Default: false.', 'emcp-tools' ) ),
-						'delete_zip_after_install' => array( 'type' => 'boolean', 'description' => __( 'Delete the media attachment after a successful install. Default: false.', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'slug'                     => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'wordpress.org theme slug. Pass exactly one of slug or zip_attachment_id.', 'emcp-tools' ) ),
+						'zip_attachment_id'        => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'Media attachment ID of a theme ZIP uploaded with upload-media.', 'emcp-tools' ) ),
+						'expected_sha256'          => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Required SHA-256 for an uploaded ZIP.', 'emcp-tools' ) ),
+						'confirm'                  => array( 'type' => 'boolean', self::STR_DESCRIPTION => __( 'Must be true for an uploaded ZIP because it installs executable code.', 'emcp-tools' ) ),
+						'activate'                 => array( 'type' => 'boolean', self::STR_DESCRIPTION => __( 'Activate after install. Default: false.', 'emcp-tools' ) ),
+						'delete_zip_after_install' => array( 'type' => 'boolean', self::STR_DESCRIPTION => __( 'Delete the media attachment after a successful install. Default: false.', 'emcp-tools' ) ),
 					),
 				),
-				'output_schema'       => array( 'type' => 'object', 'properties' => array(
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object', self::STR_PROPERTIES => array(
 					'installed' => array( 'type' => 'boolean' ), 'activated' => array( 'type' => 'boolean' ),
-					'stylesheet' => array( 'type' => 'string' ), 'messages' => array( 'type' => 'array', 'items' => array( 'type' => 'string' ) ),
+					self::STR_STYLESHEET => array( 'type' => 'string' ), 'messages' => array( 'type' => 'array', 'items' => array( 'type' => 'string' ) ),
 				) ),
-				'meta'                => array( 'annotations' => array( 'readonly' => false, 'destructive' => false, 'idempotent' => false ), 'show_in_rest' => true ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( 'readonly' => false, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => false ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 	}
@@ -194,7 +212,7 @@ class EMCP_Tools_Theme_Abilities {
 		$slug = sanitize_key( $input['slug'] ?? '' );
 		$zip_attachment_id = absint( $input['zip_attachment_id'] ?? 0 );
 		if ( '' === $slug && ! $zip_attachment_id ) {
-			return new \WP_Error( 'missing_params', __( 'A theme slug or zip_attachment_id is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_PARAMS, __( 'A theme slug or zip_attachment_id is required.', 'emcp-tools' ) );
 		}
 		if ( '' !== $slug && $zip_attachment_id ) {
 			return new \WP_Error( 'invalid_package_source', __( 'Pass exactly one package source: slug or zip_attachment_id.', 'emcp-tools' ) );
@@ -203,7 +221,7 @@ class EMCP_Tools_Theme_Abilities {
 		if ( $zip_attachment_id && true !== ( $input['confirm'] ?? null ) ) {
 			return new \WP_Error( 'confirmation_required', __( 'Uploaded theme ZIPs may contain executable code. Pass confirm:true to install.', 'emcp-tools' ) );
 		}
-		if ( $activate && ! current_user_can( 'switch_themes' ) ) {
+		if ( $activate && ! current_user_can( self::STR_SWITCH_THEMES ) ) {
 			return new \WP_Error( 'cannot_switch', __( 'You cannot switch themes.', 'emcp-tools' ) );
 		}
 		$ready = EMCP_Tools_Package_Guard::filesystem_ready();
@@ -243,7 +261,7 @@ class EMCP_Tools_Theme_Abilities {
 		return array(
 			'installed'  => true,
 			'activated'  => $activated,
-			'stylesheet' => $slug,
+			self::STR_STYLESHEET => $slug,
 			'source'     => $package ? 'uploaded_zip' : 'wordpress.org',
 			'sha256'     => $package ? $package['sha256'] : null,
 			'messages'   => EMCP_Tools_Package_Guard::skin_messages( $skin ),
@@ -260,17 +278,17 @@ class EMCP_Tools_Theme_Abilities {
 			'emcp-tools/switch-theme',
 			array(
 				'label'               => __( 'Switch Theme', 'emcp-tools' ),
-				'description'         => __( 'Activates an installed theme by its stylesheet (folder) name. Refuses a theme that is missing or has load errors.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Activates an installed theme by its stylesheet (folder) name. Refuses a theme that is missing or has load errors.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_switch_theme' ),
-				'permission_callback' => array( $this, 'can_switch' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_switch_theme' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, 'can_switch' ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array( 'stylesheet' => array( 'type' => 'string', 'description' => __( 'Theme stylesheet/folder name.', 'emcp-tools' ) ) ),
-					'required'   => array( 'stylesheet' ),
+					self::STR_PROPERTIES => array( self::STR_STYLESHEET => array( 'type' => 'string', self::STR_DESCRIPTION => __( self::STR_THEME_STYLESHEET_FOLDER_NAME, 'emcp-tools' ) ) ),
+					'required'   => array( self::STR_STYLESHEET ),
 				),
-				'output_schema'       => array( 'type' => 'object', 'properties' => array( 'success' => array( 'type' => 'boolean' ), 'stylesheet' => array( 'type' => 'string' ) ) ),
-				'meta'                => array( 'annotations' => array( 'readonly' => false, 'destructive' => false, 'idempotent' => true ), 'show_in_rest' => true ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object', self::STR_PROPERTIES => array( 'success' => array( 'type' => 'boolean' ), self::STR_STYLESHEET => array( 'type' => 'string' ) ) ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( 'readonly' => false, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => true ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 	}
@@ -280,7 +298,7 @@ class EMCP_Tools_Theme_Abilities {
 	 * @return array|\WP_Error
 	 */
 	public function execute_switch_theme( $input ) {
-		$theme = $this->resolve_theme( $input['stylesheet'] ?? '' );
+		$theme = $this->resolve_theme( $input[self::STR_STYLESHEET] ?? '' );
 		if ( is_wp_error( $theme ) ) {
 			return $theme;
 		}
@@ -289,7 +307,7 @@ class EMCP_Tools_Theme_Abilities {
 			return new \WP_Error( 'theme_broken', __( 'That theme has load errors and cannot be activated.', 'emcp-tools' ) );
 		}
 		switch_theme( $stylesheet );
-		return array( 'success' => true, 'stylesheet' => $stylesheet );
+		return array( 'success' => true, self::STR_STYLESHEET => $stylesheet );
 	}
 
 	// -------------------------------------------------------------------
@@ -302,21 +320,21 @@ class EMCP_Tools_Theme_Abilities {
 			'emcp-tools/update-theme',
 			array(
 				'label'               => __( 'Update Theme', 'emcp-tools' ),
-				'description'         => __( 'Updates an installed theme to the latest wordpress.org version. Reports up_to_date when no update is pending.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Updates an installed theme to the latest wordpress.org version. Reports up_to_date when no update is pending.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_update_theme' ),
-				'permission_callback' => array( $this, 'can_update' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_update_theme' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, 'can_update' ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array( 'stylesheet' => array( 'type' => 'string', 'description' => __( 'Theme stylesheet/folder name.', 'emcp-tools' ) ) ),
-					'required'   => array( 'stylesheet' ),
+					self::STR_PROPERTIES => array( self::STR_STYLESHEET => array( 'type' => 'string', self::STR_DESCRIPTION => __( self::STR_THEME_STYLESHEET_FOLDER_NAME, 'emcp-tools' ) ) ),
+					'required'   => array( self::STR_STYLESHEET ),
 				),
-				'output_schema'       => array( 'type' => 'object', 'properties' => array(
-					'success' => array( 'type' => 'boolean' ), 'up_to_date' => array( 'type' => 'boolean' ),
-					'stylesheet' => array( 'type' => 'string' ), 'old_version' => array( 'type' => 'string' ),
-					'new_version' => array( 'type' => 'string' ), 'messages' => array( 'type' => 'array', 'items' => array( 'type' => 'string' ) ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object', self::STR_PROPERTIES => array(
+					'success' => array( 'type' => 'boolean' ), self::STR_UP_TO_DATE => array( 'type' => 'boolean' ),
+					self::STR_STYLESHEET => array( 'type' => 'string' ), self::STR_OLD_VERSION => array( 'type' => 'string' ),
+					self::STR_NEW_VERSION => array( 'type' => 'string' ), 'messages' => array( 'type' => 'array', 'items' => array( 'type' => 'string' ) ),
 				) ),
-				'meta'                => array( 'annotations' => array( 'readonly' => false, 'destructive' => false, 'idempotent' => false ), 'show_in_rest' => true ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( 'readonly' => false, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => false ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 	}
@@ -326,7 +344,7 @@ class EMCP_Tools_Theme_Abilities {
 	 * @return array|\WP_Error
 	 */
 	public function execute_update_theme( $input ) {
-		$theme = $this->resolve_theme( $input['stylesheet'] ?? '' );
+		$theme = $this->resolve_theme( $input[self::STR_STYLESHEET] ?? '' );
 		if ( is_wp_error( $theme ) ) {
 			return $theme;
 		}
@@ -338,11 +356,11 @@ class EMCP_Tools_Theme_Abilities {
 		if ( function_exists( 'wp_update_themes' ) ) {
 			wp_update_themes();
 		}
-		$updates = get_site_transient( 'update_themes' );
+		$updates = get_site_transient( self::STR_UPDATE_THEMES );
 		$resp    = ( is_object( $updates ) && isset( $updates->response ) && is_array( $updates->response ) ) ? $updates->response : array();
 		$old     = (string) $theme->get( 'Version' );
 		if ( ! isset( $resp[ $stylesheet ] ) ) {
-			return array( 'success' => true, 'up_to_date' => true, 'stylesheet' => $stylesheet, 'old_version' => $old, 'new_version' => $old, 'messages' => array() );
+			return array( 'success' => true, self::STR_UP_TO_DATE => true, self::STR_STYLESHEET => $stylesheet, self::STR_OLD_VERSION => $old, self::STR_NEW_VERSION => $old, 'messages' => array() );
 		}
 		$skin     = EMCP_Tools_Package_Guard::make_skin();
 		$upgrader = new \Theme_Upgrader( $skin );
@@ -355,10 +373,10 @@ class EMCP_Tools_Theme_Abilities {
 		}
 		return array(
 			'success'     => true,
-			'up_to_date'  => false,
-			'stylesheet'  => $stylesheet,
-			'old_version' => $old,
-			'new_version' => (string) ( $resp[ $stylesheet ]['new_version'] ?? '' ),
+			self::STR_UP_TO_DATE  => false,
+			self::STR_STYLESHEET  => $stylesheet,
+			self::STR_OLD_VERSION => $old,
+			self::STR_NEW_VERSION => (string) ( $resp[ $stylesheet ][self::STR_NEW_VERSION] ?? '' ),
 			'messages'    => EMCP_Tools_Package_Guard::skin_messages( $skin ),
 		);
 	}
@@ -373,17 +391,17 @@ class EMCP_Tools_Theme_Abilities {
 			'emcp-tools/delete-theme',
 			array(
 				'label'               => __( 'Delete Theme', 'emcp-tools' ),
-				'description'         => __( 'Permanently deletes an installed theme. Destructive. Refuses the active theme and the parent of the active theme.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Permanently deletes an installed theme. Destructive. Refuses the active theme and the parent of the active theme.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_delete_theme' ),
-				'permission_callback' => array( $this, 'can_delete' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_delete_theme' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, 'can_delete' ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array( 'stylesheet' => array( 'type' => 'string', 'description' => __( 'Theme stylesheet/folder name.', 'emcp-tools' ) ) ),
-					'required'   => array( 'stylesheet' ),
+					self::STR_PROPERTIES => array( self::STR_STYLESHEET => array( 'type' => 'string', self::STR_DESCRIPTION => __( self::STR_THEME_STYLESHEET_FOLDER_NAME, 'emcp-tools' ) ) ),
+					'required'   => array( self::STR_STYLESHEET ),
 				),
-				'output_schema'       => array( 'type' => 'object', 'properties' => array( 'deleted' => array( 'type' => 'boolean' ), 'stylesheet' => array( 'type' => 'string' ) ) ),
-				'meta'                => array( 'annotations' => array( 'readonly' => false, 'destructive' => true, 'idempotent' => false ), 'show_in_rest' => true ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object', self::STR_PROPERTIES => array( 'deleted' => array( 'type' => 'boolean' ), self::STR_STYLESHEET => array( 'type' => 'string' ) ) ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( 'readonly' => false, self::STR_DESTRUCTIVE => true, self::STR_IDEMPOTENT => false ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 	}
@@ -393,7 +411,7 @@ class EMCP_Tools_Theme_Abilities {
 	 * @return array|\WP_Error
 	 */
 	public function execute_delete_theme( $input ) {
-		$theme = $this->resolve_theme( $input['stylesheet'] ?? '' );
+		$theme = $this->resolve_theme( $input[self::STR_STYLESHEET] ?? '' );
 		if ( is_wp_error( $theme ) ) {
 			return $theme;
 		}
@@ -412,7 +430,7 @@ class EMCP_Tools_Theme_Abilities {
 		if ( ! $res ) {
 			return new \WP_Error( 'delete_failed', __( 'Theme deletion failed.', 'emcp-tools' ) );
 		}
-		return array( 'deleted' => (bool) $res, 'stylesheet' => $stylesheet );
+		return array( 'deleted' => (bool) $res, self::STR_STYLESHEET => $stylesheet );
 	}
 
 	// -------------------------------------------------------------------
@@ -428,7 +446,7 @@ class EMCP_Tools_Theme_Abilities {
 	private function resolve_theme( $stylesheet ) {
 		$stylesheet = sanitize_key( (string) $stylesheet );
 		if ( '' === $stylesheet ) {
-			return new \WP_Error( 'missing_params', __( 'A "stylesheet" is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_PARAMS, __( 'A "stylesheet" is required.', 'emcp-tools' ) );
 		}
 		EMCP_Tools_Package_Guard::load_upgrader_deps();
 		$theme = function_exists( 'wp_get_theme' ) ? wp_get_theme( $stylesheet ) : null;

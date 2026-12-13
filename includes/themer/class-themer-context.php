@@ -19,7 +19,12 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Themer_Context {
 
-	/**
+	private const STR_IS_SINGULAR = 'is_singular';
+    private const STR_IS_ARCHIVE = 'is_archive';
+    private const STR_IS_FRONT_PAGE = 'is_front_page';
+    private const STR_IS_POST_TYPE_ARCHIVE = 'is_post_type_archive';
+    private const STR_QUERIED_TERM_ID = 'queried_term_id';
+    /**
 	 * Normalize a partial context into the full shape (pure).
 	 *
 	 * @param array $parts Partial context.
@@ -27,13 +32,13 @@ class EMCP_Tools_Themer_Context {
 	 */
 	public static function from_parts( array $parts ): array {
 		$defaults = array(
-			'is_singular'          => false,
-			'is_archive'           => false,
+			self::STR_IS_SINGULAR          => false,
+			self::STR_IS_ARCHIVE           => false,
 			'is_search'            => false,
 			'is_404'               => false,
-			'is_front_page'        => false,
+			self::STR_IS_FRONT_PAGE        => false,
 			'is_home'              => false,
-			'is_post_type_archive' => false,
+			self::STR_IS_POST_TYPE_ARCHIVE => false,
 			'is_author'            => false,
 			'is_date'              => false,
 			'post_id'              => 0,
@@ -41,16 +46,16 @@ class EMCP_Tools_Themer_Context {
 			'author_id'            => 0,
 			'queried_post_type'    => '',
 			'queried_taxonomy'     => '',
-			'queried_term_id'      => 0,
+			self::STR_QUERIED_TERM_ID      => 0,
 			'term_ids'             => array(),
 		);
 		$ctx = array_merge( $defaults, array_intersect_key( $parts, $defaults ) );
 
 		// Cast scalars.
-		foreach ( array( 'post_id', 'author_id', 'queried_term_id' ) as $int_key ) {
+		foreach ( array( 'post_id', 'author_id', self::STR_QUERIED_TERM_ID ) as $int_key ) {
 			$ctx[ $int_key ] = (int) $ctx[ $int_key ];
 		}
-		foreach ( array( 'is_singular', 'is_archive', 'is_search', 'is_404', 'is_front_page', 'is_home', 'is_post_type_archive', 'is_author', 'is_date' ) as $bool_key ) {
+		foreach ( array( self::STR_IS_SINGULAR, self::STR_IS_ARCHIVE, 'is_search', 'is_404', self::STR_IS_FRONT_PAGE, 'is_home', self::STR_IS_POST_TYPE_ARCHIVE, 'is_author', 'is_date' ) as $bool_key ) {
 			$ctx[ $bool_key ] = (bool) $ctx[ $bool_key ];
 		}
 		$ctx['term_ids'] = is_array( $ctx['term_ids'] ) ? $ctx['term_ids'] : array();
@@ -65,13 +70,13 @@ class EMCP_Tools_Themer_Context {
 	 */
 	public static function from_query(): array {
 		$parts = array(
-			'is_singular'          => is_singular(),
-			'is_archive'           => is_archive(),
+			self::STR_IS_SINGULAR          => is_singular(),
+			self::STR_IS_ARCHIVE           => is_archive(),
 			'is_search'            => is_search(),
 			'is_404'               => is_404(),
-			'is_front_page'        => is_front_page(),
+			self::STR_IS_FRONT_PAGE        => is_front_page(),
 			'is_home'              => is_home(),
-			'is_post_type_archive' => is_post_type_archive(),
+			self::STR_IS_POST_TYPE_ARCHIVE => is_post_type_archive(),
 			'is_author'            => is_author(),
 			'is_date'              => is_date(),
 		);
@@ -88,7 +93,7 @@ class EMCP_Tools_Themer_Context {
 			$term = get_queried_object();
 			if ( $term instanceof WP_Term ) {
 				$parts['queried_taxonomy'] = $term->taxonomy;
-				$parts['queried_term_id']  = (int) $term->term_id;
+				$parts[self::STR_QUERIED_TERM_ID]  = (int) $term->term_id;
 			}
 		} elseif ( is_post_type_archive() ) {
 			$parts['queried_post_type'] = (string) get_query_var( 'post_type' );

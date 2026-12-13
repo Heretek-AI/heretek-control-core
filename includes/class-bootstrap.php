@@ -21,7 +21,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Bootstrap {
 
-	/**
+	private const STR_REQUEST_URI = 'REQUEST_URI';
+    private const STR_ADMIN_NOTICES = 'admin_notices';
+    private const STR_REGISTER_POST_TYPE = 'register_post_type';
+    /**
 	 * Boots the plugin: runs the fallback migration, makes the MCP Adapter
 	 * available, checks dependencies, then loads classes and wires hooks.
 	 *
@@ -193,7 +196,7 @@ class EMCP_Tools_Bootstrap {
 		if ( isset( $_GET['rest_route'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			return true;
 		}
-		$uri = isset( $_SERVER['REQUEST_URI'] ) && is_string( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+		$uri = isset( $_SERVER[self::STR_REQUEST_URI] ) && is_string( $_SERVER[self::STR_REQUEST_URI] ) ? esc_url_raw( wp_unslash( $_SERVER[self::STR_REQUEST_URI] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 		if ( '' === $uri ) {
 			return false;
 		}
@@ -623,7 +626,7 @@ class EMCP_Tools_Bootstrap {
 	 */
 	private static function load_malware_audit(): void {
 		if ( ! self::require_malware_audit( EMCP_TOOLS_DIR . 'includes/security/class-security-malware-audit.php' ) ) {
-			add_action( 'admin_notices', array( __CLASS__, 'malware_audit_missing_notice' ) );
+			add_action( self::STR_ADMIN_NOTICES, array( __CLASS__, 'malware_audit_missing_notice' ) );
 		}
 	}
 
@@ -784,16 +787,16 @@ class EMCP_Tools_Bootstrap {
 		EMCP_Tools_Content_Mirror::init();
 		// Auto-repair flagged posts' AI-inserted blocks in the block editor.
 		EMCP_Tools_Block_Repair::init();
-		add_action( 'init', array( 'EMCP_Tools_Kit_Backup_Store', 'register_post_type' ) );
-		add_action( 'init', array( 'EMCP_Tools_Widget_Store', 'register_post_type' ) );
+		add_action( 'init', array( 'EMCP_Tools_Kit_Backup_Store', self::STR_REGISTER_POST_TYPE ) );
+		add_action( 'init', array( 'EMCP_Tools_Widget_Store', self::STR_REGISTER_POST_TYPE ) );
 		( new EMCP_Tools_Widget_Loader() )->register_hooks();
-		add_action( 'init', array( 'EMCP_Tools_PHP_Snippet_Store', 'register_post_type' ) );
+		add_action( 'init', array( 'EMCP_Tools_PHP_Snippet_Store', self::STR_REGISTER_POST_TYPE ) );
 		( new EMCP_Tools_PHP_Snippet_Loader() )->register_hooks();
 		// Block Builder (Pro overlay). Registers the emcp_block CPT + Gutenberg
 		// block-category/init hooks only when the Pro class is present; the
 		// loader self-gates on license internally.
 		if ( class_exists( 'EMCP_Tools_Block_Store' ) ) {
-			add_action( 'init', array( 'EMCP_Tools_Block_Store', 'register_post_type' ) );
+			add_action( 'init', array( 'EMCP_Tools_Block_Store', self::STR_REGISTER_POST_TYPE ) );
 			( new EMCP_Tools_Block_Loader() )->register_hooks();
 		}
 		// Background refresh of the Pro Prompts / Brand Kits libraries, registered
@@ -885,7 +888,7 @@ class EMCP_Tools_Bootstrap {
 		// downgraded PHP after the plugin was already installed.
 		if ( version_compare( PHP_VERSION, '8.1', '<' ) ) {
 			add_action(
-				'admin_notices',
+				self::STR_ADMIN_NOTICES,
 				function () {
 					if ( ! current_user_can( 'manage_options' ) ) {
 						return;
@@ -916,7 +919,7 @@ class EMCP_Tools_Bootstrap {
 
 		if ( ! empty( $missing ) ) {
 			add_action(
-				'admin_notices',
+				self::STR_ADMIN_NOTICES,
 				function () use ( $missing ) {
 					$list = implode( ', ', $missing );
 					printf(

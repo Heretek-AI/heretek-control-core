@@ -135,7 +135,7 @@ class EMCP_Tools_Code_Snippets_Api {
 			ARRAY_A
 		);
 		if ( $wpdb->last_error ) {
-			throw new RuntimeException( 'Locking read failed: ' . $wpdb->last_error );
+			throw new \EMCP_Tools_Runtime_Exception( 'Locking read failed: ' . $wpdb->last_error );
 		}
 		return is_array( $row ) ? $row : null;
 	}
@@ -167,7 +167,13 @@ class EMCP_Tools_Code_Snippets_Api {
 	 */
 	public static function code_would_change_to( string $code, string $scope = 'global' ): string {
 		if ( function_exists( '\Code_Snippets\normalize_snippet_code' ) ) {
-			$type = in_array( $scope, array( 'site-css', 'admin-css' ), true ) ? 'css' : ( in_array( $scope, array( 'site-js', 'site-head-js', 'site-footer-js' ), true ) ? 'js' : 'php' );
+			if (in_array( $scope, array( 'site-css', 'admin-css' ), true )) {
+                $type = 'css';
+            } elseif (in_array( $scope, array( 'site-js', 'site-head-js', 'site-footer-js' ), true )) {
+                $type = 'js';
+            } else {
+                $type = 'php';
+            }
 			return (string) \Code_Snippets\normalize_snippet_code( $code, $type );
 		}
 		$out  = $code;

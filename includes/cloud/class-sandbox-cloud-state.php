@@ -15,7 +15,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class EMCP_Tools_Sandbox_Cloud_State {
 
-	const KINDS = array( 'widget', 'block', 'snippet' );
+	private const STR_EMCP_CLOUD_CHECKSUM = '_emcp_cloud_checksum';
+    private const STR_EMCP_CLOUD_PUSHED = '_emcp_cloud_pushed';
+    private const STR_EMCP_TOOLS_CLOUD_SYNC = 'EMCP_Tools_Cloud_Sync';
+    private const STR_EMCP_MARKETPLACE_SLUG = '_emcp_marketplace_slug';
+    private const STR_EMCP_MARKETPLACE_STATUS = '_emcp_marketplace_status';
+    private const STR_EMCP_MARKETPLACE_PENDING = '_emcp_marketplace_pending';
+    const KINDS = array( 'widget', 'block', 'snippet' );
 
 	/**
 	 * The artifact resolver ships in the deferred MCP surface, which a plain
@@ -57,7 +63,7 @@ final class EMCP_Tools_Sandbox_Cloud_State {
 	public static function store_checksum( string $kind, int $id ): void {
 		$sum = self::checksum( $kind, $id );
 		if ( '' !== $sum ) {
-			update_post_meta( $id, '_emcp_cloud_checksum', $sum );
+			update_post_meta( $id, self::STR_EMCP_CLOUD_CHECKSUM, $sum );
 		}
 	}
 
@@ -68,7 +74,7 @@ final class EMCP_Tools_Sandbox_Cloud_State {
 	 * @param int    $id   Artifact id.
 	 */
 	public static function after_push( string $kind, int $id ): void {
-		update_post_meta( $id, '_emcp_cloud_pushed', time() );
+		update_post_meta( $id, self::STR_EMCP_CLOUD_PUSHED, time() );
 		self::store_checksum( $kind, $id );
 		self::refresh_marketplace( $kind, $id );
 	}
@@ -81,10 +87,10 @@ final class EMCP_Tools_Sandbox_Cloud_State {
 	 * @param int    $id   Artifact id.
 	 */
 	public static function changed( string $kind, int $id ): bool {
-		if ( ! get_post_meta( $id, '_emcp_cloud_pushed', true ) ) {
+		if ( ! get_post_meta( $id, self::STR_EMCP_CLOUD_PUSHED, true ) ) {
 			return false;
 		}
-		$pushed = (string) get_post_meta( $id, '_emcp_cloud_checksum', true );
+		$pushed = (string) get_post_meta( $id, self::STR_EMCP_CLOUD_CHECKSUM, true );
 		return '' === $pushed || self::checksum( $kind, $id ) !== $pushed;
 	}
 
@@ -95,10 +101,10 @@ final class EMCP_Tools_Sandbox_Cloud_State {
 	 * @param int    $id   Artifact id.
 	 */
 	public static function column( string $kind, int $id ): string {
-		if ( ! get_post_meta( $id, '_emcp_cloud_pushed', true ) ) {
+		if ( ! get_post_meta( $id, self::STR_EMCP_CLOUD_PUSHED, true ) ) {
 			return 'none';
 		}
-		if ( ! self::ensure() || ! class_exists( 'EMCP_Tools_Cloud_Sync' ) ) {
+		if ( ! self::ensure() || ! class_exists( self::STR_EMCP_TOOLS_CLOUD_SYNC ) ) {
 			return 'changed';
 		}
 		return EMCP_Tools_Cloud_Sync::is_up_to_date( $kind, $id ) ? 'synced' : 'changed';
@@ -111,7 +117,7 @@ final class EMCP_Tools_Sandbox_Cloud_State {
 	 * @param int    $id   Artifact id.
 	 */
 	public static function refresh_marketplace( string $kind, int $id ): ?array {
-		if ( ! self::ensure() || ! class_exists( 'EMCP_Tools_Cloud_Sync' ) ) {
+		if ( ! self::ensure() || ! class_exists( self::STR_EMCP_TOOLS_CLOUD_SYNC ) ) {
 			return null;
 		}
 		$state = EMCP_Tools_Cloud_Sync::marketplace_state( $kind, $id );
@@ -120,13 +126,13 @@ final class EMCP_Tools_Sandbox_Cloud_State {
 		}
 		$slug = isset( $state['slug'] ) ? (string) $state['slug'] : '';
 		if ( '' !== $slug ) {
-			update_post_meta( $id, '_emcp_marketplace_slug', $slug );
-			update_post_meta( $id, '_emcp_marketplace_status', (string) ( $state['status'] ?? '' ) );
-			update_post_meta( $id, '_emcp_marketplace_pending', ! empty( $state['hasPendingUpdate'] ) ? 1 : 0 );
+			update_post_meta( $id, self::STR_EMCP_MARKETPLACE_SLUG, $slug );
+			update_post_meta( $id, self::STR_EMCP_MARKETPLACE_STATUS, (string) ( $state['status'] ?? '' ) );
+			update_post_meta( $id, self::STR_EMCP_MARKETPLACE_PENDING, ! empty( $state['hasPendingUpdate'] ) ? 1 : 0 );
 		} else {
-			delete_post_meta( $id, '_emcp_marketplace_slug' );
-			delete_post_meta( $id, '_emcp_marketplace_status' );
-			delete_post_meta( $id, '_emcp_marketplace_pending' );
+			delete_post_meta( $id, self::STR_EMCP_MARKETPLACE_SLUG );
+			delete_post_meta( $id, self::STR_EMCP_MARKETPLACE_STATUS );
+			delete_post_meta( $id, self::STR_EMCP_MARKETPLACE_PENDING );
 		}
 		return $state;
 	}
@@ -140,7 +146,7 @@ final class EMCP_Tools_Sandbox_Cloud_State {
 	 * @return WP_Error|null The Cloud failure when it could not answer (flags kept), else null.
 	 */
 	public static function verify_backup( string $kind, int $id ): ?WP_Error {
-		if ( ! get_post_meta( $id, '_emcp_cloud_pushed', true ) || ! class_exists( 'EMCP_Tools_Cloud_Client' ) ) {
+		if ( ! get_post_meta( $id, self::STR_EMCP_CLOUD_PUSHED, true ) || ! class_exists( 'EMCP_Tools_Cloud_Client' ) ) {
 			return null;
 		}
 		$art  = self::artifact( $kind );
@@ -153,8 +159,8 @@ final class EMCP_Tools_Sandbox_Cloud_State {
 			return null;
 		}
 		if ( in_array( $res->get_error_code(), array( 'cloud_http_404', 'cloud_http_410' ), true ) ) {
-			delete_post_meta( $id, '_emcp_cloud_pushed' );
-			delete_post_meta( $id, '_emcp_cloud_checksum' );
+			delete_post_meta( $id, self::STR_EMCP_CLOUD_PUSHED );
+			delete_post_meta( $id, self::STR_EMCP_CLOUD_CHECKSUM );
 			return null;
 		}
 		return $res;
@@ -168,14 +174,14 @@ final class EMCP_Tools_Sandbox_Cloud_State {
 	 * @return array{slug:string,status:string,published:bool,pending:bool,viewUrl:string,publishUrl:string}
 	 */
 	public static function marketplace( string $kind, int $id ): array {
-		$slug   = (string) get_post_meta( $id, '_emcp_marketplace_slug', true );
-		$status = (string) get_post_meta( $id, '_emcp_marketplace_status', true );
-		$sync   = class_exists( 'EMCP_Tools_Cloud_Sync' );
+		$slug   = (string) get_post_meta( $id, self::STR_EMCP_MARKETPLACE_SLUG, true );
+		$status = (string) get_post_meta( $id, self::STR_EMCP_MARKETPLACE_STATUS, true );
+		$sync   = class_exists( self::STR_EMCP_TOOLS_CLOUD_SYNC );
 		return array(
 			'slug'       => $slug,
 			'status'     => $status,
 			'published'  => 'published' === $status,
-			'pending'    => (bool) get_post_meta( $id, '_emcp_marketplace_pending', true ),
+			'pending'    => (bool) get_post_meta( $id, self::STR_EMCP_MARKETPLACE_PENDING, true ),
 			'viewUrl'    => ( '' !== $slug && $sync ) ? EMCP_Tools_Cloud_Sync::marketplace_view_url( $slug ) : '',
 			'publishUrl' => $sync ? EMCP_Tools_Cloud_Sync::publish_url( $kind, $id ) : '',
 		);

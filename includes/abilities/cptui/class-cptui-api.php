@@ -2,7 +2,12 @@
 /** Native CPT UI schema access. No arbitrary option or executable configuration surface. */
 defined( 'ABSPATH' ) || exit;
 final class EMCP_Tools_Cptui_Api {
-	/** Oldest qualified release. Later releases in the same major series are accepted (#211). */
+	private const STR_REGISTER_META_BOX_CB = 'register_meta_box_cb';
+    private const STR_META_BOX_CB = 'meta_box_cb';
+    private const STR_TAXONOMIES = 'taxonomies';
+    private const STR_OBJECT_TYPES = 'object_types';
+    private const STR_DEFINITION_IN_USE = 'definition_in_use';
+    /** Oldest qualified release. Later releases in the same major series are accepted (#211). */
 	public const TESTED_VERSION = '1.19.3';
 	const SUPPORTS = array( 'title', 'editor', 'thumbnail', 'excerpt', 'revisions', 'author', 'comments', 'page-attributes' );
 	public static function active(): bool { return defined( 'CPTUI_VERSION' ) && function_exists( 'cptui_update_post_type' ); }
@@ -25,15 +30,15 @@ final class EMCP_Tools_Cptui_Api {
 		// Native form saves rebuild rows and discard extension-owned keys. Refuse those rows.
 		$known = array_keys( self::defaults( $kind, $row['name'] ?? '' ) );
 		if ( array_diff( array_keys( $row ), array_merge( $known, array( 'label', 'singular_label' ) ) ) ) { return false; }
-		foreach ( array( 'register_meta_box_cb', 'meta_box_cb', 'rest_controller_class', 'custom_supports', 'default_term' ) as $key ) { if ( ! empty( $row[ $key ] ) ) { return false; } }
+		foreach ( array( self::STR_REGISTER_META_BOX_CB, self::STR_META_BOX_CB, 'rest_controller_class', 'custom_supports', 'default_term' ) as $key ) { if ( ! empty( $row[ $key ] ) ) { return false; } }
 		if ( 'post-type' === $kind && 'post' !== ( $row['capability_type'] ?? 'post' ) ) { return false; }
 		return 'taxonomy' !== $kind || false === get_option( 'default_term_' . $row['name'], false );
 	}
 	public static function defaults( string $kind, string $slug ): array {
-		$row = array_fill_keys( array( 'description', 'rewrite_slug', 'query_var_slug', 'rest_base', 'rest_controller_class', 'rest_namespace', 'menu_icon', 'register_meta_box_cb', 'has_archive_string', 'menu_position', 'show_in_menu_string', 'custom_supports', 'enter_title_here', 'default_term', 'meta_box_cb' ), '' );
+		$row = array_fill_keys( array( 'description', 'rewrite_slug', 'query_var_slug', 'rest_base', 'rest_controller_class', 'rest_namespace', 'menu_icon', self::STR_REGISTER_META_BOX_CB, 'has_archive_string', 'menu_position', 'show_in_menu_string', 'custom_supports', 'enter_title_here', 'default_term', self::STR_META_BOX_CB ), '' );
 		$row += array_fill_keys( array( 'public', 'publicly_queryable', 'show_ui', 'show_in_nav_menus', 'show_in_rest', 'rewrite', 'rewrite_withfront', 'query_var', 'show_in_menu', 'can_export' ), 'true' );
 		$row += array_fill_keys( array( 'delete_with_user', 'has_archive', 'exclude_from_search', 'hierarchical', 'rewrite_hierarchical', 'show_admin_column', 'show_tagcloud', 'sort', 'show_in_quick_edit' ), 'false' );
-		return $row + array( 'name' => $slug, 'capability_type' => 'post', 'supports' => array( 'title', 'editor' ), 'taxonomies' => array(), 'labels' => array(), 'object_types' => array() );
+		return $row + array( 'name' => $slug, 'capability_type' => 'post', 'supports' => array( 'title', 'editor' ), self::STR_TAXONOMIES => array(), 'labels' => array(), self::STR_OBJECT_TYPES => array() );
 	}
 	/** Native helpers inspect POST as well as their argument. Restore all transport state. */
 	public static function save( string $kind, array $row, bool $new ) {
@@ -43,11 +48,11 @@ final class EMCP_Tools_Cptui_Api {
 			if ( isset( $row[ $key ] ) ) { $row[ $key ] = wp_slash( $row[ $key ] ); }
 		}
 		// CPT UI persists an empty icon as null, but its form save expects an empty string.
-		foreach ( array( 'menu_icon', 'register_meta_box_cb', 'meta_box_cb' ) as $key ) { $row[ $key ] = (string) ( $row[ $key ] ?? '' ); }
+		foreach ( array( 'menu_icon', self::STR_REGISTER_META_BOX_CB, self::STR_META_BOX_CB ) as $key ) { $row[ $key ] = (string) ( $row[ $key ] ?? '' ); }
 		if ( 'post-type' === $kind ) {
-			$data = array( 'cpt_custom_post_type' => $row, 'cpt_type_status' => $new ? 'new' : 'edit', 'cpt_original' => $row['name'], 'cpt_supports' => $row['supports'] ?? array(), 'cpt_labels' => $row['labels'] ?? array(), 'cpt_addon_taxes' => $row['taxonomies'] ?? array() );
+			$data = array( 'cpt_custom_post_type' => $row, 'cpt_type_status' => $new ? 'new' : 'edit', 'cpt_original' => $row['name'], 'cpt_supports' => $row['supports'] ?? array(), 'cpt_labels' => $row['labels'] ?? array(), 'cpt_addon_taxes' => $row[self::STR_TAXONOMIES] ?? array() );
 		} else {
-			$data = array( 'cpt_custom_tax' => $row, 'cpt_tax_status' => $new ? 'new' : 'edit', 'tax_original' => $row['name'], 'cpt_tax_labels' => $row['labels'] ?? array(), 'cpt_post_types' => $row['object_types'] ?? array() );
+			$data = array( 'cpt_custom_tax' => $row, 'cpt_tax_status' => $new ? 'new' : 'edit', 'tax_original' => $row['name'], 'cpt_tax_labels' => $row['labels'] ?? array(), 'cpt_post_types' => $row[self::STR_OBJECT_TYPES] ?? array() );
 		}
 		$_POST = $data;
 		try { return 'post-type' === $kind ? cptui_update_post_type( $data ) : cptui_update_taxonomy( $data ); }
@@ -65,7 +70,7 @@ final class EMCP_Tools_Cptui_Api {
 		flush_rewrite_rules( false );
 	}
 	public static function links( string $kind, array $row ) {
-		foreach ( ( 'post-type' === $kind ? ( $row['taxonomies'] ?? array() ) : ( $row['object_types'] ?? array() ) ) as $slug ) {
+		foreach ( ( 'post-type' === $kind ? ( $row[self::STR_TAXONOMIES] ?? array() ) : ( $row[self::STR_OBJECT_TYPES] ?? array() ) ) as $slug ) {
 			$object = 'post-type' === $kind ? get_taxonomy( $slug ) : get_post_type_object( $slug );
 			if ( ! $object || ! $object->public || ( 'taxonomy' === $kind && 'post' !== $object->capability_type ) ) { return self::error( 'linked_unavailable', 'A linked public content definition is unavailable or protected.' ); }
 		}
@@ -76,13 +81,13 @@ final class EMCP_Tools_Cptui_Api {
 		global $wpdb;
 		if ( 'post-type' === $kind ) {
 			$count = $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type = %s", $slug ) );
-			foreach ( self::rows( 'taxonomy' ) as $row ) { if ( in_array( $slug, $row['object_types'] ?? array(), true ) ) { return self::error( 'definition_in_use', 'A taxonomy still references this post type.' ); } }
-			foreach ( get_taxonomies( array(), 'objects' ) as $tax ) { if ( in_array( $slug, $tax->object_type, true ) ) { return self::error( 'definition_in_use', 'A registered taxonomy still references this post type.' ); } }
+			foreach ( self::rows( 'taxonomy' ) as $row ) { if ( in_array( $slug, $row[self::STR_OBJECT_TYPES] ?? array(), true ) ) { return self::error( self::STR_DEFINITION_IN_USE, 'A taxonomy still references this post type.' ); } }
+			foreach ( get_taxonomies( array(), 'objects' ) as $tax ) { if ( in_array( $slug, $tax->object_type, true ) ) { return self::error( self::STR_DEFINITION_IN_USE, 'A registered taxonomy still references this post type.' ); } }
 		} else {
 			$count = $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->term_taxonomy} WHERE taxonomy = %s", $slug ) );
-			foreach ( self::rows( 'post-type' ) as $row ) { if ( in_array( $slug, $row['taxonomies'] ?? array(), true ) ) { return self::error( 'definition_in_use', 'A post type still references this taxonomy.' ); } }
+			foreach ( self::rows( 'post-type' ) as $row ) { if ( in_array( $slug, $row[self::STR_TAXONOMIES] ?? array(), true ) ) { return self::error( self::STR_DEFINITION_IN_USE, 'A post type still references this taxonomy.' ); } }
 		}
-		return null !== $count && 0 === (int) $count ? true : self::error( 'definition_in_use', 'Content or terms exist, or their absence could not be verified. Undo is blocked even with force.' );
+		return null !== $count && 0 === (int) $count ? true : self::error( self::STR_DEFINITION_IN_USE, 'Content or terms exist, or their absence could not be verified. Undo is blocked even with force.' );
 	}
 	public static function read( string $operation, array $args ) {
 		if ( 'status' === $operation ) { return array( 'version' => CPTUI_VERSION, 'qualified_version' => '1.19.3' ); }

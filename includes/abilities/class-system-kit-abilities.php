@@ -32,7 +32,21 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_System_Kit_Abilities {
 
-	/**
+	private const STR_PROPERTIES = 'properties';
+    private const STR_DESCRIPTION = 'description';
+    private const STR_EXECUTE_CALLBACK = 'execute_callback';
+    private const STR_PERMISSION_CALLBACK = 'permission_callback';
+    private const STR_INPUT_SCHEMA = 'input_schema';
+    private const STR_CATEGORY_SLUG = 'category_slug';
+    private const STR_OUTPUT_SCHEMA = 'output_schema';
+    private const STR_ANNOTATIONS = 'annotations';
+    private const STR_DESTRUCTIVE = 'destructive';
+    private const STR_IDEMPOTENT = 'idempotent';
+    private const STR_SHOW_IN_REST = 'show_in_rest';
+    private const STR_NO_LICENSE = 'no_license';
+    private const STR_CHECK_MANAGE_PERMISSION = 'check_manage_permission';
+    private const STR_TYPOGRAPHY = 'typography';
+    /**
 	 * Whether brand-kit tools should register/run on this site.
 	 *
 	 * @since 1.8.0
@@ -113,14 +127,14 @@ class EMCP_Tools_System_Kit_Abilities {
 	private function color_slot_schema(): array {
 		return array(
 			'type'       => 'object',
-			'properties' => array(
+			self::STR_PROPERTIES => array(
 				'title' => array(
 					'type'        => 'string',
-					'description' => __( 'Human-readable slot title.', 'emcp-tools' ),
+					self::STR_DESCRIPTION => __( 'Human-readable slot title.', 'emcp-tools' ),
 				),
 				'color' => array(
 					'type'        => 'string',
-					'description' => __( 'Hex color (e.g. "#6366F1").', 'emcp-tools' ),
+					self::STR_DESCRIPTION => __( 'Hex color (e.g. "#6366F1").', 'emcp-tools' ),
 				),
 			),
 			'required'   => array( 'color' ),
@@ -135,11 +149,11 @@ class EMCP_Tools_System_Kit_Abilities {
 	private function typography_slot_schema(): array {
 		$size_obj = array(
 			'type'        => 'object',
-			'description' => __( 'Slider value: { size: number, unit: string }. Omit or leave blank to clear.', 'emcp-tools' ),
+			self::STR_DESCRIPTION => __( 'Slider value: { size: number, unit: string }. Omit or leave blank to clear.', 'emcp-tools' ),
 		);
 		return array(
 			'type'       => 'object',
-			'properties' => array(
+			self::STR_PROPERTIES => array(
 				'title'           => array( 'type' => 'string' ),
 				'font_family'     => array( 'type' => 'string' ),
 				'font_weight'     => array( 'type' => 'string' ),
@@ -164,32 +178,32 @@ class EMCP_Tools_System_Kit_Abilities {
 			'emcp-tools/list-brand-kits',
 			array(
 				'label'               => __( 'List Brand Kits', 'emcp-tools' ),
-				'description'         => __( 'Lists available premium brand kits (title, slug, description, category) from the cached library. Use apply-brand-kit to apply one.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Lists available premium brand kits (title, slug, description, category) from the cached library. Use apply-brand-kit to apply one.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_list_brand_kits' ),
-				'permission_callback' => array( $this, 'check_read_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_list_brand_kits' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, 'check_read_permission' ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'category_slug' => array(
+					self::STR_PROPERTIES => array(
+						self::STR_CATEGORY_SLUG => array(
 							'type'        => 'string',
-							'description' => __( 'Optional: only list kits in this category.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Optional: only list kits in this category.', 'emcp-tools' ),
 						),
 					),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'kits' => array( 'type' => 'array' ),
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array(
+					self::STR_ANNOTATIONS  => array(
 						'readonly'    => true,
-						'destructive' => false,
-						'idempotent'  => true,
+						self::STR_DESTRUCTIVE => false,
+						self::STR_IDEMPOTENT  => true,
 					),
-					'show_in_rest' => true,
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -201,10 +215,10 @@ class EMCP_Tools_System_Kit_Abilities {
 	 */
 	public function execute_list_brand_kits( $input ) {
 		if ( ! $this->has_access() ) {
-			return new \WP_Error( 'no_license', __( 'A valid EMCP Tools Pro license is required to list brand kits.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_NO_LICENSE, __( 'A valid EMCP Tools Pro license is required to list brand kits.', 'emcp-tools' ) );
 		}
 
-		$category_filter = isset( $input['category_slug'] ) ? sanitize_key( (string) $input['category_slug'] ) : '';
+		$category_filter = isset( $input[self::STR_CATEGORY_SLUG] ) ? sanitize_key( (string) $input[self::STR_CATEGORY_SLUG] ) : '';
 
 		$bundle = EMCP_Tools_Pro_Brand_Kits::get_bundle();
 		if ( is_wp_error( $bundle ) ) {
@@ -221,7 +235,7 @@ class EMCP_Tools_System_Kit_Abilities {
 				$kits[] = array(
 					'slug'        => isset( $kit['slug'] ) ? (string) $kit['slug'] : '',
 					'title'       => isset( $kit['title'] ) ? (string) $kit['title'] : '',
-					'description' => isset( $kit['description'] ) ? (string) $kit['description'] : '',
+					self::STR_DESCRIPTION => isset( $kit[self::STR_DESCRIPTION] ) ? (string) $kit[self::STR_DESCRIPTION] : '',
 					'category'    => $cat_slug,
 					'tags'        => isset( $kit['tags'] ) && is_array( $kit['tags'] ) ? array_map( 'strval', $kit['tags'] ) : array(),
 				);
@@ -240,31 +254,31 @@ class EMCP_Tools_System_Kit_Abilities {
 			'emcp-tools/apply-brand-kit',
 			array(
 				'label'               => __( 'Apply Brand Kit', 'emcp-tools' ),
-				'description'         => __( 'Applies a premium brand kit by slug: replaces the active Elementor kit\'s system colors and typography site-wide. Destructive — back up first (backup defaults to true).', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Applies a premium brand kit by slug: replaces the active Elementor kit\'s system colors and typography site-wide. Destructive — back up first (backup defaults to true).', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_apply_brand_kit' ),
-				'permission_callback' => array( $this, 'check_manage_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_apply_brand_kit' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_MANAGE_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'kit_slug'      => array(
 							'type'        => 'string',
-							'description' => __( 'The brand kit slug (e.g. "modern-saas").', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'The brand kit slug (e.g. "modern-saas").', 'emcp-tools' ),
 						),
-						'category_slug' => array(
+						self::STR_CATEGORY_SLUG => array(
 							'type'        => 'string',
-							'description' => __( 'Optional category slug to disambiguate the kit.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Optional category slug to disambiguate the kit.', 'emcp-tools' ),
 						),
 						'backup'        => array(
 							'type'        => 'boolean',
-							'description' => __( 'Back up current global settings before applying. Defaults to true.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Back up current global settings before applying. Defaults to true.', 'emcp-tools' ),
 						),
 					),
 					'required'   => array( 'kit_slug' ),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'success'             => array( 'type' => 'boolean' ),
 						'kit_slug'            => array( 'type' => 'string' ),
 						'kit_title'           => array( 'type' => 'string' ),
@@ -275,12 +289,12 @@ class EMCP_Tools_System_Kit_Abilities {
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array(
+					self::STR_ANNOTATIONS  => array(
 						'readonly'    => false,
-						'destructive' => true,
-						'idempotent'  => true,
+						self::STR_DESTRUCTIVE => true,
+						self::STR_IDEMPOTENT  => true,
 					),
-					'show_in_rest' => true,
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -292,14 +306,14 @@ class EMCP_Tools_System_Kit_Abilities {
 	 */
 	public function execute_apply_brand_kit( $input ) {
 		if ( ! $this->has_access() ) {
-			return new \WP_Error( 'no_license', __( 'A valid EMCP Tools Pro license is required to apply brand kits.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_NO_LICENSE, __( 'A valid EMCP Tools Pro license is required to apply brand kits.', 'emcp-tools' ) );
 		}
 
 		$kit_slug = isset( $input['kit_slug'] ) ? sanitize_key( (string) $input['kit_slug'] ) : '';
 		if ( '' === $kit_slug ) {
 			return new \WP_Error( 'missing_slug', __( 'A kit_slug is required.', 'emcp-tools' ) );
 		}
-		$category_slug = isset( $input['category_slug'] ) ? sanitize_key( (string) $input['category_slug'] ) : '';
+		$category_slug = isset( $input[self::STR_CATEGORY_SLUG] ) ? sanitize_key( (string) $input[self::STR_CATEGORY_SLUG] ) : '';
 		$do_backup     = ! isset( $input['backup'] ) || (bool) $input['backup'];
 
 		$kit = EMCP_Tools_Pro_Brand_Kits::find_kit( $kit_slug, $category_slug );
@@ -334,17 +348,17 @@ class EMCP_Tools_System_Kit_Abilities {
 			'emcp-tools/replace-system-colors',
 			array(
 				'label'               => __( 'Replace System Colors', 'emcp-tools' ),
-				'description'         => __( 'Replaces all four Elementor system color slots (primary, secondary, text, accent) atomically. All four must be provided. Propagates site-wide via global color tokens.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Replaces all four Elementor system color slots (primary, secondary, text, accent) atomically. All four must be provided. Propagates site-wide via global color tokens.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_replace_system_colors' ),
-				'permission_callback' => array( $this, 'check_manage_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_replace_system_colors' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_MANAGE_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'colors' => array(
 							'type'        => 'object',
-							'description' => __( 'The four system color slots.', 'emcp-tools' ),
-							'properties'  => array(
+							self::STR_DESCRIPTION => __( 'The four system color slots.', 'emcp-tools' ),
+							self::STR_PROPERTIES  => array(
 								'primary'   => $this->color_slot_schema(),
 								'secondary' => $this->color_slot_schema(),
 								'text'      => $this->color_slot_schema(),
@@ -355,19 +369,19 @@ class EMCP_Tools_System_Kit_Abilities {
 					),
 					'required'   => array( 'colors' ),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'colors_applied' => array( 'type' => 'integer' ),
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array(
+					self::STR_ANNOTATIONS  => array(
 						'readonly'    => false,
-						'destructive' => true,
-						'idempotent'  => true,
+						self::STR_DESTRUCTIVE => true,
+						self::STR_IDEMPOTENT  => true,
 					),
-					'show_in_rest' => true,
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -379,7 +393,7 @@ class EMCP_Tools_System_Kit_Abilities {
 	 */
 	public function execute_replace_system_colors( $input ) {
 		if ( ! $this->has_access() ) {
-			return new \WP_Error( 'no_license', __( 'A valid EMCP Tools Pro license is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_NO_LICENSE, __( 'A valid EMCP Tools Pro license is required.', 'emcp-tools' ) );
 		}
 		$colors = isset( $input['colors'] ) && is_array( $input['colors'] ) ? $input['colors'] : array();
 		return EMCP_Tools_System_Kit_Writer::replace_system_colors( $colors );
@@ -394,17 +408,17 @@ class EMCP_Tools_System_Kit_Abilities {
 			'emcp-tools/replace-system-typography',
 			array(
 				'label'               => __( 'Replace System Typography', 'emcp-tools' ),
-				'description'         => __( 'Replaces all four Elementor system typography slots atomically with a full per-field reset. All four must be provided. Use master-file typography shape (font_family, font_weight, font_size {size,unit}, etc.).', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Replaces all four Elementor system typography slots atomically with a full per-field reset. All four must be provided. Use master-file typography shape (font_family, font_weight, font_size {size,unit}, etc.).', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_replace_system_typography' ),
-				'permission_callback' => array( $this, 'check_manage_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_replace_system_typography' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_MANAGE_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'typography' => array(
+					self::STR_PROPERTIES => array(
+						self::STR_TYPOGRAPHY => array(
 							'type'        => 'object',
-							'description' => __( 'The four system typography slots.', 'emcp-tools' ),
-							'properties'  => array(
+							self::STR_DESCRIPTION => __( 'The four system typography slots.', 'emcp-tools' ),
+							self::STR_PROPERTIES  => array(
 								'primary'   => $this->typography_slot_schema(),
 								'secondary' => $this->typography_slot_schema(),
 								'text'      => $this->typography_slot_schema(),
@@ -413,21 +427,21 @@ class EMCP_Tools_System_Kit_Abilities {
 							'required'    => array( 'primary', 'secondary', 'text', 'accent' ),
 						),
 					),
-					'required'   => array( 'typography' ),
+					'required'   => array( self::STR_TYPOGRAPHY ),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'typography_applied' => array( 'type' => 'integer' ),
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array(
+					self::STR_ANNOTATIONS  => array(
 						'readonly'    => false,
-						'destructive' => true,
-						'idempotent'  => true,
+						self::STR_DESTRUCTIVE => true,
+						self::STR_IDEMPOTENT  => true,
 					),
-					'show_in_rest' => true,
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -439,9 +453,9 @@ class EMCP_Tools_System_Kit_Abilities {
 	 */
 	public function execute_replace_system_typography( $input ) {
 		if ( ! $this->has_access() ) {
-			return new \WP_Error( 'no_license', __( 'A valid EMCP Tools Pro license is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_NO_LICENSE, __( 'A valid EMCP Tools Pro license is required.', 'emcp-tools' ) );
 		}
-		$typography = isset( $input['typography'] ) && is_array( $input['typography'] ) ? $input['typography'] : array();
+		$typography = isset( $input[self::STR_TYPOGRAPHY] ) && is_array( $input[self::STR_TYPOGRAPHY] ) ? $input[self::STR_TYPOGRAPHY] : array();
 		return EMCP_Tools_System_Kit_Writer::replace_system_typography( $typography );
 	}
 }

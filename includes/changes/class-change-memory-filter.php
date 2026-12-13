@@ -21,7 +21,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class EMCP_Tools_Change_Memory_Filter {
 
-	/** @var array */
+	private const STR_ROLLED_BACK = 'rolled_back';
+    /** @var array */
 	private $rows;
 
 	/**
@@ -50,7 +51,7 @@ final class EMCP_Tools_Change_Memory_Filter {
 		if ( isset( $a['domains_not'] ) && in_array( (string) $r['domain'], (array) $a['domains_not'], true ) ) {
 			return false;
 		}
-		if ( isset( $a['rolled_back'] ) && (bool) $r['rolled_back'] !== (bool) $a['rolled_back'] ) {
+		if ( isset( $a[self::STR_ROLLED_BACK] ) && (bool) $r[self::STR_ROLLED_BACK] !== (bool) $a[self::STR_ROLLED_BACK] ) {
 			return false;
 		}
 		if ( ! empty( $a['search'] ) && false === stripos( $r['summary'] . ' ' . $r['target'], (string) $a['search'] ) ) {

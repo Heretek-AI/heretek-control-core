@@ -28,7 +28,24 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_PHP_Snippet_Abilities {
 
-	/**
+	private const STR_PROPERTIES = 'properties';
+    private const STR_DESCRIPTION = 'description';
+    private const STR_SNIPPET_ID = 'snippet_id';
+    private const STR_VALIDATION = 'validation';
+    private const STR_EXECUTE_CALLBACK = 'execute_callback';
+    private const STR_PERMISSION_CALLBACK = 'permission_callback';
+    private const STR_CHECK_READ_PERMISSION = 'check_read_permission';
+    private const STR_INPUT_SCHEMA = 'input_schema';
+    private const STR_OUTPUT_SCHEMA = 'output_schema';
+    private const STR_ANNOTATIONS = 'annotations';
+    private const STR_DESTRUCTIVE = 'destructive';
+    private const STR_IDEMPOTENT = 'idempotent';
+    private const STR_SHOW_IN_REST = 'show_in_rest';
+    private const STR_CHECK_EDIT_PERMISSION = 'check_edit_permission';
+    private const STR_THE_SNIPPET_ID = 'The snippet ID.';
+    private const STR_MISSING_ID = 'missing_id';
+    private const STR_SNIPPET_ID_IS_REQUIRED = 'snippet_id is required.';
+    /**
 	 * Returns the ability names registered by this class.
 	 *
 	 * @since 2.1.0
@@ -80,7 +97,7 @@ class EMCP_Tools_PHP_Snippet_Abilities {
 	private function validation_schema(): array {
 		return array(
 			'type'       => 'object',
-			'properties' => array(
+			self::STR_PROPERTIES => array(
 				'valid'       => array( 'type' => 'boolean' ),
 				'safe'        => array( 'type' => 'boolean' ),
 				'parse_error' => array( 'type' => 'string' ),
@@ -88,7 +105,7 @@ class EMCP_Tools_PHP_Snippet_Abilities {
 					'type'  => 'array',
 					'items' => array(
 						'type'       => 'object',
-						'properties' => array(
+						self::STR_PROPERTIES => array(
 							'severity' => array( 'type' => 'string' ),
 							'rule'     => array( 'type' => 'string' ),
 							'message'  => array( 'type' => 'string' ),
@@ -110,24 +127,24 @@ class EMCP_Tools_PHP_Snippet_Abilities {
 		return array(
 			'title'    => array(
 				'type'        => 'string',
-				'description' => __( 'A label for the snippet.', 'emcp-tools' ),
+				self::STR_DESCRIPTION => __( 'A label for the snippet.', 'emcp-tools' ),
 			),
 			'code'     => array(
 				'type'        => 'string',
-				'description' => __( 'The PHP code (no <?php tags needed). Runs inside an isolated function. Use return or echo for shortcode output.', 'emcp-tools' ),
+				self::STR_DESCRIPTION => __( 'The PHP code (no <?php tags needed). Runs inside an isolated function. Use return or echo for shortcode output.', 'emcp-tools' ),
 			),
 			'context'  => array(
 				'type'        => 'string',
 				'enum'        => array( 'shortcode', 'hook', 'both' ),
-				'description' => __( 'How the snippet runs: "shortcode" via [emcp_snippet id="N"], "hook" on a WordPress action, or "both". Default: shortcode.', 'emcp-tools' ),
+				self::STR_DESCRIPTION => __( 'How the snippet runs: "shortcode" via [emcp_snippet id="N"], "hook" on a WordPress action, or "both". Default: shortcode.', 'emcp-tools' ),
 			),
 			'hook'     => array(
 				'type'        => 'string',
-				'description' => __( 'WordPress action to attach to when context is hook/both (e.g. wp_footer, init).', 'emcp-tools' ),
+				self::STR_DESCRIPTION => __( 'WordPress action to attach to when context is hook/both (e.g. wp_footer, init).', 'emcp-tools' ),
 			),
 			'priority' => array(
 				'type'        => 'integer',
-				'description' => __( 'Hook priority (default 10).', 'emcp-tools' ),
+				self::STR_DESCRIPTION => __( 'Hook priority (default 10).', 'emcp-tools' ),
 			),
 		);
 	}
@@ -140,8 +157,8 @@ class EMCP_Tools_PHP_Snippet_Abilities {
 	private function snippet_output_schema(): array {
 		return array(
 			'type'       => 'object',
-			'properties' => array(
-				'snippet_id' => array( 'type' => 'integer' ),
+			self::STR_PROPERTIES => array(
+				self::STR_SNIPPET_ID => array( 'type' => 'integer' ),
 				'title'      => array( 'type' => 'string' ),
 				'status'     => array( 'type' => 'string' ),
 				'context'    => array( 'type' => 'string' ),
@@ -150,7 +167,7 @@ class EMCP_Tools_PHP_Snippet_Abilities {
 				'shortcode'  => array( 'type' => 'string' ),
 				'code'       => array( 'type' => 'string' ),
 				'last_error' => array( 'type' => 'string' ),
-				'validation' => $this->validation_schema(),
+				self::STR_VALIDATION => $this->validation_schema(),
 			),
 		);
 	}
@@ -164,24 +181,24 @@ class EMCP_Tools_PHP_Snippet_Abilities {
 			'emcp-tools/validate-php-snippet',
 			array(
 				'label'               => __( 'Validate PHP Snippet', 'emcp-tools' ),
-				'description'         => __( 'Statically checks PHP snippet code WITHOUT storing or running it: confirms it parses, then scans for dangerous constructs (code execution, shell, file writes, network, obfuscation, destructive SQL). Returns a report of critical (blocking) and warning findings. Use this to iterate before create-php-snippet.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Statically checks PHP snippet code WITHOUT storing or running it: confirms it parses, then scans for dangerous constructs (code execution, shell, file writes, network, obfuscation, destructive SQL). Returns a report of critical (blocking) and warning findings. Use this to iterate before create-php-snippet.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_validate' ),
-				'permission_callback' => array( $this, 'check_read_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_validate' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_READ_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'code' => array(
 							'type'        => 'string',
-							'description' => __( 'The PHP code to validate.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'The PHP code to validate.', 'emcp-tools' ),
 						),
 					),
 					'required'   => array( 'code' ),
 				),
-				'output_schema'       => $this->validation_schema(),
+				self::STR_OUTPUT_SCHEMA       => $this->validation_schema(),
 				'meta'                => array(
-					'annotations'  => array( 'readonly' => true, 'destructive' => false, 'idempotent' => true ),
-					'show_in_rest' => true,
+					self::STR_ANNOTATIONS  => array( 'readonly' => true, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => true ),
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -205,19 +222,19 @@ class EMCP_Tools_PHP_Snippet_Abilities {
 			'emcp-tools/create-php-snippet',
 			array(
 				'label'               => __( 'Create PHP Snippet (draft)', 'emcp-tools' ),
-				'description'         => __( 'Creates a PHP snippet as an INACTIVE DRAFT. It does NOT run: a site administrator must review and activate it in EMCP Tools → Sandbox before it executes. The code is validated first and rejected if it trips a critical security finding (the findings are returned so you can fix it).', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Creates a PHP snippet as an INACTIVE DRAFT. It does NOT run: a site administrator must review and activate it in EMCP Tools → Sandbox before it executes. The code is validated first and rejected if it trips a critical security finding (the findings are returned so you can fix it).', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_create' ),
-				'permission_callback' => array( $this, 'check_edit_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_create' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_EDIT_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => $this->snippet_input_props(),
+					self::STR_PROPERTIES => $this->snippet_input_props(),
 					'required'   => array( 'code' ),
 				),
-				'output_schema'       => $this->snippet_output_schema(),
+				self::STR_OUTPUT_SCHEMA       => $this->snippet_output_schema(),
 				'meta'                => array(
-					'annotations'  => array( 'readonly' => false, 'destructive' => false, 'idempotent' => false ),
-					'show_in_rest' => true,
+					self::STR_ANNOTATIONS  => array( 'readonly' => false, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => false ),
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -241,22 +258,22 @@ class EMCP_Tools_PHP_Snippet_Abilities {
 			'emcp-tools/update-php-snippet',
 			array(
 				'label'               => __( 'Update PHP Snippet', 'emcp-tools' ),
-				'description'         => __( 'Updates a snippet\'s code or settings. Re-validates and rejects critical findings. If the snippet is currently active it is re-compiled (or demoted to draft if it no longer passes). Activation still requires an admin.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Updates a snippet\'s code or settings. Re-validates and rejects critical findings. If the snippet is currently active it is re-compiled (or demoted to draft if it no longer passes). Activation still requires an admin.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_update' ),
-				'permission_callback' => array( $this, 'check_edit_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_update' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_EDIT_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array_merge(
-						array( 'snippet_id' => array( 'type' => 'integer', 'description' => __( 'The snippet ID.', 'emcp-tools' ) ) ),
+					self::STR_PROPERTIES => array_merge(
+						array( self::STR_SNIPPET_ID => array( 'type' => 'integer', self::STR_DESCRIPTION => __( self::STR_THE_SNIPPET_ID, 'emcp-tools' ) ) ),
 						$this->snippet_input_props()
 					),
-					'required'   => array( 'snippet_id' ),
+					'required'   => array( self::STR_SNIPPET_ID ),
 				),
-				'output_schema'       => $this->snippet_output_schema(),
+				self::STR_OUTPUT_SCHEMA       => $this->snippet_output_schema(),
 				'meta'                => array(
-					'annotations'  => array( 'readonly' => false, 'destructive' => false, 'idempotent' => false ),
-					'show_in_rest' => true,
+					self::STR_ANNOTATIONS  => array( 'readonly' => false, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => false ),
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -267,9 +284,9 @@ class EMCP_Tools_PHP_Snippet_Abilities {
 	 * @return array|\WP_Error
 	 */
 	public function execute_update( $input ) {
-		$id = isset( $input['snippet_id'] ) ? absint( $input['snippet_id'] ) : 0;
+		$id = isset( $input[self::STR_SNIPPET_ID] ) ? absint( $input[self::STR_SNIPPET_ID] ) : 0;
 		if ( ! $id ) {
-			return new \WP_Error( 'missing_id', __( 'snippet_id is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_ID, __( self::STR_SNIPPET_ID_IS_REQUIRED, 'emcp-tools' ) );
 		}
 		$result = EMCP_Tools_PHP_Snippet_Store::update( $id, is_array( $input ) ? $input : array() );
 		return $this->normalize_write_result( $result, 'updated' );
@@ -284,19 +301,19 @@ class EMCP_Tools_PHP_Snippet_Abilities {
 			'emcp-tools/get-php-snippet',
 			array(
 				'label'               => __( 'Get PHP Snippet', 'emcp-tools' ),
-				'description'         => __( 'Returns a snippet: its code, status (draft/active), run context, shortcode, and the latest validation report.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Returns a snippet: its code, status (draft/active), run context, shortcode, and the latest validation report.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_get' ),
-				'permission_callback' => array( $this, 'check_read_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_get' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_READ_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array( 'snippet_id' => array( 'type' => 'integer', 'description' => __( 'The snippet ID.', 'emcp-tools' ) ) ),
-					'required'   => array( 'snippet_id' ),
+					self::STR_PROPERTIES => array( self::STR_SNIPPET_ID => array( 'type' => 'integer', self::STR_DESCRIPTION => __( self::STR_THE_SNIPPET_ID, 'emcp-tools' ) ) ),
+					'required'   => array( self::STR_SNIPPET_ID ),
 				),
-				'output_schema'       => $this->snippet_output_schema(),
+				self::STR_OUTPUT_SCHEMA       => $this->snippet_output_schema(),
 				'meta'                => array(
-					'annotations'  => array( 'readonly' => true, 'destructive' => false, 'idempotent' => true ),
-					'show_in_rest' => true,
+					self::STR_ANNOTATIONS  => array( 'readonly' => true, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => true ),
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -307,9 +324,9 @@ class EMCP_Tools_PHP_Snippet_Abilities {
 	 * @return array|\WP_Error
 	 */
 	public function execute_get( $input ) {
-		$id = isset( $input['snippet_id'] ) ? absint( $input['snippet_id'] ) : 0;
+		$id = isset( $input[self::STR_SNIPPET_ID] ) ? absint( $input[self::STR_SNIPPET_ID] ) : 0;
 		if ( ! $id ) {
-			return new \WP_Error( 'missing_id', __( 'snippet_id is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_ID, __( self::STR_SNIPPET_ID_IS_REQUIRED, 'emcp-tools' ) );
 		}
 		return EMCP_Tools_PHP_Snippet_Store::get( $id );
 	}
@@ -323,30 +340,30 @@ class EMCP_Tools_PHP_Snippet_Abilities {
 			'emcp-tools/list-php-snippets',
 			array(
 				'label'               => __( 'List PHP Snippets', 'emcp-tools' ),
-				'description'         => __( 'Lists PHP snippets with their status (draft/active), run context, and shortcode.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Lists PHP snippets with their status (draft/active), run context, and shortcode.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_list' ),
-				'permission_callback' => array( $this, 'check_read_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_list' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_READ_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'status' => array(
 							'type'        => 'string',
 							'enum'        => array( 'active', 'draft', 'any' ),
-							'description' => __( 'Filter by status. Default: any.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Filter by status. Default: any.', 'emcp-tools' ),
 						),
 					),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'count'    => array( 'type' => 'integer' ),
 						'snippets' => array( 'type' => 'array', 'items' => array( 'type' => 'object' ) ),
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array( 'readonly' => true, 'destructive' => false, 'idempotent' => true ),
-					'show_in_rest' => true,
+					self::STR_ANNOTATIONS  => array( 'readonly' => true, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => true ),
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -374,25 +391,25 @@ class EMCP_Tools_PHP_Snippet_Abilities {
 			'emcp-tools/delete-php-snippet',
 			array(
 				'label'               => __( 'Delete PHP Snippet', 'emcp-tools' ),
-				'description'         => __( 'Permanently deletes a PHP snippet and removes its sandbox file.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Permanently deletes a PHP snippet and removes its sandbox file.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_delete' ),
-				'permission_callback' => array( $this, 'check_edit_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_delete' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_EDIT_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array( 'snippet_id' => array( 'type' => 'integer', 'description' => __( 'The snippet ID.', 'emcp-tools' ) ) ),
-					'required'   => array( 'snippet_id' ),
+					self::STR_PROPERTIES => array( self::STR_SNIPPET_ID => array( 'type' => 'integer', self::STR_DESCRIPTION => __( self::STR_THE_SNIPPET_ID, 'emcp-tools' ) ) ),
+					'required'   => array( self::STR_SNIPPET_ID ),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'success'    => array( 'type' => 'boolean' ),
-						'snippet_id' => array( 'type' => 'integer' ),
+						self::STR_SNIPPET_ID => array( 'type' => 'integer' ),
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array( 'readonly' => false, 'destructive' => true, 'idempotent' => false ),
-					'show_in_rest' => true,
+					self::STR_ANNOTATIONS  => array( 'readonly' => false, self::STR_DESTRUCTIVE => true, self::STR_IDEMPOTENT => false ),
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -403,9 +420,9 @@ class EMCP_Tools_PHP_Snippet_Abilities {
 	 * @return array|\WP_Error
 	 */
 	public function execute_delete( $input ) {
-		$id = isset( $input['snippet_id'] ) ? absint( $input['snippet_id'] ) : 0;
+		$id = isset( $input[self::STR_SNIPPET_ID] ) ? absint( $input[self::STR_SNIPPET_ID] ) : 0;
 		if ( ! $id ) {
-			return new \WP_Error( 'missing_id', __( 'snippet_id is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_ID, __( self::STR_SNIPPET_ID_IS_REQUIRED, 'emcp-tools' ) );
 		}
 		return EMCP_Tools_PHP_Snippet_Store::delete( $id );
 	}
@@ -431,7 +448,7 @@ class EMCP_Tools_PHP_Snippet_Abilities {
 				return array(
 					'success'    => false,
 					'reason'     => $result->get_error_message(),
-					'validation' => is_array( $data ) && isset( $data['validation'] ) ? $data['validation'] : array(),
+					self::STR_VALIDATION => is_array( $data ) && isset( $data[self::STR_VALIDATION] ) ? $data[self::STR_VALIDATION] : array(),
 				);
 			}
 			return $result;

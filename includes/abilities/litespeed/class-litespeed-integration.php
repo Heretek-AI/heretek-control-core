@@ -4,7 +4,9 @@ defined( 'ABSPATH' ) || exit;
 
 final class EMCP_Tools_Litespeed_Integration {
 
-	public static function operations(): array {
+	private const STR_PROPERTIES = 'properties';
+    private const STR_ADDITIONALPROPERTIES = 'additionalProperties';
+    public static function operations(): array {
 		return array(
 			'status' => array( 'read', '', array(), array() ),
 			'purge-path' => array( 'write', '', array( 'path' ), array( 'path' ) ),
@@ -23,7 +25,7 @@ final class EMCP_Tools_Litespeed_Integration {
 		$fields = $op[2];
 		$required = $op[3];
 		if ( 'write' === $op[0] ) { $fields = array_merge( $fields, array( 'confirm', 'dry_run' ) ); $required[] = 'confirm'; }
-		return array( 'type' => 'object', 'properties' => array_intersect_key( self::fields(), array_flip( $fields ) ), 'required' => $required, 'additionalProperties' => false );
+		return array( 'type' => 'object', self::STR_PROPERTIES => array_intersect_key( self::fields(), array_flip( $fields ) ), 'required' => $required, self::STR_ADDITIONALPROPERTIES => false );
 	}
 
 	public function get_ability_names(): array {
@@ -40,10 +42,10 @@ final class EMCP_Tools_Litespeed_Integration {
 				'category' => 'emcp-tools',
 				'permission_callback' => array( $this, 'permission' ),
 				'execute_callback' => array( $this, 'run_' . $mode ),
-				'input_schema' => array( 'type' => 'object', 'properties' => array(
+				'input_schema' => array( 'type' => 'object', self::STR_PROPERTIES => array(
 					'operation' => array( 'type' => 'string' ),
-					'arguments' => array( 'type' => 'object', 'properties' => self::fields(), 'additionalProperties' => false ),
-				), 'additionalProperties' => false ),
+					'arguments' => array( 'type' => 'object', self::STR_PROPERTIES => self::fields(), self::STR_ADDITIONALPROPERTIES => false ),
+				), self::STR_ADDITIONALPROPERTIES => false ),
 				'meta' => array( 'show_in_rest' => true, 'annotations' => array( 'readonly' => 'read' === $mode, 'destructive' => 'write' === $mode, 'idempotent' => 'read' === $mode ) ),
 			) );
 		}

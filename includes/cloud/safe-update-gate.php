@@ -5,7 +5,7 @@ if ( 0 !== strpos( basename( __DIR__ ), '.emcp-update-' ) ) { exit; }
 if ( defined( 'EMCP_UPDATE_INTERNAL' ) && EMCP_UPDATE_INTERNAL ) { return; }
 try {
 	// A failed require is a fatal, not an exception, so check the file first.
-	if ( ! is_file( __DIR__ . '/runtime.php' ) ) { throw new RuntimeException( 'runtime_missing' ); }
+	if ( ! is_file( __DIR__ . '/runtime.php' ) ) { throw new \EMCP_Tools_Runtime_Exception( 'runtime_missing' ); }
 	require_once __DIR__ . '/runtime.php';
 	// Past the deadline, a window that changed nothing reopens the site by itself.
 	$emcp_update_state = EMCP_Update_Runtime::expire( __DIR__ );

@@ -29,7 +29,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_SVG_Support_Module extends EMCP_Tools_Module {
 
-	const ID     = 'svg-support';
+	private const STR_ADMIN_ONLY = 'admin_only';
+    private const STR_EMCP_SVG_THUMBNAILS = 'emcp-svg-thumbnails';
+    const ID     = 'svg-support';
 	const PREFIX = 'emcp_tools_module_svg_support_';
 
 	public function id(): string {
@@ -76,7 +78,7 @@ class EMCP_Tools_SVG_Support_Module extends EMCP_Tools_Module {
 	/** Labelled drawer fields (spec 8.4). */
 	public function settings_schema(): array {
 		return array(
-			array( 'key' => self::PREFIX . 'admin_only', 'type' => 'toggle', 'label' => __( 'Administrators only', 'emcp-tools' ), 'help' => __( 'Only administrators may upload SVG files.', 'emcp-tools' ) ),
+			array( 'key' => self::PREFIX . self::STR_ADMIN_ONLY, 'type' => 'toggle', 'label' => __( 'Administrators only', 'emcp-tools' ), 'help' => __( 'Only administrators may upload SVG files.', 'emcp-tools' ) ),
 		);
 	}
 
@@ -96,7 +98,7 @@ class EMCP_Tools_SVG_Support_Module extends EMCP_Tools_Module {
 			return '1' === (string) $v ? '1' : '0';
 		};
 		return array(
-			self::PREFIX . 'admin_only' => array(
+			self::PREFIX . self::STR_ADMIN_ONLY => array(
 				'type'              => 'string',
 				'default'           => '0',
 				'sanitize_callback' => $bool,
@@ -106,7 +108,7 @@ class EMCP_Tools_SVG_Support_Module extends EMCP_Tools_Module {
 
 	/** The capability required to upload an SVG, honoring the admin-only toggle + a filter. */
 	public function required_capability(): string {
-		$admin_only = '1' === (string) get_option( self::PREFIX . 'admin_only', '0' );
+		$admin_only = '1' === (string) get_option( self::PREFIX . self::STR_ADMIN_ONLY, '0' );
 		$cap        = $admin_only ? 'manage_options' : 'upload_files';
 		/**
 		 * Filter the capability required to upload an SVG.
@@ -188,18 +190,18 @@ class EMCP_Tools_SVG_Support_Module extends EMCP_Tools_Module {
 
 	/** Make SVG thumbnails render in the Media Library grid/list. */
 	public function media_thumbnail_css(): void {
-		wp_register_style( 'emcp-svg-thumbnails', false, array(), EMCP_TOOLS_VERSION );
-		wp_enqueue_style( 'emcp-svg-thumbnails' );
-		wp_add_inline_style( 'emcp-svg-thumbnails', '.attachment .thumbnail img[src$=".svg"],.media-icon img[src$=".svg"],td.column-title img[src$=".svg"]{width:100%;height:auto;}' );
+		wp_register_style( self::STR_EMCP_SVG_THUMBNAILS, false, array(), EMCP_TOOLS_VERSION );
+		wp_enqueue_style( self::STR_EMCP_SVG_THUMBNAILS );
+		wp_add_inline_style( self::STR_EMCP_SVG_THUMBNAILS, '.attachment .thumbnail img[src$=".svg"],.media-icon img[src$=".svg"],td.column-title img[src$=".svg"]{width:100%;height:auto;}' );
 	}
 
 	/** Render the card knobs. */
 	public function render_settings(): void {
-		$admin_only = '1' === (string) get_option( self::PREFIX . 'admin_only', '0' );
+		$admin_only = '1' === (string) get_option( self::PREFIX . self::STR_ADMIN_ONLY, '0' );
 		if ( self::svg_already_supported() ) {
 			echo '<p class="description">' . esc_html__( 'SVG uploads are already enabled on this site (e.g. by Elementor or another plugin). This module will still sanitize SVGs when active.', 'emcp-tools' ) . '</p>';
 		}
-		echo '<label><input type="checkbox" name="' . esc_attr( self::PREFIX . 'admin_only' ) . '" value="1" ' . checked( $admin_only, true, false ) . ' /> ';
+		echo '<label><input type="checkbox" name="' . esc_attr( self::PREFIX . self::STR_ADMIN_ONLY ) . '" value="1" ' . checked( $admin_only, true, false ) . ' /> ';
 		echo esc_html__( 'Restrict SVG uploads to administrators only', 'emcp-tools' ) . '</label>';
 	}
 }

@@ -21,7 +21,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Atomic_Props {
 
-	/**
+	private const STR_DESTINATION = 'destination';
+    private const STR_ELEMENTOR_PLUGIN = '\Elementor\Plugin';
+    /**
 	 * Elements Elementor treats as rich-text nodes inside an `html-v3` value.
 	 *
 	 * Read from Elementor's own INLINE_ELEMENTS set (editor-props, 4.2). Anything
@@ -391,7 +393,7 @@ class EMCP_Tools_Atomic_Props {
 	 */
 	public static function link( string $url, bool $target_blank = false ): array {
 		$link_value = array(
-			'destination' => self::url( $url ),
+			self::STR_DESTINATION => self::url( $url ),
 			'tag'         => self::string( 'a' ),
 		);
 
@@ -567,7 +569,7 @@ class EMCP_Tools_Atomic_Props {
 	 * @return array<string, object>
 	 */
 	private static function load_props_schema( string $widget_type ): array {
-		if ( '' === $widget_type || ! class_exists( '\Elementor\Plugin' ) ) {
+		if ( '' === $widget_type || ! class_exists( self::STR_ELEMENTOR_PLUGIN ) ) {
 			return array();
 		}
 
@@ -835,6 +837,8 @@ class EMCP_Tools_Atomic_Props {
 					return $content['value'];
 				}
 				return is_string( $content ) ? $content : null;
+            default:
+                break;
 		}
 		return null;
 	}
@@ -969,14 +973,14 @@ class EMCP_Tools_Atomic_Props {
 
 		// Legacy and shorthand key names, mapped onto the atomic shape.
 		$aliases = array(
-			'destination'   => array( 'url', 'href', 'link' ),
+			self::STR_DESTINATION   => array( 'url', 'href', 'link' ),
 			'isTargetBlank' => array( 'is_external', 'target_blank', 'targetBlank' ),
 			'content'       => array( 'text', 'title', 'html' ),
 		);
 
 		// A bare scalar belongs in the shape's principal field.
 		if ( ! is_array( $value ) ) {
-			foreach ( array( 'content', 'destination', 'url', 'value' ) as $primary ) {
+			foreach ( array( 'content', self::STR_DESTINATION, 'url', 'value' ) as $primary ) {
 				if ( isset( $shape[ $primary ] ) ) {
 					$value = array( $primary => $value );
 					break;
@@ -1080,8 +1084,8 @@ class EMCP_Tools_Atomic_Props {
 					return $value;
 
 				case 'link':
-					if ( is_array( $value ) && isset( $value['destination'] ) ) {
-						return self::unwrap( $value['destination'] );
+					if ( is_array( $value ) && isset( $value[self::STR_DESTINATION] ) ) {
+						return self::unwrap( $value[self::STR_DESTINATION] );
 					}
 					return $value;
 
@@ -1157,7 +1161,7 @@ class EMCP_Tools_Atomic_Props {
 	 * @return bool True if atomic element types are registered/available.
 	 */
 	public static function is_atomic_supported(): bool {
-		if ( class_exists( '\Elementor\Plugin' ) && method_exists( '\Elementor\Plugin', 'instance' ) ) {
+		if ( class_exists( self::STR_ELEMENTOR_PLUGIN ) && method_exists( self::STR_ELEMENTOR_PLUGIN, 'instance' ) ) {
 			$elementor = \Elementor\Plugin::instance();
 
 			// Primary, authoritative signal: the atomic element types are
@@ -1214,7 +1218,7 @@ class EMCP_Tools_Atomic_Props {
 	 * @return bool True if the `container` element type will render on this site.
 	 */
 	public static function is_container_supported(): bool {
-		if ( ! class_exists( '\Elementor\Plugin' ) || ! method_exists( '\Elementor\Plugin', 'instance' ) ) {
+		if ( ! class_exists( self::STR_ELEMENTOR_PLUGIN ) || ! method_exists( self::STR_ELEMENTOR_PLUGIN, 'instance' ) ) {
 			// Elementor absent (e.g. unit stubs): don't block — callers that need
 			// Elementor already guard on it elsewhere.
 			return true;

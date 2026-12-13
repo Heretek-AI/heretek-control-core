@@ -11,7 +11,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class EMCP_Tools_Admin_REST_Static_Site extends EMCP_Tools_Admin_REST_Controller {
 
-	public function register_routes(): void {
+	private const STR_STATIC_SITE = 'static-site';
+    private const STR_GENERATION = 'generation';
+    public function register_routes(): void {
 		$this->route( 'static-site/settings', array( 'methods' => 'POST', 'callback' => array( $this, 'save_settings' ) ) );
 		$this->route( 'static-site/pages', array( 'methods' => 'GET', 'callback' => array( $this, 'pages' ) ) );
 		$this->route( 'static-site/build/step', array( 'methods' => 'POST', 'callback' => array( $this, 'step' ) ) );
@@ -22,15 +24,15 @@ final class EMCP_Tools_Admin_REST_Static_Site extends EMCP_Tools_Admin_REST_Cont
 		$this->route( 'static-site/serve/check', array( 'methods' => 'POST', 'callback' => array( $this, 'serve_check' ) ) );
 		$this->route( 'static-site/serve/purge', array( 'methods' => 'POST', 'callback' => array( $this, 'purge' ) ) );
 		$this->route( 'static-site/download/(?P<generation>[a-f0-9-]{36})', array( 'methods' => 'GET', 'callback' => array( $this, 'download' ) ) );
-		$this->route( 'static-site', array( 'methods' => 'GET', 'callback' => array( $this, 'get' ) ) );
+		$this->route( self::STR_STATIC_SITE, array( 'methods' => 'GET', 'callback' => array( $this, 'get' ) ) );
 	}
 
 	public static function register_screen(): void {
 		EMCP_Tools_Admin_Screens::register(
-			'static-site',
+			self::STR_STATIC_SITE,
 			array(
 				'script' => 'screen-static-site',
-				'tabs'   => array( 'static-site' ),
+				'tabs'   => array( self::STR_STATIC_SITE ),
 				'boot'   => static fn(): array => EMCP_Tools_Admin_Static_Site_Data::payload(),
 			)
 		);
@@ -41,7 +43,7 @@ final class EMCP_Tools_Admin_REST_Static_Site extends EMCP_Tools_Admin_REST_Cont
 	}
 
 	private static function gen( $request ): string {
-		$g = (string) $request->get_param( 'generation' );
+		$g = (string) $request->get_param( self::STR_GENERATION );
 		return preg_match( '/^[a-f0-9-]{36}$/', $g ) ? $g : '';
 	}
 
@@ -123,9 +125,9 @@ final class EMCP_Tools_Admin_REST_Static_Site extends EMCP_Tools_Admin_REST_Cont
 	}
 
 	public function download( $request ) {
-		$gen     = self::route_param( $request, 'generation' );
+		$gen     = self::route_param( $request, self::STR_GENERATION );
 		$current = (array) ( new EMCP_Tools_Static_Site_Store() )->state( 'current' );
-		if ( ( $current['generation'] ?? '' ) !== $gen || empty( $current['zip'] ) || ! preg_match( '/^gen-[a-f0-9]{32}$/', (string) ( $current['dir'] ?? '' ) ) ) {
+		if ( ( $current[self::STR_GENERATION] ?? '' ) !== $gen || empty( $current['zip'] ) || ! preg_match( '/^gen-[a-f0-9]{32}$/', (string) ( $current['dir'] ?? '' ) ) ) {
 			return new WP_Error( 'not_found', __( 'This ZIP is no longer available.', 'emcp-tools' ), array( 'status' => 404 ) );
 		}
 		$file = EMCP_Tools_Static_Site_Module::base_dir() . '/' . $current['dir'] . '/zips/' . basename( (string) $current['zip'] );

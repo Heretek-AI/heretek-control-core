@@ -16,7 +16,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class EMCP_Tools_Admin_Dashboard_Data {
 
-	const RANGES     = array( 7, 14, 30 );
+	private const STR_UPDATE_AVAILABLE = 'update_available';
+    private const STR_ADMIN_PHP_PAGE = 'admin.php?page=';
+    private const STR_WP_ACADEMY = 'WP Academy';
+    const RANGES     = array( 7, 14, 30 );
 	const CLIENT_TTL = 86400;
 	const TUTORIALS  = 'https://emcptools.com/tutorials';
 
@@ -225,7 +228,7 @@ final class EMCP_Tools_Admin_Dashboard_Data {
 			: array(
 				'current'          => EMCP_TOOLS_VERSION,
 				'latest'           => EMCP_TOOLS_VERSION,
-				'update_available' => false,
+				self::STR_UPDATE_AVAILABLE => false,
 				'update_url'       => admin_url( 'plugins.php' ),
 			);
 		$client   = '' !== $clients['method'] ? $clients['latest'] . ' · ' . $clients['method'] : $clients['latest'];
@@ -253,10 +256,10 @@ final class EMCP_Tools_Admin_Dashboard_Data {
 			'version' => array(
 				'current' => (string) $ver['current'],
 				'latest'  => (string) $ver['latest'],
-				'update'  => (bool) $ver['update_available'],
+				'update'  => (bool) $ver[self::STR_UPDATE_AVAILABLE],
 				'url'     => (string) $ver['update_url'],
 				'label'   => 'v' . $ver['current'],
-				'sub'     => $ver['update_available']
+				'sub'     => $ver[self::STR_UPDATE_AVAILABLE]
 					/* translators: %s: the newer version. */
 					? sprintf( __( 'v%s is ready to install', 'emcp-tools' ), $ver['latest'] )
 					: __( 'You\'re on the latest version', 'emcp-tools' ),
@@ -280,7 +283,7 @@ final class EMCP_Tools_Admin_Dashboard_Data {
 
 	/** "Jump to a feature" entries, gated like the sidebar. */
 	public function features(): array {
-		$page    = admin_url( 'admin.php?page=' . EMCP_Tools_Admin::PAGE_SLUG );
+		$page    = admin_url( self::STR_ADMIN_PHP_PAGE . EMCP_Tools_Admin::PAGE_SLUG );
 		$premium = function_exists( 'emcp_tools_fs' ) && emcp_tools_fs()->can_use_premium_code();
 		$admin   = $this->admin;
 		$list    = array(
@@ -314,9 +317,9 @@ final class EMCP_Tools_Admin_Dashboard_Data {
 	/** Three featured video guides. */
 	public static function videos(): array {
 		$list = array(
-			array( 'Build a Full WordPress Site Without Touching Elementor', 'WP Academy', 'KkOioXKT_Eo' ),
-			array( 'Create Elementor Landing Pages FAST with Claude and MCP Server', 'WP Academy', 'tXCpGa-hqxk' ),
-			array( 'How to Use Elementor MCP with Open Models (DeepSeek, Kimi, MiniMax)', 'WP Academy', 'wAEJORy5eek' ),
+			array( 'Build a Full WordPress Site Without Touching Elementor', self::STR_WP_ACADEMY, 'KkOioXKT_Eo' ),
+			array( 'Create Elementor Landing Pages FAST with Claude and MCP Server', self::STR_WP_ACADEMY, 'tXCpGa-hqxk' ),
+			array( 'How to Use Elementor MCP with Open Models (DeepSeek, Kimi, MiniMax)', self::STR_WP_ACADEMY, 'wAEJORy5eek' ),
 		);
 		$out  = array();
 		foreach ( $list as $v ) {
@@ -357,7 +360,7 @@ final class EMCP_Tools_Admin_Dashboard_Data {
 				'title' => __( 'Changelog', 'emcp-tools' ),
 				/* translators: %s: plugin version. */
 				'desc'  => sprintf( __( 'What\'s new in %s', 'emcp-tools' ), EMCP_TOOLS_VERSION ),
-				'url'   => admin_url( 'admin.php?page=' . EMCP_Tools_Admin::PAGE_SLUG . '-changelog' ),
+				'url'   => admin_url( self::STR_ADMIN_PHP_PAGE . EMCP_Tools_Admin::PAGE_SLUG . '-changelog' ),
 			),
 		);
 	}
@@ -374,7 +377,7 @@ final class EMCP_Tools_Admin_Dashboard_Data {
 	 */
 	public function payload( ?int $now = null ): array {
 		$premium   = function_exists( 'emcp_tools_fs' ) && emcp_tools_fs()->can_use_premium_code();
-		$page      = admin_url( 'admin.php?page=' . EMCP_Tools_Admin::PAGE_SLUG );
+		$page      = admin_url( self::STR_ADMIN_PHP_PAGE . EMCP_Tools_Admin::PAGE_SLUG );
 		$connected = class_exists( 'EMCP_Tools_Cloud' ) && EMCP_Tools_Cloud::is_connected();
 		return array(
 			'header'     => array(

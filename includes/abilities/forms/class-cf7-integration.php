@@ -31,7 +31,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_CF7_Integration extends EMCP_Tools_Form_Integration {
 
-	/**
+	private const STR_MISSING_ARGUMENT = 'missing_argument';
+    private const STR_ADDITIONAL_SETTINGS = 'additional_settings';
+    private const STR_NOTIFICATION = 'notification';
+    /**
 	 * @return string
 	 */
 	public function id(): string {
@@ -118,7 +121,7 @@ class EMCP_Tools_CF7_Integration extends EMCP_Tools_Form_Integration {
 	private function form( array $args ) {
 		$id = isset( $args['form_id'] ) ? absint( $args['form_id'] ) : 0;
 		if ( ! $id ) {
-			return new WP_Error( 'missing_argument', __( 'Missing required argument: form_id.', 'emcp-tools' ), array( 'status' => 400 ) );
+			return new WP_Error( self::STR_MISSING_ARGUMENT, __( 'Missing required argument: form_id.', 'emcp-tools' ), array( 'status' => 400 ) );
 		}
 		$form = \WPCF7_ContactForm::get_instance( $id );
 		if ( ! $form ) {
@@ -169,7 +172,7 @@ class EMCP_Tools_CF7_Integration extends EMCP_Tools_Form_Integration {
 			'mail'                => $form->prop( 'mail' ),
 			'mail_2'              => $form->prop( 'mail_2' ),
 			'messages'            => $form->prop( 'messages' ),
-			'additional_settings' => $form->prop( 'additional_settings' ),
+			self::STR_ADDITIONAL_SETTINGS => $form->prop( self::STR_ADDITIONAL_SETTINGS ),
 		);
 	}
 
@@ -201,7 +204,7 @@ class EMCP_Tools_CF7_Integration extends EMCP_Tools_Form_Integration {
 		}
 		return array(
 			'messages'            => $form->prop( 'messages' ),
-			'additional_settings' => $form->prop( 'additional_settings' ),
+			self::STR_ADDITIONAL_SETTINGS => $form->prop( self::STR_ADDITIONAL_SETTINGS ),
 		);
 	}
 
@@ -214,20 +217,20 @@ class EMCP_Tools_CF7_Integration extends EMCP_Tools_Form_Integration {
 		if ( is_wp_error( $form ) ) {
 			return $form;
 		}
-		$which = isset( $args['notification'] ) ? (string) $args['notification'] : 'mail';
+		$which = isset( $args[self::STR_NOTIFICATION] ) ? (string) $args[self::STR_NOTIFICATION] : 'mail';
 		if ( ! in_array( $which, array( 'mail', 'mail_2' ), true ) ) {
 			return new WP_Error( 'invalid_argument', __( 'notification must be "mail" or "mail_2".', 'emcp-tools' ), array( 'status' => 400 ) );
 		}
 		$patch = ( isset( $args['mail'] ) && is_array( $args['mail'] ) ) ? $args['mail'] : array();
 		if ( ! $patch ) {
-			return new WP_Error( 'missing_argument', __( 'Missing required argument: mail (object of fields to change).', 'emcp-tools' ), array( 'status' => 400 ) );
+			return new WP_Error( self::STR_MISSING_ARGUMENT, __( 'Missing required argument: mail (object of fields to change).', 'emcp-tools' ), array( 'status' => 400 ) );
 		}
 		$current = $form->prop( $which );
 		$current = is_array( $current ) ? $current : array();
 		$merged  = array_merge( $current, $patch );
 		$form->set_properties( array( $which => $merged ) );
 		$form->save();
-		return array( 'updated' => true, 'notification' => $which, 'mail' => \WPCF7_ContactForm::get_instance( $form->id() )->prop( $which ) );
+		return array( 'updated' => true, self::STR_NOTIFICATION => $which, 'mail' => \WPCF7_ContactForm::get_instance( $form->id() )->prop( $which ) );
 	}
 
 	/**
@@ -241,7 +244,7 @@ class EMCP_Tools_CF7_Integration extends EMCP_Tools_Form_Integration {
 		}
 		$patch = ( isset( $args['messages'] ) && is_array( $args['messages'] ) ) ? $args['messages'] : array();
 		if ( ! $patch ) {
-			return new WP_Error( 'missing_argument', __( 'Missing required argument: messages (object of message keys to change).', 'emcp-tools' ), array( 'status' => 400 ) );
+			return new WP_Error( self::STR_MISSING_ARGUMENT, __( 'Missing required argument: messages (object of message keys to change).', 'emcp-tools' ), array( 'status' => 400 ) );
 		}
 		$current = $form->prop( 'messages' );
 		$current = is_array( $current ) ? $current : array();
@@ -260,12 +263,12 @@ class EMCP_Tools_CF7_Integration extends EMCP_Tools_Form_Integration {
 		if ( is_wp_error( $form ) ) {
 			return $form;
 		}
-		if ( ! isset( $args['additional_settings'] ) || ! is_string( $args['additional_settings'] ) ) {
-			return new WP_Error( 'missing_argument', __( 'Missing required argument: additional_settings (string).', 'emcp-tools' ), array( 'status' => 400 ) );
+		if ( ! isset( $args[self::STR_ADDITIONAL_SETTINGS] ) || ! is_string( $args[self::STR_ADDITIONAL_SETTINGS] ) ) {
+			return new WP_Error( self::STR_MISSING_ARGUMENT, __( 'Missing required argument: additional_settings (string).', 'emcp-tools' ), array( 'status' => 400 ) );
 		}
-		$form->set_properties( array( 'additional_settings' => (string) $args['additional_settings'] ) );
+		$form->set_properties( array( self::STR_ADDITIONAL_SETTINGS => (string) $args[self::STR_ADDITIONAL_SETTINGS] ) );
 		$form->save();
-		return array( 'updated' => true, 'additional_settings' => \WPCF7_ContactForm::get_instance( $form->id() )->prop( 'additional_settings' ) );
+		return array( 'updated' => true, self::STR_ADDITIONAL_SETTINGS => \WPCF7_ContactForm::get_instance( $form->id() )->prop( self::STR_ADDITIONAL_SETTINGS ) );
 	}
 
 	/**

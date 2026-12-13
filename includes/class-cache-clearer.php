@@ -25,7 +25,9 @@ defined( 'ABSPATH' ) || exit;
  */
 final class EMCP_Tools_Cache_Clearer {
 
-	const PURGED  = 'purged';
+	private const STR_LITESPEED_PURGE_ALL = 'litespeed_purge_all';
+    private const STR_EMCP_TOOLS = 'EMCP Tools';
+    const PURGED  = 'purged';
 	const QUEUED  = 'queued';
 	const SKIPPED = 'skipped';
 	const FAILED  = 'failed';
@@ -59,14 +61,14 @@ final class EMCP_Tools_Cache_Clearer {
 			),
 			'litespeed'        => array(
 				'label'  => 'LiteSpeed Cache',
-				'detect' => static fn() => defined( 'LSCWP_V' ) || has_action( 'litespeed_purge_all' ),
+				'detect' => static fn() => defined( 'LSCWP_V' ) || has_action( self::STR_LITESPEED_PURGE_ALL ),
 				'purge'  => static function ( bool $object_cache = false ) {
 					if ( $object_cache ) {
-						do_action( 'litespeed_purge_all', 'EMCP Tools' );
+						do_action( self::STR_LITESPEED_PURGE_ALL, self::STR_EMCP_TOOLS );
 					} elseif ( has_action( 'litespeed_purge_all_lscache' ) ) {
-						do_action( 'litespeed_purge_all_lscache', 'EMCP Tools' );
+						do_action( 'litespeed_purge_all_lscache', self::STR_EMCP_TOOLS );
 					} else {
-						do_action( 'litespeed_purge_all', 'EMCP Tools' );
+						do_action( self::STR_LITESPEED_PURGE_ALL, self::STR_EMCP_TOOLS );
 					}
 					return array( 'status' => self::QUEUED, 'detail' => 'LiteSpeed purges through a header on this response; pages update on their next request.' );
 				},

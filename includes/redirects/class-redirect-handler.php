@@ -20,7 +20,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Redirect_Handler {
 
-	/**
+	private const STR_REQUEST_URI = 'REQUEST_URI';
+    /**
 	 * Register the front-end hook (early, before 404 templating).
 	 */
 	public static function init(): void {
@@ -42,7 +43,7 @@ class EMCP_Tools_Redirect_Handler {
 		if ( function_exists( 'wp_is_json_request' ) && wp_is_json_request() ) {
 			return true;
 		}
-		$uri = isset( $_SERVER['REQUEST_URI'] ) && is_string( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
+		$uri = isset( $_SERVER[self::STR_REQUEST_URI] ) && is_string( $_SERVER[self::STR_REQUEST_URI] ) ? esc_url_raw( wp_unslash( $_SERVER[self::STR_REQUEST_URI] ) ) : '';
 		return (bool) preg_match( '#^(wp-admin|wp-json|wp-login\.php)#', ltrim( $uri, '/' ) );
 	}
 
@@ -53,7 +54,7 @@ class EMCP_Tools_Redirect_Handler {
 		if ( self::should_skip() || ! class_exists( 'EMCP_Tools_Redirect_Store' ) ) {
 			return;
 		}
-		$uri  = isset( $_SERVER['REQUEST_URI'] ) && is_string( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
+		$uri  = isset( $_SERVER[self::STR_REQUEST_URI] ) && is_string( $_SERVER[self::STR_REQUEST_URI] ) ? esc_url_raw( wp_unslash( $_SERVER[self::STR_REQUEST_URI] ) ) : '';
 		$path = EMCP_Tools_Redirect_Store::normalize_path( $uri );
 		if ( '/' === $path ) {
 			return;

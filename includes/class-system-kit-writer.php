@@ -27,7 +27,21 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_System_Kit_Writer {
 
-	/**
+	private const STR_TYPOGRAPHY = 'typography';
+    private const STR_CUSTOM_COLORS = 'custom_colors';
+    private const STR_CUSTOM_COLORS_ADDED = 'custom_colors_added';
+    private const STR_COLORS_APPLIED = 'colors_applied';
+    private const STR_TYPOGRAPHY_APPLIED = 'typography_applied';
+    private const STR_INSUFFICIENT_CAPABILITY = 'insufficient_capability';
+    private const STR_YOU_NEED_THE_MANAGE_OPTIONS_CAPA = 'You need the manage_options capability to apply brand kits.';
+    private const STR_SYSTEM_COLORS = 'system_colors';
+    private const STR_PERSIST_FAILED = 'persist_failed';
+    private const STR_SYSTEM_TYPOGRAPHY = 'system_typography';
+    private const STR_CUSTOM_TYPOGRAPHY = 'custom_typography';
+    private const STR_THEME_STYLE = 'theme_style';
+    private const STR_TYPOGRAPHY_2 = 'typography_';
+    private const STR_ELEMENTOR_PAGE_SETTINGS = '_elementor_page_settings';
+    /**
 	 * Prefix applied to the `_id` of every custom color a brand kit adds, so
 	 * the cleanup contract (§ 2.1.1) can distinguish kit-owned tokens from
 	 * tokens the site builder added by hand.
@@ -105,7 +119,7 @@ class EMCP_Tools_System_Kit_Writer {
 	 * @return array|WP_Error Summary of what was applied.
 	 */
 	public static function apply_kit( array $kit ) {
-		if ( empty( $kit['colors'] ) || ! is_array( $kit['colors'] ) || empty( $kit['typography'] ) || ! is_array( $kit['typography'] ) ) {
+		if ( empty( $kit['colors'] ) || ! is_array( $kit['colors'] ) || empty( $kit[self::STR_TYPOGRAPHY] ) || ! is_array( $kit[self::STR_TYPOGRAPHY] ) ) {
 			return new WP_Error( 'invalid_kit', __( 'This brand kit is missing its colors or typography data.', 'emcp-tools' ) );
 		}
 
@@ -116,23 +130,23 @@ class EMCP_Tools_System_Kit_Writer {
 		}
 
 		// 2) System typography.
-		$typo_result = self::replace_system_typography( $kit['typography'] );
+		$typo_result = self::replace_system_typography( $kit[self::STR_TYPOGRAPHY] );
 		if ( is_wp_error( $typo_result ) ) {
 			return $typo_result;
 		}
 
 		// 3) Optional named custom colors.
 		$custom_added = 0;
-		if ( ! empty( $kit['custom_colors'] ) && is_array( $kit['custom_colors'] ) ) {
-			$custom_result = self::replace_brand_custom_colors( $kit['custom_colors'] );
+		if ( ! empty( $kit[self::STR_CUSTOM_COLORS] ) && is_array( $kit[self::STR_CUSTOM_COLORS] ) ) {
+			$custom_result = self::replace_brand_custom_colors( $kit[self::STR_CUSTOM_COLORS] );
 			if ( is_wp_error( $custom_result ) ) {
 				return $custom_result;
 			}
-			$custom_added = (int) ( $custom_result['custom_colors_added'] ?? 0 );
+			$custom_added = (int) ( $custom_result[self::STR_CUSTOM_COLORS_ADDED] ?? 0 );
 		}
 
 		// 4) Theme Style defaults — the step that actually re-skins the site.
-		$theme_result = self::apply_theme_style( $kit['colors'], $kit['typography'] );
+		$theme_result = self::apply_theme_style( $kit['colors'], $kit[self::STR_TYPOGRAPHY] );
 		if ( is_wp_error( $theme_result ) ) {
 			return $theme_result;
 		}
@@ -141,9 +155,9 @@ class EMCP_Tools_System_Kit_Writer {
 			'success'             => true,
 			'kit_slug'            => isset( $kit['slug'] ) ? (string) $kit['slug'] : '',
 			'kit_title'           => isset( $kit['title'] ) ? (string) $kit['title'] : '',
-			'colors_applied'      => (int) ( $colors_result['colors_applied'] ?? 0 ),
-			'typography_applied'  => (int) ( $typo_result['typography_applied'] ?? 0 ),
-			'custom_colors_added' => $custom_added,
+			self::STR_COLORS_APPLIED      => (int) ( $colors_result[self::STR_COLORS_APPLIED] ?? 0 ),
+			self::STR_TYPOGRAPHY_APPLIED  => (int) ( $typo_result[self::STR_TYPOGRAPHY_APPLIED] ?? 0 ),
+			self::STR_CUSTOM_COLORS_ADDED => $custom_added,
 		);
 	}
 
@@ -158,7 +172,7 @@ class EMCP_Tools_System_Kit_Writer {
 	 */
 	public static function replace_system_colors( array $colors ) {
 		if ( ! self::user_has_access() ) {
-			return new WP_Error( 'insufficient_capability', __( 'You need the manage_options capability to apply brand kits.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_INSUFFICIENT_CAPABILITY, __( self::STR_YOU_NEED_THE_MANAGE_OPTIONS_CAPA, 'emcp-tools' ) );
 		}
 
 		$kit = self::get_kit();
@@ -194,11 +208,11 @@ class EMCP_Tools_System_Kit_Writer {
 			);
 		}
 
-		if ( ! self::persist( $kit, array( 'system_colors' => $entries ) ) ) {
-			return new WP_Error( 'persist_failed', __( 'Could not persist the new system colors to the Elementor kit.', 'emcp-tools' ) );
+		if ( ! self::persist( $kit, array( self::STR_SYSTEM_COLORS => $entries ) ) ) {
+			return new WP_Error( self::STR_PERSIST_FAILED, __( 'Could not persist the new system colors to the Elementor kit.', 'emcp-tools' ) );
 		}
 
-		return array( 'colors_applied' => count( $entries ) );
+		return array( self::STR_COLORS_APPLIED => count( $entries ) );
 	}
 
 	/**
@@ -213,7 +227,7 @@ class EMCP_Tools_System_Kit_Writer {
 	 */
 	public static function replace_system_typography( array $typography ) {
 		if ( ! self::user_has_access() ) {
-			return new WP_Error( 'insufficient_capability', __( 'You need the manage_options capability to apply brand kits.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_INSUFFICIENT_CAPABILITY, __( self::STR_YOU_NEED_THE_MANAGE_OPTIONS_CAPA, 'emcp-tools' ) );
 		}
 
 		$kit = self::get_kit();
@@ -234,11 +248,11 @@ class EMCP_Tools_System_Kit_Writer {
 			$entries[] = self::build_typography_entry( $slot, $typography[ $slot ] );
 		}
 
-		if ( ! self::persist( $kit, array( 'system_typography' => $entries ) ) ) {
-			return new WP_Error( 'persist_failed', __( 'Could not persist the new system typography to the Elementor kit.', 'emcp-tools' ) );
+		if ( ! self::persist( $kit, array( self::STR_SYSTEM_TYPOGRAPHY => $entries ) ) ) {
+			return new WP_Error( self::STR_PERSIST_FAILED, __( 'Could not persist the new system typography to the Elementor kit.', 'emcp-tools' ) );
 		}
 
-		return array( 'typography_applied' => count( $entries ) );
+		return array( self::STR_TYPOGRAPHY_APPLIED => count( $entries ) );
 	}
 
 	/**
@@ -254,7 +268,7 @@ class EMCP_Tools_System_Kit_Writer {
 	 */
 	public static function replace_brand_custom_colors( array $custom_colors ) {
 		if ( ! self::user_has_access() ) {
-			return new WP_Error( 'insufficient_capability', __( 'You need the manage_options capability to apply brand kits.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_INSUFFICIENT_CAPABILITY, __( self::STR_YOU_NEED_THE_MANAGE_OPTIONS_CAPA, 'emcp-tools' ) );
 		}
 
 		$kit = self::get_kit();
@@ -263,7 +277,7 @@ class EMCP_Tools_System_Kit_Writer {
 		}
 
 		$settings  = $kit->get_settings();
-		$existing  = isset( $settings['custom_colors'] ) && is_array( $settings['custom_colors'] ) ? $settings['custom_colors'] : array();
+		$existing  = isset( $settings[self::STR_CUSTOM_COLORS] ) && is_array( $settings[self::STR_CUSTOM_COLORS] ) ? $settings[self::STR_CUSTOM_COLORS] : array();
 
 		// Drop prior brand-kit-owned entries; keep everything the user added.
 		$kept = array();
@@ -295,11 +309,11 @@ class EMCP_Tools_System_Kit_Writer {
 			$added++;
 		}
 
-		if ( ! self::persist( $kit, array( 'custom_colors' => array_values( $kept ) ) ) ) {
-			return new WP_Error( 'persist_failed', __( 'Could not persist the brand custom colors to the Elementor kit.', 'emcp-tools' ) );
+		if ( ! self::persist( $kit, array( self::STR_CUSTOM_COLORS => array_values( $kept ) ) ) ) {
+			return new WP_Error( self::STR_PERSIST_FAILED, __( 'Could not persist the brand custom colors to the Elementor kit.', 'emcp-tools' ) );
 		}
 
-		return array( 'custom_colors_added' => $added );
+		return array( self::STR_CUSTOM_COLORS_ADDED => $added );
 	}
 
 	/**
@@ -325,7 +339,7 @@ class EMCP_Tools_System_Kit_Writer {
 	 */
 	public static function apply_theme_style( array $colors, array $typography ) {
 		if ( ! self::user_has_access() ) {
-			return new WP_Error( 'insufficient_capability', __( 'You need the manage_options capability to apply brand kits.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_INSUFFICIENT_CAPABILITY, __( self::STR_YOU_NEED_THE_MANAGE_OPTIONS_CAPA, 'emcp-tools' ) );
 		}
 
 		$kit = self::get_kit();
@@ -368,7 +382,7 @@ class EMCP_Tools_System_Kit_Writer {
 		}
 
 		if ( ! self::persist( $kit, $settings ) ) {
-			return new WP_Error( 'persist_failed', __( 'Could not persist the theme style defaults to the Elementor kit.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_PERSIST_FAILED, __( 'Could not persist the theme style defaults to the Elementor kit.', 'emcp-tools' ) );
 		}
 
 		return array( 'theme_style_applied' => true );
@@ -398,11 +412,11 @@ class EMCP_Tools_System_Kit_Writer {
 		}
 
 		return array(
-			'system_colors'     => isset( $settings['system_colors'] ) && is_array( $settings['system_colors'] ) ? $settings['system_colors'] : array(),
-			'custom_colors'     => isset( $settings['custom_colors'] ) && is_array( $settings['custom_colors'] ) ? $settings['custom_colors'] : array(),
-			'system_typography' => isset( $settings['system_typography'] ) && is_array( $settings['system_typography'] ) ? $settings['system_typography'] : array(),
-			'custom_typography' => isset( $settings['custom_typography'] ) && is_array( $settings['custom_typography'] ) ? $settings['custom_typography'] : array(),
-			'theme_style'       => $theme_style,
+			self::STR_SYSTEM_COLORS     => isset( $settings[self::STR_SYSTEM_COLORS] ) && is_array( $settings[self::STR_SYSTEM_COLORS] ) ? $settings[self::STR_SYSTEM_COLORS] : array(),
+			self::STR_CUSTOM_COLORS     => isset( $settings[self::STR_CUSTOM_COLORS] ) && is_array( $settings[self::STR_CUSTOM_COLORS] ) ? $settings[self::STR_CUSTOM_COLORS] : array(),
+			self::STR_SYSTEM_TYPOGRAPHY => isset( $settings[self::STR_SYSTEM_TYPOGRAPHY] ) && is_array( $settings[self::STR_SYSTEM_TYPOGRAPHY] ) ? $settings[self::STR_SYSTEM_TYPOGRAPHY] : array(),
+			self::STR_CUSTOM_TYPOGRAPHY => isset( $settings[self::STR_CUSTOM_TYPOGRAPHY] ) && is_array( $settings[self::STR_CUSTOM_TYPOGRAPHY] ) ? $settings[self::STR_CUSTOM_TYPOGRAPHY] : array(),
+			self::STR_THEME_STYLE       => $theme_style,
 		);
 	}
 
@@ -446,7 +460,7 @@ class EMCP_Tools_System_Kit_Writer {
 	 */
 	public static function restore_snapshot( array $snapshot, bool $full_clobber = false ) {
 		if ( ! self::user_has_access() ) {
-			return new WP_Error( 'insufficient_capability', __( 'You need the manage_options capability to restore brand kits.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_INSUFFICIENT_CAPABILITY, __( 'You need the manage_options capability to restore brand kits.', 'emcp-tools' ) );
 		}
 
 		$kit = self::get_kit();
@@ -459,15 +473,15 @@ class EMCP_Tools_System_Kit_Writer {
 
 		// System slots are always fully restored — that's what the user signed
 		// up to roll back.
-		if ( isset( $snapshot['system_colors'] ) && is_array( $snapshot['system_colors'] ) ) {
-			$write['system_colors'] = $snapshot['system_colors'];
+		if ( isset( $snapshot[self::STR_SYSTEM_COLORS] ) && is_array( $snapshot[self::STR_SYSTEM_COLORS] ) ) {
+			$write[self::STR_SYSTEM_COLORS] = $snapshot[self::STR_SYSTEM_COLORS];
 		}
-		if ( isset( $snapshot['system_typography'] ) && is_array( $snapshot['system_typography'] ) ) {
-			$write['system_typography'] = $snapshot['system_typography'];
+		if ( isset( $snapshot[self::STR_SYSTEM_TYPOGRAPHY] ) && is_array( $snapshot[self::STR_SYSTEM_TYPOGRAPHY] ) ) {
+			$write[self::STR_SYSTEM_TYPOGRAPHY] = $snapshot[self::STR_SYSTEM_TYPOGRAPHY];
 		}
 
 		// Custom arrays: selective by default, full clobber on request.
-		foreach ( array( 'custom_colors', 'custom_typography' ) as $key ) {
+		foreach ( array( self::STR_CUSTOM_COLORS, self::STR_CUSTOM_TYPOGRAPHY ) as $key ) {
 			$snap_val = isset( $snapshot[ $key ] ) && is_array( $snapshot[ $key ] ) ? $snapshot[ $key ] : array();
 
 			if ( $full_clobber ) {
@@ -500,12 +514,12 @@ class EMCP_Tools_System_Kit_Writer {
 		// "no override" (empty string) when it was unset before the kit applied.
 		// Older backups without a theme_style block simply skip this — their
 		// system/custom restore still works.
-		if ( isset( $snapshot['theme_style'] ) && is_array( $snapshot['theme_style'] ) ) {
+		if ( isset( $snapshot[self::STR_THEME_STYLE] ) && is_array( $snapshot[self::STR_THEME_STYLE] ) ) {
 			foreach ( self::get_theme_style_keys() as $key ) {
-				if ( ! array_key_exists( $key, $snapshot['theme_style'] ) ) {
+				if ( ! array_key_exists( $key, $snapshot[self::STR_THEME_STYLE] ) ) {
 					continue;
 				}
-				$val           = $snapshot['theme_style'][ $key ];
+				$val           = $snapshot[self::STR_THEME_STYLE][ $key ];
 				$write[ $key ] = ( null === $val ) ? '' : $val;
 			}
 		}
@@ -515,7 +529,7 @@ class EMCP_Tools_System_Kit_Writer {
 		}
 
 		if ( ! self::persist( $kit, $write ) ) {
-			return new WP_Error( 'persist_failed', __( 'Could not persist the restored global settings to the Elementor kit.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_PERSIST_FAILED, __( 'Could not persist the restored global settings to the Elementor kit.', 'emcp-tools' ) );
 		}
 
 		return array( 'restored' => array_keys( $write ) );
@@ -573,17 +587,17 @@ class EMCP_Tools_System_Kit_Writer {
 				// Slider: pass through a well-formed size object, else reset to
 				// empty array (Elementor's "no override"), NEVER {size:0}.
 				if ( ! $blank && is_array( $value ) && isset( $value['size'] ) && '' !== $value['size'] ) {
-					$entry[ 'typography_' . $field ] = array(
+					$entry[ self::STR_TYPOGRAPHY_2 . $field ] = array(
 						'unit'  => isset( $value['unit'] ) ? sanitize_text_field( (string) $value['unit'] ) : 'px',
 						'size'  => is_numeric( $value['size'] ) ? $value['size'] + 0 : '',
 						'sizes' => array(),
 					);
 				} else {
-					$entry[ 'typography_' . $field ] = array();
+					$entry[ self::STR_TYPOGRAPHY_2 . $field ] = array();
 				}
 			} else {
 				// font / select: a plain string, else empty string.
-				$entry[ 'typography_' . $field ] = $blank ? '' : sanitize_text_field( (string) $value );
+				$entry[ self::STR_TYPOGRAPHY_2 . $field ] = $blank ? '' : sanitize_text_field( (string) $value );
 			}
 		}
 
@@ -618,11 +632,11 @@ class EMCP_Tools_System_Kit_Writer {
 
 		// Fallback: merge directly into the page-settings meta. Elementor stores
 		// this as a (serialized) PHP array, so we write an array, not JSON.
-		$saved  = get_post_meta( $kit_id, '_elementor_page_settings', true );
+		$saved  = get_post_meta( $kit_id, self::STR_ELEMENTOR_PAGE_SETTINGS, true );
 		$saved  = is_array( $saved ) ? $saved : array();
 		$merged = array_merge( $saved, $settings );
 
-		update_post_meta( $kit_id, '_elementor_page_settings', $merged );
+		update_post_meta( $kit_id, self::STR_ELEMENTOR_PAGE_SETTINGS, $merged );
 
 		// Drop Elementor's in-memory document cache so a subsequent read of the
 		// kit reflects what we just wrote.
@@ -645,7 +659,7 @@ class EMCP_Tools_System_Kit_Writer {
 	 * @return bool
 	 */
 	private static function meta_matches( int $kit_id, array $settings ): bool {
-		$saved = get_post_meta( $kit_id, '_elementor_page_settings', true );
+		$saved = get_post_meta( $kit_id, self::STR_ELEMENTOR_PAGE_SETTINGS, true );
 		if ( ! is_array( $saved ) ) {
 			return false;
 		}

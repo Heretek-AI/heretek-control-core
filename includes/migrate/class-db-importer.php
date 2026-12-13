@@ -18,7 +18,9 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 class EMCP_Tools_DB_Importer {
 
-	/** Directives that must never run on the live connection. */
+	private const STR_STATEMENTS = 'statements';
+    private const STR_ERROR_DETAILS = 'error_details';
+    /** Directives that must never run on the live connection. */
 	const SKIP_PREFIXES = array(
 		'SET AUTOCOMMIT',
 		'START TRANSACTION',
@@ -39,11 +41,11 @@ class EMCP_Tools_DB_Importer {
 		}
 		global $wpdb;
 		$stats = array(
-			'statements'    => 0,
+			self::STR_STATEMENTS    => 0,
 			'executed'      => 0,
 			'skipped'       => 0,
 			'errors'        => 0,
-			'error_details' => array(),
+			self::STR_ERROR_DETAILS => array(),
 		);
 
 		$handle  = fopen( $filepath, 'r' ); // phpcs:ignore WordPress.WP.AlternativeFunctions
@@ -54,7 +56,7 @@ class EMCP_Tools_DB_Importer {
 		while ( false !== ( $line = fgets( $handle ) ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions
 			$buffer .= $line;
 			while ( null !== ( $stmt = self::extract_statement( $buffer ) ) ) {
-				$stats['statements']++;
+				$stats[self::STR_STATEMENTS]++;
 				$trimmed = self::strip_leading_comments( $stmt );
 				if ( self::is_skip_directive( $trimmed ) ) {
 					$stats['skipped']++;
@@ -66,7 +68,7 @@ class EMCP_Tools_DB_Importer {
 		// Trailing statement with no final ';' — execute it if anything remains.
 		$trimmed = self::strip_leading_comments( $buffer );
 		if ( '' !== $trimmed && ! self::is_skip_directive( $trimmed ) ) {
-			$stats['statements']++;
+			$stats[self::STR_STATEMENTS]++;
 			self::run_statement( $trimmed, $stats );
 		}
 		fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions
@@ -84,8 +86,8 @@ class EMCP_Tools_DB_Importer {
 		$result = $wpdb->query( $sql ); // phpcs:ignore WordPress.DB -- validated dump statement; admin-authorized restore.
 		if ( false === $result ) {
 			$stats['errors']++;
-			if ( count( $stats['error_details'] ) < 20 ) {
-				$stats['error_details'][] = array(
+			if ( count( $stats[self::STR_ERROR_DETAILS] ) < 20 ) {
+				$stats[self::STR_ERROR_DETAILS][] = array(
 					'error' => $wpdb->last_error,
 					'stmt'  => self::truncate( $sql, 200 ),
 				);
