@@ -234,6 +234,45 @@ if ( ! function_exists( 'wp_cache_delete' ) ) {
 		return true;
 	}
 }
+
+if ( ! function_exists( 'get_transient' ) ) {
+	function get_transient( $transient ) {
+		global $emcp_test_transients;
+		if ( ! is_array( $emcp_test_transients ) || ! array_key_exists( $transient, $emcp_test_transients ) ) {
+			return false;
+		}
+		$entry = $emcp_test_transients[ $transient ];
+		if ( isset( $entry['expires'] ) && $entry['expires'] > 0 && $entry['expires'] <= time() ) {
+			unset( $emcp_test_transients[ $transient ] );
+			return false;
+		}
+		return $entry['value'];
+	}
+}
+
+if ( ! function_exists( 'set_transient' ) ) {
+	function set_transient( $transient, $value, $expiration = 0 ) {
+		global $emcp_test_transients;
+		if ( ! is_array( $emcp_test_transients ) ) {
+			$emcp_test_transients = array();
+		}
+		$emcp_test_transients[ $transient ] = array(
+			'value'   => $value,
+			'expires' => $expiration > 0 ? time() + (int) $expiration : 0,
+		);
+		return true;
+	}
+}
+
+if ( ! function_exists( 'delete_transient' ) ) {
+	function delete_transient( $transient ) {
+		global $emcp_test_transients;
+		if ( is_array( $emcp_test_transients ) ) {
+			unset( $emcp_test_transients[ $transient ] );
+		}
+		return true;
+	}
+}
 function get_option( $name, $default = false ) {
 	return $GLOBALS['emcp_test']['options'][ $name ] ?? $default;
 }
