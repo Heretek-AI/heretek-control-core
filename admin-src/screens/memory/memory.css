@@ -1,0 +1,72 @@
+.eui-mem__filters {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin-block-end: 16px;
+}
+
+.eui-mem__chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.eui-mem__list {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.eui-mem__row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 14px 16px;
+	border: 1px solid var(--emcp-border);
+	border-radius: var(--emcp-r-md);
+	background: var(--emcp-surface);
+}
+
+.eui-mem__main {
+	flex: 1 1 320px;
+	min-inline-size: 0;
+}
+
+.eui-mem__title {
+	margin: 0 0 6px;
+	font-size: 15px;
+	font-weight: 600;
+	color: var(--emcp-ink);
+}
+
+.eui-mem__meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin-block-end: 8px;
+}
+
+.eui-mem__body {
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.5;
+	color: var(--emcp-text-2);
+	white-space: pre-wrap;
+}
+
+.eui-mem__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.eui-mem__form {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}

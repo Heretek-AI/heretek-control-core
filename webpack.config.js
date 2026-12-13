@@ -32,6 +32,9 @@ module.exports = {
 		'screen-redirects': './admin-src/screens/redirects/index.js',
 		'screen-log': './admin-src/screens/log/index.js',
 		'screen-static-site': './admin-src/screens/static-site/index.js',
+		'screen-memory': './admin-src/screens/memory/index.js',
+		'screen-skills': './admin-src/screens/skills/index.js',
+		'screen-backup': './admin-src/screens/backup/index.js',
 	},
 	output: {
 		...defaultConfig.output,
