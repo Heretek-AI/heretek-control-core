@@ -33,11 +33,11 @@ final class EMCP_Tools_Static_Site_Locks {
 	}
 
 	public static function site(): string {
-		return 'emcp_ss_site_' . hash( 'sha256', self::prefix() );
+		return 'emcp_ss_site_' . substr( hash( 'sha256', self::prefix() ), 0, 32 );
 	}
 
 	public static function step( string $gen ): string {
-		return 'emcp_ss_step_' . hash( 'sha256', self::prefix() . $gen );
+		return 'emcp_ss_step_' . substr( hash( 'sha256', self::prefix() . $gen ), 0, 32 );
 	}
 
 	public static function held(): array {
@@ -80,7 +80,7 @@ final class EMCP_Tools_Static_Site_Locks {
 			if ( 'impl' === $mode ) {
 				( self::$impl )( 'release', $name );
 			} elseif ( 'lease' === $mode ) {
-				( new EMCP_Tools_Lease() )->release( 'static-lock-' . hash( 'sha256', $name ), self::owner() );
+				( new EMCP_Tools_Lease() )->release( 'static-lock-' . substr( hash( 'sha256', $name ), 0, 32 ), self::owner() );
 			} else {
 				global $wpdb;
 				$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK( %s )', $name ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
@@ -112,7 +112,7 @@ final class EMCP_Tools_Static_Site_Locks {
 		}
 		if ( null === $v ) {
 			// No named locks on this database: an options-row lease, never waiting.
-			return ( new EMCP_Tools_Lease() )->acquire( 'static-lock-' . hash( 'sha256', $name ), self::owner(), self::TTL ) ? 'lease' : '';
+			return ( new EMCP_Tools_Lease() )->acquire( 'static-lock-' . substr( hash( 'sha256', $name ), 0, 32 ), self::owner(), self::TTL ) ? 'lease' : '';
 		}
 		return '';
 	}

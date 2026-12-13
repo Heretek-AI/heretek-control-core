@@ -300,34 +300,42 @@ class EMCP_Tools_OAuth_Authorize {
 	 * @return string|null
 	 */
 	public static function resolve_redirect_uri( array $client, string $redirect_uri ): ?string {
-		foreach ( (array) ( $client['redirect_uris'] ?? array() ) as $registered ) {
-			if ( ! is_string( $registered ) || ! EMCP_Tools_OAuth_Util::redirect_uri_matches( $registered, $redirect_uri ) ) {
-				continue;
-			}
+		$uris = array_filter( (array) ( $client['redirect_uris'] ?? array() ), 'is_string' );
+		foreach ( $uris as $registered ) {
 			if ( hash_equals( $registered, $redirect_uri ) ) {
 				return $registered;
 			}
-			$r = wp_parse_url( $registered );
-			$g = wp_parse_url( $redirect_uri );
-			if ( ! is_array( $r ) || ! is_array( $g ) ) {
-				return null;
-			}
-			$g_host = strtolower( (string) ( $g['host'] ?? '' ) );
-			if ( 'localhost' === $g_host ) {
-				$host = 'localhost';
-			} elseif ( '127.0.0.1' === $g_host ) {
-				$host = '127.0.0.1';
-			} elseif ( '[::1]' === $g_host || '::1' === trim( $g_host, '[]' ) ) {
-				$host = '[::1]';
-			} else {
-				return null;
-			}
-			$port  = isset( $g['port'] ) ? ':' . (int) $g['port'] : '';
-			$path  = (string) ( $r['path'] ?? '' );
-			$query = isset( $r['query'] ) && '' !== $r['query'] ? '?' . $r['query'] : '';
-			return 'http://' . $host . $port . $path . $query;
 		}
-		return null;
+		$resolved = null;
+		foreach ( $uris as $registered ) {
+			if ( EMCP_Tools_OAuth_Util::redirect_uri_matches( $registered, $redirect_uri ) ) {
+				$resolved = self::loopback_redirect_uri( $registered, $redirect_uri );
+				break;
+			}
+		}
+		return $resolved;
+	}
+
+	/**
+	 * Build a canonical loopback redirect URI from a matched registration and candidate.
+	 *
+	 * @param string $registered   Registered loopback URI.
+	 * @param string $redirect_uri Candidate loopback URI.
+	 * @return string|null
+	 */
+	private static function loopback_redirect_uri( string $registered, string $redirect_uri ): ?string {
+		$r      = wp_parse_url( $registered );
+		$g      = wp_parse_url( $redirect_uri );
+		$g_host = is_array( $g ) ? strtolower( (string) ( $g['host'] ?? '' ) ) : '';
+		$hosts  = array( 'localhost' => 'localhost', '127.0.0.1' => '127.0.0.1', '[::1]' => '[::1]', '::1' => '[::1]' );
+		if ( ! is_array( $r ) || ! is_array( $g ) || ! isset( $hosts[ $g_host ] ) ) {
+			return null;
+		}
+		$scheme = (string) ( $r['scheme'] ?? '' );
+		$port   = isset( $g['port'] ) ? ':' . (int) $g['port'] : '';
+		$path   = (string) ( $g['path'] ?? ( $r['path'] ?? '' ) );
+		$query  = isset( $g['query'] ) && '' !== $g['query'] ? '?' . $g['query'] : '';
+		return $scheme . '://' . $hosts[ $g_host ] . $port . $path . $query;
 	}
 
 	/**

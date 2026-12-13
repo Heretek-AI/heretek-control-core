@@ -352,7 +352,7 @@ JS;
 					$chosen = $prev; // keep the previous state on rejection
 				}
 			}
-			$applied = self::apply_attachment( $post_id, $chosen, $prev );
+			$applied = self::apply_attachment( $post_id, $chosen );
 			if ( is_wp_error( $applied ) ) {
 				set_transient( 'emcp_themer_php_notice_' . get_current_user_id(), $applied->get_error_message(), 60 );
 			}
@@ -522,12 +522,11 @@ JS;
 	/**
 	 * Persist/clear the attachment meta, then reconcile the compiled file for both ids.
 	 *
-	 * @param int $themer_id   Themer template id.
-	 * @param int $new_php_id  Newly-attached PHP-template id (0 = detach).
-	 * @param int $prev_php_id Previously-attached PHP-template id (0 = none).
+	 * @param int $themer_id  Themer template id.
+	 * @param int $new_php_id Newly-attached PHP-template id (0 = detach).
 	 * @return true|WP_Error
 	 */
-	public static function apply_attachment( int $themer_id, int $new_php_id, int $prev_php_id ) {
+	public static function apply_attachment( int $themer_id, int $new_php_id ) {
 		$post = get_post( $themer_id );
 		if ( ! $post || EMCP_Tools_Themer_CPT::POST_TYPE !== $post->post_type ) {
 			return new WP_Error( 'invalid_themer_template', __( 'The target is not an EMCP Themer template.', 'emcp-tools' ) );

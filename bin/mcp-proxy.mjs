@@ -84,7 +84,7 @@ export function loadSites(env) {
 
 function stripTrailingSlashes(value) {
   let end = value.length;
-  while (end > 0 && value.charCodeAt(end - 1) === 47) {
+  while (end > 0 && value.codePointAt(end - 1) === 47) {
     end -= 1;
   }
   return end === value.length ? value : value.slice(0, end);
@@ -445,8 +445,12 @@ function runProxy() {
     if (pending === 0) return Promise.resolve();
     return new Promise((resolve) => { drainResolve = resolve; });
   }
-  rl.on('line', (line) => { const t = line.trim(); if (t) { pending += 1; handleMessage(t).finally(finishPending); } });
-  rl.on('close', async () => { await waitForPending(); process.exit(0); });
+  rl.on('line', (line) => { const t = line.trim(); if (t) { pending += 1; void handleMessage(t).finally(finishPending); } });
+  rl.on('close', async () => {
+    await waitForPending();
+    await new Promise((resolve) => process.stdout.write('', resolve));
+    process.exit(0);
+  });
   process.on('SIGINT', () => process.exit(0));
   process.on('SIGTERM', () => process.exit(0));
   process.on('uncaughtException', (err) => { logStderr(`Uncaught exception: ${err.message}`); process.exit(1); });

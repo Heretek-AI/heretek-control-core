@@ -41,10 +41,10 @@ const SERVE_KEYS = [ 'serve_enabled', 'serve_logged_in', 'serve_exclude_urls' ];
 const LOG_MAX = 300;
 
 const newOwner = () => {
-	if ( window.crypto && window.crypto.randomUUID ) {
+	if ( window.crypto?.randomUUID ) {
 		return 'tab-' + window.crypto.randomUUID();
 	}
-	if ( window.crypto && window.crypto.getRandomValues ) {
+	if ( window.crypto?.getRandomValues ) {
 		const buf = new Uint32Array( 2 );
 		window.crypto.getRandomValues( buf );
 		return 'tab-' + buf[ 0 ].toString( 36 ) + buf[ 1 ].toString( 36 );
