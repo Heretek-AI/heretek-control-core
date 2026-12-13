@@ -86,19 +86,21 @@ final class EMCP_Tools_Remote_Source {
 			return new WP_Error( 'empty_url', __( 'Remote request URL is required.', 'emcp-tools' ), array( 'status' => 400 ) );
 		}
 
+		$pinned = null;
 		if ( class_exists( 'EMCP_Tools_Url_Guard' ) ) {
-			$valid = EMCP_Tools_Url_Guard::validate( $url, $resolver );
-			if ( is_wp_error( $valid ) ) {
+			$pinned = EMCP_Tools_Url_Guard::validate_pinned( $url, $resolver );
+			if ( is_wp_error( $pinned ) ) {
 				return new WP_Error(
 					'ssrf_blocked',
-					self::redact_secrets( $valid->get_error_message(), $secrets ),
+					self::redact_secrets( $pinned->get_error_message(), $secrets ),
 					array( 'status' => 403 )
 				);
 			}
 		}
 
-		$ttl       = max( self::MIN_TTL, min( self::MAX_TTL, (int) ( $config['ttl'] ?? self::DEFAULT_TTL ) ) );
-		$cache_key = 'emcp_remote_' . substr( hash( 'sha256', $preset_id . '|' . wp_json_encode( self::cache_fingerprint( $config ) ) ), 0, 24 );
+		$target_url = is_array( $pinned ) ? $pinned['url'] : $url;
+		$ttl        = max( self::MIN_TTL, min( self::MAX_TTL, (int) ( $config['ttl'] ?? self::DEFAULT_TTL ) ) );
+		$cache_key  = 'emcp_remote_' . substr( hash( 'sha256', $preset_id . '|' . wp_json_encode( self::cache_fingerprint( $config ) ) ), 0, 24 );
 
 		if ( function_exists( 'get_transient' ) ) {
 			$cached = get_transient( $cache_key );
@@ -113,9 +115,23 @@ final class EMCP_Tools_Remote_Source {
 			'headers'     => $headers,
 		);
 
-		$response = null !== $http_get
-			? $http_get( $url, $args )
-			: wp_remote_get( $url, $args );
+		if ( null !== $http_get ) {
+			$response = $http_get( $target_url, $args );
+		} else {
+			if ( ! is_array( $pinned ) || ! function_exists( 'curl_setopt' ) || ! defined( 'CURLOPT_RESOLVE' ) ) {
+				return new WP_Error( 'pinning_unavailable', __( 'DNS pinning is required for remote requests.', 'emcp-tools' ), array( 'status' => 500 ) );
+			}
+			$pin_entry = sprintf( '%s:%d:%s', $pinned['host'], $pinned['port'], $pinned['ip'] );
+			$pin_cb    = static function ( $handle ) use ( $pin_entry ): void {
+				curl_setopt( $handle, CURLOPT_RESOLVE, array( $pin_entry ) );
+			};
+			add_action( 'http_api_curl', $pin_cb );
+			try {
+				$response = wp_remote_get( $target_url, $args );
+			} finally {
+				remove_action( 'http_api_curl', $pin_cb );
+			}
+		}
 
 		if ( is_wp_error( $response ) ) {
 			return new WP_Error(
@@ -145,6 +161,13 @@ final class EMCP_Tools_Remote_Source {
 		}
 
 		$normalized = $preset->normalize( $decoded, $config );
+		if ( is_wp_error( $normalized ) ) {
+			return new WP_Error(
+				$normalized->get_error_code(),
+				self::redact_secrets( $normalized->get_error_message(), $secrets ),
+				$normalized->get_error_data() ?: array( 'status' => 502 )
+			);
+		}
 		if ( function_exists( 'set_transient' ) ) {
 			set_transient( $cache_key, $normalized, $ttl );
 		}

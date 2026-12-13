@@ -23,8 +23,9 @@ final class EMCP_Tools_Remote_Preset_OpenWeather implements EMCP_Tools_Remote_Pr
 		if ( '' === $api_key ) {
 			return new WP_Error( 'missing_api_key', __( 'OpenWeather preset requires an api_key.', 'emcp-tools' ), array( 'status' => 400 ) );
 		}
-		$units = in_array( (string) ( $config['units'] ?? 'metric' ), array( 'metric', 'imperial', 'standard' ), true )
-			? (string) $config['units']
+		$raw_units = (string) ( $config['units'] ?? 'metric' );
+		$units     = in_array( $raw_units, array( 'metric', 'imperial', 'standard' ), true )
+			? $raw_units
 			: 'metric';
 
 		$params = array(
@@ -47,7 +48,7 @@ final class EMCP_Tools_Remote_Preset_OpenWeather implements EMCP_Tools_Remote_Pr
 		);
 	}
 
-	public function normalize( array $raw, array $config ): array {
+	public function normalize( array $raw, array $config ) {
 		$weather = is_array( $raw['weather'][0] ?? null ) ? $raw['weather'][0] : array();
 		$main    = is_array( $raw['main'] ?? null ) ? $raw['main'] : array();
 		return array(

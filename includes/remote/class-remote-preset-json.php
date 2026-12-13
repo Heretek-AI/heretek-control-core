@@ -26,6 +26,9 @@ final class EMCP_Tools_Remote_Preset_JSON implements EMCP_Tools_Remote_Preset {
 		$headers = array( 'Accept' => 'application/json' );
 		$secrets = array();
 		if ( ! empty( $config['bearer_token'] ) ) {
+			if ( 0 !== stripos( $url, 'https://' ) ) {
+				return new WP_Error( 'insecure_url', __( 'Bearer tokens require an HTTPS endpoint.', 'emcp-tools' ), array( 'status' => 400 ) );
+			}
 			$tok                      = trim( (string) $config['bearer_token'] );
 			$headers['Authorization'] = 'Bearer ' . $tok;
 			$secrets[]                = $tok;
@@ -37,7 +40,7 @@ final class EMCP_Tools_Remote_Preset_JSON implements EMCP_Tools_Remote_Preset {
 		);
 	}
 
-	public function normalize( array $raw, array $config ): array {
+	public function normalize( array $raw, array $config ) {
 		$path = trim( (string) ( $config['path'] ?? '' ) );
 		$data = $raw;
 		if ( '' !== $path ) {

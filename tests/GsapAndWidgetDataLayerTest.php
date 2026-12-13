@@ -59,8 +59,11 @@ final class GsapAndWidgetDataLayerTest extends TestCase {
 				'post_status'    => 'private',
 				'posts_per_page' => 999,
 				'orderby'        => 'malicious_sql',
+				'tax_query'      => array(
+					array( 'taxonomy' => 'category', 'terms' => array( 'news' ) ),
+				),
 				'meta_query'     => array(
-					array( 'key' => '_emcp_snippet_code', 'value' => 'secret' ),
+					array( 'key' => ' _emcp_snippet_code', 'value' => 'secret' ),
 					array( 'key' => 'featured', 'value' => '1', 'compare' => '=' ),
 				),
 			)
@@ -69,6 +72,7 @@ final class GsapAndWidgetDataLayerTest extends TestCase {
 		$this->assertSame( 'publish', $args['post_status'] );
 		$this->assertSame( EMCP_Tools_Widget_Query::MAX_PER_PAGE, $args['posts_per_page'] );
 		$this->assertSame( 'date', $args['orderby'] );
+		$this->assertSame( 'slug', $args['tax_query'][0]['field'] );
 		$this->assertCount( 1, $args['meta_query'] );
 		$this->assertSame( 'featured', $args['meta_query'][0]['key'] );
 	}
@@ -80,6 +84,36 @@ final class GsapAndWidgetDataLayerTest extends TestCase {
 
 		EMCP_Tools_Shortcode_Registry::allow( 'custom_pricing' );
 		$this->assertTrue( EMCP_Tools_Shortcode_Registry::is_allowed( 'custom_pricing' ) );
+	}
+
+	public function test_remote_presets_https_bearer_and_google_errors(): void {
+		$json_http = EMCP_Tools_Remote_Source::fetch(
+			'json',
+			array(
+				'url'          => 'http://example.com/data.json',
+				'bearer_token' => 'secret-tok',
+			)
+		);
+		$this->assertInstanceOf( WP_Error::class, $json_http );
+		$this->assertSame( 'insecure_url', $json_http->get_error_code() );
+
+		$public_resolver = static fn( string $host ): array => array( '142.250.80.10' );
+		$denied_http     = static fn(): array => array(
+			'response' => array( 'code' => 200 ),
+			'body'     => '{"status":"REQUEST_DENIED","error_message":"Invalid key"}',
+		);
+		$places_err = EMCP_Tools_Remote_Source::fetch(
+			'google-reviews',
+			array(
+				'place_id' => 'ChIJN1t_tDeuEmsRUsoyG83frY4',
+				'api_key'  => 'bad-key',
+				'version'  => 'legacy',
+			),
+			$denied_http,
+			$public_resolver
+		);
+		$this->assertInstanceOf( WP_Error::class, $places_err );
+		$this->assertSame( 'google_places_error', $places_err->get_error_code() );
 	}
 
 	public function test_remote_source_blocks_ssrf_and_redacts_secrets(): void {

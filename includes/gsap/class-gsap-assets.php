@@ -73,9 +73,9 @@ final class EMCP_Tools_GSAP_Assets {
 	 * Persist GSAP runtime settings.
 	 *
 	 * @param array<string, mixed> $input Partial settings.
-	 * @return array<string, mixed>
+	 * @return array<string, mixed>|WP_Error
 	 */
-	public static function update_settings( array $input ): array {
+	public static function update_settings( array $input ) {
 		$current = self::get_settings();
 		$catalog = array_keys( self::catalog() );
 
@@ -94,7 +94,10 @@ final class EMCP_Tools_GSAP_Assets {
 			$current['load_globally'] = (bool) $input['load_globally'];
 		}
 
-		update_option( self::OPTION_SETTINGS, $current, false );
+		$existing = get_option( self::OPTION_SETTINGS, null );
+		if ( $existing !== $current && ! update_option( self::OPTION_SETTINGS, $current, false ) ) {
+			return new WP_Error( 'settings_save_failed', __( 'Could not persist GSAP settings.', 'emcp-tools' ), array( 'status' => 500 ) );
+		}
 		return $current;
 	}
 
@@ -117,11 +120,17 @@ final class EMCP_Tools_GSAP_Assets {
 	 *
 	 * @param int   $post_id    Post ID.
 	 * @param array $animations Animation definitions.
+	 * @return bool
 	 */
-	public static function save_post_animations( int $post_id, array $animations ): void {
-		if ( $post_id > 0 && function_exists( 'update_post_meta' ) ) {
-			update_post_meta( $post_id, self::META_ANIMATIONS, array_values( $animations ) );
+	public static function save_post_animations( int $post_id, array $animations ): bool {
+		if ( $post_id <= 0 || ! function_exists( 'update_post_meta' ) ) {
+			return false;
 		}
+		$normalized = array_values( $animations );
+		if ( function_exists( 'get_post_meta' ) && get_post_meta( $post_id, self::META_ANIMATIONS, true ) === $normalized ) {
+			return true;
+		}
+		return false !== update_post_meta( $post_id, self::META_ANIMATIONS, $normalized );
 	}
 
 	/**

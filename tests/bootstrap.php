@@ -284,6 +284,19 @@ function update_option( $name, $value, $autoload = null ): bool {
 	return true;
 }
 
+if ( ! function_exists( 'delete_option' ) ) {
+	function delete_option( $name ): bool {
+		unset( $GLOBALS['emcp_test']['options'][ $name ] );
+		return true;
+	}
+}
+
+if ( ! function_exists( 'wp_json_encode' ) ) {
+	function wp_json_encode( $data, int $flags = 0, int $depth = 512 ) {
+		return json_encode( $data, $flags, $depth );
+	}
+}
+
 function current_user_can( $cap, $object_id = null ): bool {
 	if ( 'edit_post' === $cap ) {
 		$map = $GLOBALS['emcp_test']['post_caps'];

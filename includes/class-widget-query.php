@@ -71,8 +71,9 @@ final class EMCP_Tools_Widget_Query {
 				if ( '' === $taxonomy ) {
 					continue;
 				}
-				$field = in_array( (string) ( $clause['field'] ?? 'slug' ), array( 'slug', 'term_id', 'name' ), true )
-					? (string) $clause['field']
+				$raw_field = (string) ( $clause['field'] ?? 'slug' );
+				$field     = in_array( $raw_field, array( 'slug', 'term_id', 'name' ), true )
+					? $raw_field
 					: 'slug';
 				$terms = array_values(
 					array_filter(
@@ -104,7 +105,7 @@ final class EMCP_Tools_Widget_Query {
 				}
 				$key = sanitize_key( (string) ( $clause['key'] ?? '' ) );
 				// Never allow querying protected/private meta keys starting with underscore.
-				if ( '' === $key || 0 === strpos( (string) ( $clause['key'] ?? '' ), '_' ) ) {
+				if ( '' === $key || 0 === strpos( $key, '_' ) ) {
 					continue;
 				}
 				$compare = strtoupper( (string) ( $clause['compare'] ?? '=' ) );

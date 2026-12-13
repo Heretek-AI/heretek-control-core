@@ -104,9 +104,10 @@ final class EMCP_Tools_Shortcode_Registry {
 			$pairs[]  = sprintf( '%s="%s"', $attr_key, $attr_val );
 		}
 
-		$attr_str = empty( $pairs ) ? '' : ' ' . implode( ' ', $pairs );
-		$markup   = '' !== $content
-			? sprintf( '[%1$s%2$s]%3$s[/%1$s]', $clean_tag, $attr_str, $content )
+		$attr_str     = empty( $pairs ) ? '' : ' ' . implode( ' ', $pairs );
+		$safe_content = str_replace( array( '[', ']' ), '', $content );
+		$markup       = '' !== $safe_content
+			? sprintf( '[%1$s%2$s]%3$s[/%1$s]', $clean_tag, $attr_str, $safe_content )
 			: sprintf( '[%1$s%2$s]', $clean_tag, $attr_str );
 
 		return (string) do_shortcode( $markup );

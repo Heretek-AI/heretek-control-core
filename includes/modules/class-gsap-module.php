@@ -31,7 +31,7 @@ final class EMCP_Tools_GSAP_Module extends EMCP_Tools_Module {
 	}
 
 	public function default_active(): bool {
-		return true;
+		return false;
 	}
 
 	public function is_available(): bool {

@@ -53,6 +53,11 @@ final class EMCP_Tools_GSAP_Abilities {
 					'required'   => array( 'operation' ),
 				),
 				'output_schema'       => array( 'type' => 'object' ),
+				'meta'                => array(
+					'annotations' => array(
+						'readonly' => true,
+					),
+				),
 				'permission_callback' => array( $this, 'check_read_permission' ),
 				'execute_callback'    => array( $this, 'execute_read' ),
 			)
@@ -113,6 +118,9 @@ final class EMCP_Tools_GSAP_Abilities {
 			if ( $post_id <= 0 ) {
 				return new WP_Error( 'invalid_post_id', __( 'A valid post_id is required.', 'emcp-tools' ), array( 'status' => 400 ) );
 			}
+			if ( function_exists( 'current_user_can' ) && function_exists( 'get_post' ) && get_post( $post_id ) && ! current_user_can( 'read_post', $post_id ) ) {
+				return new WP_Error( 'forbidden', __( 'You do not have permission to read this post.', 'emcp-tools' ), array( 'status' => 403 ) );
+			}
 			return array(
 				'post_id'    => $post_id,
 				'animations' => EMCP_Tools_GSAP_Assets::get_post_animations( $post_id ),
@@ -135,6 +143,9 @@ final class EMCP_Tools_GSAP_Abilities {
 				return new WP_Error( 'forbidden', __( 'Updating GSAP settings requires manage_options.', 'emcp-tools' ), array( 'status' => 403 ) );
 			}
 			$settings = EMCP_Tools_GSAP_Assets::update_settings( (array) ( $input['settings'] ?? array() ) );
+			if ( is_wp_error( $settings ) ) {
+				return $settings;
+			}
 			return array( 'settings' => $settings );
 		}
 
@@ -177,7 +188,9 @@ final class EMCP_Tools_GSAP_Abilities {
 			if ( ! $replaced ) {
 				$animations[] = $entry;
 			}
-			EMCP_Tools_GSAP_Assets::save_post_animations( $post_id, $animations );
+			if ( ! EMCP_Tools_GSAP_Assets::save_post_animations( $post_id, $animations ) ) {
+				return new WP_Error( 'save_failed', __( 'Could not save post animations.', 'emcp-tools' ), array( 'status' => 500 ) );
+			}
 			return array(
 				'post_id'    => $post_id,
 				'animation'  => $entry,
@@ -196,7 +209,9 @@ final class EMCP_Tools_GSAP_Abilities {
 					static fn( array $a ): bool => ( $a['id'] ?? '' ) !== $anim_id
 				)
 			);
-			EMCP_Tools_GSAP_Assets::save_post_animations( $post_id, $filtered );
+			if ( ! EMCP_Tools_GSAP_Assets::save_post_animations( $post_id, $filtered ) ) {
+				return new WP_Error( 'save_failed', __( 'Could not update post animations.', 'emcp-tools' ), array( 'status' => 500 ) );
+			}
 			return array(
 				'post_id'    => $post_id,
 				'removed'    => count( $filtered ) < count( $animations ),

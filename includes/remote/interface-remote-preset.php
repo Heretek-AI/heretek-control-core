@@ -30,11 +30,11 @@ interface EMCP_Tools_Remote_Preset {
 	public function build_request( array $config );
 
 	/**
-	 * Normalize decoded JSON response into a stable widget-friendly array.
+	 * Normalize decoded JSON response into a stable widget-friendly array or WP_Error.
 	 *
 	 * @param array<string, mixed> $raw    Decoded JSON body.
 	 * @param array<string, mixed> $config Caller configuration.
-	 * @return array<string, mixed>
+	 * @return array<string, mixed>|WP_Error
 	 */
-	public function normalize( array $raw, array $config ): array;
+	public function normalize( array $raw, array $config );
 }

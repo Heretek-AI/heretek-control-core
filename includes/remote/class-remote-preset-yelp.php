@@ -35,7 +35,7 @@ final class EMCP_Tools_Remote_Preset_Yelp implements EMCP_Tools_Remote_Preset {
 		);
 	}
 
-	public function normalize( array $raw, array $config ): array {
+	public function normalize( array $raw, array $config ) {
 		$limit   = max( 1, min( 20, (int) ( $config['limit'] ?? 5 ) ) );
 		$reviews = array();
 		foreach ( array_slice( (array) ( $raw['reviews'] ?? array() ), 0, $limit ) as $rev ) {
