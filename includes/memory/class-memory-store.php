@@ -41,7 +41,9 @@ class EMCP_Tools_Memory_Store {
 	 * Init post type.
 	 */
 	public static function init(): void {
-		add_action( 'init', array( __CLASS__, 'register_post_type' ), 5 );
+		if ( function_exists( 'add_action' ) ) {
+			add_action( 'init', array( __CLASS__, 'register_post_type' ), 5 );
+		}
 	}
 
 	/**
