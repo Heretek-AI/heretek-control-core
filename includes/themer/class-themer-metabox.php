@@ -352,7 +352,7 @@ JS;
 					$chosen = $prev; // keep the previous state on rejection
 				}
 			}
-			$applied = self::apply_attachment( $post_id, $chosen, $prev );
+			$applied = self::apply_attachment( $post_id, $chosen );
 			if ( is_wp_error( $applied ) ) {
 				set_transient( 'emcp_themer_php_notice_' . get_current_user_id(), $applied->get_error_message(), 60 );
 			}
@@ -522,18 +522,17 @@ JS;
 	/**
 	 * Persist/clear the attachment meta, then reconcile the compiled file for both ids.
 	 *
-	 * @param int $themer_id   Themer template id.
-	 * @param int $new_php_id  Newly-attached PHP-template id (0 = detach).
-	 * @param int $prev_php_id Previously-attached PHP-template id (0 = none).
+	 * @param int $themer_id  Themer template id.
+	 * @param int $new_php_id Newly-attached PHP-template id (0 = detach).
 	 * @return true|WP_Error
 	 */
-	public static function apply_attachment( int $themer_id, int $new_php_id, int $prev_php_id ) {
+	public static function apply_attachment( int $themer_id, int $new_php_id ) {
 		$post = get_post( $themer_id );
 		if ( ! $post || EMCP_Tools_Themer_CPT::POST_TYPE !== $post->post_type ) {
 			return new WP_Error( 'invalid_themer_template', __( 'The target is not an EMCP Themer template.', 'emcp-tools' ) );
 		}
-		$prev_php_id = (int) get_post_meta( $themer_id, '_emcp_themer_php_template', true );
-		if ( $new_php_id !== $prev_php_id && ! EMCP_Tools_Themer_PHP_Store::can_edit() ) {
+		$current_prev_id = (int) get_post_meta( $themer_id, '_emcp_themer_php_template', true );
+		if ( $new_php_id !== $current_prev_id && ! EMCP_Tools_Themer_PHP_Store::can_edit() ) {
 			return new WP_Error( 'cannot_attach_php_template', __( 'You do not have permission to attach PHP templates.', 'emcp-tools' ) );
 		}
 		if ( $new_php_id > 0 ) {
@@ -548,8 +547,8 @@ JS;
 			delete_post_meta( $themer_id, '_emcp_themer_php_template' );
 		}
 		// Reconcile after the meta write so reference_count() reflects the new state.
-		if ( $prev_php_id > 0 && $prev_php_id !== $new_php_id ) {
-			EMCP_Tools_Themer_PHP_Store::sync_reference( $prev_php_id );
+		if ( $current_prev_id > 0 && $current_prev_id !== $new_php_id ) {
+			EMCP_Tools_Themer_PHP_Store::sync_reference( $current_prev_id );
 		}
 		if ( $new_php_id > 0 ) {
 			EMCP_Tools_Themer_PHP_Store::sync_reference( $new_php_id );

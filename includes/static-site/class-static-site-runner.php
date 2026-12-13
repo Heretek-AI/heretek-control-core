@@ -544,7 +544,7 @@ final class EMCP_Tools_Static_Site_Runner {
 			}
 			// An asset URL that answered HTML is stored as an opaque file, never rewritten as a page.
 			$type = $html ? 'text/html' : ( str_contains( $res['type'], 'text/html' ) ? 'application/octet-stream' : $res['type'] );
-			$this->store->update_row( $row['id'], array( 'status' => 'fetched', 'file_path' => $path, 'content_type' => $type, 'content_hash' => md5( $res['body'] ), 'bytes' => strlen( $res['body'] ), 'http_code' => $res['code'] ) );
+			$this->store->update_row( $row['id'], array( 'status' => 'fetched', 'file_path' => $path, 'content_type' => $type, 'content_hash' => substr( hash( 'sha256', $res['body'] ), 0, 32 ), 'bytes' => strlen( $res['body'] ), 'http_code' => $res['code'] ) );
 			if ( $html ) {
 				foreach ( EMCP_Tools_Static_Site_Extractor::from_html( $res['body'], 'pages' === $run['mode'], $this->site ) as $raw ) {
 					$this->enqueue( $run, $raw, $row['url'] );
@@ -672,10 +672,11 @@ final class EMCP_Tools_Static_Site_Runner {
 				$changed = true;
 				continue;
 			}
-			if ( md5( $res['body'] ) !== $row['content_hash'] ) {
+			$body_hash = substr( hash( 'sha256', $res['body'] ), 0, 32 );
+			if ( $body_hash !== $row['content_hash'] ) {
 				EMCP_Tools_Static_Site_Files::write( $serve, $res['body'] );
 				EMCP_Tools_Static_Site_Files::write( $build, $res['body'] );
-				$this->store->update_row( $row['id'], array( 'status' => 'fetched', 'content_hash' => md5( $res['body'] ) ) );
+				$this->store->update_row( $row['id'], array( 'status' => 'fetched', 'content_hash' => $body_hash ) );
 				$changed = true;
 			}
 		}

@@ -151,7 +151,7 @@ class EMCP_Tools_Security_Software_Audit {
 				continue;
 			}
 
-			$cache_key = 'emcp_sec_abandoned_' . md5( $slug );
+			$cache_key = 'emcp_sec_abandoned_' . hash( 'sha256', $slug );
 			$cached    = get_transient( $cache_key );
 			if ( false !== $cached ) {
 				if ( 'closed' === $cached ) {

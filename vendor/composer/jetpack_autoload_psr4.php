@@ -7,7 +7,7 @@ $baseDir   = dirname($vendorDir);
 
 return array(
 	'enshrined\\svgSanitize\\' => array(
-		'version' => '0.22.0.0',
+		'version' => '1.0.0.0',
 		'path'    => array( $vendorDir . '/enshrined/svg-sanitize/src' )
 	),
 	'WP\\McpSchema\\' => array(

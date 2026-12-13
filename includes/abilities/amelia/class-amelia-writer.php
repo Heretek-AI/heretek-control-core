@@ -331,6 +331,6 @@ class EMCP_Tools_Amelia_Writer {
 		foreach ( $columns as $key ) {
 			$subset[ $key ] = $values[ $key ] ?? null;
 		}
-		return md5( wp_json_encode( $subset ) );
+		return hash( 'sha256', (string) wp_json_encode( $subset ) );
 	}
 }

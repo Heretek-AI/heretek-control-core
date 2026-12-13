@@ -203,7 +203,7 @@ class EMCP_Tools_Pro_Templates {
 				if ( ! is_string( $json ) || '' === $json ) {
 					continue;
 				}
-				$hash     = md5( $json );
+				$hash     = hash( 'sha256', $json );
 				$tpl_slug = isset( $template['slug'] ) ? (string) $template['slug'] : '';
 				if ( '' !== $cat_slug && '' !== $tpl_slug ) {
 					$by_cat_tpl[ $cat_slug ][ $tpl_slug ] = $hash;

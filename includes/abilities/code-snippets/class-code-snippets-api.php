@@ -221,7 +221,7 @@ class EMCP_Tools_Code_Snippets_Api {
 
 	/** Version fingerprint of a row (for optimistic checks). */
 	public static function version_of( array $row ): string {
-		return md5( wp_json_encode( array(
+		return hash( 'sha256', (string) wp_json_encode( array(
 			'id'       => (int) ( $row['id'] ?? 0 ),
 			'name'     => $row['name'] ?? null,
 			'code'     => $row['code'] ?? null,

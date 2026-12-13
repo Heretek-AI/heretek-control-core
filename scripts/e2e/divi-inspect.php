@@ -3,7 +3,7 @@
 if (PHP_SAPI !== 'cli') { exit; }
 $_SERVER['HTTP_HOST'] = 'msrplugins.test';
 $_SERVER['REQUEST_SCHEME'] = 'https';
-require dirname(__DIR__, 5) . '/wp-load.php';
+require_once dirname(__DIR__, 5) . '/wp-load.php';
 if (wp_parse_url(home_url(), PHP_URL_HOST) !== 'msrplugins.test') { exit('Wrong site'); }
 $class = 'ET\\Builder\\Packages\\ModuleLibrary\\ModuleRegistration';
 $result = array('theme' => get_template(), 'version' => defined('ET_BUILDER_VERSION') ? ET_BUILDER_VERSION : null, 'd5' => function_exists('et_builder_d5_enabled') && et_builder_d5_enabled());
@@ -29,7 +29,7 @@ if (isset($argv[1]) && $argv[1] === 'adapter') {
     $result['theme_builder']=EMCP_Tools_Divi_Theme_Builder::read();
 }
 if (isset($argv[1]) && $argv[1] === 'options') {
-    require get_template_directory() . '/options_divi.php';
+    require_once get_template_directory() . '/options_divi.php';
     $result = array();
     foreach ($GLOBALS['options'] as $o) {
         if (isset($o['id'])) { $result[] = array_intersect_key($o, array_flip(array('id','type','std','options','name'))); }

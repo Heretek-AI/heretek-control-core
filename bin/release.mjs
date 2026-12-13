@@ -87,6 +87,50 @@ export function getCurrentVersion(rootDir = ROOT_DIR) {
   return match[1];
 }
 
+function writeFileNoFollow(filePath, content) {
+  const fd = fs.openSync(filePath, fs.constants.O_WRONLY | fs.constants.O_TRUNC | (fs.constants.O_NOFOLLOW || 0));
+  try {
+    fs.writeFileSync(fd, content, 'utf8');
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+function readOptionalFile(filePath) {
+  try {
+    return fs.readFileSync(filePath, 'utf8');
+  } catch (err) {
+    if (err?.code === 'ENOENT') return null;
+    throw err;
+  }
+}
+
+function updatePluginFile(pluginFile, newVersion, dryRun) {
+  let content = readOptionalFile(pluginFile);
+  if (content === null) return false;
+
+  let changed = false;
+  if (content.includes('EMCP_TOOLS_VERSION')) {
+    content = content.replace(
+      /(define\(\s*['"]EMCP_TOOLS_VERSION['"]\s*,\s*['"])[^'"]+(['"]\s*\);)/,
+      `$1${newVersion}$2`
+    );
+    changed = true;
+  }
+  if (/(\*\s*Version:\s*)([0-9A-Za-z.-]+)/.test(content)) {
+    content = content.replace(
+      /(\*\s*Version:\s*)([0-9A-Za-z.-]+)/,
+      `$1${newVersion}`
+    );
+    changed = true;
+  }
+
+  if (changed && !dryRun) {
+    writeFileNoFollow(pluginFile, content);
+  }
+  return changed;
+}
+
 /**
  * Updates version references in the plugin file and readme.txt.
  *
@@ -106,51 +150,23 @@ export function updateVersionFiles(rootDir = ROOT_DIR, newVersion, dryRun = fals
   const pluginFiles = [
     path.join(rootDir, 'heretek-control-core.php'),
     path.join(rootDir, 'emcp-tools.php')
-  ].filter((f) => fs.existsSync(f));
-
+  ];
   for (const pluginFile of pluginFiles) {
-    let content = fs.readFileSync(pluginFile, 'utf8');
-    let changed = false;
-
-    // Update constant define( 'EMCP_TOOLS_VERSION', 'X.Y.Z' );
-    if (content.includes('EMCP_TOOLS_VERSION')) {
-      content = content.replace(
-        /(define\(\s*['"]EMCP_TOOLS_VERSION['"]\s*,\s*['"])[^'"]+(['"]\s*\);)/,
-        `$1${newVersion}$2`
-      );
-      changed = true;
-    }
-
-    // Update docblock header * Version: X.Y.Z
-    if (/(\*\s*Version:\s*)([0-9A-Za-z.-]+)/.test(content)) {
-      content = content.replace(
-        /(\*\s*Version:\s*)([0-9A-Za-z.-]+)/,
-        `$1${newVersion}`
-      );
-      changed = true;
-    }
-
-    if (changed) {
-      if (!dryRun) {
-        fs.writeFileSync(pluginFile, content, 'utf8');
-      }
+    if (updatePluginFile(pluginFile, newVersion, dryRun)) {
       filesUpdated.push(pluginFile);
     }
   }
 
   // 2. Update readme.txt
   const readmeFile = path.join(rootDir, 'readme.txt');
-  if (fs.existsSync(readmeFile)) {
-    let content = fs.readFileSync(readmeFile, 'utf8');
-
-    // Update Stable tag: X.Y.Z
-    content = content.replace(
+  const readmeContent = readOptionalFile(readmeFile);
+  if (readmeContent !== null) {
+    const updatedReadme = readmeContent.replace(
       /(Stable tag:\s*)([0-9A-Za-z.-]+)/,
       `$1${newVersion}`
     );
-
     if (!dryRun) {
-      fs.writeFileSync(readmeFile, content, 'utf8');
+      writeFileNoFollow(readmeFile, updatedReadme);
     }
     filesUpdated.push(readmeFile);
   }

@@ -226,7 +226,7 @@ class EMCP_Tools_OAuth_Store {
 	private static function registration_lock_key( string $name, array $uris ): string {
 		global $wpdb;
 		$normalized = array_values( array_unique( array_filter( array_map( 'strval', $uris ) ) ) );
-		return 'emcp_oauth_reg_' . md5( $wpdb->prefix . '|' . mb_substr( $name, 0, 191 ) . '|' . wp_json_encode( $normalized ) );
+		return 'emcp_oauth_reg_' . substr( hash( 'sha256', $wpdb->prefix . '|' . mb_substr( $name, 0, 191 ) . '|' . wp_json_encode( $normalized ) ), 0, 32 );
 	}
 
 	/**
@@ -268,7 +268,7 @@ class EMCP_Tools_OAuth_Store {
 			$lease = new EMCP_Tools_Lease();
 		}
 		$owner    = function_exists( 'wp_generate_uuid4' ) ? wp_generate_uuid4() : bin2hex( random_bytes( 16 ) );
-		$name     = 'oauth_' . md5( $key );
+		$name     = 'oauth_' . substr( hash( 'sha256', $key ), 0, 32 );
 		$deadline = microtime( true ) + max( 0, $timeout );
 		while ( true ) {
 			if ( $lease->acquire( $name, $owner, self::LOCK_LEASE_TTL ) ) {
@@ -303,7 +303,7 @@ class EMCP_Tools_OAuth_Store {
 		}
 		$lease = self::$lease ?? ( class_exists( 'EMCP_Tools_Lease' ) ? new EMCP_Tools_Lease() : null );
 		if ( $lease ) {
-			$lease->release( 'oauth_' . md5( $key ), $held['owner'] );
+			$lease->release( 'oauth_' . substr( hash( 'sha256', $key ), 0, 32 ), $held['owner'] );
 		}
 	}
 
@@ -649,7 +649,7 @@ class EMCP_Tools_OAuth_Store {
 		if ( '' === $client_id || ! is_object( $wpdb ) || ! method_exists( $wpdb, 'get_var' ) || ! method_exists( $wpdb, 'prepare' ) ) {
 			return false;
 		}
-		return self::lock( 'emcp_oauth_' . md5( $wpdb->prefix . '|' . $client_id ), $timeout );
+		return self::lock( 'emcp_oauth_' . substr( hash( 'sha256', $wpdb->prefix . '|' . $client_id ), 0, 32 ), $timeout );
 	}
 
 	/**
@@ -662,7 +662,7 @@ class EMCP_Tools_OAuth_Store {
 		if ( '' === $client_id || ! is_object( $wpdb ) || ! method_exists( $wpdb, 'get_var' ) || ! method_exists( $wpdb, 'prepare' ) ) {
 			return;
 		}
-		self::unlock( 'emcp_oauth_' . md5( $wpdb->prefix . '|' . $client_id ) );
+		self::unlock( 'emcp_oauth_' . substr( hash( 'sha256', $wpdb->prefix . '|' . $client_id ), 0, 32 ) );
 	}
 
 	/**

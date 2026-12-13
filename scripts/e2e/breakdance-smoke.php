@@ -3,7 +3,7 @@
 if ( PHP_SAPI !== 'cli' ) { exit; }
 $_SERVER['REQUEST_SCHEME'] = 'https';
 $_SERVER['HTTP_HOST'] = 'msrplugins.test';
-require dirname( __DIR__, 5 ) . '/wp-load.php';
+require_once dirname( __DIR__, 5 ) . '/wp-load.php';
 if ( wp_parse_url( home_url(), PHP_URL_HOST ) !== 'msrplugins.test' ) { exit( "Local site required.\n" ); }
 EMCP_Tools_Bootstrap::load_mcp_surface();
 if ( ! EMCP_Tools_Breakdance_Integration::supported() ) { exit( "Supported Breakdance required.\n" ); }

@@ -43,7 +43,7 @@
 			credentials: 'same-origin',
 			headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
 			body: body.toString(),
-		} ).finally( function () {
+		} ).catch( function () {} ).finally( function () {
 			setTimeout( function () {
 				if ( banner.parentNode ) banner.parentNode.removeChild( banner );
 			}, 280 );

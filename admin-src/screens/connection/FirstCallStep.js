@@ -70,7 +70,7 @@ export function FirstCallStep( {
 			}
 			timer = setTimeout( poll, interval );
 		};
-		poll();
+		void poll();
 		return () => {
 			stopped = true;
 			clearTimeout( timer );

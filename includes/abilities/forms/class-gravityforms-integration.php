@@ -50,8 +50,7 @@ class EMCP_Tools_GravityForms_Integration extends EMCP_Tools_Form_Integration {
 	public function op_get_entry( array $args ) {
 		$id = (int) ( $args['entry_id'] ?? 0 );
 		if ( ! $id || ! class_exists( 'GFAPI' ) ) { return new WP_Error( 'invalid', 'Invalid entry ID.' ); }
-		$e = GFAPI::get_entry( $id );
-		return is_wp_error( $e ) ? $e : $e;
+		return GFAPI::get_entry( $id );
 	}
 
 	public function op_delete_entry( array $args ) {

@@ -184,7 +184,7 @@ class EMCP_Tools_OAuth_Authorize {
 		}
 
 		$client_id    = (string) ( $p['client_id'] ?? '' );
-		$redirect_uri = (string) ( $p['redirect_uri'] ?? '' );
+		$raw_redirect = (string) ( $p['redirect_uri'] ?? '' );
 		$client       = self::lookup_client( $client_id );
 		if ( null === $client ) {
 			EMCP_Tools_OAuth_Events::add_untrusted( 'authorize', 'unknown_client', $client_id );
@@ -193,10 +193,11 @@ class EMCP_Tools_OAuth_Authorize {
 				self::stale_client_hint( $client_id )
 			);
 		}
-		if ( ! self::redirect_registered( $client, $redirect_uri ) ) {
+		$redirect_uri = self::resolve_redirect_uri( $client, $raw_redirect );
+		if ( null === $redirect_uri ) {
 			self::error_page(
 				__( 'The return address this app asked for does not match the one it registered.', 'emcp-tools' ),
-				self::redirect_mismatch_hint( $client, $redirect_uri )
+				self::redirect_mismatch_hint( $client, $raw_redirect )
 			);
 		}
 
@@ -287,12 +288,54 @@ class EMCP_Tools_OAuth_Authorize {
 	 * @return bool
 	 */
 	public static function redirect_registered( array $client, string $redirect_uri ): bool {
-		foreach ( (array) ( $client['redirect_uris'] ?? array() ) as $registered ) {
-			if ( is_string( $registered ) && EMCP_Tools_OAuth_Util::redirect_uri_matches( $registered, $redirect_uri ) ) {
-				return true;
+		return null !== self::resolve_redirect_uri( $client, $redirect_uri );
+	}
+
+	/**
+	 * Resolve a candidate redirect URI against the client's registered URIs,
+	 * returning a canonical URI constructed from registered/validated parts.
+	 *
+	 * @param array  $client       Client with a `redirect_uris` array.
+	 * @param string $redirect_uri Candidate.
+	 * @return string|null
+	 */
+	public static function resolve_redirect_uri( array $client, string $redirect_uri ): ?string {
+		$uris = array_filter( (array) ( $client['redirect_uris'] ?? array() ), 'is_string' );
+		foreach ( $uris as $registered ) {
+			if ( hash_equals( $registered, $redirect_uri ) ) {
+				return $registered;
 			}
 		}
-		return false;
+		$resolved = null;
+		foreach ( $uris as $registered ) {
+			if ( EMCP_Tools_OAuth_Util::redirect_uri_matches( $registered, $redirect_uri ) ) {
+				$resolved = self::loopback_redirect_uri( $registered, $redirect_uri );
+				break;
+			}
+		}
+		return $resolved;
+	}
+
+	/**
+	 * Build a canonical loopback redirect URI from a matched registration and candidate.
+	 *
+	 * @param string $registered   Registered loopback URI.
+	 * @param string $redirect_uri Candidate loopback URI.
+	 * @return string|null
+	 */
+	private static function loopback_redirect_uri( string $registered, string $redirect_uri ): ?string {
+		$r      = wp_parse_url( $registered );
+		$g      = wp_parse_url( $redirect_uri );
+		$g_host = is_array( $g ) ? strtolower( (string) ( $g['host'] ?? '' ) ) : '';
+		$hosts  = array( 'localhost' => 'localhost', '127.0.0.1' => '127.0.0.1', '[::1]' => '[::1]', '::1' => '[::1]' );
+		if ( ! is_array( $r ) || ! is_array( $g ) || ! isset( $hosts[ $g_host ] ) ) {
+			return null;
+		}
+		$scheme = (string) ( $r['scheme'] ?? '' );
+		$port   = isset( $g['port'] ) ? ':' . (int) $g['port'] : '';
+		$path   = (string) ( $g['path'] ?? ( $r['path'] ?? '' ) );
+		$query  = isset( $g['query'] ) && '' !== $g['query'] ? '?' . $g['query'] : '';
+		return $scheme . '://' . $hosts[ $g_host ] . $port . $path . $query;
 	}
 
 	/**

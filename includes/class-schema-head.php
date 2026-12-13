@@ -114,7 +114,7 @@ class EMCP_Tools_Schema_Head {
 					'type'       => self::TYPE,
 					'post_id'    => $post_id,
 					'before'     => $before,
-					'after_hash' => md5( $after ),
+					'after_hash' => hash( 'sha256', $after ),
 				),
 			) );
 		}
@@ -139,7 +139,7 @@ class EMCP_Tools_Schema_Head {
 		if ( $post_id <= 0 ) {
 			return new WP_Error( 'rollback_failed', __( 'Cannot undo this schema change.', 'emcp-tools' ) );
 		}
-		if ( ! $force && isset( $rb['after_hash'] ) && md5( self::get( $post_id ) ) !== (string) $rb['after_hash'] ) {
+		if ( ! $force && isset( $rb['after_hash'] ) && hash( 'sha256', self::get( $post_id ) ) !== (string) $rb['after_hash'] ) {
 			return new WP_Error(
 				'conflict',
 				__( 'This page schema changed since the edit. Pass force to overwrite anyway.', 'emcp-tools' )

@@ -237,7 +237,7 @@ export function LogScreen( { data } ) {
 					onChange={ ( v ) => {
 						setSearch( v );
 						setPage( '1' );
-						load( {
+						void load( {
 							status: latest.current.status,
 							search: v,
 							page: 1,
@@ -258,7 +258,7 @@ export function LogScreen( { data } ) {
 					onChange={ ( v ) => {
 						setStatus( v );
 						setPage( '1' );
-						load( {
+						void load( {
 							status: v,
 							search: latest.current.search,
 							page: 1,
@@ -378,7 +378,7 @@ export function LogScreen( { data } ) {
 				label={ __( 'Log pages', 'emcp-tools' ) }
 				onChange={ ( p ) => {
 					setPage( String( p ) );
-					load( { status, search, page: p } );
+					void load( { status, search, page: p } );
 				} }
 			/>
 		</div>

@@ -169,3 +169,12 @@ test('session coordinator forwards an explicit reinitialize after a session exis
   assert.equal(calls, 1);
   assert.equal(response.statusCode, 200);
 });
+
+test('loadSites: strips repeated trailing slashes in linear time', () => {
+  const { sites } = loadSites({
+    WP_URL: `https://a.test${'/'.repeat(5000)}`,
+    WP_USERNAME: 'u',
+    WP_APP_PASSWORD: 'p',
+  });
+  assert.equal(sites.default.url, 'https://a.test');
+});

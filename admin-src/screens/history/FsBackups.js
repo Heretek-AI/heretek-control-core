@@ -157,10 +157,7 @@ export function FsBackups() {
 			);
 			if ( removed.length === 0 ) {
 				toast.error(
-					__(
-						'Could not delete the selected backups.',
-						'emcp-tools'
-					)
+					__( 'Could not delete the selected backups.', 'emcp-tools' )
 				);
 			} else if ( removed.length < requestedCount ) {
 				toast.error(

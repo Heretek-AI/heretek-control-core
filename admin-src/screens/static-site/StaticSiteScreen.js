@@ -40,11 +40,17 @@ const INCLUDE = [
 const SERVE_KEYS = [ 'serve_enabled', 'serve_logged_in', 'serve_exclude_urls' ];
 const LOG_MAX = 300;
 
-const newOwner = () =>
-	'tab-' +
-	( window.crypto && window.crypto.randomUUID
-		? window.crypto.randomUUID()
-		: Date.now().toString( 36 ) + Math.random().toString( 36 ).slice( 2 ) );
+const newOwner = () => {
+	if ( window.crypto?.randomUUID ) {
+		return 'tab-' + window.crypto.randomUUID();
+	}
+	if ( window.crypto?.getRandomValues ) {
+		const buf = new Uint32Array( 2 );
+		window.crypto.getRandomValues( buf );
+		return 'tab-' + buf[ 0 ].toString( 36 ) + buf[ 1 ].toString( 36 );
+	}
+	return 'tab-' + Date.now().toString( 36 );
+};
 
 const pick = ( settings, keys ) =>
 	Object.fromEntries( keys.map( ( k ) => [ k, settings[ k ] ] ) );
@@ -251,7 +257,7 @@ export function StaticSiteScreen( { data } ) {
 			setRun( next.run );
 			return next;
 		} catch ( e ) {
-			toast.error( errorMessage( e ) );
+			void toast.error( errorMessage( e ) );
 			return null;
 		}
 	};
@@ -367,7 +373,7 @@ export function StaticSiteScreen( { data } ) {
 			}
 		} catch ( e ) {
 			log( errorMessage( e ), 'error' );
-			toast.error( errorMessage( e ) );
+			void toast.error( errorMessage( e ) );
 			await refresh( true );
 		} finally {
 			setBusy( '' );
@@ -395,7 +401,7 @@ export function StaticSiteScreen( { data } ) {
 				await refresh( true );
 			}
 		} catch ( e ) {
-			toast.error( errorMessage( e ) );
+			void toast.error( errorMessage( e ) );
 		} finally {
 			setBusy( '' );
 		}
@@ -412,7 +418,7 @@ export function StaticSiteScreen( { data } ) {
 			log( __( 'Continuing the generation in this tab.', 'emcp-tools' ) );
 			drive( view, view.epoch );
 		} catch ( e ) {
-			toast.error( errorMessage( e ) );
+			void toast.error( errorMessage( e ) );
 		} finally {
 			setBusy( '' );
 		}
@@ -458,7 +464,7 @@ export function StaticSiteScreen( { data } ) {
 				);
 			}
 		} catch ( e ) {
-			toast.error( errorMessage( e ) );
+			void toast.error( errorMessage( e ) );
 		} finally {
 			setBusy( '' );
 			await refresh( true );
@@ -496,7 +502,7 @@ export function StaticSiteScreen( { data } ) {
 			}
 			toast.success( __( 'Settings saved.', 'emcp-tools' ) );
 		} catch ( e ) {
-			toast.error( errorMessage( e ) );
+			void toast.error( errorMessage( e ) );
 		} finally {
 			setBusy( '' );
 		}
@@ -521,7 +527,7 @@ export function StaticSiteScreen( { data } ) {
 			);
 			await refresh();
 		} catch ( e ) {
-			toast.error( errorMessage( e ) );
+			void toast.error( errorMessage( e ) );
 		} finally {
 			setBusy( '' );
 		}
@@ -549,7 +555,7 @@ export function StaticSiteScreen( { data } ) {
 			);
 			toast.success( __( 'Served files purged.', 'emcp-tools' ) );
 		} catch ( e ) {
-			toast.error( errorMessage( e ) );
+			void toast.error( errorMessage( e ) );
 		}
 	};
 
@@ -577,7 +583,7 @@ export function StaticSiteScreen( { data } ) {
 			link.remove();
 			window.setTimeout( () => window.URL.revokeObjectURL( url ), 1000 );
 		} catch ( e ) {
-			toast.error( errorMessage( e ) );
+			void toast.error( errorMessage( e ) );
 		}
 	};
 

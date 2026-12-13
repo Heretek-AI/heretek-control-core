@@ -30,7 +30,7 @@
 
 import { createInterface } from 'node:readline';
 import { request as httpRequest } from 'node:http';
-import { request as httpsRequest } from 'node:https';
+import { Agent as HttpsAgent, request as httpsRequest } from 'node:https';
 import { appendFileSync, readFileSync } from 'node:fs';
 
 const MCP_REST_PATH = '/mcp/emcp-tools-server';
@@ -82,8 +82,16 @@ export function loadSites(env) {
   return { sites, defaultSite };
 }
 
+function stripTrailingSlashes(value) {
+  let end = value.length;
+  while (end > 0 && value.codePointAt(end - 1) === 47) {
+    end -= 1;
+  }
+  return end === value.length ? value : value.slice(0, end);
+}
+
 function normalizeSite(cfg) {
-  const url = String(cfg.url).replace(/\/+$/, '');
+  const url = stripTrailingSlashes(String(cfg.url));
   const parsed = new URL(url);
   // Certificate checking is turned off for these, so the list may only contain
   // names that CANNOT resolve on the public internet: .test, .local, .localhost
@@ -281,8 +289,10 @@ function runProxy() {
     return new Promise((resolve, reject) => {
       const isHttps = site.parsed.protocol === 'https:';
       const doRequest = isHttps ? httpsRequest : httpRequest;
-      if (isHttps && site.isLocalDev) options.rejectUnauthorized = false;
-      const req = doRequest(options, (res) => {
+      const reqOptions = isHttps && site.isLocalDev
+        ? { ...options, agent: new HttpsAgent({ rejectUnauthorized: false }) }
+        : options;
+      const req = doRequest(reqOptions, (res) => {
         const chunks = [];
         res.on('data', (c) => chunks.push(c));
         res.on('end', () => resolve({ body: Buffer.concat(chunks).toString('utf8'), headers: res.headers, statusCode: res.statusCode }));
@@ -302,7 +312,6 @@ function runProxy() {
         port: site.parsed.port || (isHttps ? 443 : 80),
         path: `${sitePath(site)}/wp-json/`, method: 'HEAD', headers: { Accept: 'application/json', 'User-Agent': PROXY_UA },
       };
-      if (isHttps && site.isLocalDev) options.rejectUnauthorized = false;
       const { statusCode } = await doHttpRequest(site, options, '');
       return statusCode !== 404;
     } catch { return false; }
@@ -423,8 +432,25 @@ function runProxy() {
 
   const rl = createInterface({ input: process.stdin, terminal: false });
   let pending = 0;
-  rl.on('line', (line) => { const t = line.trim(); if (t) { pending++; handleMessage(t).finally(() => pending--); } });
-  rl.on('close', async () => { while (pending > 0) await new Promise((r) => setTimeout(r, 50)); process.exit(0); });
+  let drainResolve = null;
+  function finishPending() {
+    pending -= 1;
+    if (pending === 0 && drainResolve) {
+      const resolve = drainResolve;
+      drainResolve = null;
+      resolve();
+    }
+  }
+  function waitForPending() {
+    if (pending === 0) return Promise.resolve();
+    return new Promise((resolve) => { drainResolve = resolve; });
+  }
+  rl.on('line', (line) => { const t = line.trim(); if (t) { pending += 1; void handleMessage(t).finally(finishPending); } });
+  rl.on('close', async () => {
+    await waitForPending();
+    await new Promise((resolve) => process.stdout.write('', resolve));
+    process.exit(0);
+  });
   process.on('SIGINT', () => process.exit(0));
   process.on('SIGTERM', () => process.exit(0));
   process.on('uncaughtException', (err) => { logStderr(`Uncaught exception: ${err.message}`); process.exit(1); });

@@ -257,6 +257,12 @@ if ( ! class_exists( 'EMCP_Tools_Admin_Fallback' ) ) {
 
 				<h2><?php esc_html_e( 'Build', 'emcp-tools' ); ?></h2>
 				<table class="widefat striped" style="max-width:900px;">
+					<thead>
+						<tr>
+							<th scope="col"><?php esc_html_e( 'Item', 'emcp-tools' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'Value', 'emcp-tools' ); ?></th>
+						</tr>
+					</thead>
 					<tbody>
 						<tr>
 							<td><?php esc_html_e( 'Version', 'emcp-tools' ); ?></td>

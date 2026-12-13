@@ -22,6 +22,23 @@
   },
   "homepage": "https://github.com/msrbuilds/elementor-mcp#readme",
   "private": true,
+  "overrides": {
+    "css-what": "^8.1.0",
+    "glob": "^14.0.6",
+    "js-yaml": "^5.4.1",
+    "katex": "^0.18.2",
+    "minimatch": "^11.0.8",
+    "eslint-plugin-import": {
+      "minimatch": "^3.1.5"
+    },
+    "eslint-plugin-jsx-a11y": {
+      "minimatch": "^3.1.5"
+    },
+    "eslint-plugin-react": {
+      "minimatch": "^3.1.5"
+    },
+    "smol-toml": "^1.9.0"
+  },
   "dependencies": {
     "@fontsource/figtree": "^5.3.0",
     "@fontsource/jetbrains-mono": "^5.3.0",
@@ -29,7 +46,7 @@
     "@wordpress/element": "^8.8.0",
     "@wordpress/hooks": "^4.56.0",
     "@wordpress/i18n": "^6.29.0",
-    "diff": "^7.0.0",
+    "diff": "^8.0.3",
     "fuse.js": "^7.5.0",
     "lucide-react": "^1.48.0"
   },
@@ -45,7 +62,7 @@
     "@wordpress/dependency-extraction-webpack-plugin": "^6.56.0",
     "@wordpress/eslint-plugin": "^27.0.0",
     "@wordpress/jest-preset-default": "^14.2.0",
-    "@wordpress/scripts": "^36.0.0",
+    "@wordpress/scripts": "^37.2.0",
     "babel-jest": "^30.5.0",
     "eslint-plugin-jest": "^29.16.6",
     "jest": "^30.5.0",

@@ -168,7 +168,7 @@ final class EMCP_Tools_Term_History {
 			$state['objects']  = $api->objects( $id, $term['taxonomy'] );
 			$state['children'] = $api->children( $id, $term['taxonomy'] );
 		}
-		return md5( (string) wp_json_encode( $state ) );
+		return hash( 'sha256', (string) wp_json_encode( $state ) );
 	}
 
 	/**

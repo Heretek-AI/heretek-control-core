@@ -404,12 +404,12 @@ class EMCP_Tools_Sitekit_Search_Console_Api {
 
 	/** Cache key: user, connection, property and arguments. */
 	public static function cache_key( int $user_id, string $connection, string $property, array $report ): string {
-		return 'emcp_sksc_' . md5( $user_id . '|' . $connection . '|' . $property . '|' . wp_json_encode( $report ) );
+		return 'emcp_sksc_' . hash( 'sha256', $user_id . '|' . $connection . '|' . $property . '|' . wp_json_encode( $report ) );
 	}
 
 	/** Back-off transient key. */
 	public static function backoff_key( int $user_id, string $property ): string {
-		return 'emcp_sksc_backoff_' . md5( $user_id . '|' . $property );
+		return 'emcp_sksc_backoff_' . hash( 'sha256', $user_id . '|' . $property );
 	}
 
 	/**
@@ -427,7 +427,7 @@ class EMCP_Tools_Sitekit_Search_Console_Api {
 			$email = (string) $user->user_email;
 		}
 		$gen = function_exists( 'get_user_meta' ) ? get_user_meta( $user_id, 'emcp_sksc_gen', true ) : '';
-		return md5( strtolower( $email ) . '|' . (string) $gen );
+		return hash( 'sha256', strtolower( $email ) . '|' . (string) $gen );
 	}
 
 	/** Whether the caller holds a refresh token (a connection with none is never cached). */

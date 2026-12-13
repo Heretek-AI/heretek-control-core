@@ -3,7 +3,7 @@
 if (PHP_SAPI !== 'cli') { exit; }
 $_SERVER['HTTP_HOST']='elementor-mcp.test';
 $_SERVER['REQUEST_SCHEME']='https';
-require 'F:/laragon/www/elementor-mcp/wp-load.php';
+require_once 'F:/laragon/www/elementor-mcp/wp-load.php';
 if (wp_parse_url(home_url(),PHP_URL_HOST)!=='elementor-mcp.test') { exit(1); }
 EMCP_Tools_Bootstrap::load_mcp_surface();
 $admins=get_users(array('role'=>'administrator','number'=>1,'fields'=>'ID'));

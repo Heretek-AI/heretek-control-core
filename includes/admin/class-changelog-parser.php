@@ -68,7 +68,7 @@ final class EMCP_Tools_Changelog_Parser {
 				}
 				continue;
 			}
-			if ( preg_match( '/^(?:\t|\s{2,})[-*]\s+(.+)/', $line, $m ) ) {
+			if ( preg_match( '/^(?: *\t| {2,})[-*]\s+(.+)/', $line, $m ) ) {
 				$last = count( $current['raw'] ) - 1;
 				if ( $last >= 0 ) {
 					$current['raw'][ $last ]['children'][] = $m[1];

@@ -2,7 +2,7 @@
 /** Read-only native checks against library fixtures authored exclusively over MCP. */
 if (PHP_SAPI !== 'cli') { exit; }
 $_SERVER['HTTP_HOST']='elementor-mcp.test'; $_SERVER['REQUEST_SCHEME']='https';
-require 'F:/laragon/www/elementor-mcp/wp-load.php';
+require_once 'F:/laragon/www/elementor-mcp/wp-load.php';
 EMCP_Tools_Bootstrap::load_mcp_surface();
 $admins=get_users(array('role'=>'administrator','number'=>1,'fields'=>'ID')); wp_set_current_user((int)$admins[0]);
 $adapter=new EMCP_Tools_Oxygen_Integration(); $checks=array();
