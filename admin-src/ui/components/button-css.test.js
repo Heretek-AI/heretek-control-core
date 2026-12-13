@@ -10,7 +10,7 @@ const path = require( 'path' );
 
 const css = fs.readFileSync( path.join( __dirname, 'Button.css' ), 'utf8' );
 
-const escape = ( s ) => s.replace( /[-()]/g, '\\$&' );
+const escape = ( s ) => s.replace( /[.*+?^${}()|[\]\\-]/g, '\\$&' );
 
 describe( 'link buttons keep their colours in every state', () => {
 	it.each( [
