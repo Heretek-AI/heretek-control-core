@@ -58,11 +58,7 @@ final class EMCP_Tools_Bricks_Integration extends EMCP_Tools_Builder_Integration
 	public function execute_read( array $input ) {
 		$op = sanitize_key( (string) ( $input['operation'] ?? '' ) );
 		if ( 'get-context' === $op ) {
-			return array(
-				'supported'      => self::supported(),
-				'min_version'    => self::MIN_VERSION,
-				'active_version' => defined( 'BRICKS_VERSION' ) ? (string) BRICKS_VERSION : null,
-			);
+			return self::context_payload( self::supported(), self::MIN_VERSION, defined( 'BRICKS_VERSION' ) ? (string) BRICKS_VERSION : null );
 		}
 		if ( 'list-global-elements' === $op ) {
 			return array( 'elements' => (array) get_option( EMCP_Tools_Bricks_Tree::OPTION_GLOBAL, array() ) );

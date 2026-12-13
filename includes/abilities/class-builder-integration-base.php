@@ -140,6 +140,39 @@ abstract class EMCP_Tools_Builder_Integration_Base {
 	}
 
 	/**
+	 * Build standard get-context response payload.
+	 *
+	 * @param bool        $supported      Whether builder is supported.
+	 * @param string      $min_version    Minimum supported version.
+	 * @param string|null $active_version Active version or null.
+	 * @return array<string, mixed>
+	 */
+	public static function context_payload( bool $supported, string $min_version, ?string $active_version ): array {
+		return array(
+			'supported'      => $supported,
+			'min_version'    => $min_version,
+			'active_version' => $active_version,
+		);
+	}
+
+	/**
+	 * Read a JSON builder tree page with post_id validation.
+	 *
+	 * @param int    $post_id  Post ID.
+	 * @param string $meta_key Meta key.
+	 * @return array<string, mixed>|WP_Error
+	 */
+	public static function read_tree_page( int $post_id, string $meta_key ) {
+		if ( $post_id <= 0 ) {
+			return new WP_Error( 'invalid_post_id', __( 'A valid post_id is required.', 'emcp-tools' ), array( 'status' => 400 ) );
+		}
+		return array(
+			'post_id' => $post_id,
+			'tree'    => self::read_json_meta( $post_id, $meta_key ),
+		);
+	}
+
+	/**
 	 * Validate post_id and edit_post capability for writes.
 	 *
 	 * @param int $post_id Post ID.

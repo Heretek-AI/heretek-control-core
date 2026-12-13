@@ -60,11 +60,7 @@ final class EMCP_Tools_Divi_Integration extends EMCP_Tools_Builder_Integration_B
 	public function execute_read( array $input ) {
 		$op = sanitize_key( (string) ( $input['operation'] ?? '' ) );
 		if ( 'get-context' === $op ) {
-			return array(
-				'supported'      => self::supported(),
-				'min_version'    => self::MIN_VERSION,
-				'active_version' => defined( 'ET_BUILDER_VERSION' ) ? (string) ET_BUILDER_VERSION : null,
-			);
+			return self::context_payload( self::supported(), self::MIN_VERSION, defined( 'ET_BUILDER_VERSION' ) ? (string) ET_BUILDER_VERSION : null );
 		}
 		if ( 'list-library' === $op ) {
 			return array( 'layouts' => EMCP_Tools_Divi_Theme_Builder::list_library() );

@@ -63,21 +63,13 @@ final class EMCP_Tools_Breakdance_Integration extends EMCP_Tools_Builder_Integra
 	public function execute_read( array $input ) {
 		$op = sanitize_key( (string) ( $input['operation'] ?? '' ) );
 		if ( 'get-context' === $op ) {
-			return array(
-				'supported'      => self::supported(),
-				'min_version'    => self::MIN_VERSION,
-				'active_version' => self::active_version(),
-			);
+			return self::context_payload( self::supported(), self::MIN_VERSION, self::active_version() );
 		}
 		if ( 'list-templates' === $op ) {
 			return array( 'templates' => self::list_posts_summary( 'breakdance_template' ) );
 		}
 		if ( 'get-page' === $op ) {
-			$post_id = (int) ( $input['post_id'] ?? 0 );
-			if ( $post_id <= 0 ) {
-				return new WP_Error( 'invalid_post_id', __( 'A valid post_id is required.', 'emcp-tools' ), array( 'status' => 400 ) );
-			}
-			return array( 'post_id' => $post_id, 'tree' => EMCP_Tools_Breakdance_Tree::get_tree( $post_id ) );
+			return self::read_tree_page( (int) ( $input['post_id'] ?? 0 ), EMCP_Tools_Breakdance_Tree::META_DATA );
 		}
 		return new WP_Error( 'invalid_operation', __( 'Unsupported Breakdance read operation.', 'emcp-tools' ), array( 'status' => 400 ) );
 	}

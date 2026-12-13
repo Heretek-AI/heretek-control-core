@@ -71,11 +71,7 @@ final class EMCP_Tools_Oxygen_Integration extends EMCP_Tools_Builder_Integration
 	public function execute_read( array $input ) {
 		$op = sanitize_key( (string) ( $input['operation'] ?? '' ) );
 		if ( 'get-context' === $op ) {
-			return array(
-				'supported'      => self::supported(),
-				'min_version'    => self::MIN_VERSION,
-				'active_version' => self::active_version(),
-			);
+			return self::context_payload( self::supported(), self::MIN_VERSION, self::active_version() );
 		}
 		if ( 'get-classes' === $op ) {
 			return array( 'classes' => EMCP_Tools_Oxygen_Styles::get_classes() );
@@ -94,10 +90,7 @@ final class EMCP_Tools_Oxygen_Integration extends EMCP_Tools_Builder_Integration
 			return array( 'post_id' => $post_id, 'conditions' => EMCP_Tools_Oxygen_Conditions::get_conditions( $post_id ) );
 		}
 		if ( 'get-page' === $op ) {
-			if ( $post_id <= 0 ) {
-				return new WP_Error( 'invalid_post_id', __( 'A valid post_id is required.', 'emcp-tools' ), array( 'status' => 400 ) );
-			}
-			return array( 'post_id' => $post_id, 'tree' => EMCP_Tools_Oxygen_Tree::get_tree( $post_id ) );
+			return self::read_tree_page( $post_id, EMCP_Tools_Oxygen_Tree::META_DATA );
 		}
 		return new WP_Error( 'invalid_operation', __( 'Unsupported Oxygen read operation.', 'emcp-tools' ), array( 'status' => 400 ) );
 	}
