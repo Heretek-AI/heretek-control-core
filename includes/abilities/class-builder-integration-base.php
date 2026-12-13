@@ -173,6 +173,33 @@ abstract class EMCP_Tools_Builder_Integration_Base {
 	}
 
 	/**
+	 * Handle a standard builder read operation (`get-context`, `get-page`, or custom ops).
+	 *
+	 * @param array<string, mixed> $input          Input.
+	 * @param array<string, mixed> $context        Precomputed `get-context` payload.
+	 * @param callable             $page_reader    `fn(int $post_id, array $input): array|WP_Error`.
+	 * @param array<string, callable> $extra_ops   Optional extra op => `fn(array $input): array|WP_Error`.
+	 * @return array<string, mixed>|WP_Error
+	 */
+	protected static function handle_read( array $input, array $context, callable $page_reader, array $extra_ops = array() ) {
+		$op = sanitize_key( (string) ( $input['operation'] ?? '' ) );
+		if ( 'get-context' === $op ) {
+			return $context;
+		}
+		if ( isset( $extra_ops[ $op ] ) ) {
+			return call_user_func( $extra_ops[ $op ], $input );
+		}
+		if ( 'get-page' === $op ) {
+			$post_id = (int) ( $input['post_id'] ?? 0 );
+			if ( $post_id <= 0 ) {
+				return new WP_Error( 'invalid_post_id', __( 'A valid post_id is required.', 'emcp-tools' ), array( 'status' => 400 ) );
+			}
+			return $page_reader( $post_id, $input );
+		}
+		return new WP_Error( 'invalid_operation', __( 'Unsupported builder read operation.', 'emcp-tools' ), array( 'status' => 400 ) );
+	}
+
+	/**
 	 * Handle a standard `update-page` write operation with a custom saver callback.
 	 *
 	 * @param array<string, mixed> $input Input.
