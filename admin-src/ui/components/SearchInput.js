@@ -9,13 +9,13 @@ import './SearchInput.css';
  * Search box with a leading icon, a clear button and a debounced onChange
  * (spec 6.3; spec 7 debounces search by 250 ms). Clearing reports at once.
  *
- * @param {Object}   props
- * @param {string}   props.label         Accessible name.
- * @param {string}   props.value         Current value from the parent.
- * @param {Function} props.onChange      ( value ) => void.
- * @param {number}   [props.debounce]    Milliseconds to wait before reporting.
- * @param {string}   [props.placeholder] Placeholder text.
- * @param {string}   [props.className]   Extra classes.
+ * @param {Object}                  props
+ * @param {string}                  props.label         Accessible name.
+ * @param {string}                  props.value         Current value from the parent.
+ * @param {(value: string) => void} props.onChange      ( value ) => void.
+ * @param {number}                  [props.debounce]    Milliseconds to wait before reporting.
+ * @param {string}                  [props.placeholder] Placeholder text.
+ * @param {string}                  [props.className]   Extra classes.
  */
 export function SearchInput( {
 	label,

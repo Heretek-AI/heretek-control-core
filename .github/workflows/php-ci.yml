@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   php-ci:
-    uses: Heretek-AI/.github/.github/workflows/php-ci.yml@8242411a400f7b7983fc4e2628667e12ecee0968 # main
+    uses: Heretek-AI/.github/.github/workflows/php-ci.yml@7ed99aa41a1945bd15a96a0fa3e1ec16582fa475 # main
     with:
       php_version: "8.3"
       composer_install: true

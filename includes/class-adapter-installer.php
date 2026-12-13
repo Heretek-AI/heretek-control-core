@@ -301,13 +301,9 @@ final class EMCP_Tools_Adapter_Installer {
 			set_transient( self::error_key(), $result->get_error_message(), 10 * MINUTE_IN_SECONDS );
 		}
 		$back = wp_get_referer();
-		if ($back) {
-            $back = $back;
-        } elseif (self::network_wide()) {
-            $back = network_admin_url( 'plugins.php' );
-        } else {
-            $back = admin_url( 'plugins.php' );
-        }
+		if ( ! $back ) {
+			$back = self::network_wide() ? network_admin_url( 'plugins.php' ) : admin_url( 'plugins.php' );
+		}
 		wp_safe_redirect( add_query_arg( self::RESULT_ARG, is_wp_error( $result ) ? 'failed' : 'activated', $back ) );
 		exit;
 	}

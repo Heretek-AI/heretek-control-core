@@ -93,11 +93,11 @@ export function HealthStrip( { health } ) {
 /**
  * AI activity: range switch, KPIs, the stacked bar chart.
  *
- * @param {Object}   props
- * @param {Object}   props.activity activity() payload.
- * @param {number}   props.range    Selected range.
- * @param {boolean}  props.loading  A refetch is in flight.
- * @param {Function} props.onRange  ( days ).
+ * @param {Object}                 props
+ * @param {Object}                 props.activity activity() payload.
+ * @param {number}                 props.range    Selected range.
+ * @param {boolean}                props.loading  A refetch is in flight.
+ * @param {(days: number) => void} props.onRange  ( days ).
  */
 export function ActivityCard( { activity, range, loading, onRange } ) {
 	const last = activity.days.length - 1;
@@ -197,11 +197,11 @@ export function MostUsed( { items, logUrl } ) {
 /**
  * The five newest changes, with Undo.
  *
- * @param {Object}   props
- * @param {Array}    props.rows       recent.
- * @param {string}   props.busy       Row id being undone.
- * @param {Function} props.onUndo     ( row ).
- * @param {string}   props.historyUrl History screen.
+ * @param {Object}                props
+ * @param {Array}                 props.rows       recent.
+ * @param {string}                props.busy       Row id being undone.
+ * @param {(row: Object) => void} props.onUndo     ( row ).
+ * @param {string}                props.historyUrl History screen.
  */
 export function RecentChanges( { rows, busy, onUndo, historyUrl } ) {
 	return (
@@ -297,9 +297,9 @@ export function RecentChanges( { rows, busy, onUndo, historyUrl } ) {
 /**
  * Needs your attention (spec 9.7).
  *
- * @param {Object}   props
- * @param {Array}    props.items     attention.
- * @param {Function} props.onDismiss ( item ).
+ * @param {Object}                 props
+ * @param {Array}                  props.items     attention.
+ * @param {(item: Object) => void} props.onDismiss ( item ).
  */
 export function Attention( { items, onDismiss } ) {
 	return (

@@ -8,14 +8,14 @@ import './Table.css';
  * A data table. Columns without visible header text should pass a
  * visually hidden header (for example "Actions") so screen readers can name them.
  *
- * @param {Object}   props
- * @param {Array}    props.columns        [ { key, header, render, align, width, mono } ].
- * @param {Array}    props.rows           Row objects.
- * @param {string}   [props.rowKey]       Key holding each row's unique id.
- * @param {*}        [props.empty]        Content shown when there are no rows.
- * @param {boolean}  [props.loading]      Show skeleton rows.
- * @param {string}   [props.caption]      Visually hidden table caption.
- * @param {Function} [props.rowClassName] ( row ) => class name.
+ * @param {Object}                    props
+ * @param {Array}                     props.columns        [ { key, header, render, align, width, mono } ].
+ * @param {Array}                     props.rows           Row objects.
+ * @param {string}                    [props.rowKey]       Key holding each row's unique id.
+ * @param {import('react').ReactNode} [props.empty]        Content shown when there are no rows.
+ * @param {boolean}                   [props.loading]      Show skeleton rows.
+ * @param {string}                    [props.caption]      Visually hidden table caption.
+ * @param {(row: Object) => string}   [props.rowClassName] ( row ) => class name.
  */
 export function Table( {
 	columns,
