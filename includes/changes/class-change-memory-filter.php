@@ -71,10 +71,7 @@ final class EMCP_Tools_Change_Memory_Filter {
 		if ( isset( $a['seq_max'] ) && $r['seq'] > (int) $a['seq_max'] ) {
 			return false;
 		}
-		if ( isset( $a['before_seq'] ) && $r['seq'] >= (int) $a['before_seq'] ) {
-			return false;
-		}
-		return true;
+		return ! ( isset( $a['before_seq'] ) && $r['seq'] >= (int) $a['before_seq'] );
 	}
 
 	/**

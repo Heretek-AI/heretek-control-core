@@ -566,10 +566,7 @@ class EMCP_Tools_PHP_Snippet_Validator {
 		if ( $first && in_array( $first['id'], $fn_ids, true ) ) {
 			return false;
 		}
-		if ( $first && T_STATIC === $first['id'] && $second && in_array( $second['id'], $fn_ids, true ) ) {
-			return false;
-		}
-		return true;
+		return ! ( $first && T_STATIC === $first['id'] && $second && in_array( $second['id'], $fn_ids, true ) );
 	}
 
 	/**

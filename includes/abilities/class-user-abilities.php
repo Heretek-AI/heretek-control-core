@@ -120,12 +120,9 @@ class EMCP_Tools_User_Abilities {
 		if ( in_array( $lower, $forbidden_exact, true ) ) {
 			return true;
 		}
-		if ( preg_match( '/(^|_)capabilities$/i', $lower ) ||
+		return (bool) ( preg_match( '/(^|_)capabilities$/i', $lower ) ||
 		     preg_match( '/(^|_)user_level$/i', $lower ) ||
-		     preg_match( '/(pass|token|secret|auth|nonce|activation|digest)/i', $lower ) ) {
-			return true;
-		}
-		return false;
+		     preg_match( '/(pass|token|secret|auth|nonce|activation|digest)/i', $lower ) );
 	}
 
 	// -------------------------------------------------------------------

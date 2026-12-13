@@ -312,10 +312,10 @@ class EMCP_Tools_OAuth_Clients {
 			return in_array( $scheme, $allowlist, true );
 		}
 		// Registered IANA transport / messaging schemes are never app callbacks.
-		if ( in_array( $scheme, self::RESERVED_SCHEMES, true ) ) {
-			return false;
-		}
+		return ! ( in_array( $scheme, self::RESERVED_SCHEMES, true ) ) 
+			 
+		
 		// Remaining private-use / custom app schemes (RFC 8252 §7.1).
-		return true;
+;
 	}
 }

@@ -107,11 +107,7 @@ class EMCP_Tools_Layout_Abilities {
 		}
 
 		$post_id = absint( $input['post_id'] ?? 0 );
-		if ( $post_id && ! current_user_can( 'edit_post', $post_id ) ) {
-			return false;
-		}
-
-		return true;
+		return ! ( $post_id && ! current_user_can( 'edit_post', $post_id ) );
 	}
 
 	// -------------------------------------------------------------------------

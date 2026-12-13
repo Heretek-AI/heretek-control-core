@@ -75,10 +75,7 @@ class EMCP_Tools_Code_Snippets_Api {
 			return true;
 		}
 		$settings = function_exists( 'get_option' ) ? get_option( 'code_snippets_settings', array() ) : array();
-		if ( is_array( $settings ) && ! empty( $settings['use_files'] ) ) {
-			return true;
-		}
-		return false;
+		return (bool) ( is_array( $settings ) && ! empty( $settings['use_files'] ) );
 	}
 
 	/** Whether a snippet is natively locked by Code Snippets. */

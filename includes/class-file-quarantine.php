@@ -910,10 +910,8 @@ class EMCP_Tools_File_Quarantine {
 		if ( ! is_file( $dir . '/index.php' ) && false === @file_put_contents( $dir . '/index.php', "<?php\n// Silence is golden.\n" ) ) { // phpcs:ignore
 			return false;
 		}
-		if ( ! is_file( $dir . '/web.config' ) && false === @file_put_contents( $dir . '/web.config', self::web_config_rules() ) ) { // phpcs:ignore
-			return false;
-		}
-		return true;
+		return ! ( ! is_file( $dir . '/web.config' ) && false === @file_put_contents( $dir . '/web.config', self::web_config_rules() ) )  // phpcs:ignore
+;
 	}
 
 	/**

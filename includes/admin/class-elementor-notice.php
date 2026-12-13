@@ -57,11 +57,7 @@ class EMCP_Tools_Elementor_Notice {
 		}
 
 		// Hide if the current user has dismissed it.
-		if ( get_user_meta( get_current_user_id(), self::META_KEY, true ) ) {
-			return false;
-		}
-
-		return true;
+		return ! ( get_user_meta( get_current_user_id(), self::META_KEY, true ) );
 	}
 
 	public function enqueue(): void {

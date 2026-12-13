@@ -410,10 +410,7 @@ final class EMCP_Tools_Content_Extractor {
 		if ( ! $host ) {
 			return true; // Relative path without scheme.
 		}
-		if ( '' !== $site_host && 0 === strcasecmp( ltrim( $host, 'www.' ), ltrim( $site_host, 'www.' ) ) ) {
-			return true;
-		}
-		return false;
+		return (bool) ( '' !== $site_host && 0 === strcasecmp( ltrim( $host, 'www.' ), ltrim( $site_host, 'www.' ) ) );
 	}
 
 	/**
