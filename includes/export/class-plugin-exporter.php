@@ -35,6 +35,9 @@ final class EMCP_Tools_Plugin_Exporter {
 	 * @return array<int, array<string, mixed>>
 	 */
 	public static function collect_items(): array {
+		if ( ! function_exists( 'get_posts' ) ) {
+			return array();
+		}
 		$items      = array();
 		$post_types = array(
 			'widget'  => 'emcp_widget',
