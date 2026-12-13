@@ -27,7 +27,13 @@ require_once __DIR__ . '/class-element-manager.php';
  */
 class EMCP_Tools_Data {
 
-	/** Elementor 4.2's rendered-element cache meta (Document::CACHE_META_KEY). */
+	private const STR_ELEMENTOR_DATA = '_elementor_data';
+    private const STR_ELEMENTOR_EDIT_MODE = '_elementor_edit_mode';
+    private const STR_ELEMENTOR_PAGE_SETTINGS = '_elementor_page_settings';
+    private const STR_CUSTOM_CSS = 'custom_css';
+    private const STR_WIDGETTYPE = 'widgetType';
+    private const STR_EDITOR_SETTINGS = 'editor_settings';
+    /** Elementor 4.2's rendered-element cache meta (Document::CACHE_META_KEY). */
 	const ELEMENT_CACHE_META = '_elementor_element_cache';
 
 	/**
@@ -58,7 +64,7 @@ class EMCP_Tools_Data {
 	 * @param string $meta_key Meta key.
 	 */
 	public static function flush_element_cache_on_data_write( $meta_id, $post_id, $meta_key ): void {
-		if ( '_elementor_data' === $meta_key ) {
+		if ( self::STR_ELEMENTOR_DATA === $meta_key ) {
 			delete_post_meta( (int) $post_id, self::ELEMENT_CACHE_META );
 		}
 	}
@@ -148,7 +154,7 @@ class EMCP_Tools_Data {
 		}
 
 		// Fallback: read from raw post meta (handles CLI/proxy contexts).
-		$raw = get_post_meta( $post_id, '_elementor_data', true );
+		$raw = get_post_meta( $post_id, self::STR_ELEMENTOR_DATA, true );
 
 		if ( ! empty( $raw ) && is_string( $raw ) ) {
 			$decoded = json_decode( $raw, true );
@@ -413,7 +419,7 @@ class EMCP_Tools_Data {
 		$data = EMCP_Tools_Elementor_Kses::filter( $data );
 
 		// Capture the prior Elementor data so the change ledger can offer a rollback.
-		$emcp_before_raw = get_post_meta( $post_id, '_elementor_data', true );
+		$emcp_before_raw = get_post_meta( $post_id, self::STR_ELEMENTOR_DATA, true );
 
 		// Safety net: if the current _elementor_data is a non-empty string that
 		// does not decode to an array, it is corrupt/unreadable. get_page_data()
@@ -472,7 +478,7 @@ class EMCP_Tools_Data {
 		// also routes straight to the fallback.
 		$needs_fallback = $validation_throw || ! $result;
 		if ( ! $needs_fallback && ! empty( $data ) ) {
-			$persisted_raw = get_post_meta( $post_id, '_elementor_data', true );
+			$persisted_raw = get_post_meta( $post_id, self::STR_ELEMENTOR_DATA, true );
 			$persisted     = ( is_string( $persisted_raw ) && '' !== $persisted_raw )
 				? json_decode( $persisted_raw, true )
 				: null;
@@ -491,15 +497,15 @@ class EMCP_Tools_Data {
 			}
 		}
 
-		if ( ! $needs_fallback && 'builder' !== get_post_meta( $post_id, '_elementor_edit_mode', true ) ) {
+		if ( ! $needs_fallback && 'builder' !== get_post_meta( $post_id, self::STR_ELEMENTOR_EDIT_MODE, true ) ) {
 			// Elementor's Document::save() never sets the builder flag (only
 			// opening the editor does), so a classic page that received Elementor
 			// data here kept rendering as a classic page (#187).
 			if ( method_exists( $document, 'set_is_built_with_elementor' ) ) {
 				$document->set_is_built_with_elementor( true );
 			}
-			if ( 'builder' !== get_post_meta( $post_id, '_elementor_edit_mode', true ) ) {
-				update_post_meta( $post_id, '_elementor_edit_mode', 'builder' );
+			if ( 'builder' !== get_post_meta( $post_id, self::STR_ELEMENTOR_EDIT_MODE, true ) ) {
+				update_post_meta( $post_id, self::STR_ELEMENTOR_EDIT_MODE, 'builder' );
 			}
 		}
 
@@ -523,10 +529,10 @@ class EMCP_Tools_Data {
 			 * @param int $post_id Post ID.
 			 */
 			do_action( 'emcp_tools_elementor_data_fallback', $post_id );
-			update_post_meta( $post_id, '_elementor_data', wp_slash( $json ) );
+			update_post_meta( $post_id, self::STR_ELEMENTOR_DATA, wp_slash( $json ) );
 
 			// Ensure Elementor meta flags are set.
-			update_post_meta( $post_id, '_elementor_edit_mode', 'builder' );
+			update_post_meta( $post_id, self::STR_ELEMENTOR_EDIT_MODE, 'builder' );
 
 			if ( defined( 'ELEMENTOR_VERSION' ) ) {
 				update_post_meta( $post_id, '_elementor_version', ELEMENTOR_VERSION );
@@ -625,14 +631,14 @@ class EMCP_Tools_Data {
 			return $emcp_guard;
 		}
 
-		$before = get_post_meta( $post_id, '_elementor_page_settings', false );
+		$before = get_post_meta( $post_id, self::STR_ELEMENTOR_PAGE_SETTINGS, false );
 
 		// Elementor's page-settings manager writes `_elementor_page_settings`
 		// as a FULL REPLACE, so a one-key patch on the active kit wiped every
 		// custom color, typography preset and site-identity value it held (#145).
 		// This tool is documented as a partial update like update-element, so
 		// merge the patch into what is stored before handing it to Elementor.
-		$existing = get_post_meta( $post_id, '_elementor_page_settings', true );
+		$existing = get_post_meta( $post_id, self::STR_ELEMENTOR_PAGE_SETTINGS, true );
 		if ( ! is_array( $existing ) ) {
 			$existing = array();
 		}
@@ -645,22 +651,22 @@ class EMCP_Tools_Data {
 
 		if ( ! $result ) {
 			// Fallback: direct meta write for non-browser contexts (CLI, REST proxy).
-			update_post_meta( $post_id, '_elementor_page_settings', wp_slash( $merged ) );
+			update_post_meta( $post_id, self::STR_ELEMENTOR_PAGE_SETTINGS, wp_slash( $merged ) );
 
 			// Invalidate CSS cache.
 			delete_post_meta( $post_id, '_elementor_css' );
 		}
 
-		$after = get_post_meta( $post_id, '_elementor_page_settings', false );
+		$after = get_post_meta( $post_id, self::STR_ELEMENTOR_PAGE_SETTINGS, false );
 		if ( ! $result && ( empty( $after ) || $merged !== $after[0] ) ) {
 			return new \WP_Error( 'save_failed', __( 'Could not persist the page settings.', 'emcp-tools' ) );
 		}
 		// Custom CSS is stored verbatim in this meta. Other native settings can
 		// map to post fields or be normalized by Elementor; do not reject those
 		// merely because their input representation is absent from this meta.
-		if ( $result && $before === $after && array_key_exists( 'custom_css', $settings ) ) {
+		if ( $result && $before === $after && array_key_exists( self::STR_CUSTOM_CSS, $settings ) ) {
 			$stored = isset( $after[0] ) && is_array( $after[0] ) ? $after[0] : array();
-			if ( ! array_key_exists( 'custom_css', $stored ) || $stored['custom_css'] !== $settings['custom_css'] ) {
+			if ( ! array_key_exists( self::STR_CUSTOM_CSS, $stored ) || $stored[self::STR_CUSTOM_CSS] !== $settings[self::STR_CUSTOM_CSS] ) {
 				return new \WP_Error( 'save_failed', __( 'Elementor did not persist the requested custom CSS.', 'emcp-tools' ) );
 			}
 		}
@@ -668,7 +674,7 @@ class EMCP_Tools_Data {
 			try {
 				$history_id = EMCP_Tools_Change_Recorder::record_post_fields(
 					$post_id,
-					array( 'meta_rows' => array( '_elementor_page_settings' => $before ) ),
+					array( 'meta_rows' => array( self::STR_ELEMENTOR_PAGE_SETTINGS => $before ) ),
 					sprintf( 'Updated Elementor page settings #%d', $post_id ),
 					'Elementor page #' . $post_id,
 					'elementor',
@@ -827,7 +833,7 @@ class EMCP_Tools_Data {
 	/** Determine which native serialization contract an element uses. */
 	public static function is_atomic_element( array $element ): bool {
 		$type = (string) ( $element['elType'] ?? '' );
-		$widget = (string) ( $element['widgetType'] ?? '' );
+		$widget = (string) ( $element[self::STR_WIDGETTYPE] ?? '' );
 		if ( in_array( $type, array( 'e-flexbox', 'e-div-block' ), true ) || in_array( $widget, array( 'e-flexbox', 'e-div-block' ), true ) ) {
 			return true;
 		}
@@ -853,11 +859,11 @@ class EMCP_Tools_Data {
 
 				// Classic Elementor serializes Navigator names as settings._title;
 				// only atomic elements retain editor_settings at the root (#133).
-				if ( ! self::is_atomic_element( $item ) && isset( $settings['editor_settings']['title'] ) ) {
-					$settings['_title'] = $settings['editor_settings']['title'];
-					unset( $settings['editor_settings']['title'] );
-					if ( empty( $settings['editor_settings'] ) ) {
-						unset( $settings['editor_settings'] );
+				if ( ! self::is_atomic_element( $item ) && isset( $settings[self::STR_EDITOR_SETTINGS]['title'] ) ) {
+					$settings['_title'] = $settings[self::STR_EDITOR_SETTINGS]['title'];
+					unset( $settings[self::STR_EDITOR_SETTINGS]['title'] );
+					if ( empty( $settings[self::STR_EDITOR_SETTINGS] ) ) {
+						unset( $settings[self::STR_EDITOR_SETTINGS] );
 					}
 				}
 
@@ -868,7 +874,7 @@ class EMCP_Tools_Data {
 				// and deep-merge into the root so they actually persist instead
 				// of being written to a dead `settings.styles` key (#72, #73).
 				$touched_styles = false;
-				foreach ( array( 'styles', 'editor_settings' ) as $root_key ) {
+				foreach ( array( 'styles', self::STR_EDITOR_SETTINGS ) as $root_key ) {
 					if ( ! array_key_exists( $root_key, $settings ) ) {
 						continue;
 					}
@@ -915,9 +921,9 @@ class EMCP_Tools_Data {
 				// Coerce on the MERGED settings so this both accepts the plain
 				// values an agent naturally sends AND repairs anything an earlier
 				// version already wrote.
-				if ( 'widget' === ( $item['elType'] ?? '' ) && ! empty( $item['widgetType'] ) ) {
+				if ( 'widget' === ( $item['elType'] ?? '' ) && ! empty( $item[self::STR_WIDGETTYPE] ) ) {
 					$item['settings'] = EMCP_Tools_Atomic_Props::coerce_settings(
-						(string) $item['widgetType'],
+						(string) $item[self::STR_WIDGETTYPE],
 						$item['settings']
 					);
 				}
@@ -1125,9 +1131,13 @@ class EMCP_Tools_Data {
 			if ( isset( $def['type'] ) && 'class' !== $def['type'] ) {
 				continue;
 			}
-			$id = ( isset( $def['id'] ) && is_string( $def['id'] ) && '' !== $def['id'] )
-				? $def['id']
-				: ( is_string( $key ) ? $key : '' );
+			if (isset( $def['id'] ) && is_string( $def['id'] ) && '' !== $def['id']) {
+                $id = $def['id'];
+            } elseif (is_string( $key )) {
+                $id = $key;
+            } else {
+                $id = '';
+            }
 			if ( '' !== $id ) {
 				$ids[] = $id;
 			}

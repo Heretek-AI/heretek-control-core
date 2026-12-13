@@ -28,7 +28,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Meta_Box_Abilities {
 
-	/** Max recursion depth for value/field normalization. @since 3.4.2 */
+	private const STR_RWMB_GET_REGISTRY = 'rwmb_get_registry';
+    private const STR_CHECK_READ_PERMISSION = 'check_read_permission';
+    private const STR_DESCRIPTION = 'description';
+    private const STR_OBJECT_TYPE = 'object_type';
+    private const STR_GET_OBJECT_TYPE = 'get_object_type';
+    private const STR_INVALID_TARGET = 'invalid_target';
+    /** Max recursion depth for value/field normalization. @since 3.4.2 */
 	const MAX_DEPTH = 10;
 
 	/** @since 3.4.2 @var string[] */
@@ -46,7 +52,7 @@ class EMCP_Tools_Meta_Box_Abilities {
 	 * @return bool
 	 */
 	public static function metabox_active(): bool {
-		return defined( 'RWMB_VER' ) && function_exists( 'rwmb_get_registry' );
+		return defined( 'RWMB_VER' ) && function_exists( self::STR_RWMB_GET_REGISTRY );
 	}
 
 	/**
@@ -67,8 +73,8 @@ class EMCP_Tools_Meta_Box_Abilities {
 	 */
 	private function operations(): array {
 		return array(
-			'list-field-groups' => array( 'mode' => 'read', 'run' => 'execute_list_field_groups', 'perm' => 'check_read_permission', 'desc' => __( 'List registered Meta Box field groups (id, title, object type, post types, field count). arguments: { search?, object_type? }.', 'emcp-tools' ) ),
-			'get-field-group'   => array( 'mode' => 'read', 'run' => 'execute_get_field_group', 'perm' => 'check_read_permission', 'desc' => __( 'Get one Meta Box field group and its fields (id, label, type, settings). arguments: { id }.', 'emcp-tools' ) ),
+			'list-field-groups' => array( 'mode' => 'read', 'run' => 'execute_list_field_groups', 'perm' => self::STR_CHECK_READ_PERMISSION, 'desc' => __( 'List registered Meta Box field groups (id, title, object type, post types, field count). arguments: { search?, object_type? }.', 'emcp-tools' ) ),
+			'get-field-group'   => array( 'mode' => 'read', 'run' => 'execute_get_field_group', 'perm' => self::STR_CHECK_READ_PERMISSION, 'desc' => __( 'Get one Meta Box field group and its fields (id, label, type, settings). arguments: { id }.', 'emcp-tools' ) ),
 			'get-fields'        => array( 'mode' => 'read', 'run' => 'execute_get_fields', 'perm' => 'check_fields_permission', 'desc' => __( 'Read Meta Box field values from a post or object. arguments: { post_id } or { object_type, object_id }; optional { fields, include_field_settings }.', 'emcp-tools' ) ),
 			'update-fields'     => array( 'mode' => 'write', 'run' => 'execute_update_fields', 'perm' => 'check_fields_permission', 'desc' => __( 'Write Meta Box field values on a post or object. arguments: { post_id | object_type + object_id, fields: { id: value } }.', 'emcp-tools' ) ),
 		);
@@ -80,15 +86,15 @@ class EMCP_Tools_Meta_Box_Abilities {
 			'emcp-tools/metabox-read',
 			array(
 				'label'               => __( 'Meta Box Read', 'emcp-tools' ),
-				'description'         => __( 'Read Meta Box (metabox.io) custom-field data: registered field groups, their field definitions, and field values on a post or object. Call with no "operation" to list the available read operations and their arguments, then call again with { operation, arguments }.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Read Meta Box (metabox.io) custom-field data: registered field groups, their field definitions, and field values on a post or object. Call with no "operation" to list the available read operations and their arguments, then call again with { operation, arguments }.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
 				'execute_callback'    => array( $this, 'run_metabox_read' ),
-				'permission_callback' => array( $this, 'check_read_permission' ),
+				'permission_callback' => array( $this, self::STR_CHECK_READ_PERMISSION ),
 				'input_schema'        => array(
 					'type'       => 'object',
 					'properties' => array(
-						'operation' => array( 'type' => 'string', 'description' => __( 'The read operation to run. Omit to list operations. One of: list-field-groups, get-field-group, get-fields.', 'emcp-tools' ) ),
-						'arguments' => array( 'type' => 'object', 'description' => __( 'Arguments for the chosen operation (see the catalog returned when operation is omitted).', 'emcp-tools' ) ),
+						'operation' => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'The read operation to run. Omit to list operations. One of: list-field-groups, get-field-group, get-fields.', 'emcp-tools' ) ),
+						'arguments' => array( 'type' => 'object', self::STR_DESCRIPTION => __( 'Arguments for the chosen operation (see the catalog returned when operation is omitted).', 'emcp-tools' ) ),
 					),
 				),
 				'meta'                => array(
@@ -105,15 +111,15 @@ class EMCP_Tools_Meta_Box_Abilities {
 			'emcp-tools/metabox-write',
 			array(
 				'label'               => __( 'Meta Box Write', 'emcp-tools' ),
-				'description'         => __( 'Write Meta Box (metabox.io) custom-field values. Disabled by default, enable under EMCP Tools → Tools → Plugins → Meta Box. Call with no "operation" to list the available write operations and their arguments, then call again with { operation, arguments }.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Write Meta Box (metabox.io) custom-field values. Disabled by default, enable under EMCP Tools → Tools → Plugins → Meta Box. Call with no "operation" to list the available write operations and their arguments, then call again with { operation, arguments }.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
 				'execute_callback'    => array( $this, 'run_metabox_write' ),
-				'permission_callback' => array( $this, 'check_read_permission' ),
+				'permission_callback' => array( $this, self::STR_CHECK_READ_PERMISSION ),
 				'input_schema'        => array(
 					'type'       => 'object',
 					'properties' => array(
-						'operation' => array( 'type' => 'string', 'description' => __( 'The write operation to run. Omit to list operations. One of: update-fields.', 'emcp-tools' ) ),
-						'arguments' => array( 'type' => 'object', 'description' => __( 'Arguments for the chosen operation (see the catalog returned when operation is omitted).', 'emcp-tools' ) ),
+						'operation' => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'The write operation to run. Omit to list operations. One of: update-fields.', 'emcp-tools' ) ),
+						'arguments' => array( 'type' => 'object', self::STR_DESCRIPTION => __( 'Arguments for the chosen operation (see the catalog returned when operation is omitted).', 'emcp-tools' ) ),
 					),
 				),
 				'meta'                => array(
@@ -182,7 +188,7 @@ class EMCP_Tools_Meta_Box_Abilities {
 			if ( $op['mode'] !== $mode ) {
 				continue;
 			}
-			$list[] = array( 'operation' => $name, 'description' => $op['desc'] );
+			$list[] = array( 'operation' => $name, self::STR_DESCRIPTION => $op['desc'] );
 		}
 		return array(
 			'mode'       => $mode,
@@ -206,11 +212,11 @@ class EMCP_Tools_Meta_Box_Abilities {
 	 */
 	public function execute_list_field_groups( $input ): array {
 		$search    = isset( $input['search'] ) ? strtolower( sanitize_text_field( (string) $input['search'] ) ) : '';
-		$ot_filter = isset( $input['object_type'] ) ? sanitize_key( (string) $input['object_type'] ) : '';
+		$ot_filter = isset( $input[self::STR_OBJECT_TYPE] ) ? sanitize_key( (string) $input[self::STR_OBJECT_TYPE] ) : '';
 
 		$rows = array();
 		foreach ( $this->all_meta_boxes() as $mb ) {
-			$object_type = method_exists( $mb, 'get_object_type' ) ? (string) $mb->get_object_type() : 'post';
+			$object_type = method_exists( $mb, self::STR_GET_OBJECT_TYPE ) ? (string) $mb->get_object_type() : 'post';
 			if ( '' !== $ot_filter && $object_type !== $ot_filter ) {
 				continue;
 			}
@@ -222,7 +228,7 @@ class EMCP_Tools_Meta_Box_Abilities {
 			$rows[] = array(
 				'id'          => $id,
 				'title'       => $title,
-				'object_type' => $object_type,
+				self::STR_OBJECT_TYPE => $object_type,
 				'post_types'  => array_values( (array) ( $mb->post_types ?? array() ) ),
 				'field_count' => count( (array) ( $mb->fields ?? array() ) ),
 			);
@@ -255,11 +261,11 @@ class EMCP_Tools_Meta_Box_Abilities {
 		if ( ! $found ) {
 			return new \WP_Error( 'group_not_found', __( 'Field group not found.', 'emcp-tools' ) );
 		}
-		$object_type = method_exists( $found, 'get_object_type' ) ? (string) $found->get_object_type() : 'post';
+		$object_type = method_exists( $found, self::STR_GET_OBJECT_TYPE ) ? (string) $found->get_object_type() : 'post';
 		return array(
 			'id'          => $id,
 			'title'       => (string) ( $found->title ?? '' ),
-			'object_type' => $object_type,
+			self::STR_OBJECT_TYPE => $object_type,
 			'post_types'  => array_values( (array) ( $found->post_types ?? array() ) ),
 			'fields'      => array_map( array( $this, 'format_field' ), array_values( (array) ( $found->fields ?? array() ) ) ),
 		);
@@ -302,7 +308,7 @@ class EMCP_Tools_Meta_Box_Abilities {
 	 * @return array
 	 */
 	private function all_meta_boxes(): array {
-		if ( ! function_exists( 'rwmb_get_registry' ) ) {
+		if ( ! function_exists( self::STR_RWMB_GET_REGISTRY ) ) {
 			return array();
 		}
 		$registry = rwmb_get_registry( 'meta_box' );
@@ -323,7 +329,7 @@ class EMCP_Tools_Meta_Box_Abilities {
 		if ( is_wp_error( $target ) ) {
 			return $target;
 		}
-		$fields = $this->applicable_fields( $target['object_type'], $target['object_id'] );
+		$fields = $this->applicable_fields( $target[self::STR_OBJECT_TYPE], $target['object_id'] );
 		$only   = array();
 		if ( ! empty( $input['fields'] ) && is_array( $input['fields'] ) ) {
 			$only = array_map( 'strval', $input['fields'] );
@@ -336,7 +342,7 @@ class EMCP_Tools_Meta_Box_Abilities {
 				continue;
 			}
 			$value = function_exists( 'rwmb_meta' )
-				? rwmb_meta( $id, array( 'object_type' => $target['object_type'] ), $target['object_id'] )
+				? rwmb_meta( $id, array( self::STR_OBJECT_TYPE => $target[self::STR_OBJECT_TYPE] ), $target['object_id'] )
 				: null;
 			$value = $this->normalize_value( $value );
 			if ( $with_settings ) {
@@ -362,11 +368,11 @@ class EMCP_Tools_Meta_Box_Abilities {
 	 */
 	private function resolve_target( $input ) {
 		$post_id     = absint( $input['post_id'] ?? 0 );
-		$object_type = isset( $input['object_type'] ) ? sanitize_key( (string) $input['object_type'] ) : '';
+		$object_type = isset( $input[self::STR_OBJECT_TYPE] ) ? sanitize_key( (string) $input[self::STR_OBJECT_TYPE] ) : '';
 		$object_id   = $input['object_id'] ?? null;
 
 		if ( $post_id && '' !== $object_type ) {
-			return new \WP_Error( 'invalid_target', __( 'Pass either "post_id" or "object_type"+"object_id", not both.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_INVALID_TARGET, __( 'Pass either "post_id" or "object_type"+"object_id", not both.', 'emcp-tools' ) );
 		}
 		// Normalize { object_type:'post', object_id:N } onto the post_id path so
 		// it gets the same 404 check and edit_post gating as { post_id:N }.
@@ -378,16 +384,16 @@ class EMCP_Tools_Meta_Box_Abilities {
 			if ( ! get_post( $post_id ) ) {
 				return new \WP_Error( 'post_not_found', __( 'Post not found.', 'emcp-tools' ) );
 			}
-			return array( 'object_type' => 'post', 'object_id' => $post_id );
+			return array( self::STR_OBJECT_TYPE => 'post', 'object_id' => $post_id );
 		}
 		if ( '' !== $object_type ) {
 			if ( null === $object_id || '' === $object_id ) {
-				return new \WP_Error( 'invalid_target', __( 'An "object_id" is required with "object_type".', 'emcp-tools' ) );
+				return new \WP_Error( self::STR_INVALID_TARGET, __( 'An "object_id" is required with "object_type".', 'emcp-tools' ) );
 			}
 			$object_id = is_numeric( $object_id ) ? absint( $object_id ) : sanitize_text_field( (string) $object_id );
-			return array( 'object_type' => $object_type, 'object_id' => $object_id );
+			return array( self::STR_OBJECT_TYPE => $object_type, 'object_id' => $object_id );
 		}
-		return new \WP_Error( 'invalid_target', __( 'A target is required: pass "post_id" or "object_type"+"object_id".', 'emcp-tools' ) );
+		return new \WP_Error( self::STR_INVALID_TARGET, __( 'A target is required: pass "post_id" or "object_type"+"object_id".', 'emcp-tools' ) );
 	}
 
 	/**
@@ -401,13 +407,17 @@ class EMCP_Tools_Meta_Box_Abilities {
 	 */
 	private function applicable_fields( string $object_type, $object_id ): array {
 		$out = array();
-		if ( ! function_exists( 'rwmb_get_registry' ) ) {
+		if ( ! function_exists( self::STR_RWMB_GET_REGISTRY ) ) {
 			return $out;
 		}
 		$registry = rwmb_get_registry( 'meta_box' );
-		$boxes    = method_exists( $registry, 'get_by' )
-			? (array) $registry->get_by( array( 'object_type' => $object_type ) )
-			: ( method_exists( $registry, 'all' ) ? (array) $registry->all() : array() );
+		if (method_exists( $registry, 'get_by' )) {
+            $boxes = (array) $registry->get_by( array( self::STR_OBJECT_TYPE => $object_type ) );
+        } elseif (method_exists( $registry, 'all' )) {
+            $boxes = (array) $registry->all();
+        } else {
+            $boxes = array();
+        }
 
 		$post_type = '';
 		if ( 'post' === $object_type && is_numeric( $object_id ) ) {
@@ -416,7 +426,7 @@ class EMCP_Tools_Meta_Box_Abilities {
 		}
 
 		foreach ( $boxes as $mb ) {
-			if ( method_exists( $mb, 'get_object_type' ) && (string) $mb->get_object_type() !== $object_type ) {
+			if ( method_exists( $mb, self::STR_GET_OBJECT_TYPE ) && (string) $mb->get_object_type() !== $object_type ) {
 				continue;
 			}
 			if ( 'post' === $object_type && '' !== $post_type ) {
@@ -500,7 +510,7 @@ class EMCP_Tools_Meta_Box_Abilities {
 			return new \WP_Error( 'missing_params', __( 'A non-empty "fields" map is required.', 'emcp-tools' ) );
 		}
 
-		$known   = $this->applicable_fields( $target['object_type'], $target['object_id'] );
+		$known   = $this->applicable_fields( $target[self::STR_OBJECT_TYPE], $target['object_id'] );
 		$updated = array();
 		$skipped = array();
 		$values  = array();
@@ -512,12 +522,12 @@ class EMCP_Tools_Meta_Box_Abilities {
 				continue;
 			}
 			if ( function_exists( 'rwmb_set_meta' ) ) {
-				rwmb_set_meta( $target['object_id'], $id, $value, array( 'object_type' => $target['object_type'] ) );
+				rwmb_set_meta( $target['object_id'], $id, $value, array( self::STR_OBJECT_TYPE => $target[self::STR_OBJECT_TYPE] ) );
 			}
 			// rwmb_set_meta() returns void, so confirm by re-reading.
 			$updated[]      = $id;
 			$values[ $id ]  = $this->normalize_value(
-				function_exists( 'rwmb_meta' ) ? rwmb_meta( $id, array( 'object_type' => $target['object_type'] ), $target['object_id'] ) : null
+				function_exists( 'rwmb_meta' ) ? rwmb_meta( $id, array( self::STR_OBJECT_TYPE => $target[self::STR_OBJECT_TYPE] ), $target['object_id'] ) : null
 			);
 		}
 
@@ -547,7 +557,7 @@ class EMCP_Tools_Meta_Box_Abilities {
 	 * @return bool
 	 */
 	public function check_fields_permission( $input = null ): bool {
-		$object_type = isset( $input['object_type'] ) ? sanitize_key( (string) $input['object_type'] ) : '';
+		$object_type = isset( $input[self::STR_OBJECT_TYPE] ) ? sanitize_key( (string) $input[self::STR_OBJECT_TYPE] ) : '';
 		if ( '' !== $object_type && 'post' !== $object_type ) {
 			return current_user_can( 'manage_options' );
 		}

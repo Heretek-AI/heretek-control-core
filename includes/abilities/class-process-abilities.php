@@ -17,7 +17,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Process_Abilities {
 
-	/** @var string[] */
+	private const STR_DESCRIPTION = 'description';
+    private const STR_START_TIME = 'start_time';
+    /** @var string[] */
 	private $ability_names = array();
 
 	/** @var EMCP_Tools_Security_Process_Inspector */
@@ -49,14 +51,14 @@ class EMCP_Tools_Process_Abilities {
 			'emcp-tools/list-processes',
 			array(
 				'label'               => __( 'List Processes', 'emcp-tools' ),
-				'description'         => __( 'List the processes running as the same user as PHP (Linux only, read from /proc, no shell): pid, parent pid, state, start time, elapsed seconds, command line (capped, passwords and tokens masked), program and working directory when readable. Marks the current PHP process and its parent, and flags suspicious ones with reasons: running from /tmp, /var/tmp or /dev/shm, hidden names, a deleted program file, shell loops, a fake kernel-thread name, or PHP running a file from uploads. Use it when cleaned files keep coming back. Pass a process\'s pid and start_time to kill-process. Read-only.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'List the processes running as the same user as PHP (Linux only, read from /proc, no shell): pid, parent pid, state, start time, elapsed seconds, command line (capped, passwords and tokens masked), program and working directory when readable. Marks the current PHP process and its parent, and flags suspicious ones with reasons: running from /tmp, /var/tmp or /dev/shm, hidden names, a deleted program file, shell loops, a fake kernel-thread name, or PHP running a file from uploads. Use it when cleaned files keep coming back. Pass a process\'s pid and start_time to kill-process. Read-only.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
 				'execute_callback'    => array( $this, 'execute_list_processes' ),
 				'permission_callback' => array( $this, 'check_permission' ),
 				'input_schema'        => array(
 					'type'       => 'object',
 					'properties' => array(
-						'suspicious_only' => array( 'type' => 'boolean', 'description' => __( 'Return only flagged processes. Default false.', 'emcp-tools' ) ),
+						'suspicious_only' => array( 'type' => 'boolean', self::STR_DESCRIPTION => __( 'Return only flagged processes. Default false.', 'emcp-tools' ) ),
 					),
 				),
 				'output_schema'       => array( 'type' => 'object' ),
@@ -96,19 +98,19 @@ class EMCP_Tools_Process_Abilities {
 			'emcp-tools/kill-process',
 			array(
 				'label'               => __( 'Kill Process', 'emcp-tools' ),
-				'description'         => __( 'Stop one process owned by the same user as PHP by sending TERM (default) or KILL. Pass pid and start_time exactly as list-processes returned them, and confirm:true. Refuses PID 1, the current PHP process and its parent, other users\' processes, and a pid whose start time changed (a reused pid). Waits briefly and reports whether the process is gone. This cannot be undone: a stopped process is not restarted, and History records it for the audit trail only. Linux only. Disabled by default.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Stop one process owned by the same user as PHP by sending TERM (default) or KILL. Pass pid and start_time exactly as list-processes returned them, and confirm:true. Refuses PID 1, the current PHP process and its parent, other users\' processes, and a pid whose start time changed (a reused pid). Waits briefly and reports whether the process is gone. This cannot be undone: a stopped process is not restarted, and History records it for the audit trail only. Linux only. Disabled by default.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
 				'execute_callback'    => array( $this, 'execute_kill_process' ),
 				'permission_callback' => array( $this, 'check_permission' ),
 				'input_schema'        => array(
 					'type'       => 'object',
 					'properties' => array(
-						'pid'        => array( 'type' => 'integer', 'description' => __( 'Process id from list-processes.', 'emcp-tools' ) ),
-						'start_time' => array( 'type' => 'string', 'description' => __( 'start_time of that process from list-processes, to guard against pid reuse.', 'emcp-tools' ) ),
-						'signal'     => array( 'type' => 'string', 'enum' => array( 'TERM', 'KILL' ), 'description' => __( 'TERM (default) asks the process to stop; KILL stops it at once.', 'emcp-tools' ) ),
-						'confirm'    => array( 'type' => 'boolean', 'description' => __( 'Must be true. Stopping a process cannot be undone.', 'emcp-tools' ) ),
+						'pid'        => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'Process id from list-processes.', 'emcp-tools' ) ),
+						self::STR_START_TIME => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'start_time of that process from list-processes, to guard against pid reuse.', 'emcp-tools' ) ),
+						'signal'     => array( 'type' => 'string', 'enum' => array( 'TERM', 'KILL' ), self::STR_DESCRIPTION => __( 'TERM (default) asks the process to stop; KILL stops it at once.', 'emcp-tools' ) ),
+						'confirm'    => array( 'type' => 'boolean', self::STR_DESCRIPTION => __( 'Must be true. Stopping a process cannot be undone.', 'emcp-tools' ) ),
 					),
-					'required'   => array( 'pid', 'start_time', 'confirm' ),
+					'required'   => array( 'pid', self::STR_START_TIME, 'confirm' ),
 				),
 				'output_schema'       => array( 'type' => 'object' ),
 				'meta'                => array(
@@ -135,8 +137,14 @@ class EMCP_Tools_Process_Abilities {
 		if ( ! is_int( $pid ) && ! ( is_string( $pid ) && ctype_digit( $pid ) ) ) {
 			return new \WP_Error( 'invalid_pid', EMCP_Tools_Security_Process_Inspector::refusal_message( 'invalid_pid' ) );
 		}
-		$start = $input['start_time'] ?? '';
-		$start = is_int( $start ) ? (string) $start : ( is_string( $start ) ? trim( $start ) : '' );
+		$start = $input[self::STR_START_TIME] ?? '';
+		if (is_int( $start )) {
+            $start = (string) $start;
+        } elseif (is_string( $start )) {
+            $start = trim( $start );
+        } else {
+            $start = '';
+        }
 
 		$out = $this->inspector->kill( (int) $pid, $start, $signal );
 		if ( is_wp_error( $out ) ) {

@@ -21,7 +21,15 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Frontend_Page_Fetcher {
 
-	const FETCH_TIMEOUT       = 10;
+	private const STR_REQUESTED_URL = 'requested_url';
+    private const STR_CONTENT_TYPE = 'content_type';
+    private const STR_IS_FRONT_PAGE = 'is_front_page';
+    private const STR_STATUS_CODE = 'status_code';
+    private const STR_RESPONSE_MS = 'response_ms';
+    private const STR_SOURCE_BYTES = 'source_bytes';
+    private const STR_CONTENT_LENGTH = 'content-length';
+    private const STR_REST_ROUTE = 'rest_route';
+    const FETCH_TIMEOUT       = 10;
 	const MAX_REDIRECTS       = 3;
 	const MAX_DOCUMENT_BYTES  = 2097152; // 2 MiB, matching the existing page audit cap.
 	const DEFAULT_CHUNK_BYTES = 65536;
@@ -50,7 +58,7 @@ class EMCP_Tools_Frontend_Page_Fetcher {
 			return $target;
 		}
 
-		$fetched = $this->fetch( $target['requested_url'] );
+		$fetched = $this->fetch( $target[self::STR_REQUESTED_URL] );
 		if ( empty( $fetched['ok'] ) ) {
 			return new \WP_Error(
 				'page_fetch_failed',
@@ -63,7 +71,7 @@ class EMCP_Tools_Frontend_Page_Fetcher {
 		}
 
 		$body         = $this->normalize_utf8( (string) ( $fetched['body'] ?? '' ) );
-		$content_type = (string) ( $fetched['content_type'] ?? '' );
+		$content_type = (string) ( $fetched[self::STR_CONTENT_TYPE] ?? '' );
 		if ( ! $this->is_html_response( $content_type, $body ) ) {
 			return new \WP_Error(
 				'invalid_content_type',
@@ -94,16 +102,16 @@ class EMCP_Tools_Frontend_Page_Fetcher {
 
 		return array(
 			'target'      => array(
-				'requested_url' => $target['requested_url'],
-				'final_url'     => (string) ( $fetched['final_url'] ?? $target['requested_url'] ),
+				self::STR_REQUESTED_URL => $target[self::STR_REQUESTED_URL],
+				'final_url'     => (string) ( $fetched['final_url'] ?? $target[self::STR_REQUESTED_URL] ),
 				'post_id'       => $target['post_id'],
-				'is_front_page' => $target['is_front_page'],
+				self::STR_IS_FRONT_PAGE => $target[self::STR_IS_FRONT_PAGE],
 			),
 			'response'    => array(
-				'status_code'    => (int) ( $fetched['status_code'] ?? 0 ),
-				'content_type'   => $content_type,
-				'response_ms'    => (int) ( $fetched['response_ms'] ?? 0 ),
-				'source_bytes'   => (int) ( $fetched['source_bytes'] ?? strlen( $body ) ),
+				self::STR_STATUS_CODE    => (int) ( $fetched[self::STR_STATUS_CODE] ?? 0 ),
+				self::STR_CONTENT_TYPE   => $content_type,
+				self::STR_RESPONSE_MS    => (int) ( $fetched[self::STR_RESPONSE_MS] ?? 0 ),
+				self::STR_SOURCE_BYTES   => (int) ( $fetched[self::STR_SOURCE_BYTES] ?? strlen( $body ) ),
 				'available_bytes' => strlen( $body ),
 				'sha256'         => $sha256,
 				'fetch_truncated' => ! empty( $fetched['truncated'] ),
@@ -148,9 +156,9 @@ class EMCP_Tools_Frontend_Page_Fetcher {
 		}
 
 		return array(
-			'requested_url' => $url,
+			self::STR_REQUESTED_URL => $url,
 			'post_id'       => $post_id,
-			'is_front_page' => $is_front_page,
+			self::STR_IS_FRONT_PAGE => $is_front_page,
 		);
 	}
 
@@ -196,19 +204,19 @@ class EMCP_Tools_Frontend_Page_Fetcher {
 			$body           = (string) wp_remote_retrieve_body( $res );
 			$headers        = $this->normalize_headers( wp_remote_retrieve_headers( $res ) );
 			$available      = strlen( $body );
-			$content_length = isset( $headers['content-length'] ) && 1 === preg_match( '/^\d+$/', trim( $headers['content-length'] ) )
-				? (int) trim( $headers['content-length'] )
+			$content_length = isset( $headers[self::STR_CONTENT_LENGTH] ) && 1 === preg_match( '/^\d+$/', trim( $headers[self::STR_CONTENT_LENGTH] ) )
+				? (int) trim( $headers[self::STR_CONTENT_LENGTH] )
 				: 0;
 			$source_bytes   = max( $available, $content_length );
 			$truncated      = $source_bytes > $available || $available >= $max_bytes;
 
 			return array(
 				'ok'           => true,
-				'status_code'  => $status,
-				'response_ms'  => (int) round( ( microtime( true ) - $start ) * 1000 ),
-				'source_bytes' => $source_bytes,
+				self::STR_STATUS_CODE  => $status,
+				self::STR_RESPONSE_MS  => (int) round( ( microtime( true ) - $start ) * 1000 ),
+				self::STR_SOURCE_BYTES => $source_bytes,
 				'headers'      => $headers,
-				'content_type' => (string) ( $headers['content-type'] ?? '' ),
+				self::STR_CONTENT_TYPE => (string) ( $headers['content-type'] ?? '' ),
 				'body'         => $body,
 				'truncated'    => $truncated,
 				'error'        => null,
@@ -310,7 +318,13 @@ class EMCP_Tools_Frontend_Page_Fetcher {
 		if ( ! in_array( $scheme, array( 'http', 'https' ), true ) ) {
 			return null;
 		}
-		$port = isset( $parts['port'] ) ? (int) $parts['port'] : ( 'https' === $scheme ? 443 : 80 );
+		if (isset( $parts['port'] )) {
+            $port = (int) $parts['port'];
+        } elseif ('https' === $scheme) {
+            $port = 443;
+        } else {
+            $port = 80;
+        }
 		return array( 'scheme' => $scheme, 'host' => strtolower( trim( (string) $parts['host'], '[]' ) ), 'port' => $port );
 	}
 
@@ -351,8 +365,8 @@ class EMCP_Tools_Frontend_Page_Fetcher {
 		}
 		$query = array();
 		parse_str( (string) ( $parts['query'] ?? '' ), $query );
-		$route = isset( $query['rest_route'] ) && is_scalar( $query['rest_route'] )
-			? strtolower( (string) $query['rest_route'] )
+		$route = isset( $query[self::STR_REST_ROUTE] ) && is_scalar( $query[self::STR_REST_ROUTE] )
+			? strtolower( (string) $query[self::STR_REST_ROUTE] )
 			: '';
 		$route = str_replace( '\\', '/', rawurldecode( $route ) );
 		return 1 === preg_match( '#^/+mcp(?:/|$)#', $route );
@@ -389,9 +403,9 @@ class EMCP_Tools_Frontend_Page_Fetcher {
 
 	private function failed_fetch( float $start, string $error, string $url, int $status = 0 ): array {
 		return array(
-			'ok' => false, 'status_code' => $status,
-			'response_ms' => (int) round( ( microtime( true ) - $start ) * 1000 ),
-			'source_bytes' => 0, 'headers' => array(), 'content_type' => '', 'body' => '',
+			'ok' => false, self::STR_STATUS_CODE => $status,
+			self::STR_RESPONSE_MS => (int) round( ( microtime( true ) - $start ) * 1000 ),
+			self::STR_SOURCE_BYTES => 0, 'headers' => array(), self::STR_CONTENT_TYPE => '', 'body' => '',
 			'truncated' => false, 'error' => $error, 'final_url' => $url,
 			'host' => (string) wp_parse_url( $url, PHP_URL_HOST ),
 		);

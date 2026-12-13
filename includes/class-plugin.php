@@ -20,7 +20,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Plugin {
 
-	/**
+	private const STR_REST_PRE_DISPATCH = 'rest_pre_dispatch';
+    /**
 	 * Singleton instance.
 	 *
 	 * @var self|null
@@ -128,18 +129,18 @@ class EMCP_Tools_Plugin {
 		// Refuse MCP requests whose Host header no longer matches this site's
 		// home host (connector left pointed at an old/temporary domain).
 		require_once EMCP_TOOLS_DIR . 'includes/class-mcp-host-guard.php';
-		add_filter( 'rest_pre_dispatch', array( 'EMCP_Tools_MCP_Host_Guard', 'guard' ), 5, 3 );
+		add_filter( self::STR_REST_PRE_DISPATCH, array( 'EMCP_Tools_MCP_Host_Guard', 'guard' ), 5, 3 );
 		// Adapter 0.7 requires MCP-Protocol-Version after initialize; fill it from
 		// the negotiated session for clients that omit it (the Cloud Gateway did).
 		require_once EMCP_TOOLS_DIR . 'includes/class-mcp-protocol-header.php';
-		add_filter( 'rest_pre_dispatch', array( 'EMCP_Tools_MCP_Protocol_Header', 'fill' ), 4, 3 );
+		add_filter( self::STR_REST_PRE_DISPATCH, array( 'EMCP_Tools_MCP_Protocol_Header', 'fill' ), 4, 3 );
 		// Never cache/buffer MCP responses (LiteSpeed/QUIC drop-suspect, Issue 1).
 		add_filter( 'rest_pre_serve_request', array( 'EMCP_Tools_MCP_Host_Guard', 'no_store_headers' ), 10, 4 );
 
 		// MCP log: routed requests are recorded by the adapter observability
 		// handler (create_server below); this REST fallback records the HTTP
 		// requests the router never sees (spec 9.2).
-		add_filter( 'rest_pre_dispatch', array( 'EMCP_Tools_MCP_Log_Recorder', 'pre_dispatch' ), 6, 3 );
+		add_filter( self::STR_REST_PRE_DISPATCH, array( 'EMCP_Tools_MCP_Log_Recorder', 'pre_dispatch' ), 6, 3 );
 		add_filter( 'rest_post_dispatch', array( 'EMCP_Tools_MCP_Log_Recorder', 'post_dispatch' ), 10, 3 );
 	}
 

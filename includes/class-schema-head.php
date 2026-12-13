@@ -17,7 +17,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class EMCP_Tools_Schema_Head {
 
-	const TYPE = 'schema-head';
+	private const STR_GET_POST_META = 'get_post_meta';
+    private const STR_AFTER_HASH = 'after_hash';
+    const TYPE = 'schema-head';
 
 	/** Post meta key holding the JSON-LD string. */
 	const META_KEY = '_emcp_schema_head_jsonld';
@@ -37,7 +39,7 @@ class EMCP_Tools_Schema_Head {
 
 	/** Print the stored JSON-LD for the queried post, when any. */
 	public static function print_for_post(): void {
-		if ( ! function_exists( 'get_queried_object' ) || ! function_exists( 'get_post_meta' ) ) {
+		if ( ! function_exists( 'get_queried_object' ) || ! function_exists( self::STR_GET_POST_META ) ) {
 			return;
 		}
 		$obj = get_queried_object();
@@ -65,7 +67,7 @@ class EMCP_Tools_Schema_Head {
 
 	/** Stored JSON-LD for a post, or ''. */
 	public static function get( int $post_id ): string {
-		if ( ! function_exists( 'get_post_meta' ) ) {
+		if ( ! function_exists( self::STR_GET_POST_META ) ) {
 			return '';
 		}
 		$v = get_post_meta( $post_id, self::META_KEY, true );
@@ -81,7 +83,7 @@ class EMCP_Tools_Schema_Head {
 	 * @return true|WP_Error
 	 */
 	public static function put( int $post_id, $jsonld, string $summary ) {
-		if ( ! function_exists( 'get_post_meta' ) || ! function_exists( 'update_post_meta' ) || ! function_exists( 'delete_post_meta' ) ) {
+		if ( ! function_exists( self::STR_GET_POST_META ) || ! function_exists( 'update_post_meta' ) || ! function_exists( 'delete_post_meta' ) ) {
 			return new WP_Error( 'schema_head_unavailable', __( 'Post meta is unavailable.', 'emcp-tools' ) );
 		}
 
@@ -114,7 +116,7 @@ class EMCP_Tools_Schema_Head {
 					'type'       => self::TYPE,
 					'post_id'    => $post_id,
 					'before'     => $before,
-					'after_hash' => hash( 'sha256', $after ),
+					self::STR_AFTER_HASH => hash( 'sha256', $after ),
 				),
 			) );
 		}
@@ -139,7 +141,7 @@ class EMCP_Tools_Schema_Head {
 		if ( $post_id <= 0 ) {
 			return new WP_Error( 'rollback_failed', __( 'Cannot undo this schema change.', 'emcp-tools' ) );
 		}
-		if ( ! $force && isset( $rb['after_hash'] ) && hash( 'sha256', self::get( $post_id ) ) !== (string) $rb['after_hash'] ) {
+		if ( ! $force && isset( $rb[self::STR_AFTER_HASH] ) && hash( 'sha256', self::get( $post_id ) ) !== (string) $rb[self::STR_AFTER_HASH] ) {
 			return new WP_Error(
 				'conflict',
 				__( 'This page schema changed since the edit. Pass force to overwrite anyway.', 'emcp-tools' )

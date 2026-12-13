@@ -14,7 +14,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class EMCP_Tools_Structured_Import {
-	const MAX_ITEMS = 100;
+	private const STR_CLIENT_REF = 'client_ref';
+    const MAX_ITEMS = 100;
 
 	/** Validate and normalize the common item envelope. */
 	public static function normalize_items( $items ) {
@@ -33,7 +34,7 @@ class EMCP_Tools_Structured_Import {
 				/* translators: %d: Zero-based import item index. */
 				return new \WP_Error( 'invalid_item', sprintf( __( 'Import item %d must be an object.', 'emcp-tools' ), $index ) );
 			}
-			$client_ref = isset( $item['client_ref'] ) ? trim( (string) $item['client_ref'] ) : '';
+			$client_ref = isset( $item[self::STR_CLIENT_REF] ) ? trim( (string) $item[self::STR_CLIENT_REF] ) : '';
 			if ( '' === $client_ref ) {
 				/* translators: %d: Zero-based import item index. */
 				return new \WP_Error( 'missing_client_ref', sprintf( __( 'Import item %d requires client_ref.', 'emcp-tools' ), $index ) );
@@ -54,7 +55,7 @@ class EMCP_Tools_Structured_Import {
 
 			$seen[ $client_ref ] = true;
 			$normalized[]        = array(
-				'client_ref' => $client_ref,
+				self::STR_CLIENT_REF => $client_ref,
 				'source'     => self::canonicalize( $source ),
 				'data'       => self::canonicalize( $item['data'] ),
 			);

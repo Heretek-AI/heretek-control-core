@@ -21,7 +21,22 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Atomic_Widget_Abilities {
 
-	/** @var EMCP_Tools_Data */
+	private const STR_DESCRIPTION = 'description';
+    private const STR_EXECUTE_CALLBACK = 'execute_callback';
+    private const STR_PERMISSION_CALLBACK = 'permission_callback';
+    private const STR_CHECK_EDIT_PERMISSION = 'check_edit_permission';
+    private const STR_INPUT_SCHEMA = 'input_schema';
+    private const STR_PROPERTIES = 'properties';
+    private const STR_THE_POST_PAGE_ID = 'The post/page ID.';
+    private const STR_WIDGET_TYPE = 'widget_type';
+    private const STR_OUTPUT_SCHEMA = 'output_schema';
+    private const STR_ELEMENT_ID = 'element_id';
+    private const STR_ANNOTATIONS = 'annotations';
+    private const STR_DESTRUCTIVE = 'destructive';
+    private const STR_IDEMPOTENT = 'idempotent';
+    private const STR_SHOW_IN_REST = 'show_in_rest';
+    private const STR_OPTIONAL_CSS_ID = 'Optional CSS ID.';
+    /** @var EMCP_Tools_Data */
 	private $data;
 
 	/** @var EMCP_Tools_Element_Factory */
@@ -99,28 +114,28 @@ class EMCP_Tools_Atomic_Widget_Abilities {
 			$name,
 			array(
 				'label'               => __( 'Add Atomic Widget', 'emcp-tools' ),
-				'description'         => __( 'Adds any Elementor 4.0+ atomic widget to a container. Settings must use the $$type prop format. For simpler usage, prefer the convenience tools (add-atomic-heading, etc.).', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Adds any Elementor 4.0+ atomic widget to a container. Settings must use the $$type prop format. For simpler usage, prefer the convenience tools (add-atomic-heading, etc.).', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_add_atomic_widget' ),
-				'permission_callback' => array( $this, 'check_edit_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_add_atomic_widget' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_EDIT_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'post_id'     => array( 'type' => 'integer', 'description' => __( 'The post/page ID.', 'emcp-tools' ) ),
-						'parent_id'   => array( 'type' => 'string', 'description' => __( 'Parent container element ID.', 'emcp-tools' ) ),
-						'position'    => array( 'type' => 'integer', 'description' => __( 'Insert position. -1 = append.', 'emcp-tools' ) ),
-						'widget_type' => array( 'type' => 'string', 'description' => __( 'Atomic widget type name (e.g. e-heading, e-button).', 'emcp-tools' ) ),
-						'settings'    => array( 'type' => 'object', 'description' => __( 'Widget settings with $$type-wrapped values.', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'post_id'     => array( 'type' => 'integer', self::STR_DESCRIPTION => __( self::STR_THE_POST_PAGE_ID, 'emcp-tools' ) ),
+						'parent_id'   => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Parent container element ID.', 'emcp-tools' ) ),
+						'position'    => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'Insert position. -1 = append.', 'emcp-tools' ) ),
+						self::STR_WIDGET_TYPE => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Atomic widget type name (e.g. e-heading, e-button).', 'emcp-tools' ) ),
+						'settings'    => array( 'type' => 'object', self::STR_DESCRIPTION => __( 'Widget settings with $$type-wrapped values.', 'emcp-tools' ) ),
 					),
-					'required'   => array( 'post_id', 'parent_id', 'widget_type' ),
+					'required'   => array( 'post_id', 'parent_id', self::STR_WIDGET_TYPE ),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array( 'element_id' => array( 'type' => 'string' ) ),
+					self::STR_PROPERTIES => array( self::STR_ELEMENT_ID => array( 'type' => 'string' ) ),
 				),
 				'meta'                => array(
-					'annotations'  => array( 'readonly' => false, 'destructive' => false, 'idempotent' => false ),
-					'show_in_rest' => true,
+					self::STR_ANNOTATIONS  => array( 'readonly' => false, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => false ),
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -134,7 +149,7 @@ class EMCP_Tools_Atomic_Widget_Abilities {
 		$post_id     = absint( $input['post_id'] ?? 0 );
 		$parent_id   = sanitize_text_field( $input['parent_id'] ?? '' );
 		$position    = (int) ( $input['position'] ?? -1 );
-		$widget_type = sanitize_text_field( $input['widget_type'] ?? '' );
+		$widget_type = sanitize_text_field( $input[self::STR_WIDGET_TYPE] ?? '' );
 		$settings    = $input['settings'] ?? array();
 
 		if ( empty( $widget_type ) ) {
@@ -165,7 +180,7 @@ class EMCP_Tools_Atomic_Widget_Abilities {
 			return $save;
 		}
 
-		return array( 'element_id' => $element['id'] );
+		return array( self::STR_ELEMENT_ID => $element['id'] );
 	}
 
 	private function register_update_atomic_widget(): void {
@@ -176,26 +191,26 @@ class EMCP_Tools_Atomic_Widget_Abilities {
 			$name,
 			array(
 				'label'               => __( 'Update Atomic Widget', 'emcp-tools' ),
-				'description'         => __( 'Updates settings on an existing Elementor 4.0+ atomic widget. Performs a partial merge, only provided keys are changed.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Updates settings on an existing Elementor 4.0+ atomic widget. Performs a partial merge, only provided keys are changed.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_update_atomic_widget' ),
-				'permission_callback' => array( $this, 'check_edit_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_update_atomic_widget' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_EDIT_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'post_id'    => array( 'type' => 'integer', 'description' => __( 'The post/page ID.', 'emcp-tools' ) ),
-						'element_id' => array( 'type' => 'string', 'description' => __( 'The element ID to update.', 'emcp-tools' ) ),
-						'settings'   => array( 'type' => 'object', 'description' => __( 'Partial settings to merge ($$type-wrapped values).', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'post_id'    => array( 'type' => 'integer', self::STR_DESCRIPTION => __( self::STR_THE_POST_PAGE_ID, 'emcp-tools' ) ),
+						self::STR_ELEMENT_ID => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'The element ID to update.', 'emcp-tools' ) ),
+						'settings'   => array( 'type' => 'object', self::STR_DESCRIPTION => __( 'Partial settings to merge ($$type-wrapped values).', 'emcp-tools' ) ),
 					),
-					'required'   => array( 'post_id', 'element_id', 'settings' ),
+					'required'   => array( 'post_id', self::STR_ELEMENT_ID, 'settings' ),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array( 'success' => array( 'type' => 'boolean' ) ),
+					self::STR_PROPERTIES => array( 'success' => array( 'type' => 'boolean' ) ),
 				),
 				'meta'                => array(
-					'annotations'  => array( 'readonly' => false, 'destructive' => false, 'idempotent' => true ),
-					'show_in_rest' => true,
+					self::STR_ANNOTATIONS  => array( 'readonly' => false, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => true ),
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -207,7 +222,7 @@ class EMCP_Tools_Atomic_Widget_Abilities {
 	 */
 	public function execute_update_atomic_widget( $input ) {
 		$post_id    = absint( $input['post_id'] ?? 0 );
-		$element_id = sanitize_text_field( $input['element_id'] ?? '' );
+		$element_id = sanitize_text_field( $input[self::STR_ELEMENT_ID] ?? '' );
 		$settings   = $input['settings'] ?? array();
 
 		$page_data = $this->data->get_page_data( $post_id );
@@ -258,9 +273,9 @@ class EMCP_Tools_Atomic_Widget_Abilities {
 		$this->ability_names[] = $full_name;
 
 		$base_props = array(
-			'post_id'   => array( 'type' => 'integer', 'description' => __( 'The post/page ID.', 'emcp-tools' ) ),
-			'parent_id' => array( 'type' => 'string', 'description' => __( 'Parent container element ID (e-flexbox or e-div-block).', 'emcp-tools' ) ),
-			'position'  => array( 'type' => 'integer', 'description' => __( 'Insert position. -1 = append.', 'emcp-tools' ) ),
+			'post_id'   => array( 'type' => 'integer', self::STR_DESCRIPTION => __( self::STR_THE_POST_PAGE_ID, 'emcp-tools' ) ),
+			'parent_id' => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Parent container element ID (e-flexbox or e-div-block).', 'emcp-tools' ) ),
+			'position'  => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'Insert position. -1 = append.', 'emcp-tools' ) ),
 		);
 
 		$all_required = array_unique( array_merge( array( 'post_id', 'parent_id' ), $required ) );
@@ -269,9 +284,9 @@ class EMCP_Tools_Atomic_Widget_Abilities {
 			$full_name,
 			array(
 				'label'               => $label,
-				'description'         => $description,
+				self::STR_DESCRIPTION         => $description,
 				'category'            => 'emcp-tools',
-				'execute_callback'    => function ( $input ) use ( $widget_type, $settings_fn ) {
+				self::STR_EXECUTE_CALLBACK    => function ( $input ) use ( $widget_type, $settings_fn ) {
 					$disabled = EMCP_Tools_Element_Manager::refusal( $widget_type );
 					if ( $disabled ) {
 						return $disabled;
@@ -305,21 +320,21 @@ class EMCP_Tools_Atomic_Widget_Abilities {
 						return $save;
 					}
 
-					return array( 'element_id' => $element['id'] );
+					return array( self::STR_ELEMENT_ID => $element['id'] );
 				},
-				'permission_callback' => array( $this, 'check_edit_permission' ),
-				'input_schema'        => array(
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_EDIT_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array_merge( $base_props, $extra_props ),
+					self::STR_PROPERTIES => array_merge( $base_props, $extra_props ),
 					'required'   => $all_required,
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array( 'element_id' => array( 'type' => 'string' ) ),
+					self::STR_PROPERTIES => array( self::STR_ELEMENT_ID => array( 'type' => 'string' ) ),
 				),
 				'meta'                => array(
-					'annotations'  => array( 'readonly' => false, 'destructive' => false, 'idempotent' => false ),
-					'show_in_rest' => true,
+					self::STR_ANNOTATIONS  => array( 'readonly' => false, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => false ),
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -333,10 +348,10 @@ class EMCP_Tools_Atomic_Widget_Abilities {
 			__( 'Add Atomic Heading', 'emcp-tools' ),
 			__( 'Adds an Elementor 4.0 atomic heading element. Accepts text with inline markup (strong, em, a, span, br and similar) and a tag; $$type wrapping is handled automatically.', 'emcp-tools' ),
 			array(
-				'title'  => array( 'type' => 'string', 'description' => __( 'Heading text. Inline tags such as <strong>, <em>, <a> and <span> are kept; other markup is removed.', 'emcp-tools' ) ),
-				'tag'    => array( 'type' => 'string', 'enum' => array( 'h1', 'h2', 'h3', 'h4', 'h5', 'h6' ), 'description' => __( 'HTML tag. Default: h2.', 'emcp-tools' ) ),
-				'link'   => array( 'type' => 'string', 'description' => __( 'Optional URL to link the heading.', 'emcp-tools' ) ),
-				'css_id' => array( 'type' => 'string', 'description' => __( 'Optional CSS ID for the element.', 'emcp-tools' ) ),
+				'title'  => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Heading text. Inline tags such as <strong>, <em>, <a> and <span> are kept; other markup is removed.', 'emcp-tools' ) ),
+				'tag'    => array( 'type' => 'string', 'enum' => array( 'h1', 'h2', 'h3', 'h4', 'h5', 'h6' ), self::STR_DESCRIPTION => __( 'HTML tag. Default: h2.', 'emcp-tools' ) ),
+				'link'   => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Optional URL to link the heading.', 'emcp-tools' ) ),
+				'css_id' => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Optional CSS ID for the element.', 'emcp-tools' ) ),
 			),
 			array(),
 			'e-heading',
@@ -352,9 +367,9 @@ class EMCP_Tools_Atomic_Widget_Abilities {
 			__( 'Add Atomic Paragraph', 'emcp-tools' ),
 			__( 'Adds an Elementor 4.0 atomic paragraph element. Content may hold inline markup (strong, em, a, span, br, lists and similar).', 'emcp-tools' ),
 			array(
-				'content' => array( 'type' => 'string', 'description' => __( 'Paragraph text. Inline tags such as <strong>, <em>, <a>, <span>, <br> and lists are kept; other markup is removed.', 'emcp-tools' ) ),
-				'link'    => array( 'type' => 'string', 'description' => __( 'Optional URL to link the paragraph.', 'emcp-tools' ) ),
-				'css_id'  => array( 'type' => 'string', 'description' => __( 'Optional CSS ID.', 'emcp-tools' ) ),
+				'content' => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Paragraph text. Inline tags such as <strong>, <em>, <a>, <span>, <br> and lists are kept; other markup is removed.', 'emcp-tools' ) ),
+				'link'    => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Optional URL to link the paragraph.', 'emcp-tools' ) ),
+				'css_id'  => array( 'type' => 'string', self::STR_DESCRIPTION => __( self::STR_OPTIONAL_CSS_ID, 'emcp-tools' ) ),
 			),
 			array(),
 			'e-paragraph',
@@ -370,10 +385,10 @@ class EMCP_Tools_Atomic_Widget_Abilities {
 			__( 'Add Atomic Button', 'emcp-tools' ),
 			__( 'Adds an Elementor 4.0 atomic button element.', 'emcp-tools' ),
 			array(
-				'text'         => array( 'type' => 'string', 'description' => __( 'Button label. Inline tags such as <strong>, <em> and <span> are kept; other markup is removed.', 'emcp-tools' ) ),
-				'link'         => array( 'type' => 'string', 'description' => __( 'Button URL.', 'emcp-tools' ) ),
-				'target_blank' => array( 'type' => 'boolean', 'description' => __( 'Open in new tab.', 'emcp-tools' ) ),
-				'css_id'       => array( 'type' => 'string', 'description' => __( 'Optional CSS ID.', 'emcp-tools' ) ),
+				'text'         => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Button label. Inline tags such as <strong>, <em> and <span> are kept; other markup is removed.', 'emcp-tools' ) ),
+				'link'         => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Button URL.', 'emcp-tools' ) ),
+				'target_blank' => array( 'type' => 'boolean', self::STR_DESCRIPTION => __( 'Open in new tab.', 'emcp-tools' ) ),
+				'css_id'       => array( 'type' => 'string', self::STR_DESCRIPTION => __( self::STR_OPTIONAL_CSS_ID, 'emcp-tools' ) ),
 			),
 			array(),
 			'e-button',
@@ -389,11 +404,11 @@ class EMCP_Tools_Atomic_Widget_Abilities {
 			__( 'Add Atomic Image', 'emcp-tools' ),
 			__( 'Adds an Elementor 4.0 atomic image element. Provide either image_id (from media library) or image_url.', 'emcp-tools' ),
 			array(
-				'image_id'  => array( 'type' => 'integer', 'description' => __( 'WordPress media library attachment ID.', 'emcp-tools' ) ),
-				'image_url' => array( 'type' => 'string', 'description' => __( 'Image URL (if not using media library).', 'emcp-tools' ) ),
-				'alt'       => array( 'type' => 'string', 'description' => __( 'Alt text for the image.', 'emcp-tools' ) ),
-				'link'      => array( 'type' => 'string', 'description' => __( 'Optional link URL.', 'emcp-tools' ) ),
-				'css_id'    => array( 'type' => 'string', 'description' => __( 'Optional CSS ID.', 'emcp-tools' ) ),
+				'image_id'  => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'WordPress media library attachment ID.', 'emcp-tools' ) ),
+				'image_url' => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Image URL (if not using media library).', 'emcp-tools' ) ),
+				'alt'       => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Alt text for the image.', 'emcp-tools' ) ),
+				'link'      => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Optional link URL.', 'emcp-tools' ) ),
+				'css_id'    => array( 'type' => 'string', self::STR_DESCRIPTION => __( self::STR_OPTIONAL_CSS_ID, 'emcp-tools' ) ),
 			),
 			array(),
 			'e-image',
@@ -409,9 +424,9 @@ class EMCP_Tools_Atomic_Widget_Abilities {
 			__( 'Add Atomic SVG', 'emcp-tools' ),
 			__( 'Adds an Elementor 4.0 atomic SVG element.', 'emcp-tools' ),
 			array(
-				'svg_id'  => array( 'type' => 'integer', 'description' => __( 'WordPress media library SVG attachment ID.', 'emcp-tools' ) ),
-				'svg_url' => array( 'type' => 'string', 'description' => __( 'SVG URL (if not using media library).', 'emcp-tools' ) ),
-				'css_id'  => array( 'type' => 'string', 'description' => __( 'Optional CSS ID.', 'emcp-tools' ) ),
+				'svg_id'  => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'WordPress media library SVG attachment ID.', 'emcp-tools' ) ),
+				'svg_url' => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'SVG URL (if not using media library).', 'emcp-tools' ) ),
+				'css_id'  => array( 'type' => 'string', self::STR_DESCRIPTION => __( self::STR_OPTIONAL_CSS_ID, 'emcp-tools' ) ),
 			),
 			array(),
 			'e-svg',
@@ -427,8 +442,8 @@ class EMCP_Tools_Atomic_Widget_Abilities {
 			__( 'Add Atomic YouTube', 'emcp-tools' ),
 			__( 'Adds an Elementor 4.0 atomic YouTube video element.', 'emcp-tools' ),
 			array(
-				'video_url' => array( 'type' => 'string', 'description' => __( 'YouTube video URL.', 'emcp-tools' ) ),
-				'css_id'    => array( 'type' => 'string', 'description' => __( 'Optional CSS ID.', 'emcp-tools' ) ),
+				'video_url' => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'YouTube video URL.', 'emcp-tools' ) ),
+				'css_id'    => array( 'type' => 'string', self::STR_DESCRIPTION => __( self::STR_OPTIONAL_CSS_ID, 'emcp-tools' ) ),
 			),
 			array( 'video_url' ),
 			'e-youtube',
@@ -444,9 +459,9 @@ class EMCP_Tools_Atomic_Widget_Abilities {
 			__( 'Add Atomic Video', 'emcp-tools' ),
 			__( 'Adds an Elementor 4.0 atomic self-hosted video element.', 'emcp-tools' ),
 			array(
-				'video_url' => array( 'type' => 'string', 'description' => __( 'Self-hosted video URL.', 'emcp-tools' ) ),
-				'video_id'  => array( 'type' => 'integer', 'description' => __( 'Media library video attachment ID.', 'emcp-tools' ) ),
-				'css_id'    => array( 'type' => 'string', 'description' => __( 'Optional CSS ID.', 'emcp-tools' ) ),
+				'video_url' => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Self-hosted video URL.', 'emcp-tools' ) ),
+				'video_id'  => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'Media library video attachment ID.', 'emcp-tools' ) ),
+				'css_id'    => array( 'type' => 'string', self::STR_DESCRIPTION => __( self::STR_OPTIONAL_CSS_ID, 'emcp-tools' ) ),
 			),
 			array(),
 			'e-self-hosted-video',
@@ -462,7 +477,7 @@ class EMCP_Tools_Atomic_Widget_Abilities {
 			__( 'Add Atomic Divider', 'emcp-tools' ),
 			__( 'Adds an Elementor 4.0 atomic divider element.', 'emcp-tools' ),
 			array(
-				'css_id' => array( 'type' => 'string', 'description' => __( 'Optional CSS ID.', 'emcp-tools' ) ),
+				'css_id' => array( 'type' => 'string', self::STR_DESCRIPTION => __( self::STR_OPTIONAL_CSS_ID, 'emcp-tools' ) ),
 			),
 			array(),
 			'e-divider',

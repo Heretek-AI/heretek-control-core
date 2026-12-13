@@ -27,7 +27,41 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_ACF_Abilities {
 
-	/** Field types that require ACF PRO. @since 3.2.1 */
+	private const STR_CHECK_READ_PERMISSION = 'check_read_permission';
+    private const STR_CHECK_MANAGE_PERMISSION = 'check_manage_permission';
+    private const STR_EMCP_TOOLS_UPDATE_ACF_FIELDS = 'emcp-tools/update-acf-fields';
+    private const STR_DESCRIPTION = 'description';
+    private const STR_SHOW_IN_REST = 'show_in_rest';
+    private const STR_EDIT_POSTS = 'edit_posts';
+    private const STR_OPTIONS_PAGE = 'options_page';
+    private const STR_MANAGE_OPTIONS = 'manage_options';
+    private const STR_ACTIVE_ONLY = 'active_only';
+    private const STR_MISSING_PARAMS = 'missing_params';
+    private const STR_SUB_FIELDS = 'sub_fields';
+    private const STR_PAGE_TITLE = 'page_title';
+    private const STR_CLIENT_REF = 'client_ref';
+    private const STR_FIELD_NOT_FOUND = 'field_not_found';
+    private const STR_ACF_PRO_REQUIRED = 'acf_pro_required';
+    private const STR_RELATIONSHIP = 'relationship';
+    private const STR_ARRAY_REQUIRED = 'array_required';
+    private const STR_SCALAR_REQUIRED = 'scalar_required';
+    private const STR_ACF_FC_LAYOUT = 'acf_fc_layout';
+    private const STR_MIME_TYPES = 'mime_types';
+    private const STR_ACF_UNAVAILABLE = 'acf_unavailable';
+    private const STR_POST_PHP_POST = 'post.php?post=';
+    private const STR_ACTION_EDIT = '&action=edit';
+    private const STR_ADD_FIELDS = 'add_fields';
+    private const STR_UPDATE_FIELDS = 'update_fields';
+    private const STR_INVALID_FIELD = 'invalid_field';
+    private const STR_INVALID_LOCATION = 'invalid_location';
+    private const STR_ACF_POST_TYPE = 'acf-post-type';
+    private const STR_HIERARCHICAL = 'hierarchical';
+    private const STR_SINGULAR_NAME = 'singular_name';
+    private const STR_HAS_ARCHIVE = 'has_archive';
+    private const STR_TAXONOMIES = 'taxonomies';
+    private const STR_ACF_TAXONOMY = 'acf-taxonomy';
+    private const STR_OBJECT_TYPE = 'object_type';
+    /** Field types that require ACF PRO. @since 3.2.1 */
 	const PRO_FIELD_TYPES = array( 'repeater', 'flexible_content', 'gallery', 'clone' );
 
 	/** Max depth when normalizing values / validating field definitions. @since 3.2.1 */
@@ -79,25 +113,25 @@ class EMCP_Tools_ACF_Abilities {
 	private function operations(): array {
 		return array(
 			// Reads ---------------------------------------------------------
-			'list-field-types'   => array( 'mode' => 'read', 'run' => 'execute_list_field_types', 'perm' => 'check_read_permission', 'slug' => 'emcp-tools/list-acf-field-groups', 'cpt_tax' => false, 'desc' => __( 'List the field types registered by the active ACF build, including Pro status and supported settings. No arguments.', 'emcp-tools' ) ),
-			'list-field-groups'  => array( 'mode' => 'read', 'run' => 'execute_list_field_groups', 'perm' => 'check_read_permission', 'slug' => 'emcp-tools/list-acf-field-groups', 'cpt_tax' => false, 'desc' => __( 'List ACF field groups (key, title, active state, field count). No arguments.', 'emcp-tools' ) ),
-			'get-field-group'    => array( 'mode' => 'read', 'run' => 'execute_get_field_group', 'perm' => 'check_read_permission', 'slug' => 'emcp-tools/get-acf-field-group', 'cpt_tax' => false, 'desc' => __( 'Get one field group\'s location rules + recursive field tree. arguments: { key }.', 'emcp-tools' ) ),
-			'list-options-pages' => array( 'mode' => 'read', 'run' => 'execute_list_options_pages', 'perm' => 'check_read_permission', 'slug' => 'emcp-tools/list-acf-options-pages', 'cpt_tax' => false, 'desc' => __( 'List registered ACF options pages (PRO feature; empty on free ACF). No arguments.', 'emcp-tools' ) ),
+			'list-field-types'   => array( 'mode' => 'read', 'run' => 'execute_list_field_types', 'perm' => self::STR_CHECK_READ_PERMISSION, 'slug' => 'emcp-tools/list-acf-field-groups', 'cpt_tax' => false, 'desc' => __( 'List the field types registered by the active ACF build, including Pro status and supported settings. No arguments.', 'emcp-tools' ) ),
+			'list-field-groups'  => array( 'mode' => 'read', 'run' => 'execute_list_field_groups', 'perm' => self::STR_CHECK_READ_PERMISSION, 'slug' => 'emcp-tools/list-acf-field-groups', 'cpt_tax' => false, 'desc' => __( 'List ACF field groups (key, title, active state, field count). No arguments.', 'emcp-tools' ) ),
+			'get-field-group'    => array( 'mode' => 'read', 'run' => 'execute_get_field_group', 'perm' => self::STR_CHECK_READ_PERMISSION, 'slug' => 'emcp-tools/get-acf-field-group', 'cpt_tax' => false, 'desc' => __( 'Get one field group\'s location rules + recursive field tree. arguments: { key }.', 'emcp-tools' ) ),
+			'list-options-pages' => array( 'mode' => 'read', 'run' => 'execute_list_options_pages', 'perm' => self::STR_CHECK_READ_PERMISSION, 'slug' => 'emcp-tools/list-acf-options-pages', 'cpt_tax' => false, 'desc' => __( 'List registered ACF options pages (PRO feature; empty on free ACF). No arguments.', 'emcp-tools' ) ),
 			'get-fields'         => array( 'mode' => 'read', 'run' => 'execute_get_fields', 'perm' => 'check_fields_permission', 'slug' => 'emcp-tools/get-acf-fields', 'cpt_tax' => false, 'desc' => __( 'Read ACF field values from a post or options page. arguments: { post_id } or { options_page }.', 'emcp-tools' ) ),
-			'list-post-types'    => array( 'mode' => 'read', 'run' => 'execute_list_post_types', 'perm' => 'check_manage_permission', 'slug' => 'emcp-tools/list-acf-post-types', 'cpt_tax' => true, 'desc' => __( 'List ACF-managed Custom Post Types (ACF 6.1+). No arguments.', 'emcp-tools' ) ),
-			'get-post-type'      => array( 'mode' => 'read', 'run' => 'execute_get_post_type', 'perm' => 'check_manage_permission', 'slug' => 'emcp-tools/get-acf-post-type', 'cpt_tax' => true, 'desc' => __( 'Get one ACF-managed Custom Post Type definition. arguments: { key }.', 'emcp-tools' ) ),
-			'list-taxonomies'    => array( 'mode' => 'read', 'run' => 'execute_list_taxonomies', 'perm' => 'check_manage_permission', 'slug' => 'emcp-tools/list-acf-taxonomies', 'cpt_tax' => true, 'desc' => __( 'List ACF-managed taxonomies (ACF 6.1+). No arguments.', 'emcp-tools' ) ),
-			'get-taxonomy'       => array( 'mode' => 'read', 'run' => 'execute_get_taxonomy', 'perm' => 'check_manage_permission', 'slug' => 'emcp-tools/get-acf-taxonomy', 'cpt_tax' => true, 'desc' => __( 'Get one ACF-managed taxonomy definition. arguments: { key }.', 'emcp-tools' ) ),
+			'list-post-types'    => array( 'mode' => 'read', 'run' => 'execute_list_post_types', 'perm' => self::STR_CHECK_MANAGE_PERMISSION, 'slug' => 'emcp-tools/list-acf-post-types', 'cpt_tax' => true, 'desc' => __( 'List ACF-managed Custom Post Types (ACF 6.1+). No arguments.', 'emcp-tools' ) ),
+			'get-post-type'      => array( 'mode' => 'read', 'run' => 'execute_get_post_type', 'perm' => self::STR_CHECK_MANAGE_PERMISSION, 'slug' => 'emcp-tools/get-acf-post-type', 'cpt_tax' => true, 'desc' => __( 'Get one ACF-managed Custom Post Type definition. arguments: { key }.', 'emcp-tools' ) ),
+			'list-taxonomies'    => array( 'mode' => 'read', 'run' => 'execute_list_taxonomies', 'perm' => self::STR_CHECK_MANAGE_PERMISSION, 'slug' => 'emcp-tools/list-acf-taxonomies', 'cpt_tax' => true, 'desc' => __( 'List ACF-managed taxonomies (ACF 6.1+). No arguments.', 'emcp-tools' ) ),
+			'get-taxonomy'       => array( 'mode' => 'read', 'run' => 'execute_get_taxonomy', 'perm' => self::STR_CHECK_MANAGE_PERMISSION, 'slug' => 'emcp-tools/get-acf-taxonomy', 'cpt_tax' => true, 'desc' => __( 'Get one ACF-managed taxonomy definition. arguments: { key }.', 'emcp-tools' ) ),
 			// Writes --------------------------------------------------------
-			'update-fields'      => array( 'mode' => 'write', 'run' => 'execute_update_fields', 'perm' => 'check_fields_permission', 'slug' => 'emcp-tools/update-acf-fields', 'cpt_tax' => false, 'desc' => __( 'Write ACF field values on a post or options page (incl. repeater/flexible/gallery rows). arguments: { post_id|options_page, fields: { name: value } }.', 'emcp-tools' ) ),
-			'validate-fields'    => array( 'mode' => 'write', 'run' => 'execute_validate_fields', 'perm' => 'check_batch_fields_permission', 'slug' => 'emcp-tools/update-acf-fields', 'cpt_tax' => false, 'desc' => __( 'Validate an agent-parsed import without writing. arguments: { items:[{client_ref, source?, data:{post_id|options_page, fields}}] }. Returns a deterministic plan_hash.', 'emcp-tools' ) ),
-			'batch-update-fields' => array( 'mode' => 'write', 'run' => 'execute_batch_update_fields', 'perm' => 'check_batch_fields_permission', 'slug' => 'emcp-tools/update-acf-fields', 'cpt_tax' => false, 'desc' => __( 'Apply a previously validated ACF import. arguments: { items:[...], plan_hash, confirm:true }. The exact payload must match the preview.', 'emcp-tools' ) ),
-			'create-field-group' => array( 'mode' => 'write', 'run' => 'execute_create_field_group', 'perm' => 'check_manage_permission', 'slug' => 'emcp-tools/create-acf-field-group', 'cpt_tax' => false, 'desc' => __( 'Create a field group with fields + location rules. arguments: { title, fields: [...], location: [[...]] }.', 'emcp-tools' ) ),
-			'update-field-group' => array( 'mode' => 'write', 'run' => 'execute_update_field_group', 'perm' => 'check_manage_permission', 'slug' => 'emcp-tools/update-acf-field-group', 'cpt_tax' => false, 'desc' => __( 'Edit a stored field group: settings, new fields, or per-field setting changes (no deletes/renames). arguments: { key, ... }.', 'emcp-tools' ) ),
-			'create-post-type'   => array( 'mode' => 'write', 'run' => 'execute_create_post_type', 'perm' => 'check_manage_permission', 'slug' => 'emcp-tools/create-acf-post-type', 'cpt_tax' => true, 'desc' => __( 'Register a Custom Post Type through ACF (data, no code). arguments: { post_type, title, ... }.', 'emcp-tools' ) ),
-			'update-post-type'   => array( 'mode' => 'write', 'run' => 'execute_update_post_type', 'perm' => 'check_manage_permission', 'slug' => 'emcp-tools/update-acf-post-type', 'cpt_tax' => true, 'desc' => __( 'Edit an ACF-managed Custom Post Type (slug immutable). arguments: { key, ... }.', 'emcp-tools' ) ),
-			'create-taxonomy'    => array( 'mode' => 'write', 'run' => 'execute_create_taxonomy', 'perm' => 'check_manage_permission', 'slug' => 'emcp-tools/create-acf-taxonomy', 'cpt_tax' => true, 'desc' => __( 'Register a taxonomy through ACF (data, no code). arguments: { taxonomy, title, object_type: [...] }.', 'emcp-tools' ) ),
-			'update-taxonomy'    => array( 'mode' => 'write', 'run' => 'execute_update_taxonomy', 'perm' => 'check_manage_permission', 'slug' => 'emcp-tools/update-acf-taxonomy', 'cpt_tax' => true, 'desc' => __( 'Edit an ACF-managed taxonomy (slug immutable). arguments: { key, ... }.', 'emcp-tools' ) ),
+			'update-fields'      => array( 'mode' => 'write', 'run' => 'execute_update_fields', 'perm' => 'check_fields_permission', 'slug' => self::STR_EMCP_TOOLS_UPDATE_ACF_FIELDS, 'cpt_tax' => false, 'desc' => __( 'Write ACF field values on a post or options page (incl. repeater/flexible/gallery rows). arguments: { post_id|options_page, fields: { name: value } }.', 'emcp-tools' ) ),
+			'validate-fields'    => array( 'mode' => 'write', 'run' => 'execute_validate_fields', 'perm' => 'check_batch_fields_permission', 'slug' => self::STR_EMCP_TOOLS_UPDATE_ACF_FIELDS, 'cpt_tax' => false, 'desc' => __( 'Validate an agent-parsed import without writing. arguments: { items:[{client_ref, source?, data:{post_id|options_page, fields}}] }. Returns a deterministic plan_hash.', 'emcp-tools' ) ),
+			'batch-update-fields' => array( 'mode' => 'write', 'run' => 'execute_batch_update_fields', 'perm' => 'check_batch_fields_permission', 'slug' => self::STR_EMCP_TOOLS_UPDATE_ACF_FIELDS, 'cpt_tax' => false, 'desc' => __( 'Apply a previously validated ACF import. arguments: { items:[...], plan_hash, confirm:true }. The exact payload must match the preview.', 'emcp-tools' ) ),
+			'create-field-group' => array( 'mode' => 'write', 'run' => 'execute_create_field_group', 'perm' => self::STR_CHECK_MANAGE_PERMISSION, 'slug' => 'emcp-tools/create-acf-field-group', 'cpt_tax' => false, 'desc' => __( 'Create a field group with fields + location rules. arguments: { title, fields: [...], location: [[...]] }.', 'emcp-tools' ) ),
+			'update-field-group' => array( 'mode' => 'write', 'run' => 'execute_update_field_group', 'perm' => self::STR_CHECK_MANAGE_PERMISSION, 'slug' => 'emcp-tools/update-acf-field-group', 'cpt_tax' => false, 'desc' => __( 'Edit a stored field group: settings, new fields, or per-field setting changes (no deletes/renames). arguments: { key, ... }.', 'emcp-tools' ) ),
+			'create-post-type'   => array( 'mode' => 'write', 'run' => 'execute_create_post_type', 'perm' => self::STR_CHECK_MANAGE_PERMISSION, 'slug' => 'emcp-tools/create-acf-post-type', 'cpt_tax' => true, 'desc' => __( 'Register a Custom Post Type through ACF (data, no code). arguments: { post_type, title, ... }.', 'emcp-tools' ) ),
+			'update-post-type'   => array( 'mode' => 'write', 'run' => 'execute_update_post_type', 'perm' => self::STR_CHECK_MANAGE_PERMISSION, 'slug' => 'emcp-tools/update-acf-post-type', 'cpt_tax' => true, 'desc' => __( 'Edit an ACF-managed Custom Post Type (slug immutable). arguments: { key, ... }.', 'emcp-tools' ) ),
+			'create-taxonomy'    => array( 'mode' => 'write', 'run' => 'execute_create_taxonomy', 'perm' => self::STR_CHECK_MANAGE_PERMISSION, 'slug' => 'emcp-tools/create-acf-taxonomy', 'cpt_tax' => true, 'desc' => __( 'Register a taxonomy through ACF (data, no code). arguments: { taxonomy, title, object_type: [...] }.', 'emcp-tools' ) ),
+			'update-taxonomy'    => array( 'mode' => 'write', 'run' => 'execute_update_taxonomy', 'perm' => self::STR_CHECK_MANAGE_PERMISSION, 'slug' => 'emcp-tools/update-acf-taxonomy', 'cpt_tax' => true, 'desc' => __( 'Edit an ACF-managed taxonomy (slug immutable). arguments: { key, ... }.', 'emcp-tools' ) ),
 		);
 	}
 
@@ -107,20 +141,20 @@ class EMCP_Tools_ACF_Abilities {
 			'emcp-tools/acf-read',
 			array(
 				'label'               => __( 'ACF Read', 'emcp-tools' ),
-				'description'         => __( 'Read Advanced Custom Fields data: field groups, field values, options pages, and (ACF 6.1+) ACF-managed post types and taxonomies. Call with no "operation" to list the available read operations and their arguments, then call again with { operation, arguments }.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Read Advanced Custom Fields data: field groups, field values, options pages, and (ACF 6.1+) ACF-managed post types and taxonomies. Call with no "operation" to list the available read operations and their arguments, then call again with { operation, arguments }.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
 				'execute_callback'    => array( $this, 'run_acf_read' ),
-				'permission_callback' => array( $this, 'check_read_permission' ),
+				'permission_callback' => array( $this, self::STR_CHECK_READ_PERMISSION ),
 				'input_schema'        => array(
 					'type'       => 'object',
 					'properties' => array(
-						'operation' => array( 'type' => 'string', 'description' => __( 'The read operation to run. Omit to list operations. One of: list-field-types, list-field-groups, get-field-group, list-options-pages, get-fields, list-post-types, get-post-type, list-taxonomies, get-taxonomy.', 'emcp-tools' ) ),
-						'arguments' => array( 'type' => 'object', 'description' => __( 'Arguments for the chosen operation (see the catalog returned when operation is omitted).', 'emcp-tools' ) ),
+						'operation' => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'The read operation to run. Omit to list operations. One of: list-field-types, list-field-groups, get-field-group, list-options-pages, get-fields, list-post-types, get-post-type, list-taxonomies, get-taxonomy.', 'emcp-tools' ) ),
+						'arguments' => array( 'type' => 'object', self::STR_DESCRIPTION => __( 'Arguments for the chosen operation (see the catalog returned when operation is omitted).', 'emcp-tools' ) ),
 					),
 				),
 				'meta'                => array(
 					'annotations'  => array( 'readonly' => true, 'destructive' => false, 'idempotent' => true ),
-					'show_in_rest' => true,
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -132,20 +166,20 @@ class EMCP_Tools_ACF_Abilities {
 			'emcp-tools/acf-write',
 			array(
 				'label'               => __( 'ACF Write', 'emcp-tools' ),
-				'description'         => __( 'Write Advanced Custom Fields data: field values, field groups, and (ACF 6.1+) ACF-managed post types and taxonomies. Individual write operations are disabled by default, enable them under EMCP Tools → Tools → Plugins → ACF. Call with no "operation" to list the available write operations and their arguments, then call again with { operation, arguments }.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Write Advanced Custom Fields data: field values, field groups, and (ACF 6.1+) ACF-managed post types and taxonomies. Individual write operations are disabled by default, enable them under EMCP Tools → Tools → Plugins → ACF. Call with no "operation" to list the available write operations and their arguments, then call again with { operation, arguments }.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
 				'execute_callback'    => array( $this, 'run_acf_write' ),
-				'permission_callback' => array( $this, 'check_read_permission' ),
+				'permission_callback' => array( $this, self::STR_CHECK_READ_PERMISSION ),
 				'input_schema'        => array(
 					'type'       => 'object',
 					'properties' => array(
-						'operation' => array( 'type' => 'string', 'description' => __( 'The write operation to run. Omit to list operations. Includes update-fields, validate-fields, batch-update-fields, and schema authoring operations.', 'emcp-tools' ) ),
-						'arguments' => array( 'type' => 'object', 'description' => __( 'Arguments for the chosen operation (see the catalog returned when operation is omitted).', 'emcp-tools' ) ),
+						'operation' => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'The write operation to run. Omit to list operations. Includes update-fields, validate-fields, batch-update-fields, and schema authoring operations.', 'emcp-tools' ) ),
+						'arguments' => array( 'type' => 'object', self::STR_DESCRIPTION => __( 'Arguments for the chosen operation (see the catalog returned when operation is omitted).', 'emcp-tools' ) ),
 					),
 				),
 				'meta'                => array(
 					'annotations'  => array( 'readonly' => false, 'destructive' => false, 'idempotent' => false ),
-					'show_in_rest' => true,
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -229,7 +263,7 @@ class EMCP_Tools_ACF_Abilities {
 			}
 			$list[] = array(
 				'operation'   => $name,
-				'description' => $op['desc'],
+				self::STR_DESCRIPTION => $op['desc'],
 			);
 		}
 		return array(
@@ -295,7 +329,7 @@ class EMCP_Tools_ACF_Abilities {
 	 * @return bool
 	 */
 	public function check_read_permission(): bool {
-		return current_user_can( 'edit_posts' );
+		return current_user_can( self::STR_EDIT_POSTS );
 	}
 
 	/**
@@ -307,10 +341,10 @@ class EMCP_Tools_ACF_Abilities {
 	 * @return bool
 	 */
 	public function check_fields_permission( $input = null ): bool {
-		if ( isset( $input['options_page'] ) && '' !== (string) $input['options_page'] ) {
-			return current_user_can( 'manage_options' );
+		if ( isset( $input[self::STR_OPTIONS_PAGE] ) && '' !== (string) $input[self::STR_OPTIONS_PAGE] ) {
+			return current_user_can( self::STR_MANAGE_OPTIONS );
 		}
-		if ( ! current_user_can( 'edit_posts' ) ) {
+		if ( ! current_user_can( self::STR_EDIT_POSTS ) ) {
 			return false;
 		}
 		$post_id = absint( $input['post_id'] ?? 0 );
@@ -320,7 +354,7 @@ class EMCP_Tools_ACF_Abilities {
 	/** Check every structured import target independently. */
 	public function check_batch_fields_permission( $input = null ): bool {
 		if ( ! is_array( $input ) || empty( $input['items'] ) || ! is_array( $input['items'] ) ) {
-			return current_user_can( 'edit_posts' ) || current_user_can( 'manage_options' );
+			return current_user_can( self::STR_EDIT_POSTS ) || current_user_can( self::STR_MANAGE_OPTIONS );
 		}
 		foreach ( $input['items'] as $item ) {
 			$data = is_array( $item ) && isset( $item['data'] ) && is_array( $item['data'] ) ? $item['data'] : array();
@@ -338,7 +372,7 @@ class EMCP_Tools_ACF_Abilities {
 	 * @return bool
 	 */
 	public function check_manage_permission(): bool {
-		return current_user_can( 'manage_options' );
+		return current_user_can( self::STR_MANAGE_OPTIONS );
 	}
 
 	// -------------------------------------------------------------------
@@ -387,7 +421,7 @@ class EMCP_Tools_ACF_Abilities {
 		}
 		$groups      = acf_get_field_groups( $args );
 		$search      = isset( $input['search'] ) ? strtolower( sanitize_text_field( (string) $input['search'] ) ) : '';
-		$active_only = ! isset( $input['active_only'] ) || (bool) $input['active_only'];
+		$active_only = ! isset( $input[self::STR_ACTIVE_ONLY] ) || (bool) $input[self::STR_ACTIVE_ONLY];
 
 		$rows = array();
 		foreach ( (array) $groups as $group ) {
@@ -427,7 +461,7 @@ class EMCP_Tools_ACF_Abilities {
 	public function execute_get_field_group( $input ) {
 		$key = sanitize_text_field( (string) ( $input['key'] ?? '' ) );
 		if ( '' === $key ) {
-			return new \WP_Error( 'missing_params', __( 'A field group "key" is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_PARAMS, __( 'A field group "key" is required.', 'emcp-tools' ) );
 		}
 		$group = acf_get_field_group( is_numeric( $key ) ? (int) $key : $key );
 		if ( ! $group ) {
@@ -479,10 +513,10 @@ class EMCP_Tools_ACF_Abilities {
 		if ( $depth >= self::MAX_DEPTH ) {
 			return $out;
 		}
-		if ( ! empty( $field['sub_fields'] ) && is_array( $field['sub_fields'] ) ) {
-			$out['sub_fields'] = array();
-			foreach ( $field['sub_fields'] as $sub ) {
-				$out['sub_fields'][] = $this->format_field( $sub, $depth + 1 );
+		if ( ! empty( $field[self::STR_SUB_FIELDS] ) && is_array( $field[self::STR_SUB_FIELDS] ) ) {
+			$out[self::STR_SUB_FIELDS] = array();
+			foreach ( $field[self::STR_SUB_FIELDS] as $sub ) {
+				$out[self::STR_SUB_FIELDS][] = $this->format_field( $sub, $depth + 1 );
 			}
 		}
 		if ( ! empty( $field['layouts'] ) && is_array( $field['layouts'] ) ) {
@@ -493,10 +527,10 @@ class EMCP_Tools_ACF_Abilities {
 					'name'  => (string) ( $layout['name'] ?? '' ),
 					'label' => (string) ( $layout['label'] ?? '' ),
 				);
-				if ( ! empty( $layout['sub_fields'] ) && is_array( $layout['sub_fields'] ) ) {
-					$layout_row['sub_fields'] = array();
-					foreach ( $layout['sub_fields'] as $sub ) {
-						$layout_row['sub_fields'][] = $this->format_field( $sub, $depth + 1 );
+				if ( ! empty( $layout[self::STR_SUB_FIELDS] ) && is_array( $layout[self::STR_SUB_FIELDS] ) ) {
+					$layout_row[self::STR_SUB_FIELDS] = array();
+					foreach ( $layout[self::STR_SUB_FIELDS] as $sub ) {
+						$layout_row[self::STR_SUB_FIELDS][] = $this->format_field( $sub, $depth + 1 );
 					}
 				}
 				$out['layouts'][] = $layout_row;
@@ -521,12 +555,12 @@ class EMCP_Tools_ACF_Abilities {
 		$rows  = array();
 		foreach ( (array) $pages as $page ) {
 			$page   = (array) $page;
-			if ( empty( $page['menu_slug'] ) && empty( $page['page_title'] ) ) {
+			if ( empty( $page['menu_slug'] ) && empty( $page[self::STR_PAGE_TITLE] ) ) {
 				continue;
 			}
 			$rows[] = array(
 				'menu_slug'   => (string) ( $page['menu_slug'] ?? '' ),
-				'page_title'  => (string) ( $page['page_title'] ?? '' ),
+				self::STR_PAGE_TITLE  => (string) ( $page[self::STR_PAGE_TITLE] ?? '' ),
 				'post_id'     => (string) ( $page['post_id'] ?? 'options' ),
 				'parent_slug' => (string) ( $page['parent_slug'] ?? '' ),
 			);
@@ -624,11 +658,11 @@ class EMCP_Tools_ACF_Abilities {
 		foreach ( $items as $item ) {
 			$out = $this->execute_update_fields( $item['data'] );
 			if ( is_wp_error( $out ) ) {
-				$results[] = array( 'client_ref' => $item['client_ref'], 'source' => $item['source'], 'status' => 'error', 'error' => $out->get_error_code(), 'message' => $out->get_error_message() );
+				$results[] = array( self::STR_CLIENT_REF => $item[self::STR_CLIENT_REF], 'source' => $item['source'], 'status' => 'error', 'error' => $out->get_error_code(), 'message' => $out->get_error_message() );
 				continue;
 			}
 			$results[] = array(
-				'client_ref' => $item['client_ref'],
+				self::STR_CLIENT_REF => $item[self::STR_CLIENT_REF],
 				'source'     => $item['source'],
 				'status'     => empty( $out['updated'] ) ? 'skipped' : 'updated',
 				'target'     => $out['target'],
@@ -655,7 +689,7 @@ class EMCP_Tools_ACF_Abilities {
 				foreach ( $data['fields'] as $name_or_key => $value ) {
 					$field = $this->resolve_field( (string) $name_or_key, $target );
 					if ( ! $field ) {
-						$errors[] = array( 'field' => (string) $name_or_key, 'reason' => 'field_not_found' );
+						$errors[] = array( 'field' => (string) $name_or_key, 'reason' => self::STR_FIELD_NOT_FOUND );
 						continue;
 					}
 					$reason = $this->validate_field_value( $value, $field, 0 );
@@ -668,7 +702,7 @@ class EMCP_Tools_ACF_Abilities {
 				$valid = false;
 			}
 			$results[] = array(
-				'client_ref' => $item['client_ref'],
+				self::STR_CLIENT_REF => $item[self::STR_CLIENT_REF],
 				'source'     => $item['source'],
 				'status'     => $errors ? 'error' : 'ready',
 				'target'     => is_wp_error( $target ) ? null : (string) $target,
@@ -685,7 +719,7 @@ class EMCP_Tools_ACF_Abilities {
 		}
 		$type = (string) ( $field['type'] ?? '' );
 		if ( in_array( $type, self::PRO_FIELD_TYPES, true ) && ! self::is_pro() ) {
-			return 'acf_pro_required';
+			return self::STR_ACF_PRO_REQUIRED;
 		}
 		if ( in_array( $type, array( 'accordion', 'message', 'output', 'separator', 'tab' ), true ) ) {
 			return 'field_does_not_store_value';
@@ -695,7 +729,7 @@ class EMCP_Tools_ACF_Abilities {
 		if ( $is_empty && ! empty( $field['required'] ) ) {
 			return 'required_value_missing';
 		}
-		if ( $is_empty && ! in_array( $type, array( 'flexible_content', 'gallery', 'group', 'relationship', 'repeater' ), true ) ) {
+		if ( $is_empty && ! in_array( $type, array( 'flexible_content', 'gallery', 'group', self::STR_RELATIONSHIP, 'repeater' ), true ) ) {
 			return null;
 		}
 
@@ -735,7 +769,7 @@ class EMCP_Tools_ACF_Abilities {
 		if ( in_array( $type, array( 'select', 'radio', 'button_group', 'checkbox' ), true ) ) {
 			$expects_array = 'checkbox' === $type || ( 'select' === $type && ! empty( $field['multiple'] ) );
 			if ( $expects_array !== is_array( $value ) ) {
-				return $expects_array ? 'array_required' : 'scalar_required';
+				return $expects_array ? self::STR_ARRAY_REQUIRED : self::STR_SCALAR_REQUIRED;
 			}
 			$values  = is_array( $value ) ? $value : array( $value );
 			$choices = array_map( 'strval', array_keys( (array) ( $field['choices'] ?? array() ) ) );
@@ -776,11 +810,11 @@ class EMCP_Tools_ACF_Abilities {
 				if ( null !== $reason ) { return $reason; }
 			}
 		}
-		if ( in_array( $type, array( 'post_object', 'relationship', 'page_link' ), true ) ) {
-			$multiple = 'relationship' === $type || ! empty( $field['multiple'] );
-			if ( $multiple !== is_array( $value ) ) { return $multiple ? 'array_required' : 'scalar_required'; }
+		if ( in_array( $type, array( 'post_object', self::STR_RELATIONSHIP, 'page_link' ), true ) ) {
+			$multiple = self::STR_RELATIONSHIP === $type || ! empty( $field['multiple'] );
+			if ( $multiple !== is_array( $value ) ) { return $multiple ? self::STR_ARRAY_REQUIRED : self::STR_SCALAR_REQUIRED; }
 			$ids = is_array( $value ) ? $value : array( $value );
-			if ( 'relationship' === $type ) {
+			if ( self::STR_RELATIONSHIP === $type ) {
 				$reason = $this->validate_count( count( $ids ), $field );
 				if ( null !== $reason ) { return $reason; }
 			}
@@ -793,7 +827,7 @@ class EMCP_Tools_ACF_Abilities {
 		}
 		if ( 'taxonomy' === $type ) {
 			$multiple = ! empty( $field['multiple'] ) || in_array( (string) ( $field['field_type'] ?? '' ), array( 'checkbox', 'multi_select' ), true );
-			if ( $multiple !== is_array( $value ) ) { return $multiple ? 'array_required' : 'scalar_required'; }
+			if ( $multiple !== is_array( $value ) ) { return $multiple ? self::STR_ARRAY_REQUIRED : self::STR_SCALAR_REQUIRED; }
 			$ids = is_array( $value ) ? $value : array( $value );
 			foreach ( $ids as $id ) {
 				$term = absint( $id ) ? get_term( absint( $id ) ) : null;
@@ -803,7 +837,7 @@ class EMCP_Tools_ACF_Abilities {
 		}
 		if ( 'user' === $type ) {
 			$multiple = ! empty( $field['multiple'] );
-			if ( $multiple !== is_array( $value ) ) { return $multiple ? 'array_required' : 'scalar_required'; }
+			if ( $multiple !== is_array( $value ) ) { return $multiple ? self::STR_ARRAY_REQUIRED : self::STR_SCALAR_REQUIRED; }
 			$ids = is_array( $value ) ? $value : array( $value );
 			foreach ( $ids as $id ) {
 				$user = absint( $id ) ? get_userdata( absint( $id ) ) : null;
@@ -820,12 +854,12 @@ class EMCP_Tools_ACF_Abilities {
 		if ( 'icon_picker' === $type && ( ! is_array( $value ) || empty( $value['type'] ) || ! isset( $value['value'] ) || '' === (string) $value['value'] ) ) { return 'invalid_icon'; }
 		if ( 'group' === $type ) {
 			if ( ! is_array( $value ) ) { return 'invalid_group'; }
-			$reason = $this->validate_sub_fields( $value, (array) ( $field['sub_fields'] ?? array() ), $depth + 1 );
+			$reason = $this->validate_sub_fields( $value, (array) ( $field[self::STR_SUB_FIELDS] ?? array() ), $depth + 1 );
 			if ( null !== $reason ) { return $reason; }
 		}
 		if ( 'clone' === $type ) {
 			if ( ! is_array( $value ) ) { return 'invalid_clone'; }
-			$reason = $this->validate_sub_fields( $value, (array) ( $field['sub_fields'] ?? array() ), $depth + 1 );
+			$reason = $this->validate_sub_fields( $value, (array) ( $field[self::STR_SUB_FIELDS] ?? array() ), $depth + 1 );
 			if ( null !== $reason ) { return $reason; }
 		}
 		if ( 'repeater' === $type ) {
@@ -834,7 +868,7 @@ class EMCP_Tools_ACF_Abilities {
 			if ( null !== $reason ) { return $reason; }
 			foreach ( $value as $row ) {
 				if ( ! is_array( $row ) ) { return 'invalid_repeater_row'; }
-				$reason = $this->validate_sub_fields( $row, (array) ( $field['sub_fields'] ?? array() ), $depth + 1 );
+				$reason = $this->validate_sub_fields( $row, (array) ( $field[self::STR_SUB_FIELDS] ?? array() ), $depth + 1 );
 				if ( null !== $reason ) { return $reason; }
 			}
 		}
@@ -843,8 +877,8 @@ class EMCP_Tools_ACF_Abilities {
 			if ( null !== $reason ) { return $reason; }
 			foreach ( $value as $row ) {
 				foreach ( (array) ( $field['layouts'] ?? array() ) as $layout ) {
-					if ( ( $layout['name'] ?? '' ) === $row['acf_fc_layout'] ) {
-						$reason = $this->validate_sub_fields( $row, (array) ( $layout['sub_fields'] ?? array() ), $depth + 1 );
+					if ( ( $layout['name'] ?? '' ) === $row[self::STR_ACF_FC_LAYOUT] ) {
+						$reason = $this->validate_sub_fields( $row, (array) ( $layout[self::STR_SUB_FIELDS] ?? array() ), $depth + 1 );
 						if ( null !== $reason ) { return $reason; }
 					}
 				}
@@ -892,8 +926,8 @@ class EMCP_Tools_ACF_Abilities {
 
 	private function validate_attachment_constraints( int $id, array $field, bool $image ): ?string {
 		$mime = function_exists( 'get_post_mime_type' ) ? (string) get_post_mime_type( $id ) : '';
-		if ( ! empty( $field['mime_types'] ) && '' !== $mime ) {
-			$allowed = array_filter( array_map( 'trim', explode( ',', strtolower( (string) $field['mime_types'] ) ) ) );
+		if ( ! empty( $field[self::STR_MIME_TYPES] ) && '' !== $mime ) {
+			$allowed = array_filter( array_map( 'trim', explode( ',', strtolower( (string) $field[self::STR_MIME_TYPES] ) ) ) );
 			$ext     = strtolower( (string) pathinfo( (string) ( function_exists( 'wp_get_attachment_url' ) ? wp_get_attachment_url( $id ) : '' ), PATHINFO_EXTENSION ) );
 			if ( ! in_array( strtolower( $mime ), $allowed, true ) && ! in_array( $ext, $allowed, true ) ) { return 'attachment_type_not_allowed'; }
 		}
@@ -925,7 +959,7 @@ class EMCP_Tools_ACF_Abilities {
 	}
 
 	private function validate_sub_fields( array $row, array $sub_fields, int $depth ): ?string {
-		$known = array( 'acf_fc_layout' => true );
+		$known = array( self::STR_ACF_FC_LAYOUT => true );
 		foreach ( $sub_fields as $sub ) {
 			$key       = (string) ( $sub['key'] ?? '' );
 			$name      = (string) ( $sub['name'] ?? '' );
@@ -956,7 +990,7 @@ class EMCP_Tools_ACF_Abilities {
 		}
 		$fields = $input['fields'] ?? null;
 		if ( ! is_array( $fields ) || array() === $fields ) {
-			return new \WP_Error( 'missing_params', __( 'A non-empty "fields" map is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_PARAMS, __( 'A non-empty "fields" map is required.', 'emcp-tools' ) );
 		}
 
 		$updated = array();
@@ -968,7 +1002,7 @@ class EMCP_Tools_ACF_Abilities {
 			$name_or_key = (string) $name_or_key;
 			$field       = $this->resolve_field( $name_or_key, $target );
 			if ( ! $field ) {
-				$skipped[] = array( 'field' => $name_or_key, 'reason' => 'field_not_found' );
+				$skipped[] = array( 'field' => $name_or_key, 'reason' => self::STR_FIELD_NOT_FOUND );
 				continue;
 			}
 			$validation_error = $this->validate_field_value( $value, $field, 0 );
@@ -1042,13 +1076,13 @@ class EMCP_Tools_ACF_Abilities {
 			}
 		}
 		foreach ( $rows as $row ) {
-			if ( ! is_array( $row ) || empty( $row['acf_fc_layout'] ) ) {
+			if ( ! is_array( $row ) || empty( $row[self::STR_ACF_FC_LAYOUT] ) ) {
 				return 'missing_acf_fc_layout';
 			}
-			if ( ! in_array( (string) $row['acf_fc_layout'], $layout_names, true ) ) {
+			if ( ! in_array( (string) $row[self::STR_ACF_FC_LAYOUT], $layout_names, true ) ) {
 				return 'unknown_layout';
 			}
-			++$layout_counts[ (string) $row['acf_fc_layout'] ];
+			++$layout_counts[ (string) $row[self::STR_ACF_FC_LAYOUT] ];
 		}
 		foreach ( (array) ( $field['layouts'] ?? array() ) as $layout ) {
 			$name   = (string) ( $layout['name'] ?? '' );
@@ -1071,13 +1105,13 @@ class EMCP_Tools_ACF_Abilities {
 	public function execute_create_field_group( $input ) {
 		$title = sanitize_text_field( (string) ( $input['title'] ?? '' ) );
 		if ( '' === $title ) {
-			return new \WP_Error( 'missing_params', __( 'A field group "title" is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_PARAMS, __( 'A field group "title" is required.', 'emcp-tools' ) );
 		}
 		if ( empty( $input['fields'] ) || ! is_array( $input['fields'] ) ) {
-			return new \WP_Error( 'missing_params', __( 'A non-empty "fields" array is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_PARAMS, __( 'A non-empty "fields" array is required.', 'emcp-tools' ) );
 		}
 		if ( ! function_exists( 'acf_import_field_group' ) ) {
-			return new \WP_Error( 'acf_unavailable', __( 'This ACF version does not expose acf_import_field_group().', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_ACF_UNAVAILABLE, __( 'This ACF version does not expose acf_import_field_group().', 'emcp-tools' ) );
 		}
 
 		$fields = $this->sanitize_field_defs( $input['fields'] );
@@ -1120,7 +1154,7 @@ class EMCP_Tools_ACF_Abilities {
 			'id'        => (int) $saved['ID'],
 			'title'     => $title,
 			'fields'    => $summary,
-			'edit_link' => admin_url( 'post.php?post=' . (int) $saved['ID'] . '&action=edit' ),
+			'edit_link' => admin_url( self::STR_POST_PHP_POST . (int) $saved['ID'] . self::STR_ACTION_EDIT ),
 		);
 	}
 
@@ -1135,7 +1169,7 @@ class EMCP_Tools_ACF_Abilities {
 	public function execute_update_field_group( $input ) {
 		$key = sanitize_text_field( (string) ( $input['key'] ?? '' ) );
 		if ( '' === $key ) {
-			return new \WP_Error( 'missing_params', __( 'A field group "key" is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_PARAMS, __( 'A field group "key" is required.', 'emcp-tools' ) );
 		}
 		$group = acf_get_field_group( $key );
 		if ( ! $group ) {
@@ -1177,11 +1211,11 @@ class EMCP_Tools_ACF_Abilities {
 		}
 
 		$fields_added = array();
-		if ( ! empty( $input['add_fields'] ) && is_array( $input['add_fields'] ) ) {
+		if ( ! empty( $input[self::STR_ADD_FIELDS] ) && is_array( $input[self::STR_ADD_FIELDS] ) ) {
 			if ( ! function_exists( 'acf_update_field' ) ) {
-				return new \WP_Error( 'acf_unavailable', __( 'This ACF version does not expose acf_update_field().', 'emcp-tools' ) );
+				return new \WP_Error( self::STR_ACF_UNAVAILABLE, __( 'This ACF version does not expose acf_update_field().', 'emcp-tools' ) );
 			}
-			$defs = $this->sanitize_field_defs( $input['add_fields'] );
+			$defs = $this->sanitize_field_defs( $input[self::STR_ADD_FIELDS] );
 			if ( is_wp_error( $defs ) ) {
 				return $defs;
 			}
@@ -1195,15 +1229,15 @@ class EMCP_Tools_ACF_Abilities {
 		}
 
 		$fields_updated = array();
-		if ( ! empty( $input['update_fields'] ) && is_array( $input['update_fields'] ) ) {
+		if ( ! empty( $input[self::STR_UPDATE_FIELDS] ) && is_array( $input[self::STR_UPDATE_FIELDS] ) ) {
 			if ( ! function_exists( 'acf_get_field' ) || ! function_exists( 'acf_update_field' ) ) {
-				return new \WP_Error( 'acf_unavailable', __( 'This ACF version does not expose the field update API.', 'emcp-tools' ) );
+				return new \WP_Error( self::STR_ACF_UNAVAILABLE, __( 'This ACF version does not expose the field update API.', 'emcp-tools' ) );
 			}
-			foreach ( $input['update_fields'] as $change ) {
+			foreach ( $input[self::STR_UPDATE_FIELDS] as $change ) {
 				$change    = (array) $change;
 				$field_key = sanitize_text_field( (string) ( $change['key'] ?? '' ) );
 				if ( '' === $field_key ) {
-					return new \WP_Error( 'missing_params', __( 'Each update_fields entry needs the field "key".', 'emcp-tools' ) );
+					return new \WP_Error( self::STR_MISSING_PARAMS, __( 'Each update_fields entry needs the field "key".', 'emcp-tools' ) );
 				}
 				foreach ( array( 'name', 'type' ) as $immutable ) {
 					if ( isset( $change[ $immutable ] ) ) {
@@ -1215,7 +1249,7 @@ class EMCP_Tools_ACF_Abilities {
 				}
 				$field = acf_get_field( $field_key );
 				if ( ! $field ) {
-					return new \WP_Error( 'field_not_found', sprintf( /* translators: %s: field key */ __( 'Field "%s" not found.', 'emcp-tools' ), $field_key ) );
+					return new \WP_Error( self::STR_FIELD_NOT_FOUND, sprintf( /* translators: %s: field key */ __( 'Field "%s" not found.', 'emcp-tools' ), $field_key ) );
 				}
 				foreach ( $this->mutable_field_settings() as $setting ) {
 					if ( array_key_exists( $setting, $change ) ) {
@@ -1250,7 +1284,7 @@ class EMCP_Tools_ACF_Abilities {
 	 */
 	private function resolve_target( $input ) {
 		$post_id = absint( $input['post_id'] ?? 0 );
-		$options = isset( $input['options_page'] ) ? sanitize_text_field( (string) $input['options_page'] ) : '';
+		$options = isset( $input[self::STR_OPTIONS_PAGE] ) ? sanitize_text_field( (string) $input[self::STR_OPTIONS_PAGE] ) : '';
 
 		if ( $post_id && '' !== $options ) {
 			return new \WP_Error( 'invalid_target', __( 'Pass either "post_id" or "options_page", not both.', 'emcp-tools' ) );
@@ -1263,7 +1297,7 @@ class EMCP_Tools_ACF_Abilities {
 		}
 		if ( '' !== $options ) {
 			if ( ! self::is_pro() ) {
-				return new \WP_Error( 'acf_pro_required', __( 'Options pages require ACF PRO.', 'emcp-tools' ) );
+				return new \WP_Error( self::STR_ACF_PRO_REQUIRED, __( 'Options pages require ACF PRO.', 'emcp-tools' ) );
 			}
 			return 'option' === $options ? 'options' : $options;
 		}
@@ -1339,7 +1373,7 @@ class EMCP_Tools_ACF_Abilities {
 	private function group_targets_options( array $group ): bool {
 		foreach ( (array) ( $group['location'] ?? array() ) as $rule_group ) {
 			foreach ( (array) $rule_group as $rule ) {
-				if ( 'options_page' === ( $rule['param'] ?? '' ) ) {
+				if ( self::STR_OPTIONS_PAGE === ( $rule['param'] ?? '' ) ) {
 					return true;
 				}
 			}
@@ -1400,7 +1434,7 @@ class EMCP_Tools_ACF_Abilities {
 			'other_choice', 'save_other_choice', 'message', 'ui_on_text', 'ui_off_text',
 			'post_type', 'taxonomy', 'allow_archives', 'filters', 'elements',
 			'bidirectional', 'bidirectional_target', 'field_type', 'add_term', 'load_terms',
-			'save_terms', 'role', 'library', 'mime_types', 'preview_size', 'insert',
+			'save_terms', 'role', 'library', self::STR_MIME_TYPES, 'preview_size', 'insert',
 			'min_width', 'min_height', 'min_size', 'max_width', 'max_height', 'max_size',
 			'tabs', 'toolbar', 'media_upload', 'delay', 'width', 'height',
 			'center_lat', 'center_lng', 'zoom', 'display_format', 'first_day',
@@ -1452,7 +1486,7 @@ class EMCP_Tools_ACF_Abilities {
 	 */
 	private function sanitize_field_defs( array $defs, int $depth = 0 ) {
 		if ( $depth > self::MAX_DEPTH ) {
-			return new \WP_Error( 'invalid_field', __( 'Field definitions are nested too deeply.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_INVALID_FIELD, __( 'Field definitions are nested too deeply.', 'emcp-tools' ) );
 		}
 		$out = array();
 		foreach ( $defs as $def ) {
@@ -1461,13 +1495,13 @@ class EMCP_Tools_ACF_Abilities {
 			$type  = sanitize_key( (string) ( $def['type'] ?? '' ) );
 			$label = sanitize_text_field( (string) ( $def['label'] ?? '' ) );
 			if ( '' === $name || '' === $type || '' === $label ) {
-				return new \WP_Error( 'invalid_field', __( 'Every field definition needs "label", "name", and "type".', 'emcp-tools' ) );
+				return new \WP_Error( self::STR_INVALID_FIELD, __( 'Every field definition needs "label", "name", and "type".', 'emcp-tools' ) );
 			}
 			if ( in_array( $type, self::PRO_FIELD_TYPES, true ) && ! self::is_pro() ) {
-				return new \WP_Error( 'acf_pro_required', sprintf( /* translators: %s: field type */ __( 'The "%s" field type requires ACF PRO.', 'emcp-tools' ), $type ) );
+				return new \WP_Error( self::STR_ACF_PRO_REQUIRED, sprintf( /* translators: %s: field type */ __( 'The "%s" field type requires ACF PRO.', 'emcp-tools' ), $type ) );
 			}
 			if ( function_exists( 'acf_get_field_type' ) && ! acf_get_field_type( $type ) ) {
-				return new \WP_Error( 'invalid_field', sprintf( /* translators: %s: field type */ __( 'Unknown ACF field type "%s".', 'emcp-tools' ), $type ) );
+				return new \WP_Error( self::STR_INVALID_FIELD, sprintf( /* translators: %s: field type */ __( 'Unknown ACF field type "%s".', 'emcp-tools' ), $type ) );
 			}
 
 			$field = array(
@@ -1485,23 +1519,23 @@ class EMCP_Tools_ACF_Abilities {
 			if ( 'clone' === $type ) {
 				$clone = array_filter( array_map( 'strval', (array) ( $field['clone'] ?? array() ) ) );
 				if ( ! $clone ) {
-					return new \WP_Error( 'invalid_field', __( 'A clone field needs at least one source field or field-group key in "clone".', 'emcp-tools' ) );
+					return new \WP_Error( self::STR_INVALID_FIELD, __( 'A clone field needs at least one source field or field-group key in "clone".', 'emcp-tools' ) );
 				}
 				foreach ( $clone as $source_key ) {
 					$exists = 0 === strpos( $source_key, 'group_' ) ? acf_get_field_group( $source_key ) : acf_get_field( $source_key );
 					if ( ! $exists ) {
-						return new \WP_Error( 'invalid_field', sprintf( /* translators: %s: ACF field/group key */ __( 'Clone source "%s" was not found.', 'emcp-tools' ), $source_key ) );
+						return new \WP_Error( self::STR_INVALID_FIELD, sprintf( /* translators: %s: ACF field/group key */ __( 'Clone source "%s" was not found.', 'emcp-tools' ), $source_key ) );
 					}
 				}
 				$field['clone'] = array_values( $clone );
 			}
 
-			if ( ! empty( $def['sub_fields'] ) && is_array( $def['sub_fields'] ) ) {
-				$subs = $this->sanitize_field_defs( $def['sub_fields'], $depth + 1 );
+			if ( ! empty( $def[self::STR_SUB_FIELDS] ) && is_array( $def[self::STR_SUB_FIELDS] ) ) {
+				$subs = $this->sanitize_field_defs( $def[self::STR_SUB_FIELDS], $depth + 1 );
 				if ( is_wp_error( $subs ) ) {
 					return $subs;
 				}
-				$field['sub_fields'] = $subs;
+				$field[self::STR_SUB_FIELDS] = $subs;
 			}
 			if ( ! empty( $def['layouts'] ) && is_array( $def['layouts'] ) ) {
 				$layouts = array();
@@ -1509,7 +1543,7 @@ class EMCP_Tools_ACF_Abilities {
 					$layout      = (array) $layout;
 					$layout_name = sanitize_key( (string) ( $layout['name'] ?? '' ) );
 					if ( '' === $layout_name ) {
-						return new \WP_Error( 'invalid_field', __( 'Every flexible content layout needs a "name".', 'emcp-tools' ) );
+						return new \WP_Error( self::STR_INVALID_FIELD, __( 'Every flexible content layout needs a "name".', 'emcp-tools' ) );
 					}
 					$display = isset( $layout['display'] ) && in_array( $layout['display'], array( 'block', 'row', 'table' ), true ) ? $layout['display'] : 'block';
 					$layout_row = array(
@@ -1520,12 +1554,12 @@ class EMCP_Tools_ACF_Abilities {
 						'min'     => absint( $layout['min'] ?? 0 ),
 						'max'     => absint( $layout['max'] ?? 0 ),
 					);
-					if ( ! empty( $layout['sub_fields'] ) && is_array( $layout['sub_fields'] ) ) {
-						$subs = $this->sanitize_field_defs( $layout['sub_fields'], $depth + 1 );
+					if ( ! empty( $layout[self::STR_SUB_FIELDS] ) && is_array( $layout[self::STR_SUB_FIELDS] ) ) {
+						$subs = $this->sanitize_field_defs( $layout[self::STR_SUB_FIELDS], $depth + 1 );
 						if ( is_wp_error( $subs ) ) {
 							return $subs;
 						}
-						$layout_row['sub_fields'] = $subs;
+						$layout_row[self::STR_SUB_FIELDS] = $subs;
 					}
 					$layouts[ $layout_row['key'] ] = $layout_row;
 				}
@@ -1553,21 +1587,21 @@ class EMCP_Tools_ACF_Abilities {
 			);
 		}
 		if ( ! is_array( $location ) ) {
-			return new \WP_Error( 'invalid_location', __( 'Location must be an array of rule groups.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_INVALID_LOCATION, __( 'Location must be an array of rule groups.', 'emcp-tools' ) );
 		}
 		$out = array();
 		foreach ( $location as $rule_group ) {
 			if ( ! is_array( $rule_group ) ) {
-				return new \WP_Error( 'invalid_location', __( 'Each location rule group must be an array of rules.', 'emcp-tools' ) );
+				return new \WP_Error( self::STR_INVALID_LOCATION, __( 'Each location rule group must be an array of rules.', 'emcp-tools' ) );
 			}
 			$group_out = array();
 			foreach ( $rule_group as $rule ) {
 				$rule = (array) $rule;
 				if ( empty( $rule['param'] ) || empty( $rule['operator'] ) || ! isset( $rule['value'] ) ) {
-					return new \WP_Error( 'invalid_location', __( 'Each location rule needs "param", "operator", and "value".', 'emcp-tools' ) );
+					return new \WP_Error( self::STR_INVALID_LOCATION, __( 'Each location rule needs "param", "operator", and "value".', 'emcp-tools' ) );
 				}
 				if ( ! in_array( (string) $rule['operator'], array( '==', '!=' ), true ) ) {
-					return new \WP_Error( 'invalid_location', __( 'Location rule operator must be "==" or "!=".', 'emcp-tools' ) );
+					return new \WP_Error( self::STR_INVALID_LOCATION, __( 'Location rule operator must be "==" or "!=".', 'emcp-tools' ) );
 				}
 				$group_out[] = array(
 					'param'    => sanitize_key( (string) $rule['param'] ),
@@ -1580,7 +1614,7 @@ class EMCP_Tools_ACF_Abilities {
 			}
 		}
 		if ( array() === $out ) {
-			return new \WP_Error( 'invalid_location', __( 'At least one location rule is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_INVALID_LOCATION, __( 'At least one location rule is required.', 'emcp-tools' ) );
 		}
 		return $out;
 	}
@@ -1660,7 +1694,7 @@ class EMCP_Tools_ACF_Abilities {
 	 */
 	public function execute_list_post_types( $input ): array {
 		$search      = isset( $input['search'] ) ? strtolower( sanitize_text_field( (string) $input['search'] ) ) : '';
-		$active_only = ! isset( $input['active_only'] ) || (bool) $input['active_only'];
+		$active_only = ! isset( $input[self::STR_ACTIVE_ONLY] ) || (bool) $input[self::STR_ACTIVE_ONLY];
 
 		$rows = array();
 		foreach ( (array) acf_get_acf_post_types() as $pt ) {
@@ -1688,7 +1722,7 @@ class EMCP_Tools_ACF_Abilities {
 	 * @return array|\WP_Error
 	 */
 	public function execute_get_post_type( $input ) {
-		$pt = $this->find_internal( $input['key'] ?? '', 'acf-post-type' );
+		$pt = $this->find_internal( $input['key'] ?? '', self::STR_ACF_POST_TYPE );
 		if ( is_wp_error( $pt ) ) {
 			return $pt;
 		}
@@ -1710,7 +1744,7 @@ class EMCP_Tools_ACF_Abilities {
 		}
 		$title = sanitize_text_field( (string) ( $input['title'] ?? '' ) );
 		if ( '' === $title ) {
-			return new \WP_Error( 'missing_params', __( 'A "title" is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_PARAMS, __( 'A "title" is required.', 'emcp-tools' ) );
 		}
 		if ( post_type_exists( $slug ) ) {
 			return new \WP_Error( 'post_type_exists', sprintf( /* translators: %s: slug */ __( 'A post type "%s" already exists.', 'emcp-tools' ), $slug ) );
@@ -1723,16 +1757,16 @@ class EMCP_Tools_ACF_Abilities {
 			'post_type'    => $slug,
 			'active'       => true,
 			'public'       => ! isset( $input['public'] ) || (bool) $input['public'],
-			'hierarchical' => ! empty( $input['hierarchical'] ),
-			'show_in_rest' => ! isset( $input['show_in_rest'] ) || (bool) $input['show_in_rest'],
+			self::STR_HIERARCHICAL => ! empty( $input[self::STR_HIERARCHICAL] ),
+			self::STR_SHOW_IN_REST => ! isset( $input[self::STR_SHOW_IN_REST] ) || (bool) $input[self::STR_SHOW_IN_REST],
 			'supports'     => $this->sanitize_string_list( $input['supports'] ?? array( 'title', 'editor', 'thumbnail' ) ),
-			'labels'       => array( 'name' => $title, 'singular_name' => $singular ),
+			'labels'       => array( 'name' => $title, self::STR_SINGULAR_NAME => $singular ),
 		);
-		if ( isset( $input['has_archive'] ) ) {
-			$def['has_archive'] = (bool) $input['has_archive'];
+		if ( isset( $input[self::STR_HAS_ARCHIVE] ) ) {
+			$def[self::STR_HAS_ARCHIVE] = (bool) $input[self::STR_HAS_ARCHIVE];
 		}
-		if ( isset( $input['taxonomies'] ) ) {
-			$def['taxonomies'] = $this->sanitize_string_list( $input['taxonomies'] );
+		if ( isset( $input[self::STR_TAXONOMIES] ) ) {
+			$def[self::STR_TAXONOMIES] = $this->sanitize_string_list( $input[self::STR_TAXONOMIES] );
 		}
 
 		$saved = acf_import_post_type( $def );
@@ -1751,7 +1785,7 @@ class EMCP_Tools_ACF_Abilities {
 	 * @return array|\WP_Error
 	 */
 	public function execute_update_post_type( $input ) {
-		$pt = $this->find_internal( $input['key'] ?? '', 'acf-post-type' );
+		$pt = $this->find_internal( $input['key'] ?? '', self::STR_ACF_POST_TYPE );
 		if ( is_wp_error( $pt ) ) {
 			return $pt;
 		}
@@ -1760,20 +1794,20 @@ class EMCP_Tools_ACF_Abilities {
 		}
 
 		$pt = $this->apply_type_updates( $pt, $input );
-		if ( array_key_exists( 'has_archive', $input ) ) {
-			$pt['has_archive'] = (bool) $input['has_archive'];
+		if ( array_key_exists( self::STR_HAS_ARCHIVE, $input ) ) {
+			$pt[self::STR_HAS_ARCHIVE] = (bool) $input[self::STR_HAS_ARCHIVE];
 		}
-		if ( array_key_exists( 'hierarchical', $input ) ) {
-			$pt['hierarchical'] = (bool) $input['hierarchical'];
+		if ( array_key_exists( self::STR_HIERARCHICAL, $input ) ) {
+			$pt[self::STR_HIERARCHICAL] = (bool) $input[self::STR_HIERARCHICAL];
 		}
 		if ( array_key_exists( 'supports', $input ) ) {
 			$pt['supports'] = $this->sanitize_string_list( $input['supports'] );
 		}
-		if ( array_key_exists( 'taxonomies', $input ) ) {
-			$pt['taxonomies'] = $this->sanitize_string_list( $input['taxonomies'] );
+		if ( array_key_exists( self::STR_TAXONOMIES, $input ) ) {
+			$pt[self::STR_TAXONOMIES] = $this->sanitize_string_list( $input[self::STR_TAXONOMIES] );
 		}
 
-		$saved = acf_update_internal_post_type( $pt, 'acf-post-type' );
+		$saved = acf_update_internal_post_type( $pt, self::STR_ACF_POST_TYPE );
 		if ( ! is_array( $saved ) ) {
 			return new \WP_Error( 'post_type_update_failed', __( 'ACF did not save the post type.', 'emcp-tools' ) );
 		}
@@ -1794,7 +1828,7 @@ class EMCP_Tools_ACF_Abilities {
 	 */
 	public function execute_list_taxonomies( $input ): array {
 		$search      = isset( $input['search'] ) ? strtolower( sanitize_text_field( (string) $input['search'] ) ) : '';
-		$active_only = ! isset( $input['active_only'] ) || (bool) $input['active_only'];
+		$active_only = ! isset( $input[self::STR_ACTIVE_ONLY] ) || (bool) $input[self::STR_ACTIVE_ONLY];
 
 		$rows = array();
 		foreach ( (array) acf_get_acf_taxonomies() as $tax ) {
@@ -1810,7 +1844,7 @@ class EMCP_Tools_ACF_Abilities {
 			$rows[] = $this->format_acf_taxonomy( $tax, false );
 		}
 
-		return array( 'taxonomies' => $rows, 'total' => count( $rows ) );
+		return array( self::STR_TAXONOMIES => $rows, 'total' => count( $rows ) );
 	}
 
 	// -------------------------------------------------------------------
@@ -1822,7 +1856,7 @@ class EMCP_Tools_ACF_Abilities {
 	 * @return array|\WP_Error
 	 */
 	public function execute_get_taxonomy( $input ) {
-		$tax = $this->find_internal( $input['key'] ?? '', 'acf-taxonomy' );
+		$tax = $this->find_internal( $input['key'] ?? '', self::STR_ACF_TAXONOMY );
 		if ( is_wp_error( $tax ) ) {
 			return $tax;
 		}
@@ -1844,11 +1878,11 @@ class EMCP_Tools_ACF_Abilities {
 		}
 		$title = sanitize_text_field( (string) ( $input['title'] ?? '' ) );
 		if ( '' === $title ) {
-			return new \WP_Error( 'missing_params', __( 'A "title" is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_PARAMS, __( 'A "title" is required.', 'emcp-tools' ) );
 		}
-		$object_type = $this->sanitize_string_list( $input['object_type'] ?? array() );
+		$object_type = $this->sanitize_string_list( $input[self::STR_OBJECT_TYPE] ?? array() );
 		if ( array() === $object_type ) {
-			return new \WP_Error( 'missing_params', __( 'A non-empty "object_type" array (post type slugs) is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_PARAMS, __( 'A non-empty "object_type" array (post type slugs) is required.', 'emcp-tools' ) );
 		}
 		if ( taxonomy_exists( $slug ) ) {
 			return new \WP_Error( 'taxonomy_exists', sprintf( /* translators: %s: slug */ __( 'A taxonomy "%s" already exists.', 'emcp-tools' ), $slug ) );
@@ -1860,11 +1894,11 @@ class EMCP_Tools_ACF_Abilities {
 			'title'        => $title,
 			'taxonomy'     => $slug,
 			'active'       => true,
-			'object_type'  => $object_type,
-			'hierarchical' => ! isset( $input['hierarchical'] ) || (bool) $input['hierarchical'],
+			self::STR_OBJECT_TYPE  => $object_type,
+			self::STR_HIERARCHICAL => ! isset( $input[self::STR_HIERARCHICAL] ) || (bool) $input[self::STR_HIERARCHICAL],
 			'public'       => ! isset( $input['public'] ) || (bool) $input['public'],
-			'show_in_rest' => ! isset( $input['show_in_rest'] ) || (bool) $input['show_in_rest'],
-			'labels'       => array( 'name' => $title, 'singular_name' => $singular ),
+			self::STR_SHOW_IN_REST => ! isset( $input[self::STR_SHOW_IN_REST] ) || (bool) $input[self::STR_SHOW_IN_REST],
+			'labels'       => array( 'name' => $title, self::STR_SINGULAR_NAME => $singular ),
 		);
 
 		$saved = acf_import_taxonomy( $def );
@@ -1883,7 +1917,7 @@ class EMCP_Tools_ACF_Abilities {
 	 * @return array|\WP_Error
 	 */
 	public function execute_update_taxonomy( $input ) {
-		$tax = $this->find_internal( $input['key'] ?? '', 'acf-taxonomy' );
+		$tax = $this->find_internal( $input['key'] ?? '', self::STR_ACF_TAXONOMY );
 		if ( is_wp_error( $tax ) ) {
 			return $tax;
 		}
@@ -1892,14 +1926,14 @@ class EMCP_Tools_ACF_Abilities {
 		}
 
 		$tax = $this->apply_type_updates( $tax, $input );
-		if ( array_key_exists( 'hierarchical', $input ) ) {
-			$tax['hierarchical'] = (bool) $input['hierarchical'];
+		if ( array_key_exists( self::STR_HIERARCHICAL, $input ) ) {
+			$tax[self::STR_HIERARCHICAL] = (bool) $input[self::STR_HIERARCHICAL];
 		}
-		if ( array_key_exists( 'object_type', $input ) ) {
-			$tax['object_type'] = $this->sanitize_string_list( $input['object_type'] );
+		if ( array_key_exists( self::STR_OBJECT_TYPE, $input ) ) {
+			$tax[self::STR_OBJECT_TYPE] = $this->sanitize_string_list( $input[self::STR_OBJECT_TYPE] );
 		}
 
-		$saved = acf_update_internal_post_type( $tax, 'acf-taxonomy' );
+		$saved = acf_update_internal_post_type( $tax, self::STR_ACF_TAXONOMY );
 		if ( ! is_array( $saved ) ) {
 			return new \WP_Error( 'taxonomy_update_failed', __( 'ACF did not save the taxonomy.', 'emcp-tools' ) );
 		}
@@ -1922,7 +1956,7 @@ class EMCP_Tools_ACF_Abilities {
 	private function find_internal( $key, string $post_type ) {
 		$key = sanitize_text_field( (string) $key );
 		if ( '' === $key ) {
-			return new \WP_Error( 'missing_params', __( 'A "key" is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_PARAMS, __( 'A "key" is required.', 'emcp-tools' ) );
 		}
 		$item = acf_get_internal_post_type( is_numeric( $key ) ? (int) $key : $key, $post_type );
 		if ( ! $item || ! is_array( $item ) ) {
@@ -1947,13 +1981,13 @@ class EMCP_Tools_ACF_Abilities {
 			$item['labels']['name']         = $item['title'];
 		}
 		if ( isset( $input['singular'] ) && '' !== trim( (string) $input['singular'] ) ) {
-			$item['labels']['singular_name'] = sanitize_text_field( (string) $input['singular'] );
+			$item['labels'][self::STR_SINGULAR_NAME] = sanitize_text_field( (string) $input['singular'] );
 		}
 		if ( array_key_exists( 'public', $input ) ) {
 			$item['public'] = (bool) $input['public'];
 		}
-		if ( array_key_exists( 'show_in_rest', $input ) ) {
-			$item['show_in_rest'] = (bool) $input['show_in_rest'];
+		if ( array_key_exists( self::STR_SHOW_IN_REST, $input ) ) {
+			$item[self::STR_SHOW_IN_REST] = (bool) $input[self::STR_SHOW_IN_REST];
 		}
 		if ( array_key_exists( 'active', $input ) ) {
 			$item['active'] = (bool) $input['active'];
@@ -1973,7 +2007,7 @@ class EMCP_Tools_ACF_Abilities {
 	private function sanitize_type_slug( $raw, int $max, string $which ) {
 		$slug = sanitize_key( (string) $raw );
 		if ( '' === $slug ) {
-			return new \WP_Error( 'missing_params', sprintf( /* translators: %s: field name */ __( 'A "%s" slug is required.', 'emcp-tools' ), $which ) );
+			return new \WP_Error( self::STR_MISSING_PARAMS, sprintf( /* translators: %s: field name */ __( 'A "%s" slug is required.', 'emcp-tools' ), $which ) );
 		}
 		if ( strlen( $slug ) > $max ) {
 			return new \WP_Error( 'invalid_slug', sprintf( /* translators: 1: field, 2: max length */ __( 'The %1$s slug must be %2$d characters or fewer.', 'emcp-tools' ), $which, $max ) );
@@ -2037,16 +2071,16 @@ class EMCP_Tools_ACF_Abilities {
 			'title'        => (string) ( $pt['title'] ?? '' ),
 			'active'       => ! empty( $pt['active'] ),
 			'public'       => ! empty( $pt['public'] ),
-			'hierarchical' => ! empty( $pt['hierarchical'] ),
-			'has_archive'  => ! empty( $pt['has_archive'] ),
+			self::STR_HIERARCHICAL => ! empty( $pt[self::STR_HIERARCHICAL] ),
+			self::STR_HAS_ARCHIVE  => ! empty( $pt[self::STR_HAS_ARCHIVE] ),
 			'supports'     => array_values( (array) ( $pt['supports'] ?? array() ) ),
-			'taxonomies'   => array_values( (array) ( $pt['taxonomies'] ?? array() ) ),
+			self::STR_TAXONOMIES   => array_values( (array) ( $pt[self::STR_TAXONOMIES] ?? array() ) ),
 		);
 		if ( $full ) {
 			$out['labels']       = (array) ( $pt['labels'] ?? array() );
-			$out['show_in_rest'] = ! empty( $pt['show_in_rest'] );
-			$out['description']  = (string) ( $pt['description'] ?? '' );
-			$out['edit_link']    = ! empty( $pt['ID'] ) ? admin_url( 'post.php?post=' . (int) $pt['ID'] . '&action=edit' ) : '';
+			$out[self::STR_SHOW_IN_REST] = ! empty( $pt[self::STR_SHOW_IN_REST] );
+			$out[self::STR_DESCRIPTION]  = (string) ( $pt[self::STR_DESCRIPTION] ?? '' );
+			$out['edit_link']    = ! empty( $pt['ID'] ) ? admin_url( self::STR_POST_PHP_POST . (int) $pt['ID'] . self::STR_ACTION_EDIT ) : '';
 		}
 		return $out;
 	}
@@ -2067,14 +2101,14 @@ class EMCP_Tools_ACF_Abilities {
 			'title'        => (string) ( $tax['title'] ?? '' ),
 			'active'       => ! empty( $tax['active'] ),
 			'public'       => ! empty( $tax['public'] ),
-			'hierarchical' => ! empty( $tax['hierarchical'] ),
-			'object_type'  => array_values( (array) ( $tax['object_type'] ?? array() ) ),
+			self::STR_HIERARCHICAL => ! empty( $tax[self::STR_HIERARCHICAL] ),
+			self::STR_OBJECT_TYPE  => array_values( (array) ( $tax[self::STR_OBJECT_TYPE] ?? array() ) ),
 		);
 		if ( $full ) {
 			$out['labels']       = (array) ( $tax['labels'] ?? array() );
-			$out['show_in_rest'] = ! empty( $tax['show_in_rest'] );
-			$out['description']  = (string) ( $tax['description'] ?? '' );
-			$out['edit_link']    = ! empty( $tax['ID'] ) ? admin_url( 'post.php?post=' . (int) $tax['ID'] . '&action=edit' ) : '';
+			$out[self::STR_SHOW_IN_REST] = ! empty( $tax[self::STR_SHOW_IN_REST] );
+			$out[self::STR_DESCRIPTION]  = (string) ( $tax[self::STR_DESCRIPTION] ?? '' );
+			$out['edit_link']    = ! empty( $tax['ID'] ) ? admin_url( self::STR_POST_PHP_POST . (int) $tax['ID'] . self::STR_ACTION_EDIT ) : '';
 		}
 		return $out;
 	}

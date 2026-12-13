@@ -17,7 +17,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Search_Abilities {
 
-	/**
+	private const STR_DESCRIPTION = 'description';
+    /**
 	 * Ability names.
 	 *
 	 * @return string[]
@@ -43,20 +44,20 @@ class EMCP_Tools_Search_Abilities {
 			'emcp-tools/search-content',
 			array(
 				'label'               => __( 'Search Content', 'emcp-tools' ),
-				'description'         => __( 'Searches an indexed corpus of the site\'s own pages, saved templates, widgets, and global styles by natural-language query, returning the best matches ranked by relevance, so you can REUSE an existing page/template/widget instead of building from scratch. Returns object_type + object_id + title + score + snippet; then read/clone the winner with the relevant tool (get-page-structure, apply-template, add-*-widget, etc.). Filter by types. Call reindex-search first if results look stale. Read-only.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Searches an indexed corpus of the site\'s own pages, saved templates, widgets, and global styles by natural-language query, returning the best matches ranked by relevance, so you can REUSE an existing page/template/widget instead of building from scratch. Returns object_type + object_id + title + score + snippet; then read/clone the winner with the relevant tool (get-page-structure, apply-template, add-*-widget, etc.). Filter by types. Call reindex-search first if results look stale. Read-only.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
 				'execute_callback'    => array( $this, 'execute_search' ),
 				'permission_callback' => array( $this, 'check_read_permission' ),
 				'input_schema'        => array(
 					'type'       => 'object',
 					'properties' => array(
-						'query' => array( 'type' => 'string', 'description' => __( 'Natural-language query, e.g. "pricing table" or "team testimonials".', 'emcp-tools' ) ),
+						'query' => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Natural-language query, e.g. "pricing table" or "team testimonials".', 'emcp-tools' ) ),
 						'types' => array(
 							'type'        => 'array',
 							'items'       => array( 'type' => 'string', 'enum' => array( 'page', 'template', 'widget', 'global_color', 'global_font', 'global_class' ) ),
-							'description' => __( 'Restrict to these object types. Default: all.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Restrict to these object types. Default: all.', 'emcp-tools' ),
 						),
-						'limit' => array( 'type' => 'integer', 'description' => __( 'Max results (default 20).', 'emcp-tools' ) ),
+						'limit' => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'Max results (default 20).', 'emcp-tools' ) ),
 					),
 					'required'   => array( 'query' ),
 				),
@@ -67,7 +68,7 @@ class EMCP_Tools_Search_Abilities {
 			'emcp-tools/reindex-search',
 			array(
 				'label'               => __( 'Reindex Search', 'emcp-tools' ),
-				'description'         => __( 'Rebuilds the content-search index from the current site (pages, templates, widgets, global styles). The index also updates incrementally when a page/template is saved, so this is only needed for a full refresh or a first-time build. Returns the number of items indexed per group. Optionally restrict to certain types.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Rebuilds the content-search index from the current site (pages, templates, widgets, global styles). The index also updates incrementally when a page/template is saved, so this is only needed for a full refresh or a first-time build. Returns the number of items indexed per group. Optionally restrict to certain types.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
 				'execute_callback'    => array( $this, 'execute_reindex' ),
 				'permission_callback' => array( $this, 'check_read_permission' ),
@@ -77,7 +78,7 @@ class EMCP_Tools_Search_Abilities {
 						'types' => array(
 							'type'        => 'array',
 							'items'       => array( 'type' => 'string', 'enum' => array( 'page', 'template', 'widget', 'global_color', 'global_font', 'global_class' ) ),
-							'description' => __( 'Restrict the rebuild to these types. Default: all.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Restrict the rebuild to these types. Default: all.', 'emcp-tools' ),
 						),
 					),
 				),

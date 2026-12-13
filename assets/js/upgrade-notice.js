@@ -45,7 +45,7 @@
 			body: body.toString(),
 		} ).catch( function () {} ).finally( function () {
 			setTimeout( function () {
-				if ( banner.parentNode ) banner.parentNode.removeChild( banner );
+				if ( banner.parentNode ) banner.remove();
 			}, 280 );
 		} );
 	} );

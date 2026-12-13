@@ -20,7 +20,22 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Page_Abilities {
 
-	/**
+	private const STR_DESCRIPTION = 'description';
+    private const STR_EXECUTE_CALLBACK = 'execute_callback';
+    private const STR_PERMISSION_CALLBACK = 'permission_callback';
+    private const STR_INPUT_SCHEMA = 'input_schema';
+    private const STR_PROPERTIES = 'properties';
+    private const STR_OUTPUT_SCHEMA = 'output_schema';
+    private const STR_ANNOTATIONS = 'annotations';
+    private const STR_DESTRUCTIVE = 'destructive';
+    private const STR_IDEMPOTENT = 'idempotent';
+    private const STR_SHOW_IN_REST = 'show_in_rest';
+    private const STR_CHECK_EDIT_PERMISSION = 'check_edit_permission';
+    private const STR_THE_POST_PAGE_ID = 'The post/page ID.';
+    private const STR_MISSING_POST_ID = 'missing_post_id';
+    private const STR_THE_POST_ID_PARAMETER_IS_REQUIRE = 'The post_id parameter is required.';
+    private const STR_TEMPLATE_JSON = 'template_json';
+    /**
 	 * @var EMCP_Tools_Data
 	 */
 	private $data;
@@ -78,25 +93,25 @@ class EMCP_Tools_Page_Abilities {
 	private function register_regenerate_css(): void {
 		emcp_tools_register_ability( 'emcp-tools/regenerate-css', array(
 			'label' => __( 'Regenerate CSS & Data', 'emcp-tools' ),
-			'description' => __( 'Invalidates generated Elementor CSS and render/asset caches, which rebuild on the next frontend request. Default scope=page requires post_id and permission to edit that post. Site-wide scope=site requires manage_options and confirm:true. Does not change page content or clear third-party/CDN caches.', 'emcp-tools' ),
+			self::STR_DESCRIPTION => __( 'Invalidates generated Elementor CSS and render/asset caches, which rebuild on the next frontend request. Default scope=page requires post_id and permission to edit that post. Site-wide scope=site requires manage_options and confirm:true. Does not change page content or clear third-party/CDN caches.', 'emcp-tools' ),
 			'category' => 'emcp-tools',
-			'execute_callback' => array( $this, 'execute_regenerate_css' ),
-			'permission_callback' => array( $this, 'check_regenerate_permission' ),
-			'input_schema' => array(
+			self::STR_EXECUTE_CALLBACK => array( $this, 'execute_regenerate_css' ),
+			self::STR_PERMISSION_CALLBACK => array( $this, 'check_regenerate_permission' ),
+			self::STR_INPUT_SCHEMA => array(
 				'type' => 'object',
-				'properties' => array(
+				self::STR_PROPERTIES => array(
 					'scope' => array( 'type' => 'string', 'enum' => array( 'page', 'site' ), 'default' => 'page' ),
 					'post_id' => array( 'type' => 'integer', 'minimum' => 1 ),
 					'confirm' => array( 'type' => 'boolean', 'default' => false ),
 				),
 			),
-			'output_schema' => array( 'type' => 'object', 'properties' => array(
+			self::STR_OUTPUT_SCHEMA => array( 'type' => 'object', self::STR_PROPERTIES => array(
 				'success' => array( 'type' => 'boolean' ),
 				'scope' => array( 'type' => 'string' ),
 				'post_id' => array( 'type' => 'integer' ),
 				'regeneration' => array( 'type' => 'string' ),
 			) ),
-			'meta' => array( 'annotations' => array( 'readonly' => false, 'destructive' => false, 'idempotent' => true ), 'show_in_rest' => true ),
+			'meta' => array( self::STR_ANNOTATIONS => array( 'readonly' => false, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => true ), self::STR_SHOW_IN_REST => true ),
 		) );
 	}
 
@@ -177,11 +192,7 @@ class EMCP_Tools_Page_Abilities {
 		}
 
 		$post_id = absint( $input['post_id'] ?? 0 );
-		if ( $post_id && ! current_user_can( 'edit_post', $post_id ) ) {
-			return false;
-		}
-
-		return true;
+		return ! ( $post_id && ! current_user_can( 'edit_post', $post_id ) );
 	}
 
 	/**
@@ -219,42 +230,42 @@ class EMCP_Tools_Page_Abilities {
 			'emcp-tools/create-page',
 			array(
 				'label'               => __( 'Create Elementor Page', 'emcp-tools' ),
-				'description'         => __( 'Creates a new WordPress page with Elementor enabled. Optionally provide initial element content.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Creates a new WordPress page with Elementor enabled. Optionally provide initial element content.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_create_page' ),
-				'permission_callback' => array( $this, 'check_create_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_create_page' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, 'check_create_permission' ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'title'     => array(
 							'type'        => 'string',
-							'description' => __( 'Page title.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Page title.', 'emcp-tools' ),
 						),
 						'status'    => array(
 							'type'        => 'string',
 							'enum'        => array( 'draft', 'publish' ),
-							'description' => __( 'Post status. Default: draft.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Post status. Default: draft.', 'emcp-tools' ),
 						),
 						'post_type' => array(
 							'type'        => 'string',
 							'enum'        => array( 'page', 'post' ),
-							'description' => __( 'Post type. Default: page.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Post type. Default: page.', 'emcp-tools' ),
 						),
 						'template'  => array(
 							'type'        => 'string',
-							'description' => __( 'Elementor template slug.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Elementor template slug.', 'emcp-tools' ),
 						),
 						'content'   => array(
 							'type'        => 'array',
 							'items'       => array( 'type' => 'object' ),
-							'description' => __( 'Initial element tree.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Initial element tree.', 'emcp-tools' ),
 						),
 					),
 					'required'   => array( 'title' ),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'post_id'     => array( 'type' => 'integer' ),
 						'title'       => array( 'type' => 'string' ),
 						'edit_url'    => array( 'type' => 'string' ),
@@ -264,12 +275,12 @@ class EMCP_Tools_Page_Abilities {
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array(
+					self::STR_ANNOTATIONS  => array(
 						'readonly'    => false,
-						'destructive' => false,
-						'idempotent'  => false,
+						self::STR_DESTRUCTIVE => false,
+						self::STR_IDEMPOTENT  => false,
 					),
-					'show_in_rest' => true,
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -380,39 +391,39 @@ class EMCP_Tools_Page_Abilities {
 			'emcp-tools/update-page-settings',
 			array(
 				'label'               => __( 'Update Page Settings', 'emcp-tools' ),
-				'description'         => __( 'Updates page-level Elementor settings such as background, padding, custom CSS, and layout options.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Updates page-level Elementor settings such as background, padding, custom CSS, and layout options.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_update_page_settings' ),
-				'permission_callback' => array( $this, 'check_edit_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_update_page_settings' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_EDIT_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'post_id'  => array(
 							'type'        => 'integer',
-							'description' => __( 'The post/page ID.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( self::STR_THE_POST_PAGE_ID, 'emcp-tools' ),
 						),
 						'settings' => array(
 							'type'        => 'object',
-							'description' => __( 'Page settings object.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Page settings object.', 'emcp-tools' ),
 						),
 					),
 					'required'   => array( 'post_id', 'settings' ),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'success'  => array( 'type' => 'boolean' ),
 						'post_id'  => array( 'type' => 'integer' ),
 						'warnings' => array( 'type' => 'array', 'items' => array( 'type' => 'string' ) ),
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array(
+					self::STR_ANNOTATIONS  => array(
 						'readonly'    => false,
-						'destructive' => false,
-						'idempotent'  => true,
+						self::STR_DESTRUCTIVE => false,
+						self::STR_IDEMPOTENT  => true,
 					),
-					'show_in_rest' => true,
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -423,7 +434,7 @@ class EMCP_Tools_Page_Abilities {
 		$settings = $input['settings'] ?? array();
 
 		if ( ! $post_id ) {
-			return new \WP_Error( 'missing_post_id', __( 'The post_id parameter is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_POST_ID, __( self::STR_THE_POST_ID_PARAMETER_IS_REQUIRE, 'emcp-tools' ) );
 		}
 
 		// Partial classic dimensions: fill from the stored page settings or skip (#151).
@@ -453,33 +464,33 @@ class EMCP_Tools_Page_Abilities {
 			'emcp-tools/delete-page-content',
 			array(
 				'label'               => __( 'Delete Page Content', 'emcp-tools' ),
-				'description'         => __( 'Clears all Elementor content from a page, resetting it to blank while keeping the page itself.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Clears all Elementor content from a page, resetting it to blank while keeping the page itself.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_delete_page_content' ),
-				'permission_callback' => array( $this, 'check_delete_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_delete_page_content' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, 'check_delete_permission' ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'post_id' => array(
 							'type'        => 'integer',
-							'description' => __( 'The post/page ID.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( self::STR_THE_POST_PAGE_ID, 'emcp-tools' ),
 						),
 					),
 					'required'   => array( 'post_id' ),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'success' => array( 'type' => 'boolean' ),
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array(
+					self::STR_ANNOTATIONS  => array(
 						'readonly'    => false,
-						'destructive' => true,
-						'idempotent'  => true,
+						self::STR_DESTRUCTIVE => true,
+						self::STR_IDEMPOTENT  => true,
 					),
-					'show_in_rest' => true,
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -489,7 +500,7 @@ class EMCP_Tools_Page_Abilities {
 		$post_id = absint( $input['post_id'] ?? 0 );
 
 		if ( ! $post_id ) {
-			return new \WP_Error( 'missing_post_id', __( 'The post_id parameter is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_POST_ID, __( self::STR_THE_POST_ID_PARAMETER_IS_REQUIRE, 'emcp-tools' ) );
 		}
 
 		$result = $this->data->save_page_data( $post_id, array() );
@@ -510,46 +521,46 @@ class EMCP_Tools_Page_Abilities {
 			'emcp-tools/import-template',
 			array(
 				'label'               => __( 'Import Template', 'emcp-tools' ),
-				'description'         => __( 'Imports a JSON template structure into a page at an optional position.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Imports a JSON template structure into a page at an optional position.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_import_template' ),
-				'permission_callback' => array( $this, 'check_edit_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_import_template' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_EDIT_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'post_id'       => array(
 							'type'        => 'integer',
-							'description' => __( 'The post/page ID.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( self::STR_THE_POST_PAGE_ID, 'emcp-tools' ),
 						),
-						'template_json' => array(
+						self::STR_TEMPLATE_JSON => array(
 							'type'        => 'array',
-							'description' => __( 'Elementor JSON element structure to import.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Elementor JSON element structure to import.', 'emcp-tools' ),
 							'items'       => array(
 								'type' => 'object',
 							),
 						),
 						'position'      => array(
 							'type'        => 'integer',
-							'description' => __( 'Insert position. -1 = append.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Insert position. -1 = append.', 'emcp-tools' ),
 						),
 					),
-					'required'   => array( 'post_id', 'template_json' ),
+					'required'   => array( 'post_id', self::STR_TEMPLATE_JSON ),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'success'        => array( 'type' => 'boolean' ),
 						'elements_count' => array( 'type' => 'integer' ),
 						'warnings'       => array( 'type' => 'array', 'items' => array( 'type' => 'string' ) ),
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array(
+					self::STR_ANNOTATIONS  => array(
 						'readonly'    => false,
-						'destructive' => false,
-						'idempotent'  => false,
+						self::STR_DESTRUCTIVE => false,
+						self::STR_IDEMPOTENT  => false,
 					),
-					'show_in_rest' => true,
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -557,11 +568,11 @@ class EMCP_Tools_Page_Abilities {
 
 	public function execute_import_template( $input ) {
 		$post_id       = absint( $input['post_id'] ?? 0 );
-		$template_json = $input['template_json'] ?? array();
+		$template_json = $input[self::STR_TEMPLATE_JSON] ?? array();
 		$position      = intval( $input['position'] ?? -1 );
 
 		if ( ! $post_id ) {
-			return new \WP_Error( 'missing_post_id', __( 'The post_id parameter is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_POST_ID, __( self::STR_THE_POST_ID_PARAMETER_IS_REQUIRE, 'emcp-tools' ) );
 		}
 
 		if ( empty( $template_json ) ) {
@@ -611,33 +622,33 @@ class EMCP_Tools_Page_Abilities {
 			'emcp-tools/export-page',
 			array(
 				'label'               => __( 'Export Page', 'emcp-tools' ),
-				'description'         => __( 'Exports a page\'s full Elementor data as a JSON structure that can be imported elsewhere.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Exports a page\'s full Elementor data as a JSON structure that can be imported elsewhere.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_export_page' ),
-				'permission_callback' => array( $this, 'check_edit_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_export_page' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_EDIT_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'post_id' => array(
 							'type'        => 'integer',
-							'description' => __( 'The post/page ID.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( self::STR_THE_POST_PAGE_ID, 'emcp-tools' ),
 						),
 					),
 					'required'   => array( 'post_id' ),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'json' => array( 'type' => 'array', 'items' => array( 'type' => 'object' ) ),
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array(
+					self::STR_ANNOTATIONS  => array(
 						'readonly'    => true,
-						'destructive' => false,
-						'idempotent'  => true,
+						self::STR_DESTRUCTIVE => false,
+						self::STR_IDEMPOTENT  => true,
 					),
-					'show_in_rest' => true,
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -647,7 +658,7 @@ class EMCP_Tools_Page_Abilities {
 		$post_id = absint( $input['post_id'] ?? 0 );
 
 		if ( ! $post_id ) {
-			return new \WP_Error( 'missing_post_id', __( 'The post_id parameter is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_POST_ID, __( self::STR_THE_POST_ID_PARAMETER_IS_REQUIRE, 'emcp-tools' ) );
 		}
 
 		$data = $this->data->get_page_data( $post_id );

@@ -24,12 +24,15 @@ find . -maxdepth 4 -name "*.php" \
   ! -path "./dist/*" \
   ! -path "./tests/*" \
   ! -path "./includes/vendors/*" \
-  -exec php -l {} + > /dev/null
+  -exec php -l {} + >/dev/null
 echo "✓ PHP syntax validation passed."
 
 echo "=== [2/5] Running Automated Test Suite ==="
 for t in tests/test-*.php; do
-  php "$t" > /dev/null || { echo "Test failed: $t"; exit 1; }
+  php "$t" >/dev/null || {
+    echo "Test failed: $t"
+    exit 1
+  }
 done
 echo "✓ All test suites passed 100%."
 
@@ -81,7 +84,7 @@ find "${STAGE_DIR}" -type f \( \
   -name "*.nvmrc" -o \
   -name "*.prettier*" -o \
   -name "setup_tools.sh" \
-\) -delete
+  \) -delete
 
 # Remove empty directories if any
 find "${STAGE_DIR}" -type d -empty -delete
@@ -94,7 +97,7 @@ zip -q -r "${ZIP_PATH}" "${PLUGIN_SLUG}"
 
 echo "=== [5/5] Pre-Flight Archive Inspection ==="
 if [ ! -f "${ZIP_PATH}" ]; then
-  echo "ERROR: Archive was not created!"
+  echo "ERROR: Archive was not created!" >&2
   exit 1
 fi
 
@@ -109,36 +112,42 @@ echo "Total files: ${FILE_COUNT}"
 echo "Verifying guideline compliance inside zip..."
 
 # Check 1: Plugin headers exist
-unzip -l "${ZIP_PATH}" | grep -q "${PLUGIN_SLUG}/heretek-control-core.php" || { echo "ERROR: Main plugin file missing!"; exit 1; }
-unzip -l "${ZIP_PATH}" | grep -q "${PLUGIN_SLUG}/readme.txt" || { echo "ERROR: readme.txt missing!"; exit 1; }
+unzip -l "${ZIP_PATH}" | grep -q "${PLUGIN_SLUG}/heretek-control-core.php" || {
+  echo "ERROR: Main plugin file missing!" >&2
+  exit 1
+}
+unzip -l "${ZIP_PATH}" | grep -q "${PLUGIN_SLUG}/readme.txt" || {
+  echo "ERROR: readme.txt missing!" >&2
+  exit 1
+}
 
 # Check 2: No shell scripts allowed in WordPress plugins (setup_tools.sh, etc.)
 if unzip -l "${ZIP_PATH}" | grep -E "\.(sh|bash)$"; then
-  echo "ERROR: Shell script found in archive (disallowed by WordPress.org)!"
+  echo "ERROR: Shell script found in archive (disallowed by WordPress.org)!" >&2
   exit 1
 fi
 
 # Check 3: No GitHub updater (Guideline 8)
 if unzip -l "${ZIP_PATH}" | grep -q "class-github-updater.php"; then
-  echo "ERROR: class-github-updater.php found in archive (violates Guideline 8)!"
+  echo "ERROR: class-github-updater.php found in archive (violates Guideline 8)!" >&2
   exit 1
 fi
 
 # Check 4: No Freemius SDK (Guideline 5)
 if unzip -l "${ZIP_PATH}" | grep -q "vendors/fremius"; then
-  echo "ERROR: Freemius SDK found in archive (violates Guideline 5)!"
+  echo "ERROR: Freemius SDK found in archive (violates Guideline 5)!" >&2
   exit 1
 fi
 
 # Check 5: No hidden/dot files
 if unzip -l "${ZIP_PATH}" | grep -E "${PLUGIN_SLUG}/\."; then
-  echo "ERROR: Hidden/dotfiles found in archive!"
+  echo "ERROR: Hidden/dotfiles found in archive!" >&2
   exit 1
 fi
 
 # Check 6: No dev database or config files
 if unzip -l "${ZIP_PATH}" | grep -E "\.(db|sqlite|lock|dist|example)$"; then
-  echo "ERROR: Unexpected file types (.db, .lock, .dist, .example) found in archive!"
+  echo "ERROR: Unexpected file types (.db, .lock, .dist, .example) found in archive!" >&2
   exit 1
 fi
 

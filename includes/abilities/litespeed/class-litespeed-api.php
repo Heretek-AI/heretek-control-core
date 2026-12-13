@@ -2,7 +2,8 @@
 /** Native page-cache inspection and bounded invalidation. */
 defined( 'ABSPATH' ) || exit;
 final class EMCP_Tools_Litespeed_Api {
-	/** Oldest qualified release. Later releases in the same major series are accepted (#211). */
+	private const STR_PURGE_PATH = 'purge-path';
+    /** Oldest qualified release. Later releases in the same major series are accepted (#211). */
 	public const TESTED_VERSION = '7.9.2';
 	public static function active(): bool { return defined( 'LSCWP_V' ) && class_exists( 'LiteSpeed\\Conf' ); }
 	public static function allowed(): bool { return current_user_can( 'manage_options' ); }
@@ -32,7 +33,7 @@ final class EMCP_Tools_Litespeed_Api {
 		return array( 'version' => LSCWP_V, 'server' => $cli ? 'unknown_cli' : $server, 'transport' => $cli ? 'cli' : 'http', 'server_supported' => $supported, 'purge_supported' => $supported && $settings['cache'], 'settings' => $settings, 'purge_note' => 'Purge requests require HTTP on a supported cache server. Verify a subsequent cache response to confirm invalidation.' );
 	}
 	public static function write( string $operation, array $args ) {
-		if ( 'purge-path' === $operation && ! self::valid_path( $args['path'] ) ) { return self::error( 'invalid_path', 'Use one absolute site-relative path without an origin, query, fragment, controls or traversal.' ); }
+		if ( self::STR_PURGE_PATH === $operation && ! self::valid_path( $args['path'] ) ) { return self::error( 'invalid_path', 'Use one absolute site-relative path without an origin, query, fragment, controls or traversal.' ); }
 		$lease = new EMCP_Tools_Lease(); $owner = wp_generate_uuid4();
 		if ( ! $lease->acquire( 'litespeed_cache', $owner, 120 ) ) { return self::error( 'cache_busy', 'Another EMCP cache operation is running.' ); }
 		try {
@@ -41,13 +42,13 @@ final class EMCP_Tools_Litespeed_Api {
 			$status = self::read( 'status', array() );
 			if ( ! $status['purge_supported'] || headers_sent() ) { return self::error( 'unsupported_environment', 'Purge requires an HTTP request with writable headers on an enabled LiteSpeed cache server.' ); }
 			if ( ! empty( $args['dry_run'] ) ) { return array( 'dry_run' => true, 'validated' => true ); }
-			$id = EMCP_Tools_Change_Log::record( array( 'domain' => 'litespeed', 'action' => $operation, 'target' => 'purge-path' === $operation ? $args['path'] : 'page-cache', 'summary' => 'LiteSpeed page-cache purge attempt. Verify cache response headers for completion.', 'rollback' => array( 'type' => 'irreversible', 'reason' => 'Invalidated cached copies cannot be restored.' ) ) );
+			$id = EMCP_Tools_Change_Log::record( array( 'domain' => 'litespeed', 'action' => $operation, 'target' => self::STR_PURGE_PATH === $operation ? $args['path'] : 'page-cache', 'summary' => 'LiteSpeed page-cache purge attempt. Verify cache response headers for completion.', 'rollback' => array( 'type' => 'irreversible', 'reason' => 'Invalidated cached copies cannot be restored.' ) ) );
 			if ( ! $id ) { return self::error( 'history_failed', 'Nothing purged because the audit record could not be saved.' ); }
 			try {
-				if ( 'purge-path' === $operation ) { $ok = LiteSpeed\Purge::cls()->purge_url( $args['path'], false, true ); if ( ! $ok ) { return new WP_Error( 'purge_failed', 'The native purge was refused.', array( 'change_id' => $id ) ); } }
+				if ( self::STR_PURGE_PATH === $operation ) { $ok = LiteSpeed\Purge::cls()->purge_url( $args['path'], false, true ); if ( ! $ok ) { return new WP_Error( 'purge_failed', 'The native purge was refused.', array( 'change_id' => $id ) ); } }
 				else { LiteSpeed\Purge::purge_all_lscache( 'EMCP confirmed page-cache purge' ); }
 			} catch ( Throwable $error ) { return new WP_Error( 'partial_write', 'Purge outcome is uncertain after a native hook failure. Inspect cache headers before retrying.', array( 'change_id' => $id ) ); }
-			return array( 'state' => 'purge_requested', 'scope' => 'purge-path' === $operation ? 'path_and_query_variants' : 'page_cache', 'change_id' => $id, 'undoable' => false );
+			return array( 'state' => 'purge_requested', 'scope' => self::STR_PURGE_PATH === $operation ? 'path_and_query_variants' : 'page_cache', 'change_id' => $id, 'undoable' => false );
 		} finally { $lease->release( 'litespeed_cache', $owner ); }
 	}
 }

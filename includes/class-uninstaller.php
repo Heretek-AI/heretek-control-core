@@ -24,7 +24,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Uninstaller {
 
-	/**
+	private const STR_EMCP_TOOLS_PRO_LOADER = 'EMCP_Tools_Pro_Loader';
+    private const STR_EMCP_TOOLS_MEMORY_SUMMARIZER = 'EMCP_Tools_Memory_Summarizer';
+    private const STR_EMCP_TOOLS_AI_CHAT_STORE = 'EMCP_Tools_AI_Chat_Store';
+    private const STR_EMCP_TOOLS = 'emcp_tools_';
+    /**
 	 * Runs the uninstall cleanup, on every site of a network: each site has its
 	 * own tables, options, sandbox posts, OAuth credentials and cron events.
 	 *
@@ -76,7 +80,7 @@ class EMCP_Tools_Uninstaller {
 		}
 		// The Pro steps below find their files through the Pro loader, which the
 		// bootstrap normally loads; without it they were skipped on Pro installs.
-		if ( ! class_exists( 'EMCP_Tools_Pro_Loader' ) ) {
+		if ( ! class_exists( self::STR_EMCP_TOOLS_PRO_LOADER ) ) {
 			require_once EMCP_TOOLS_DIR . 'includes/class-pro-loader.php';
 		}
 
@@ -111,7 +115,7 @@ class EMCP_Tools_Uninstaller {
 		// a free install the file is absent, so resolve it defensively
 		// (dual-root, same pattern as AI Chat below) instead of a hard require
 		// that would fatal uninstall.
-		if ( ! class_exists( 'EMCP_Tools_Block_Store' ) && class_exists( 'EMCP_Tools_Pro_Loader' ) ) {
+		if ( ! class_exists( 'EMCP_Tools_Block_Store' ) && class_exists( self::STR_EMCP_TOOLS_PRO_LOADER ) ) {
 			$emcp_block_store = EMCP_Tools_Pro_Loader::path( 'includes/class-block-store.php' );
 			if ( '' !== $emcp_block_store ) {
 				require_once $emcp_block_store;
@@ -122,7 +126,7 @@ class EMCP_Tools_Uninstaller {
 		}
 
 		// Project Memory: guidance CPT + session/injection options + the rollup cron.
-		if ( ! class_exists( 'EMCP_Tools_Memory_Store' ) && class_exists( 'EMCP_Tools_Pro_Loader' ) ) {
+		if ( ! class_exists( 'EMCP_Tools_Memory_Store' ) && class_exists( self::STR_EMCP_TOOLS_PRO_LOADER ) ) {
 			$emcp_memory_store = EMCP_Tools_Pro_Loader::path( 'includes/memory/class-memory-store.php' );
 			if ( '' !== $emcp_memory_store ) {
 				require_once $emcp_memory_store;
@@ -131,13 +135,13 @@ class EMCP_Tools_Uninstaller {
 		if ( class_exists( 'EMCP_Tools_Memory_Store' ) ) {
 			EMCP_Tools_Memory_Store::uninstall_cleanup();
 		}
-		if ( ! class_exists( 'EMCP_Tools_Memory_Summarizer' ) && class_exists( 'EMCP_Tools_Pro_Loader' ) ) {
+		if ( ! class_exists( self::STR_EMCP_TOOLS_MEMORY_SUMMARIZER ) && class_exists( self::STR_EMCP_TOOLS_PRO_LOADER ) ) {
 			$emcp_memory_sz = EMCP_Tools_Pro_Loader::path( 'includes/memory/class-memory-summarizer.php' );
 			if ( '' !== $emcp_memory_sz ) {
 				require_once $emcp_memory_sz;
 			}
 		}
-		if ( class_exists( 'EMCP_Tools_Memory_Summarizer' ) && method_exists( 'EMCP_Tools_Memory_Summarizer', 'unschedule' ) ) {
+		if ( class_exists( self::STR_EMCP_TOOLS_MEMORY_SUMMARIZER ) && method_exists( self::STR_EMCP_TOOLS_MEMORY_SUMMARIZER, 'unschedule' ) ) {
 			( new EMCP_Tools_Memory_Summarizer() )->unschedule();
 		}
 
@@ -146,13 +150,13 @@ class EMCP_Tools_Uninstaller {
 		// file is absent, so resolve it defensively (dual-root) instead of a hard
 		// require that would fatal uninstall. The option/meta deletes below still
 		// clean up regardless.
-		if ( ! class_exists( 'EMCP_Tools_AI_Chat_Store' ) && class_exists( 'EMCP_Tools_Pro_Loader' ) ) {
+		if ( ! class_exists( self::STR_EMCP_TOOLS_AI_CHAT_STORE ) && class_exists( self::STR_EMCP_TOOLS_PRO_LOADER ) ) {
 			$emcp_store = EMCP_Tools_Pro_Loader::path( 'includes/ai-chat/class-ai-chat-store.php' );
 			if ( '' !== $emcp_store ) {
 				require_once $emcp_store;
 			}
 		}
-		if ( class_exists( 'EMCP_Tools_AI_Chat_Store' ) && method_exists( 'EMCP_Tools_AI_Chat_Store', 'uninstall_cleanup' ) ) {
+		if ( class_exists( self::STR_EMCP_TOOLS_AI_CHAT_STORE ) && method_exists( self::STR_EMCP_TOOLS_AI_CHAT_STORE, 'uninstall_cleanup' ) ) {
 			EMCP_Tools_AI_Chat_Store::uninstall_cleanup();
 		}
 		// Cloud Safe Updates: finished job folders hold snapshots and database credentials.
@@ -230,7 +234,7 @@ class EMCP_Tools_Uninstaller {
 			$wpdb->query( 'DROP TABLE IF EXISTS ' . $wpdb->prefix . $table ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared -- fixed plugin table names.
 		}
 
-		foreach ( array( 'emcp_tools_', '_transient_emcp_tools_', '_transient_timeout_emcp_tools_', '_site_transient_emcp_tools_', '_site_transient_timeout_emcp_tools_', 'emcp_config_operation_', '_transient_emcp_themer_php_notice_', '_transient_timeout_emcp_themer_php_notice_', '_transient_emcp_sksc_', '_transient_timeout_emcp_sksc_' ) as $prefix ) {
+		foreach ( array( self::STR_EMCP_TOOLS, '_transient_emcp_tools_', '_transient_timeout_emcp_tools_', '_site_transient_emcp_tools_', '_site_transient_timeout_emcp_tools_', 'emcp_config_operation_', '_transient_emcp_themer_php_notice_', '_transient_timeout_emcp_themer_php_notice_', '_transient_emcp_sksc_', '_transient_timeout_emcp_sksc_' ) as $prefix ) {
 			$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( $prefix ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		}
 		// Per-page write locks a crashed builder save can leave behind.
@@ -240,14 +244,14 @@ class EMCP_Tools_Uninstaller {
 		foreach ( array( 'emcp_oxygen_design_lock', 'emcp_oxygen_library_lock', 'emcp_blocksy_theme_lock', 'emcp_divi_recovery', 'emcp_divi_settings_lock', 'emcp_divi_theme_builder_lock', 'emcp_otter_settings_lock', 'emcp_oxygen_design_revisions', 'emcp_oxygen_import_lock' ) as $option ) {
 			delete_option( $option );
 		}
-		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->usermeta} WHERE meta_key LIKE %s", $wpdb->esc_like( 'emcp_tools_' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->usermeta} WHERE meta_key LIKE %s", $wpdb->esc_like( self::STR_EMCP_TOOLS ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		delete_metadata( 'user', 0, 'emcp_sksc_gen', '', true ); // Search Console cache generation.
 
 		$hooks = array();
 		foreach ( (array) _get_cron_array() as $events ) {
 			foreach ( array_keys( (array) $events ) as $hook ) {
 				// emcp_backup_* and emcp_restore_* are the Backup & Migrate background workers.
-				if ( is_string( $hook ) && ( 0 === strpos( $hook, 'emcp_tools_' ) || 0 === strpos( $hook, 'emcp_backup_' ) || 0 === strpos( $hook, 'emcp_restore_' ) ) ) {
+				if ( is_string( $hook ) && ( 0 === strpos( $hook, self::STR_EMCP_TOOLS ) || 0 === strpos( $hook, 'emcp_backup_' ) || 0 === strpos( $hook, 'emcp_restore_' ) ) ) {
 					$hooks[ $hook ] = true;
 				}
 			}

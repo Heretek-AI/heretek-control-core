@@ -34,7 +34,9 @@ interface EMCP_Tools_Static_Site_Storage {
 
 final class EMCP_Tools_Static_Site_Store implements EMCP_Tools_Static_Site_Storage {
 
-	const UPDATABLE = array( 'status', 'file_path', 'http_code', 'content_type', 'content_hash', 'bytes', 'error' );
+	private const STR_INVALIDATIONS = 'invalidations';
+    private const STR_Y_M_D_H_I_S = 'Y-m-d H:i:s';
+    const UPDATABLE = array( 'status', 'file_path', 'http_code', 'content_type', 'content_hash', 'bytes', 'error' );
 
 	/** @var EMCP_Tools_Static_Site_Db */
 	private $db;
@@ -71,7 +73,7 @@ final class EMCP_Tools_Static_Site_Store implements EMCP_Tools_Static_Site_Stora
 				updated_at datetime NOT NULL,
 				PRIMARY KEY (name)
 			) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4" );
-			$this->db->query( "CREATE TABLE IF NOT EXISTS {$this->t( 'invalidations' )} (
+			$this->db->query( "CREATE TABLE IF NOT EXISTS {$this->t( self::STR_INVALIDATIONS )} (
 				id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 				url text NOT NULL,
 				ack_run char(36) DEFAULT NULL,
@@ -79,8 +81,8 @@ final class EMCP_Tools_Static_Site_Store implements EMCP_Tools_Static_Site_Stora
 				PRIMARY KEY (id),
 				KEY ack_run (ack_run)
 			) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4" );
-			$this->db->query( "INSERT IGNORE INTO {$this->t( 'state' )} (name, value, updated_at) VALUES ('current', '{}', %s)", array( gmdate( 'Y-m-d H:i:s' ) ) );
-			foreach ( array( 'pages', 'state', 'invalidations' ) as $table ) {
+			$this->db->query( "INSERT IGNORE INTO {$this->t( 'state' )} (name, value, updated_at) VALUES ('current', '{}', %s)", array( gmdate( self::STR_Y_M_D_H_I_S ) ) );
+			foreach ( array( 'pages', 'state', self::STR_INVALIDATIONS ) as $table ) {
 				$engine = $this->db->value( 'SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s', array( $this->t( $table ) ) );
 				if ( 'innodb' !== strtolower( (string) $engine ) ) {
 					return false;
@@ -102,7 +104,7 @@ final class EMCP_Tools_Static_Site_Store implements EMCP_Tools_Static_Site_Stora
 	}
 
 	public function put_state( string $name, ?string $old_raw, ?array $value ): bool {
-		$now = gmdate( 'Y-m-d H:i:s' );
+		$now = gmdate( self::STR_Y_M_D_H_I_S );
 		if ( null !== $value ) {
 			unset( $value['_raw'] );
 			$json = (string) json_encode( $value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
@@ -201,15 +203,15 @@ final class EMCP_Tools_Static_Site_Store implements EMCP_Tools_Static_Site_Stora
 	}
 
 	public function journal_add( string $url ): void {
-		$this->db->query( "INSERT INTO {$this->t( 'invalidations' )} (url, created_at) VALUES (%s, %s)", array( $url, gmdate( 'Y-m-d H:i:s' ) ) );
+		$this->db->query( "INSERT INTO {$this->t( self::STR_INVALIDATIONS )} (url, created_at) VALUES (%s, %s)", array( $url, gmdate( self::STR_Y_M_D_H_I_S ) ) );
 	}
 
 	public function journal_ack_all( string $run ): void {
-		$this->db->query( "UPDATE {$this->t( 'invalidations' )} SET ack_run = %s WHERE ack_run IS NULL", array( $run ) );
+		$this->db->query( "UPDATE {$this->t( self::STR_INVALIDATIONS )} SET ack_run = %s WHERE ack_run IS NULL", array( $run ) );
 	}
 
 	public function journal_pending( int $limit ): array {
-		$rows = $this->db->rows( "SELECT id, url FROM {$this->t( 'invalidations' )} WHERE ack_run IS NULL ORDER BY id LIMIT %d", array( $limit ) );
+		$rows = $this->db->rows( "SELECT id, url FROM {$this->t( self::STR_INVALIDATIONS )} WHERE ack_run IS NULL ORDER BY id LIMIT %d", array( $limit ) );
 		foreach ( $rows as &$row ) {
 			$row['id'] = (int) $row['id'];
 		}
@@ -222,11 +224,11 @@ final class EMCP_Tools_Static_Site_Store implements EMCP_Tools_Static_Site_Stora
 			return;
 		}
 		$in = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
-		$this->db->query( "UPDATE {$this->t( 'invalidations' )} SET ack_run = %s WHERE id IN ({$in})", array_merge( array( $run ), $ids ) );
+		$this->db->query( "UPDATE {$this->t( self::STR_INVALIDATIONS )} SET ack_run = %s WHERE id IN ({$in})", array_merge( array( $run ), $ids ) );
 	}
 
 	public function journal_prune( string $keep_run ): void {
-		$this->db->query( "DELETE FROM {$this->t( 'invalidations' )} WHERE ack_run IS NOT NULL AND ack_run <> %s", array( $keep_run ) );
+		$this->db->query( "DELETE FROM {$this->t( self::STR_INVALIDATIONS )} WHERE ack_run IS NOT NULL AND ack_run <> %s", array( $keep_run ) );
 	}
 
 	/**
@@ -266,12 +268,12 @@ final class EMCP_Tools_Static_Site_Store implements EMCP_Tools_Static_Site_Stora
 		try {
 			$this->db->query( 'START TRANSACTION' );
 			$this->db->value( "SELECT value FROM {$state} WHERE name = 'current' FOR UPDATE" );
-			$pending = (int) $this->db->value( "SELECT COUNT(*) FROM {$this->t( 'invalidations' )} WHERE ack_run IS NULL LOCK IN SHARE MODE" );
+			$pending = (int) $this->db->value( "SELECT COUNT(*) FROM {$this->t( self::STR_INVALIDATIONS )} WHERE ack_run IS NULL LOCK IN SHARE MODE" );
 			if ( 0 !== $pending ) {
 				$this->db->query( 'ROLLBACK' );
 				return false;
 			}
-			$this->db->query( "UPDATE {$state} SET value = %s, updated_at = %s WHERE name = 'current'", array( (string) json_encode( $current, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ), gmdate( 'Y-m-d H:i:s' ) ) );
+			$this->db->query( "UPDATE {$state} SET value = %s, updated_at = %s WHERE name = 'current'", array( (string) json_encode( $current, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ), gmdate( self::STR_Y_M_D_H_I_S ) ) );
 			$this->db->query( 'COMMIT' );
 			return true;
 		} catch ( Throwable $e ) {

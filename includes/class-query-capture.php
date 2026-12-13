@@ -20,7 +20,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 /** @since 3.19.0 */
 final class EMCP_Tools_Query_Capture {
 
-	/**
+	private const STR_STATEMENTS = 'statements';
+    /**
 	 * @param array         $scope    {prefix: string, tables: string[]}: every table under the prefix,
 	 *                                plus the named tables, all without $wpdb->prefix. Statements on a
 	 *                                named table are also kept in `statements` (UPDATE and DELETE), so
@@ -37,7 +38,7 @@ final class EMCP_Tools_Query_Capture {
 		foreach ( (array) ( $scope['tables'] ?? array() ) as $t ) {
 			$named[ $base . $t ] = (string) $t;
 		}
-		$state  = array( 'inserted' => array(), 'updated' => array(), 'deleted' => array(), 'uncertain' => array(), 'statements' => array(), 'pending' => null );
+		$state  = array( 'inserted' => array(), 'updated' => array(), 'deleted' => array(), 'uncertain' => array(), self::STR_STATEMENTS => array(), 'pending' => null );
 		$settle = static function () use ( &$state, $wpdb ) {
 			$p = $state['pending'];
 			if ( ! $p ) {
@@ -73,7 +74,7 @@ final class EMCP_Tools_Query_Capture {
 					}
 					$state[ 'UPDATE' === $multi['verb'] ? 'updated' : 'deleted' ][] = $c[0];
 					if ( $c[1] ) {
-						$state['statements'][ $c[0] ][] = $sql;
+						$state[self::STR_STATEMENTS][ $c[0] ][] = $sql;
 					}
 				}
 				return $sql;
@@ -92,7 +93,7 @@ final class EMCP_Tools_Query_Capture {
 			} else {
 				$state[ 'UPDATE' === $verb ? 'updated' : 'deleted' ][] = $table;
 				if ( $keep ) {
-					$state['statements'][ $table ][] = $sql;
+					$state[self::STR_STATEMENTS][ $table ][] = $sql;
 				}
 			}
 			return $sql;
@@ -124,7 +125,7 @@ final class EMCP_Tools_Query_Capture {
 			'updated'    => array_values( array_unique( $state['updated'] ) ),
 			'deleted'    => array_values( array_unique( $state['deleted'] ) ),
 			'uncertain'  => array_values( array_unique( $state['uncertain'] ) ),
-			'statements' => $state['statements'],
+			self::STR_STATEMENTS => $state[self::STR_STATEMENTS],
 		);
 	}
 

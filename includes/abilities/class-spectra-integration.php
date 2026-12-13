@@ -23,8 +23,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Spectra_Integration extends EMCP_Tools_Theme_Integration {
 
-	protected function capabilities(): array {
-		return array( 'supports_patterns' => false, 'supports_preview' => false, 'styles_model' => 'attributes' );
+	private const STR_ATTRIBUTES = 'attributes';
+    protected function capabilities(): array {
+		return array( 'supports_patterns' => false, 'supports_preview' => false, 'styles_model' => self::STR_ATTRIBUTES );
 	}
 
 
@@ -123,7 +124,7 @@ class EMCP_Tools_Spectra_Integration extends EMCP_Tools_Theme_Integration {
 		if ( null === EMCP_Tools_Spectra_Catalog::block_meta( $name ) ) {
 			return new WP_Error( 'unknown_block', sprintf( /* translators: %s: block name. */ __( 'Unknown Spectra block: %s', 'emcp-tools' ), $name ), array( 'status' => 404 ) );
 		}
-		$attrs    = ( isset( $input['attributes'] ) && is_array( $input['attributes'] ) ) ? $input['attributes'] : array();
+		$attrs    = ( isset( $input[self::STR_ATTRIBUTES] ) && is_array( $input[self::STR_ATTRIBUTES] ) ) ? $input[self::STR_ATTRIBUTES] : array();
 		$position = ( isset( $input['position'] ) && is_array( $input['position'] ) ) ? $input['position'] : array( 'mode' => 'append' );
 
 		$block = $this->build_block( $name, $attrs );
@@ -185,7 +186,7 @@ class EMCP_Tools_Spectra_Integration extends EMCP_Tools_Theme_Integration {
 			foreach ( $keys as $k ) {
 				$params[] = array( 'name' => $k, 'default' => $real[ $k ] );
 			}
-			$entry['attributes']       = $params;
+			$entry[self::STR_ATTRIBUTES]       = $params;
 			$entry['total_attributes'] = count( $real );
 			if ( empty( $highlight ) && count( $real ) > count( $keys ) ) {
 				$entry['note'] = sprintf(

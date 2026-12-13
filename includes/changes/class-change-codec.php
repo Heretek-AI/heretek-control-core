@@ -14,7 +14,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class EMCP_Tools_Change_Codec {
 
-	/**
+	private const STR_USER_LOGIN = 'user_login';
+    private const STR_ROLLED_BACK = 'rolled_back';
+    private const STR_ROLLED_BACK_AT = 'rolled_back_at';
+    /**
 	 * Rollback payload to JSON, exactly: a payload plain JSON would change
 	 * (objects, binary bytes) goes in a serialized envelope instead.
 	 *
@@ -92,11 +95,11 @@ final class EMCP_Tools_Change_Codec {
 			'summary'        => self::text( $row['summary'] ?? '' ),
 			'rollback'       => self::encode_rollback( $row['rollback'] ?? null ),
 			'user_id'        => (int) ( $row['user_id'] ?? 0 ),
-			'user_login'     => self::text( $row['user_login'] ?? '', 60 ),
+			self::STR_USER_LOGIN     => self::text( $row[self::STR_USER_LOGIN] ?? '', 60 ),
 			'client'         => self::text( $row['client'] ?? '', 100 ),
 			'session'        => self::text( $row['session'] ?? '', 100 ),
-			'rolled_back'    => empty( $row['rolled_back'] ) ? 0 : 1,
-			'rolled_back_at' => isset( $row['rolled_back_at'] ) && '' !== $row['rolled_back_at'] ? (int) $row['rolled_back_at'] : null,
+			self::STR_ROLLED_BACK    => empty( $row[self::STR_ROLLED_BACK] ) ? 0 : 1,
+			self::STR_ROLLED_BACK_AT => isset( $row[self::STR_ROLLED_BACK_AT] ) && '' !== $row[self::STR_ROLLED_BACK_AT] ? (int) $row[self::STR_ROLLED_BACK_AT] : null,
 		);
 	}
 
@@ -131,11 +134,11 @@ final class EMCP_Tools_Change_Codec {
 			'summary'        => (string) ( $db['summary'] ?? '' ),
 			'rollback'       => self::decode_rollback( isset( $db['rollback'] ) ? (string) $db['rollback'] : null ),
 			'user_id'        => (int) ( $db['user_id'] ?? 0 ),
-			'user_login'     => (string) ( $db['user_login'] ?? '' ),
+			self::STR_USER_LOGIN     => (string) ( $db[self::STR_USER_LOGIN] ?? '' ),
 			'client'         => (string) ( $db['client'] ?? '' ),
 			'session'        => (string) ( $db['session'] ?? '' ),
-			'rolled_back'    => ! empty( $db['rolled_back'] ),
-			'rolled_back_at' => ( isset( $db['rolled_back_at'] ) && '' !== (string) $db['rolled_back_at'] ) ? (int) $db['rolled_back_at'] : null,
+			self::STR_ROLLED_BACK    => ! empty( $db[self::STR_ROLLED_BACK] ),
+			self::STR_ROLLED_BACK_AT => ( isset( $db[self::STR_ROLLED_BACK_AT] ) && '' !== (string) $db[self::STR_ROLLED_BACK_AT] ) ? (int) $db[self::STR_ROLLED_BACK_AT] : null,
 		);
 	}
 }

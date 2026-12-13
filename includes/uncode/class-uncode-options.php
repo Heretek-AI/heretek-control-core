@@ -68,7 +68,13 @@ class EMCP_Tools_Uncode_Options {
 			if ( ! is_array( $setting ) ) {
 				continue;
 			}
-			$id = isset( $setting['id'] ) ? (string) $setting['id'] : ( is_string( $key ) ? $key : '' );
+			if (isset( $setting['id'] )) {
+                $id = (string) $setting['id'];
+            } elseif (is_string( $key )) {
+                $id = $key;
+            } else {
+                $id = '';
+            }
 			if ( '' !== $id ) {
 				$out[ $id ] = $setting;
 			}

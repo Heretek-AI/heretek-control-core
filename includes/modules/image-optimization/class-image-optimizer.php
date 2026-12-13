@@ -24,7 +24,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Image_Optimizer {
 
-	const META_KEY = '_emcp_optim';
+	private const STR_WEBP_QUALITY = 'webp_quality';
+    private const STR_MAX_DIMENSION = 'max_dimension';
+    private const STR_KEEP_ORIGINALS = 'keep_originals';
+    const META_KEY = '_emcp_optim';
 
 	/**
 	 * How far below the JPEG quality the automatic WebP quality sits. WebP
@@ -45,9 +48,9 @@ class EMCP_Tools_Image_Optimizer {
 			'compress'       => ! empty( $settings['compress'] ),
 			'webp'           => ! empty( $settings['webp'] ),
 			'quality'        => $quality,
-			'webp_quality'   => self::webp_quality( (int) ( $settings['webp_quality'] ?? 0 ), $quality ),
-			'max_dimension'  => max( 0, (int) ( $settings['max_dimension'] ?? 0 ) ),
-			'keep_originals' => ! empty( $settings['keep_originals'] ),
+			self::STR_WEBP_QUALITY   => self::webp_quality( (int) ( $settings[self::STR_WEBP_QUALITY] ?? 0 ), $quality ),
+			self::STR_MAX_DIMENSION  => max( 0, (int) ( $settings[self::STR_MAX_DIMENSION] ?? 0 ) ),
+			self::STR_KEEP_ORIGINALS => ! empty( $settings[self::STR_KEEP_ORIGINALS] ),
 		);
 	}
 
@@ -194,7 +197,7 @@ class EMCP_Tools_Image_Optimizer {
 	 * @return array Result meta.
 	 */
 	public function process_files( array $files, array $upload, string $full_rel, string $basedir ): array {
-		$generator  = new EMCP_Tools_Webp_Generator( $this->settings['webp_quality'] );
+		$generator  = new EMCP_Tools_Webp_Generator( $this->settings[self::STR_WEBP_QUALITY] );
 		$webp_ok    = $this->settings['webp'] && $generator->is_available();
 		$full_abs   = '' !== $full_rel ? rtrim( $basedir, '/\\' ) . '/' . $full_rel : '';
 		$before     = 0;
@@ -210,7 +213,7 @@ class EMCP_Tools_Image_Optimizer {
 			$before += (int) filesize( $file );
 
 			$backup = self::backup_path( $file, $upload );
-			if ( $this->settings['keep_originals'] ) {
+			if ( $this->settings[self::STR_KEEP_ORIGINALS] ) {
 				if ( ! file_exists( $backup ) ) {
 					wp_mkdir_p( dirname( $backup ) );
 					@copy( $file, $backup );
@@ -219,7 +222,7 @@ class EMCP_Tools_Image_Optimizer {
 			}
 
 			$source    = self::webp_source( $file, $backup );
-			$cap       = $this->settings['compress'] && $this->settings['max_dimension'] > 0 && $file === $full_abs ? $this->settings['max_dimension'] : 0;
+			$cap       = $this->settings['compress'] && $this->settings[self::STR_MAX_DIMENSION] > 0 && $file === $full_abs ? $this->settings[self::STR_MAX_DIMENSION] : 0;
 			$webp_done = false;
 			if ( $webp_ok && $source === $file && $this->settings['compress'] ) {
 				// No untouched copy outlives the re-save below: encode WebP first.
@@ -229,8 +232,8 @@ class EMCP_Tools_Image_Optimizer {
 
 			$editor = wp_get_image_editor( $file );
 			if ( ! is_wp_error( $editor ) ) {
-				if ( $this->settings['max_dimension'] > 0 && $file === $full_abs ) {
-					$editor->resize( $this->settings['max_dimension'], $this->settings['max_dimension'], false );
+				if ( $this->settings[self::STR_MAX_DIMENSION] > 0 && $file === $full_abs ) {
+					$editor->resize( $this->settings[self::STR_MAX_DIMENSION], $this->settings[self::STR_MAX_DIMENSION], false );
 				}
 				// After resize(): WP_Image_Editor resets the quality to its default there.
 				$editor->set_quality( $this->settings['quality'] );
@@ -243,9 +246,13 @@ class EMCP_Tools_Image_Optimizer {
 
 			if ( $webp_ok ) {
 				if ( ! $webp_done ) {
-					// A backup can be larger than the file (capped, or resized
-					// by resize-media): scale it to the file's own size.
-					$max_side = $cap > 0 ? $cap : ( $source !== $file ? self::longest_side( $file ) : 0 );
+					if ($cap > 0) {
+                        $max_side = $cap;
+                    } elseif ($source !== $file) {
+                        $max_side = self::longest_side( $file );
+                    } else {
+                        $max_side = 0;
+                    }
 					$this->write_webp( $generator, $file, $source, $max_side );
 				}
 				$sibling = EMCP_Tools_Webp_Generator::sibling_path( $file );

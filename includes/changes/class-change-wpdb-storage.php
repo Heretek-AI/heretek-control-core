@@ -18,7 +18,12 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class EMCP_Tools_Change_WPDB_Storage implements EMCP_Tools_Change_Storage {
 
-	const DB_VERSION = 1;
+	private const STR_NOTOPTIONS = 'notoptions';
+    private const STR_WHERE_ID_S = ' WHERE id = %s';
+    private const STR_ROLLED_BACK = 'rolled_back';
+    private const STR_ROLLED_BACK_AT = 'rolled_back_at';
+    private const STR_BEFORE_SEQ = 'before_seq';
+    const DB_VERSION = 1;
 
 	/** Column order for inserts. */
 	const COLUMNS = array( 'id', 'ts', 'ts_us', 'domain', 'action', 'target', 'summary', 'rollback', 'user_id', 'user_login', 'client', 'session', 'rolled_back', 'rolled_back_at' );
@@ -44,14 +49,14 @@ final class EMCP_Tools_Change_WPDB_Storage implements EMCP_Tools_Change_Storage 
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
 			// A long-running `wp mcp-adapter serve` holds this list for its whole
 			// life, so drop all of it to see options other requests have created.
-			wp_cache_delete( 'notoptions', 'options' );
+			wp_cache_delete( self::STR_NOTOPTIONS, 'options' );
 		}
 		$value = $db->get_var( $db->prepare( "SELECT option_value FROM {$db->options} WHERE option_name = %s LIMIT 1", $name ) );
 		if ( null !== $value && ! ( defined( 'WP_CLI' ) && WP_CLI ) ) {
-			$notoptions = wp_cache_get( 'notoptions', 'options' );
+			$notoptions = wp_cache_get( self::STR_NOTOPTIONS, 'options' );
 			if ( is_array( $notoptions ) && isset( $notoptions[ $name ] ) ) {
 				unset( $notoptions[ $name ] );
-				wp_cache_set( 'notoptions', $notoptions, 'options' );
+				wp_cache_set( self::STR_NOTOPTIONS, $notoptions, 'options' );
 			}
 		}
 		return null === $value ? null : (string) $value;
@@ -238,7 +243,7 @@ final class EMCP_Tools_Change_WPDB_Storage implements EMCP_Tools_Change_Storage 
 
 	public function table_find( string $id ): ?array {
 		$db  = $this->db();
-		$row = $db->get_row( $db->prepare( 'SELECT * FROM ' . $this->table() . ' WHERE id = %s', $id ), ARRAY_A );
+		$row = $db->get_row( $db->prepare( 'SELECT * FROM ' . $this->table() . self::STR_WHERE_ID_S, $id ), ARRAY_A );
 		return is_array( $row ) ? EMCP_Tools_Change_Codec::row_from_db( $row ) : null;
 	}
 
@@ -246,23 +251,23 @@ final class EMCP_Tools_Change_WPDB_Storage implements EMCP_Tools_Change_Storage 
 		$db   = $this->db();
 		$sets = array();
 		$vals = array();
-		if ( array_key_exists( 'rolled_back', $fields ) ) {
+		if ( array_key_exists( self::STR_ROLLED_BACK, $fields ) ) {
 			$sets[] = 'rolled_back = %d';
-			$vals[] = empty( $fields['rolled_back'] ) ? 0 : 1;
+			$vals[] = empty( $fields[self::STR_ROLLED_BACK] ) ? 0 : 1;
 		}
-		if ( array_key_exists( 'rolled_back_at', $fields ) ) {
-			if ( null === $fields['rolled_back_at'] ) {
+		if ( array_key_exists( self::STR_ROLLED_BACK_AT, $fields ) ) {
+			if ( null === $fields[self::STR_ROLLED_BACK_AT] ) {
 				$sets[] = 'rolled_back_at = NULL';
 			} else {
 				$sets[] = 'rolled_back_at = %d';
-				$vals[] = (int) $fields['rolled_back_at'];
+				$vals[] = (int) $fields[self::STR_ROLLED_BACK_AT];
 			}
 		}
 		if ( ! $sets ) {
 			return false;
 		}
 		$vals[] = $id;
-		return false !== $db->query( $db->prepare( 'UPDATE ' . $this->table() . ' SET ' . implode( ', ', $sets ) . ' WHERE id = %s', $vals ) );
+		return false !== $db->query( $db->prepare( 'UPDATE ' . $this->table() . ' SET ' . implode( ', ', $sets ) . self::STR_WHERE_ID_S, $vals ) );
 	}
 
 	public function table_delete( string $id ): ?array {
@@ -271,7 +276,7 @@ final class EMCP_Tools_Change_WPDB_Storage implements EMCP_Tools_Change_Storage 
 			return null;
 		}
 		$db = $this->db();
-		$n  = $db->query( $db->prepare( 'DELETE FROM ' . $this->table() . ' WHERE id = %s', $id ) );
+		$n  = $db->query( $db->prepare( 'DELETE FROM ' . $this->table() . self::STR_WHERE_ID_S, $id ) );
 		return $n ? $row : null;
 	}
 
@@ -323,9 +328,9 @@ final class EMCP_Tools_Change_WPDB_Storage implements EMCP_Tools_Change_Storage 
 		if ( ! empty( $a['no_audit'] ) ) {
 			$where[] = "NOT ( action = 'rollback' AND ( rollback IS NULL OR rollback = '' ) )";
 		}
-		if ( isset( $a['rolled_back'] ) ) {
+		if ( isset( $a[self::STR_ROLLED_BACK] ) ) {
 			$where[] = 'rolled_back = %d';
-			$vals[]  = $a['rolled_back'] ? 1 : 0;
+			$vals[]  = $a[self::STR_ROLLED_BACK] ? 1 : 0;
 		}
 		if ( ! empty( $a['search'] ) ) {
 			$like    = '%' . $db->esc_like( (string) $a['search'] ) . '%';
@@ -338,7 +343,7 @@ final class EMCP_Tools_Change_WPDB_Storage implements EMCP_Tools_Change_Storage 
 			'until'      => 'ts <= %d',
 			'seq_min'    => 'seq >= %d',
 			'seq_max'    => 'seq <= %d',
-			'before_seq' => 'seq < %d',
+			self::STR_BEFORE_SEQ => 'seq < %d',
 		);
 		foreach ( $ranges as $k => $clause ) {
 			if ( isset( $a[ $k ] ) ) {
@@ -417,7 +422,7 @@ final class EMCP_Tools_Change_WPDB_Storage implements EMCP_Tools_Change_Storage 
 			$where[] = 'user_id = %d';
 			$vals[]  = (int) $args['user_id'];
 		}
-		$having = isset( $args['before_seq'] ) ? ' HAVING last_seq < ' . (int) $args['before_seq'] : '';
+		$having = isset( $args[self::STR_BEFORE_SEQ] ) ? ' HAVING last_seq < ' . (int) $args[self::STR_BEFORE_SEQ] : '';
 		$limit  = max( 1, min( 500, (int) ( $args['limit'] ?? 50 ) ) );
 		$sql    = 'SELECT session, client, user_id, MAX(user_login) AS user_login, MIN(seq) AS first_seq, MAX(seq) AS last_seq, MIN(ts) AS first_ts, MAX(ts) AS last_ts, COUNT(*) AS count, SUM(rolled_back = 0) AS open FROM '
 			. $this->table() . ' WHERE ' . implode( ' AND ', $where ) . ' GROUP BY session, client, user_id' . $having . " ORDER BY last_seq DESC LIMIT {$limit}";

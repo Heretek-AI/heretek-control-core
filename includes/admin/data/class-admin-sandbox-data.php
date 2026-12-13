@@ -16,7 +16,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class EMCP_Tools_Admin_Sandbox_Data {
 
-	const TYPES      = array( 'widgets' => 'widget', 'blocks' => 'block', 'snippets' => 'snippet' );
+	private const STR_EMCP_SANDBOX_PRO_REQUIRED = 'emcp_sandbox_pro_required';
+    private const STR_THIS_PART_OF_THE_SANDBOX_NEEDS_E = 'This part of the Sandbox needs EMCP Pro.';
+    private const STR_VALIDATION = 'validation';
+    const TYPES      = array( 'widgets' => 'widget', 'blocks' => 'block', 'snippets' => 'snippet' );
 	const POST_TYPES = array( 'widget' => 'emcp_widget', 'block' => 'emcp_block', 'snippet' => 'emcp_php_snippet' );
 	const MAX_ROWS   = 500;
 	const REVIEW_MAX = 20;
@@ -88,7 +91,7 @@ final class EMCP_Tools_Admin_Sandbox_Data {
 			default:
 				return new WP_Error( 'emcp_sandbox_unknown', __( 'Unknown Sandbox list.', 'emcp-tools' ), array( 'status' => 404 ) );
 		}
-		return $ok ? true : new WP_Error( 'emcp_sandbox_pro_required', __( 'This part of the Sandbox needs EMCP Pro.', 'emcp-tools' ), array( 'status' => 403 ) );
+		return $ok ? true : new WP_Error( self::STR_EMCP_SANDBOX_PRO_REQUIRED, __( self::STR_THIS_PART_OF_THE_SANDBOX_NEEDS_E, 'emcp-tools' ), array( 'status' => 403 ) );
 	}
 
 	/**
@@ -439,8 +442,8 @@ final class EMCP_Tools_Admin_Sandbox_Data {
 					'hook'     => (string) $rec['hook'],
 					'priority' => (int) $rec['priority'],
 				),
-				'validation' => (array) $rec['validation'],
-				'summary'    => EMCP_Tools_PHP_Snippet_Validator::summary( (array) $rec['validation'] ),
+				self::STR_VALIDATION => (array) $rec[self::STR_VALIDATION],
+				'summary'    => EMCP_Tools_PHP_Snippet_Validator::summary( (array) $rec[self::STR_VALIDATION] ),
 			);
 		}
 		return array_merge(
@@ -563,7 +566,7 @@ final class EMCP_Tools_Admin_Sandbox_Data {
 		$kind = self::kind( $type );
 		$art  = EMCP_Tools_Sandbox_Cloud_State::artifact( $kind );
 		if ( null === $art ) {
-			return new WP_Error( 'emcp_sandbox_pro_required', __( 'This part of the Sandbox needs EMCP Pro.', 'emcp-tools' ), array( 'status' => 403 ) );
+			return new WP_Error( self::STR_EMCP_SANDBOX_PRO_REQUIRED, __( self::STR_THIS_PART_OF_THE_SANDBOX_NEEDS_E, 'emcp-tools' ), array( 'status' => 403 ) );
 		}
 		$bundle = $art->to_bundle( $id );
 		if ( is_wp_error( $bundle ) ) {
@@ -599,7 +602,7 @@ final class EMCP_Tools_Admin_Sandbox_Data {
 		}
 		$art = EMCP_Tools_Sandbox_Cloud_State::artifact( $kind );
 		if ( null === $art ) {
-			return new WP_Error( 'emcp_sandbox_pro_required', __( 'This part of the Sandbox needs EMCP Pro.', 'emcp-tools' ), array( 'status' => 403 ) );
+			return new WP_Error( self::STR_EMCP_SANDBOX_PRO_REQUIRED, __( self::STR_THIS_PART_OF_THE_SANDBOX_NEEDS_E, 'emcp-tools' ), array( 'status' => 403 ) );
 		}
 		$id = $art->apply_bundle( $data );
 		if ( is_wp_error( $id ) ) {
@@ -662,9 +665,9 @@ final class EMCP_Tools_Admin_Sandbox_Data {
 		}
 		$data = array( 'status' => $status );
 		$orig = $e->get_error_data();
-		if ( is_array( $orig ) && isset( $orig['validation'] ) ) {
-			$data['validation'] = $orig['validation'];
-			$data['summary']    = EMCP_Tools_PHP_Snippet_Validator::summary( (array) $orig['validation'] );
+		if ( is_array( $orig ) && isset( $orig[self::STR_VALIDATION] ) ) {
+			$data[self::STR_VALIDATION] = $orig[self::STR_VALIDATION];
+			$data['summary']    = EMCP_Tools_PHP_Snippet_Validator::summary( (array) $orig[self::STR_VALIDATION] );
 		}
 		return new WP_Error( $code, $e->get_error_message(), $data );
 	}

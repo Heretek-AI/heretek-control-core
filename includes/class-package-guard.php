@@ -23,7 +23,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @since 3.0.0
  */
 class EMCP_Tools_Package_Guard {
-	const ZIP_MAX_ENTRIES       = 5000;
+	private const STR_REQUIRES_PHP = 'requires_php';
+    private const STR_REQUIRES_WP = 'requires_wp';
+    const ZIP_MAX_ENTRIES       = 5000;
 	const ZIP_MAX_EXPANDED_SIZE = 268435456; // 256 MB.
 	const ZIP_MAX_RATIO         = 200;
 	const PACKAGE_HEADER_BYTES  = 16384;
@@ -320,14 +322,14 @@ class EMCP_Tools_Package_Guard {
 				return new \WP_Error( 'package_exists', __( 'A theme with this stylesheet directory already exists; uploaded packages never overwrite.', 'emcp-tools' ) );
 			}
 		}
-		if ( '' !== $headers['requires_php'] && version_compare( PHP_VERSION, $headers['requires_php'], '<' ) ) {
+		if ( '' !== $headers[self::STR_REQUIRES_PHP] && version_compare( PHP_VERSION, $headers[self::STR_REQUIRES_PHP], '<' ) ) {
 			/* translators: %s: Minimum required PHP version. */
-			return new \WP_Error( 'incompatible_php', sprintf( __( 'This package requires PHP %s or newer.', 'emcp-tools' ), $headers['requires_php'] ) );
+			return new \WP_Error( 'incompatible_php', sprintf( __( 'This package requires PHP %s or newer.', 'emcp-tools' ), $headers[self::STR_REQUIRES_PHP] ) );
 		}
 		$wp_version = function_exists( 'get_bloginfo' ) ? (string) get_bloginfo( 'version' ) : '';
-		if ( '' !== $headers['requires_wp'] && '' !== $wp_version && version_compare( $wp_version, $headers['requires_wp'], '<' ) ) {
+		if ( '' !== $headers[self::STR_REQUIRES_WP] && '' !== $wp_version && version_compare( $wp_version, $headers[self::STR_REQUIRES_WP], '<' ) ) {
 			/* translators: %s: Minimum required WordPress version. */
-			return new \WP_Error( 'incompatible_wordpress', sprintf( __( 'This package requires WordPress %s or newer.', 'emcp-tools' ), $headers['requires_wp'] ) );
+			return new \WP_Error( 'incompatible_wordpress', sprintf( __( 'This package requires WordPress %s or newer.', 'emcp-tools' ), $headers[self::STR_REQUIRES_WP] ) );
 		}
 		return array( 'path' => $real, 'sha256' => $actual_sha256, 'root' => $root, 'main_file' => $main_file, 'headers' => $headers, 'attachment_id' => $attachment_id );
 	}
@@ -336,8 +338,8 @@ class EMCP_Tools_Package_Guard {
 	private static function parse_package_headers( string $contents, string $kind ): array {
 		$names = array(
 			'name'         => 'plugin' === $kind ? 'Plugin Name' : 'Theme Name',
-			'requires_wp'  => 'Requires at least',
-			'requires_php' => 'Requires PHP',
+			self::STR_REQUIRES_WP  => 'Requires at least',
+			self::STR_REQUIRES_PHP => 'Requires PHP',
 		);
 		$out = array();
 		foreach ( $names as $key => $label ) {

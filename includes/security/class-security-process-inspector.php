@@ -24,7 +24,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Security_Process_Inspector {
 
-	/** Clock ticks per second used by /proc start times (USER_HZ is 100 on Linux). */
+	private const STR_START_TIME = 'start_time';
+    private const STR_SUSPICIOUS = 'suspicious';
+    private const STR_CMDLINE_TRUNCATED = 'cmdline_truncated';
+    /** Clock ticks per second used by /proc start times (USER_HZ is 100 on Linux). */
 	const CLOCK_TICKS = 100;
 
 	/** Longest command line returned, in bytes. */
@@ -99,7 +102,7 @@ class EMCP_Tools_Security_Process_Inspector {
 			'comm'       => substr( $raw, $open + 1, $close - $open - 1 ),
 			'state'      => (string) $fields[0],
 			'ppid'       => (int) $fields[1],
-			'start_time' => (string) $fields[19],
+			self::STR_START_TIME => (string) $fields[19],
 		);
 	}
 
@@ -347,7 +350,7 @@ class EMCP_Tools_Security_Process_Inspector {
 		if ( ! self::is_owned( $live, (int) $self['uid'] ) ) {
 			return 'not_owned';
 		}
-		if ( (string) $live['start_time'] !== $start_time ) {
+		if ( (string) $live[self::STR_START_TIME] !== $start_time ) {
 			return 'start_time_mismatch';
 		}
 		if ( self::is_server_process( (string) ( $live['comm'] ?? '' ) ) ) {
@@ -465,7 +468,7 @@ class EMCP_Tools_Security_Process_Inspector {
 		usort(
 			$list,
 			static function ( $a, $b ) {
-				return ( (int) $b['suspicious'] <=> (int) $a['suspicious'] ) ?: ( $a['pid'] <=> $b['pid'] );
+				return ( (int) $b[self::STR_SUSPICIOUS] <=> (int) $a[self::STR_SUSPICIOUS] ) ?: ( $a['pid'] <=> $b['pid'] );
 			}
 		);
 		return array(
@@ -474,7 +477,7 @@ class EMCP_Tools_Security_Process_Inspector {
 			'self_pid'         => (int) $self['pid'],
 			'parent_pid'       => (int) $self['ppid'],
 			'count'            => count( $list ),
-			'suspicious_count' => count( array_filter( array_column( $list, 'suspicious' ) ) ),
+			'suspicious_count' => count( array_filter( array_column( $list, self::STR_SUSPICIOUS ) ) ),
 			'truncated'        => $scanned > self::MAX_SCAN || count( $list ) >= self::MAX_LIST,
 			'processes'        => $list,
 		);
@@ -498,7 +501,7 @@ class EMCP_Tools_Security_Process_Inspector {
 			array(
 				'argv'              => $cmd['argv'],
 				'cmdline'           => $cmd['text'],
-				'cmdline_truncated' => $cmd['truncated'],
+				self::STR_CMDLINE_TRUNCATED => $cmd['truncated'],
 				'exe'               => $this->read_link( $this->proc_root . '/' . $pid . '/exe' ),
 				'cwd'               => $this->read_link( $this->proc_root . '/' . $pid . '/cwd' ),
 			)
@@ -534,7 +537,7 @@ class EMCP_Tools_Security_Process_Inspector {
 			'gone'       => $gone,
 			'name'       => (string) $live['comm'],
 			'cmdline'    => (string) $live['cmdline'],
-			'start_time' => $start_time,
+			self::STR_START_TIME => $start_time,
 		);
 	}
 
@@ -548,7 +551,7 @@ class EMCP_Tools_Security_Process_Inspector {
 	protected function wait_until_gone( int $pid, string $start_time ): bool {
 		for ( $i = 0; $i < 10; $i++ ) {
 			$stat = self::parse_stat( $this->read( $pid . '/stat' ) );
-			if ( null === $stat || $stat['start_time'] !== $start_time || in_array( $stat['state'], array( 'Z', 'X', 'x' ), true ) ) {
+			if ( null === $stat || $stat[self::STR_START_TIME] !== $start_time || in_array( $stat['state'], array( 'Z', 'X', 'x' ), true ) ) {
 				return true;
 			}
 			$this->pause( 200000 );
@@ -621,7 +624,7 @@ class EMCP_Tools_Security_Process_Inspector {
 	 * @param array $clock clock().
 	 */
 	private function describe( array $proc, array $self, array $clock ): array {
-		$since   = (int) $proc['start_time'] / self::CLOCK_TICKS;
+		$since   = (int) $proc[self::STR_START_TIME] / self::CLOCK_TICKS;
 		$reasons = self::suspicion_reasons( $proc, $this->uploads_dir() );
 		return array(
 			'pid'               => $proc['pid'],
@@ -629,16 +632,16 @@ class EMCP_Tools_Security_Process_Inspector {
 			'name'              => $proc['comm'],
 			'state'             => $proc['state'],
 			'uid'               => $proc['ruid'],
-			'start_time'        => $proc['start_time'],
+			self::STR_START_TIME        => $proc[self::STR_START_TIME],
 			'started_at'        => $clock['btime'] > 0 ? gmdate( 'Y-m-d\TH:i:s\Z', (int) ( $clock['btime'] + $since ) ) : null,
 			'elapsed_seconds'   => $clock['uptime'] > 0 ? max( 0, (int) ( $clock['uptime'] - $since ) ) : null,
 			'cmdline'           => $proc['cmdline'],
-			'cmdline_truncated' => $proc['cmdline_truncated'],
+			self::STR_CMDLINE_TRUNCATED => $proc[self::STR_CMDLINE_TRUNCATED],
 			'exe'               => $proc['exe'],
 			'cwd'               => $proc['cwd'],
 			'is_self'           => $proc['pid'] === (int) $self['pid'],
 			'is_parent'         => $proc['pid'] === (int) $self['ppid'],
-			'suspicious'        => ! empty( $reasons ),
+			self::STR_SUSPICIOUS        => ! empty( $reasons ),
 			'reasons'           => $reasons,
 		);
 	}

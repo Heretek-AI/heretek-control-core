@@ -24,7 +24,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 abstract class EMCP_Tools_Form_Integration {
 
-	/**
+	private const STR_DESCRIPTION = 'description';
+    /**
 	 * Short integration id, used to build the tool names (`<id>-read`/`-write`).
 	 *
 	 * @return string
@@ -96,7 +97,7 @@ abstract class EMCP_Tools_Form_Integration {
 			$this->read_tool(),
 			array(
 				'label'               => $this->label() . ' Read',
-				'description'         => $this->read_description(),
+				self::STR_DESCRIPTION         => $this->read_description(),
 				'category'            => 'emcp-tools',
 				'execute_callback'    => array( $this, 'run_read' ),
 				'permission_callback' => array( $this, 'can_read' ),
@@ -111,7 +112,7 @@ abstract class EMCP_Tools_Form_Integration {
 			$this->write_tool(),
 			array(
 				'label'               => $this->label() . ' Write',
-				'description'         => $this->write_description(),
+				self::STR_DESCRIPTION         => $this->write_description(),
 				'category'            => 'emcp-tools',
 				'execute_callback'    => array( $this, 'run_write' ),
 				'permission_callback' => array( $this, 'can_write' ),
@@ -241,7 +242,7 @@ abstract class EMCP_Tools_Form_Integration {
 			if ( $op['mode'] === $mode ) {
 				$out[] = array(
 					'operation'   => $name,
-					'description' => $op['desc'],
+					self::STR_DESCRIPTION => $op['desc'],
 					'confirm'     => ! empty( $op['confirm'] ),
 				);
 			}
@@ -263,11 +264,11 @@ abstract class EMCP_Tools_Form_Integration {
 			'properties' => array(
 				'operation' => array(
 					'type'        => 'string',
-					'description' => __( 'Operation name. Omit to list the available operations.', 'emcp-tools' ),
+					self::STR_DESCRIPTION => __( 'Operation name. Omit to list the available operations.', 'emcp-tools' ),
 				),
 				'arguments' => array(
 					'type'        => 'object',
-					'description' => __( 'Arguments for the operation.', 'emcp-tools' ),
+					self::STR_DESCRIPTION => __( 'Arguments for the operation.', 'emcp-tools' ),
 				),
 			),
 		);

@@ -23,7 +23,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Webp_Generator {
 
-	/** @var int WebP quality, already clamped by the caller. */
+	private const STR_IMAGE_WEBP = 'image/webp';
+    /** @var int WebP quality, already clamped by the caller. */
 	private $quality;
 
 	/**
@@ -45,7 +46,7 @@ class EMCP_Tools_Webp_Generator {
 
 	/** @return bool Whether this server's image editor can output WebP. */
 	public function is_available(): bool {
-		return (bool) wp_image_editor_supports( array( 'mime_type' => 'image/webp' ) );
+		return (bool) wp_image_editor_supports( array( 'mime_type' => self::STR_IMAGE_WEBP ) );
 	}
 
 	/**
@@ -80,11 +81,11 @@ class EMCP_Tools_Webp_Generator {
 		// set_quality(), so the setting is applied through that filter instead.
 		$quality = $this->quality;
 		$force   = static function ( $q, $mime_type ) use ( $quality ) {
-			return 'image/webp' === $mime_type ? $quality : $q;
+			return self::STR_IMAGE_WEBP === $mime_type ? $quality : $q;
 		};
 		add_filter( 'wp_editor_set_quality', $force, PHP_INT_MAX, 2 );
 		$editor->set_quality( $quality );
-		$saved = $editor->save( $sibling, 'image/webp' );
+		$saved = $editor->save( $sibling, self::STR_IMAGE_WEBP );
 		remove_filter( 'wp_editor_set_quality', $force, PHP_INT_MAX );
 		if ( is_wp_error( $saved ) ) {
 			return $saved;

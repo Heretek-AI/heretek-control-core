@@ -98,6 +98,8 @@ final class EMCP_Tools_Admin_Modules_Data {
 				case 'checkboxes':
 					$values[ $key ] = array_values( array_map( 'strval', (array) $raw ) );
 					break;
+                default:
+                    break;
 			}
 		}
 		return array(
@@ -142,6 +144,8 @@ final class EMCP_Tools_Admin_Modules_Data {
 				case 'checkboxes':
 					$value = array_values( array_map( 'sanitize_key', array_map( 'strval', array_filter( (array) $value, 'is_scalar' ) ) ) );
 					break;
+                default:
+                    break;
 			}
 			$sanitize = $registered[ $key ]['sanitize_callback'] ?? null;
 			update_option( $key, is_callable( $sanitize ) ? call_user_func( $sanitize, $value ) : $value );

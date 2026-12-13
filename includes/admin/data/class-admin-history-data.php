@@ -16,7 +16,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class EMCP_Tools_Admin_History_Data {
 
-	const PAGE       = 20;
+	private const STR_UNRECORDED = 'unrecorded';
+    private const STR_DISMISSIBLE = 'dismissible';
+    const PAGE       = 20;
 	const MAX        = 100;
 	const ROWS       = 200;
 	const SCAN       = 100; // Sessions read per scan page.
@@ -208,17 +210,17 @@ final class EMCP_Tools_Admin_History_Data {
 	public static function banners(): array {
 		$state = EMCP_Tools_Change_Notices::state();
 		$out   = array();
-		if ( $state['unrecorded'] > 0 ) {
+		if ( $state[self::STR_UNRECORDED] > 0 ) {
 			$out[] = array(
-				'id'          => 'unrecorded',
+				'id'          => self::STR_UNRECORDED,
 				'tone'        => 'warning',
 				'title'       => __( 'Some changes are missing from History', 'emcp-tools' ),
 				'body'        => sprintf(
 					/* translators: %d: number of changes. */
-					_n( "%d change couldn't be added to History while it was being upgraded; it can't be undone from here.", "%d changes couldn't be added to History while it was being upgraded; they can't be undone from here.", $state['unrecorded'], 'emcp-tools' ),
-					$state['unrecorded']
+					_n( "%d change couldn't be added to History while it was being upgraded; it can't be undone from here.", "%d changes couldn't be added to History while it was being upgraded; they can't be undone from here.", $state[self::STR_UNRECORDED], 'emcp-tools' ),
+					$state[self::STR_UNRECORDED]
 				),
-				'dismissible' => true,
+				self::STR_DISMISSIBLE => true,
 				'action'      => null,
 			);
 		}
@@ -228,7 +230,7 @@ final class EMCP_Tools_Admin_History_Data {
 				'tone'        => 'warning',
 				'title'       => __( 'Reconnect your AI client', 'emcp-tools' ),
 				'body'        => __( "An AI connection is still running the previous version of EMCP Tools. Its changes aren't being recorded in History and can't be undone. Reconnect your AI client (restart it, or reload its MCP server) to fix this.", 'emcp-tools' ),
-				'dismissible' => true,
+				self::STR_DISMISSIBLE => true,
 				'action'      => array(
 					'label' => __( 'Open MCP Log', 'emcp-tools' ),
 					'url'   => admin_url( 'admin.php?page=emcp-tools-mcp-log' ),
@@ -243,7 +245,7 @@ final class EMCP_Tools_Admin_History_Data {
 				'body'        => 'no_create' === $state['fallback']
 					? __( "This site's database does not allow creating tables, so History keeps the last 500 changes in an option. Sessions, undo and retention still work.", 'emcp-tools' )
 					: __( "This site's database does not support named locks, so History keeps the last 500 changes in an option. Sessions, undo and retention still work.", 'emcp-tools' ),
-				'dismissible' => false,
+				self::STR_DISMISSIBLE => false,
 				'action'      => null,
 			);
 		}
@@ -253,7 +255,7 @@ final class EMCP_Tools_Admin_History_Data {
 				'tone'        => 'danger',
 				'title'       => __( 'History could not finish its upgrade', 'emcp-tools' ),
 				'body'        => __( 'Copying History to its own table did not complete. It will try again automatically; until then History keeps working from its previous store.', 'emcp-tools' ),
-				'dismissible' => false,
+				self::STR_DISMISSIBLE => false,
 				'action'      => null,
 			);
 		}

@@ -26,7 +26,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Kadence_Blocks_Catalog {
 
-	const PLUGIN_FILE = 'kadence-blocks/kadence-blocks.php';
+	private const STR_KADENCE_BLOCK_ATTRIBUTES = '_kadence_block_attributes';
+    const PLUGIN_FILE = 'kadence-blocks/kadence-blocks.php';
 	const DEFAULT_CAP = 30;
 
 	/**
@@ -235,7 +236,7 @@ class EMCP_Tools_Kadence_Blocks_Catalog {
 	 * @return bool
 	 */
 	public static function block_exists( string $name ): bool {
-		if ( isset( $GLOBALS['_kadence_block_attributes'][ $name ] ) ) {
+		if ( isset( $GLOBALS[self::STR_KADENCE_BLOCK_ATTRIBUTES][ $name ] ) ) {
 			return true;
 		}
 		return null !== self::registered( $name );
@@ -262,8 +263,8 @@ class EMCP_Tools_Kadence_Blocks_Catalog {
 	 * @return array<string,mixed>
 	 */
 	public static function real_attributes( string $name ): array {
-		if ( isset( $GLOBALS['_kadence_block_attributes'][ $name ] ) ) {
-			return (array) $GLOBALS['_kadence_block_attributes'][ $name ];
+		if ( isset( $GLOBALS[self::STR_KADENCE_BLOCK_ATTRIBUTES][ $name ] ) ) {
+			return (array) $GLOBALS[self::STR_KADENCE_BLOCK_ATTRIBUTES][ $name ];
 		}
 		$bt = self::registered( $name );
 		if ( null === $bt || empty( $bt->attributes ) ) {
@@ -310,7 +311,6 @@ class EMCP_Tools_Kadence_Blocks_Catalog {
 	 * @return string
 	 */
 	public static function doc_url( string $name ): string {
-		$slug = ( 0 === strpos( $name, 'kadence/' ) ) ? substr( $name, 8 ) : $name;
 		return 'https://www.kadencewp.com/kadence-blocks/';
 	}
 }

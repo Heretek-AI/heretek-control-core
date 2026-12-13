@@ -206,7 +206,13 @@ class EMCP_Tools_Themer_Loop_Renderer {
 	 * @return string
 	 */
 	public static function render_blocks_content( string $content ): string {
-		$html = has_blocks( $content ) ? do_blocks( $content ) : ( function_exists( 'wpautop' ) ? wpautop( $content ) : $content );
+		if (has_blocks( $content )) {
+            $html = do_blocks( $content );
+        } elseif (function_exists( 'wpautop' )) {
+            $html = wpautop( $content );
+        } else {
+            $html = $content;
+        }
 		if ( function_exists( 'shortcode_unautop' ) ) {
 			// Undoes wpautop's paragraph wrap around a bare block-level shortcode.
 			$html = shortcode_unautop( $html );

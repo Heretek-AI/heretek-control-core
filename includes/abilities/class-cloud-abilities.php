@@ -15,7 +15,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class EMCP_Tools_Cloud_Abilities {
 
-	/**
+	private const STR_DESCRIPTION = 'description';
+    private const STR_EXECUTE_CALLBACK = 'execute_callback';
+    private const STR_PERMISSION_CALLBACK = 'permission_callback';
+    private const STR_CHECK_PERMISSION = 'check_permission';
+    private const STR_INPUT_SCHEMA = 'input_schema';
+    private const STR_ADDITIONALPROPERTIES = 'additionalProperties';
+    private const STR_PROPERTIES = 'properties';
+    private const STR_OUTPUT_SCHEMA = 'output_schema';
+    private const STR_ANNOTATIONS = 'annotations';
+    private const STR_DESTRUCTIVE = 'destructive';
+    private const STR_SHOW_IN_REST = 'show_in_rest';
+    private const STR_ARTIFACT_UUID = 'artifact_uuid';
+    /**
 	 * @return string[]
 	 */
 	public function get_ability_names(): array {
@@ -46,153 +58,153 @@ class EMCP_Tools_Cloud_Abilities {
 	public function register(): void {
 		emcp_tools_register_ability( 'emcp-tools/cloud-safe-updates', array(
 			'label' => __( 'Cloud safe updates', 'emcp-tools' ),
-			'description' => __( 'Inspect available updates or prepare an explicitly approved maintenance and recovery job. Never accepts arbitrary download URLs.', 'emcp-tools' ),
-			'category' => 'emcp-tools', 'execute_callback' => array( $this, 'execute_safe_updates' ),
-			'permission_callback' => array( $this, 'check_permission' ),
-			'input_schema' => array( 'type' => 'object', 'required' => array( 'action' ), 'additionalProperties' => false, 'properties' => array(
+			self::STR_DESCRIPTION => __( 'Inspect available updates or prepare an explicitly approved maintenance and recovery job. Never accepts arbitrary download URLs.', 'emcp-tools' ),
+			'category' => 'emcp-tools', self::STR_EXECUTE_CALLBACK => array( $this, 'execute_safe_updates' ),
+			self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_PERMISSION ),
+			self::STR_INPUT_SCHEMA => array( 'type' => 'object', 'required' => array( 'action' ), self::STR_ADDITIONALPROPERTIES => false, self::STR_PROPERTIES => array(
 				'action' => array( 'type' => 'string', 'enum' => array( 'inspect', 'prepare' ) ),
 				'job' => array( 'type' => array( 'string', 'null' ) ), 'token' => array( 'type' => array( 'string', 'null' ) ),
 				'site_uuid' => array( 'type' => array( 'string', 'null' ) ), 'fingerprint' => array( 'type' => array( 'string', 'null' ) ),
 				'groups' => array( 'type' => array( 'array', 'null' ), 'items' => array( 'type' => 'array', 'items' => array( 'type' => 'object' ) ) ),
 				'paths' => array( 'type' => array( 'array', 'null' ), 'items' => array( 'type' => 'string' ) ), 'maintenance_accepted' => array( 'type' => 'boolean' ),
-			) ), 'output_schema' => array( 'type' => 'object' ),
-			'meta' => array( 'annotations' => array( 'readonly' => false, 'destructive' => true ), 'show_in_rest' => true ),
+			) ), self::STR_OUTPUT_SCHEMA => array( 'type' => 'object' ),
+			'meta' => array( self::STR_ANNOTATIONS => array( 'readonly' => false, self::STR_DESTRUCTIVE => true ), self::STR_SHOW_IN_REST => true ),
 		) );
 		emcp_tools_register_ability( 'emcp-tools/cloud-config-deploy', array(
 			'label' => __( 'Deploy managed Cloud settings', 'emcp-tools' ),
-			'description' => __( 'Apply an explicitly approved managed revision with a current fingerprint, inspect its durable receipt, or restore its before-image if changed keys still match. Cannot disable the Cloud recovery channel.', 'emcp-tools' ),
-			'category' => 'emcp-tools', 'execute_callback' => array( $this, 'execute_config_deploy' ),
-			'permission_callback' => array( $this, 'check_permission' ),
-			'input_schema' => array('type'=>'object','required'=>array('action','operation_id','site_uuid'),'additionalProperties'=>false,'properties'=>array(
+			self::STR_DESCRIPTION => __( 'Apply an explicitly approved managed revision with a current fingerprint, inspect its durable receipt, or restore its before-image if changed keys still match. Cannot disable the Cloud recovery channel.', 'emcp-tools' ),
+			'category' => 'emcp-tools', self::STR_EXECUTE_CALLBACK => array( $this, 'execute_config_deploy' ),
+			self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_PERMISSION ),
+			self::STR_INPUT_SCHEMA => array('type'=>'object','required'=>array('action','operation_id','site_uuid'),self::STR_ADDITIONALPROPERTIES=>false,self::STR_PROPERTIES=>array(
 				'action'=>array('type'=>'string','enum'=>array('apply','rollback','status')),'operation_id'=>array('type'=>'string'),'site_uuid'=>array('type'=>'string'),
 				'expected'=>array('type'=>array('string','null')),'settings'=>array('type'=>array('object','null')),'confirm'=>array('type'=>'boolean'),
 			)),
-			'output_schema' => array('type'=>'object'), 'meta'=>array('annotations'=>array('readonly'=>false,'destructive'=>true),'show_in_rest'=>true),
+			self::STR_OUTPUT_SCHEMA => array('type'=>'object'), 'meta'=>array(self::STR_ANNOTATIONS=>array('readonly'=>false,self::STR_DESTRUCTIVE=>true),self::STR_SHOW_IN_REST=>true),
 		));
 		emcp_tools_register_ability( 'emcp-tools/cloud-config-inspect', array(
 			'label' => __( 'Inspect managed Cloud settings', 'emcp-tools' ),
-			'description' => __( 'Read a versioned, fixed allowlist of stored EMCP settings for configuration previews. No settings are changed; secrets and free-text context are excluded.', 'emcp-tools' ),
-			'category' => 'emcp-tools', 'execute_callback' => array( $this, 'execute_config_inspect' ),
-			'permission_callback' => array( $this, 'check_permission' ),
-			'input_schema' => array( 'type' => 'object', 'properties' => new stdClass(), 'additionalProperties' => false ),
-			'output_schema' => array( 'type' => 'object' ),
-			'meta' => array( 'annotations' => array( 'readonly' => true, 'destructive' => false ), 'show_in_rest' => true ),
+			self::STR_DESCRIPTION => __( 'Read a versioned, fixed allowlist of stored EMCP settings for configuration previews. No settings are changed; secrets and free-text context are excluded.', 'emcp-tools' ),
+			'category' => 'emcp-tools', self::STR_EXECUTE_CALLBACK => array( $this, 'execute_config_inspect' ),
+			self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_PERMISSION ),
+			self::STR_INPUT_SCHEMA => array( 'type' => 'object', self::STR_PROPERTIES => new stdClass(), self::STR_ADDITIONALPROPERTIES => false ),
+			self::STR_OUTPUT_SCHEMA => array( 'type' => 'object' ),
+			'meta' => array( self::STR_ANNOTATIONS => array( 'readonly' => true, self::STR_DESTRUCTIVE => false ), self::STR_SHOW_IN_REST => true ),
 		) );
 		emcp_tools_register_ability(
 			'emcp-tools/cloud-status',
 			array(
 				'label'               => __( 'Cloud Status', 'emcp-tools' ),
-				'description'         => __( 'Return the EMCP Cloud plan, limits, and usage for the connected account.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Return the EMCP Cloud plan, limits, and usage for the connected account.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_status' ),
-				'permission_callback' => array( $this, 'check_permission' ),
-				'input_schema'        => array( 'type' => 'object', 'properties' => array( 'description' => array( 'type' => 'string' ) ) ),
-				'output_schema'       => array( 'type' => 'object' ),
-				'meta'                => array( 'annotations' => array( 'readonly' => true, 'destructive' => false ), 'show_in_rest' => true ),
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_status' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array( 'type' => 'object', self::STR_PROPERTIES => array( self::STR_DESCRIPTION => array( 'type' => 'string' ) ) ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object' ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( 'readonly' => true, self::STR_DESTRUCTIVE => false ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 		emcp_tools_register_ability(
 			'emcp-tools/cloud-backup',
 			array(
 				'label'               => __( 'Cloud Backup', 'emcp-tools' ),
-				'description'         => __( 'Back up a local sandbox artifact (block, widget, or PHP snippet) to your EMCP Cloud account.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Back up a local sandbox artifact (block, widget, or PHP snippet) to your EMCP Cloud account.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_backup' ),
-				'permission_callback' => array( $this, 'check_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_backup' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'kind' => array( 'type' => 'string', 'enum' => array( 'block', 'widget', 'snippet' ) ),
 						'id'   => array( 'type' => 'integer' ),
 					),
 					'required'   => array( 'kind', 'id' ),
 				),
-				'output_schema'       => array( 'type' => 'object' ),
-				'meta'                => array( 'annotations' => array( 'readonly' => false, 'destructive' => false, 'idempotent' => true ), 'show_in_rest' => true ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object' ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( 'readonly' => false, self::STR_DESTRUCTIVE => false, 'idempotent' => true ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 		emcp_tools_register_ability(
 			'emcp-tools/cloud-list',
 			array(
 				'label'               => __( 'Cloud List', 'emcp-tools' ),
-				'description'         => __( 'List the artifacts backed up to your EMCP Cloud account (optionally filtered by kind).', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'List the artifacts backed up to your EMCP Cloud account (optionally filtered by kind).', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_list' ),
-				'permission_callback' => array( $this, 'check_permission' ),
-				'input_schema'        => array( 'type' => 'object', 'properties' => array( 'kind' => array( 'type' => 'string' ) ) ),
-				'output_schema'       => array( 'type' => 'object' ),
-				'meta'                => array( 'annotations' => array( 'readonly' => true, 'destructive' => false ), 'show_in_rest' => true ),
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_list' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array( 'type' => 'object', self::STR_PROPERTIES => array( 'kind' => array( 'type' => 'string' ) ) ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object' ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( 'readonly' => true, self::STR_DESTRUCTIVE => false ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 		emcp_tools_register_ability(
 			'emcp-tools/cloud-pull',
 			array(
 				'label'               => __( 'Cloud Pull', 'emcp-tools' ),
-				'description'         => __( 'Pull a cloud artifact into this site by its UUID. It is imported as a new inactive draft.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Pull a cloud artifact into this site by its UUID. It is imported as a new inactive draft.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_pull' ),
-				'permission_callback' => array( $this, 'check_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_pull' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'artifact_uuid' => array( 'type' => 'string' ),
+					self::STR_PROPERTIES => array(
+						self::STR_ARTIFACT_UUID => array( 'type' => 'string' ),
 						'kind'          => array( 'type' => 'string' ),
 					),
-					'required'   => array( 'artifact_uuid' ),
+					'required'   => array( self::STR_ARTIFACT_UUID ),
 				),
-				'output_schema'       => array( 'type' => 'object' ),
-				'meta'                => array( 'annotations' => array( 'readonly' => false, 'destructive' => false ), 'show_in_rest' => true ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object' ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( 'readonly' => false, self::STR_DESTRUCTIVE => false ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 		emcp_tools_register_ability(
 			'emcp-tools/cloud-config-sync',
 			array(
 				'label'               => __( 'Cloud Config Sync', 'emcp-tools' ),
-				'description'         => __( 'Push or pull a config blob (settings, brand_kit, tool_toggles) to/from EMCP Cloud. For settings, push sends this site\'s EMCP settings (data is ignored) and pull applies the stored settings to this site.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Push or pull a config blob (settings, brand_kit, tool_toggles) to/from EMCP Cloud. For settings, push sends this site\'s EMCP settings (data is ignored) and pull applies the stored settings to this site.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_config_sync' ),
-				'permission_callback' => array( $this, 'check_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_config_sync' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'type'      => array( 'type' => 'string', 'enum' => array( 'settings', 'brand_kit', 'tool_toggles' ) ),
 						'direction' => array( 'type' => 'string', 'enum' => array( 'push', 'pull' ) ),
 						'data'      => array( 'type' => 'object' ),
 					),
 					'required'   => array( 'type', 'direction' ),
 				),
-				'output_schema'       => array( 'type' => 'object' ),
-				'meta'                => array( 'annotations' => array( 'readonly' => false, 'destructive' => false ), 'show_in_rest' => true ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object' ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( 'readonly' => false, self::STR_DESTRUCTIVE => false ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 		emcp_tools_register_ability(
 			'emcp-tools/cloud-marketplace-list',
 			array(
 				'label'               => __( 'Cloud Marketplace List', 'emcp-tools' ),
-				'description'         => __( 'Browse published EMCP Cloud marketplace listings (blocks, widgets, snippets).', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Browse published EMCP Cloud marketplace listings (blocks, widgets, snippets).', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_marketplace_list' ),
-				'permission_callback' => array( $this, 'check_permission' ),
-				'input_schema'        => array( 'type' => 'object', 'properties' => array( 'category' => array( 'type' => 'string' ) ) ),
-				'output_schema'       => array( 'type' => 'object' ),
-				'meta'                => array( 'annotations' => array( 'readonly' => true, 'destructive' => false ), 'show_in_rest' => true ),
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_marketplace_list' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array( 'type' => 'object', self::STR_PROPERTIES => array( 'category' => array( 'type' => 'string' ) ) ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object' ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( 'readonly' => true, self::STR_DESTRUCTIVE => false ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 		emcp_tools_register_ability(
 			'emcp-tools/cloud-marketplace-install',
 			array(
 				'label'               => __( 'Cloud Marketplace Install', 'emcp-tools' ),
-				'description'         => __( 'Install a marketplace listing by slug. It is imported into this site as a new inactive draft.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Install a marketplace listing by slug. It is imported into this site as a new inactive draft.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_marketplace_install' ),
-				'permission_callback' => array( $this, 'check_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_marketplace_install' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array( 'slug' => array( 'type' => 'string' ) ),
+					self::STR_PROPERTIES => array( 'slug' => array( 'type' => 'string' ) ),
 					'required'   => array( 'slug' ),
 				),
-				'output_schema'       => array( 'type' => 'object' ),
-				'meta'                => array( 'annotations' => array( 'readonly' => false, 'destructive' => false ), 'show_in_rest' => true ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object' ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( 'readonly' => false, self::STR_DESTRUCTIVE => false ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 	}
@@ -265,7 +277,7 @@ class EMCP_Tools_Cloud_Abilities {
 	 * @return array|WP_Error
 	 */
 	public function execute_pull( $input ) {
-		$uuid = isset( $input['artifact_uuid'] ) ? sanitize_text_field( (string) $input['artifact_uuid'] ) : '';
+		$uuid = isset( $input[self::STR_ARTIFACT_UUID] ) ? sanitize_text_field( (string) $input[self::STR_ARTIFACT_UUID] ) : '';
 		$kind = isset( $input['kind'] ) ? sanitize_key( (string) $input['kind'] ) : '';
 		$r    = EMCP_Tools_Cloud_Sync::pull( $uuid, $kind );
 		return is_wp_error( $r ) ? $r : (array) $r;

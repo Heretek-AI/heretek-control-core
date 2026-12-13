@@ -24,7 +24,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_GeneratePress_Integration extends EMCP_Tools_Theme_Integration {
 
-	const OPTION = 'generate_settings';
+	private const STR_BODY_FONT_SIZE = 'body_font_size';
+    private const STR_TYPOGRAPHY = 'typography';
+    const OPTION = 'generate_settings';
 
 	/**
 	 * Curated allowlist: key => { type, label, group, shape }, plus the select
@@ -106,7 +108,7 @@ class EMCP_Tools_GeneratePress_Integration extends EMCP_Tools_Theme_Integration 
 	 * @return mixed
 	 */
 	private function read_value( string $key ) {
-		if ( 'body_font_size' === $key ) {
+		if ( self::STR_BODY_FONT_SIZE === $key ) {
 			return $this->read_body_font_size();
 		}
 		if ( function_exists( 'generate_get_option' ) ) {
@@ -145,7 +147,7 @@ class EMCP_Tools_GeneratePress_Integration extends EMCP_Tools_Theme_Integration 
 				$rejected[ $key ] = $clean->get_error_message();
 				continue;
 			}
-			if ( 'body_font_size' === $key ) {
+			if ( self::STR_BODY_FONT_SIZE === $key ) {
 				$option = self::with_body_font_size( $option, $clean );
 			} else {
 				$option[ $key ] = $clean;
@@ -197,6 +199,8 @@ class EMCP_Tools_GeneratePress_Integration extends EMCP_Tools_Theme_Integration 
 				return $value;
 			case 'array':
 				return self::sanitize_palette( $value );
+            default:
+                break;
 		}
 		return new WP_Error( 'invalid_value', __( 'This setting cannot be written.', 'emcp-tools' ) );
 	}
@@ -282,14 +286,14 @@ class EMCP_Tools_GeneratePress_Integration extends EMCP_Tools_Theme_Integration 
 		$option = get_option( self::OPTION, array() );
 		$option = is_array( $option ) ? $option : array();
 		if ( self::dynamic_typography( $option ) ) {
-			$rules = is_array( $option['typography'] ?? null ) ? $option['typography'] : array();
+			$rules = is_array( $option[self::STR_TYPOGRAPHY] ?? null ) ? $option[self::STR_TYPOGRAPHY] : array();
 			$i     = self::body_rule( $rules );
 			if ( null === $i || ! is_numeric( $rules[ $i ]['fontSize'] ?? '' ) || ! in_array( $rules[ $i ]['fontSizeUnit'] ?? 'px', array( '', 'px' ), true ) ) {
 				return null;
 			}
 			return (int) $rules[ $i ]['fontSize'];
 		}
-		$size = $option['body_font_size'] ?? ( function_exists( 'generate_get_default_fonts' ) ? ( generate_get_default_fonts()['body_font_size'] ?? null ) : null );
+		$size = $option[self::STR_BODY_FONT_SIZE] ?? ( function_exists( 'generate_get_default_fonts' ) ? ( generate_get_default_fonts()[self::STR_BODY_FONT_SIZE] ?? null ) : null );
 		return is_numeric( $size ) ? (int) $size : null;
 	}
 
@@ -302,10 +306,10 @@ class EMCP_Tools_GeneratePress_Integration extends EMCP_Tools_Theme_Integration 
 	 */
 	private static function with_body_font_size( array $option, int $size ): array {
 		if ( ! self::dynamic_typography( $option ) ) {
-			$option['body_font_size'] = $size;
+			$option[self::STR_BODY_FONT_SIZE] = $size;
 			return $option;
 		}
-		$rules = is_array( $option['typography'] ?? null ) ? array_values( $option['typography'] ) : array();
+		$rules = is_array( $option[self::STR_TYPOGRAPHY] ?? null ) ? array_values( $option[self::STR_TYPOGRAPHY] ) : array();
 		$i     = self::body_rule( $rules );
 		if ( null === $i ) {
 			$rules[] = array(
@@ -318,7 +322,7 @@ class EMCP_Tools_GeneratePress_Integration extends EMCP_Tools_Theme_Integration 
 		// GeneratePress's Customizer stores sizes as strings.
 		$rules[ $i ]['fontSize']     = (string) $size;
 		$rules[ $i ]['fontSizeUnit'] = 'px';
-		$option['typography']        = $rules;
+		$option[self::STR_TYPOGRAPHY]        = $rules;
 		return $option;
 	}
 

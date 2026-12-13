@@ -107,7 +107,7 @@ class EMCP_Tools_Amelia_Api {
 			ARRAY_A
 		);
 		if ( $wpdb->last_error ) {
-			throw new RuntimeException( 'Locking read failed: ' . $wpdb->last_error );
+			throw new \EMCP_Tools_Runtime_Exception( 'Locking read failed: ' . $wpdb->last_error );
 		}
 		return is_array( $row ) ? $row : null;
 	}

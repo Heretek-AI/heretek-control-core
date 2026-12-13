@@ -20,7 +20,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Block_Tree {
 
-	/**
+	private const STR_INNERBLOCKS = 'innerBlocks';
+    private const STR_INNERCONTENT = 'innerContent';
+    /**
 	 * Parse post content into a clean top-level block tree.
 	 *
 	 * @param string $content Post content (block markup).
@@ -73,7 +75,7 @@ class EMCP_Tools_Block_Tree {
 				return null;
 			}
 			$node = $list[ $i ];
-			$list = array_values( $node['innerBlocks'] ?? array() );
+			$list = array_values( $node[self::STR_INNERBLOCKS] ?? array() );
 		}
 		return $node;
 	}
@@ -129,8 +131,8 @@ class EMCP_Tools_Block_Tree {
 				$blocks,
 				$path,
 				static function ( array $node ) use ( $new ) {
-					$node['innerBlocks']  = array_merge( array_values( $node['innerBlocks'] ?? array() ), $new );
-					$node['innerContent'] = self::inner_content_for( $node['innerBlocks'], $node['innerContent'] ?? array() );
+					$node[self::STR_INNERBLOCKS]  = array_merge( array_values( $node[self::STR_INNERBLOCKS] ?? array() ), $new );
+					$node[self::STR_INNERCONTENT] = self::inner_content_for( $node[self::STR_INNERBLOCKS], $node[self::STR_INNERCONTENT] ?? array() );
 					return $node;
 				}
 			);
@@ -257,7 +259,7 @@ class EMCP_Tools_Block_Tree {
 		$out = array();
 		foreach ( array_values( $blocks ) as $i => $b ) {
 			$path  = array_merge( $prefix, array( $i ) );
-			$inner = array_values( $b['innerBlocks'] ?? array() );
+			$inner = array_values( $b[self::STR_INNERBLOCKS] ?? array() );
 			$row   = array(
 				'path'             => $path,
 				'blockName'        => $b['blockName'] ?? null,
@@ -265,7 +267,7 @@ class EMCP_Tools_Block_Tree {
 				'innerBlocksCount' => count( $inner ),
 			);
 			if ( $inner && ( null === $depth || count( $path ) < $depth ) ) {
-				$row['innerBlocks'] = self::summarize( $inner, $depth, $path );
+				$row[self::STR_INNERBLOCKS] = self::summarize( $inner, $depth, $path );
 			}
 			$out[] = $row;
 		}
@@ -296,8 +298,8 @@ class EMCP_Tools_Block_Tree {
 			return $blocks;
 		}
 		$child                 = $blocks[ $head ];
-		$child['innerBlocks']  = self::edit_siblings( array_values( $child['innerBlocks'] ?? array() ), array_slice( $path, 1 ), $fn );
-		$child['innerContent'] = self::inner_content_for( $child['innerBlocks'], $child['innerContent'] ?? array() );
+		$child[self::STR_INNERBLOCKS]  = self::edit_siblings( array_values( $child[self::STR_INNERBLOCKS] ?? array() ), array_slice( $path, 1 ), $fn );
+		$child[self::STR_INNERCONTENT] = self::inner_content_for( $child[self::STR_INNERBLOCKS], $child[self::STR_INNERCONTENT] ?? array() );
 		$blocks[ $head ]       = $child;
 		return $blocks;
 	}

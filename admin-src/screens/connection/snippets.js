@@ -16,21 +16,21 @@ export function serverName( siteUrl, endpoint ) {
 	}
 	host = ( host || '' )
 		.replace( /^www\./, '' )
-		.replace( /[^a-zA-Z0-9]+/g, '-' )
-		.replace( /^-+|-+$/g, '' )
+		.replaceAll( /[^a-zA-Z0-9]+/g, '-' )
+		.replaceAll( /^-+|-+$/g, '' )
 		.toLowerCase();
 	return host ? 'emcp-' + host : 'emcp-tools';
 }
 
 export function basic( username, password ) {
-	return btoa( username + ':' + String( password ).replace( /\s+/g, '' ) );
+	return btoa( username + ':' + String( password ).replaceAll( /\s+/g, '' ) );
 }
 
 export function fill( tpl, { name = '', endpoint = '', b64 = '' } ) {
 	return String( tpl )
-		.replace( /%NAME%/g, name )
-		.replace( /%ENDPOINT%/g, endpoint )
-		.replace( /%B64%/g, b64 );
+		.replaceAll( '%NAME%', name )
+		.replaceAll( '%ENDPOINT%', endpoint )
+		.replaceAll( '%B64%', b64 );
 }
 
 export function deeplink( kind, name, endpoint ) {
@@ -423,7 +423,9 @@ function splitCommand( line ) {
 function shellArg( arg ) {
 	const s = String( arg );
 	return /[\s"\\]/.test( s )
-		? '"' + s.replace( /\\/g, '\\\\' ).replace( /"/g, '\\"' ) + '"'
+		? '"' +
+				s.replaceAll( '\\', '\\\\' ).replaceAll( '"', String.raw`\"` ) +
+				'"'
 		: s;
 }
 

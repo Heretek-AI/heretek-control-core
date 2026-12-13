@@ -15,7 +15,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class EMCP_Tools_Settings_Sync {
 
-	/** Fixed v1 managed profile surface. Deliberately separate from the legacy filterable blob. */
+	private const STR_EMCP_TOOLS_DISABLED_TOOLS = 'emcp_tools_disabled_tools';
+    private const STR_INVALID_MANAGED_SETTING = 'invalid_managed_setting';
+    private const STR_A_MANAGED_SETTING_HAS_AN_UNSUPPO = 'A managed setting has an unsupported value.';
+    private const STR_DEFAULTS_VERSION = 'defaults_version';
+    /** Fixed v1 managed profile surface. Deliberately separate from the legacy filterable blob. */
 	public static function managed_snapshot() {
 		if ( ! current_user_can( 'manage_options' ) ) { return new WP_Error( 'forbidden', 'Administrator access required.' ); }
 		if ( EMCP_Tools_Cloud::identity_conflict() ) { return new WP_Error( 'site_identity_conflict', 'Separate this installation before collecting settings.' ); }
@@ -24,7 +28,7 @@ class EMCP_Tools_Settings_Sync {
 			'emcp_tools_site_context_enabled', 'emcp_tools_module_themer_force_render',
 			'emcp_tools_memory_require_approval', 'emcp_tools_memory_auto_summarize',
 		);
-		$list_keys = array( 'emcp_tools_disabled_tools', 'emcp_tools_active_modules' );
+		$list_keys = array( self::STR_EMCP_TOOLS_DISABLED_TOOLS, 'emcp_tools_active_modules' );
 		$settings = array();
 		$missing = new stdClass();
 		foreach ( array_merge( $boolean_keys, $list_keys ) as $key ) {
@@ -33,16 +37,16 @@ class EMCP_Tools_Settings_Sync {
 			if ( in_array( $key, $boolean_keys, true ) ) {
 				// WordPress returns a persisted false option as an empty string.
 				if ( ! in_array( $value, array( true, false, 0, 1, '', '0', '1' ), true ) ) {
-					return new WP_Error( 'invalid_managed_setting', 'A managed setting has an unsupported value.' );
+					return new WP_Error( self::STR_INVALID_MANAGED_SETTING, self::STR_A_MANAGED_SETTING_HAS_AN_UNSUPPO );
 				}
 				$settings[ $key ] = in_array( $value, array( true, 1, '1' ), true );
 			} else {
 				if ( ! is_array( $value ) || count( $value ) > 5000 || array_values( $value ) !== $value ) {
-					return new WP_Error( 'invalid_managed_setting', 'A managed setting has an unsupported value.' );
+					return new WP_Error( self::STR_INVALID_MANAGED_SETTING, self::STR_A_MANAGED_SETTING_HAS_AN_UNSUPPO );
 				}
 				foreach ( $value as $item ) {
 					if ( ! is_string( $item ) || strlen( $item ) > 120 || ! preg_match( '~^[a-z][a-z0-9_-]*(/[a-z][a-z0-9_-]*)?$~D', $item ) ) {
-						return new WP_Error( 'invalid_managed_setting', 'A managed setting has an unsupported value.' );
+						return new WP_Error( self::STR_INVALID_MANAGED_SETTING, self::STR_A_MANAGED_SETTING_HAS_AN_UNSUPPO );
 					}
 				}
 				$value = array_values( array_unique( $value ) ); sort( $value, SORT_STRING );
@@ -63,7 +67,7 @@ class EMCP_Tools_Settings_Sync {
 	 */
 	public static function sync_keys() {
 		$keys = array(
-			'emcp_tools_disabled_tools',            // per-tool toggle grid
+			self::STR_EMCP_TOOLS_DISABLED_TOOLS,            // per-tool toggle grid
 			'elementor_mcp_disabled_tools',         // legacy grid key
 			'emcp_tools_active_modules',            // module on/off
 			'emcp_tools_dispatcher_mode',           // compact tool mode
@@ -104,7 +108,7 @@ class EMCP_Tools_Settings_Sync {
 			'site'             => home_url(),
 			'pushed_at'        => gmdate( 'c' ),
 			'plugin_version'   => EMCP_TOOLS_VERSION,
-			'defaults_version' => self::defaults_version(),
+			self::STR_DEFAULTS_VERSION => self::defaults_version(),
 		);
 		return $out;
 	}
@@ -123,8 +127,8 @@ class EMCP_Tools_Settings_Sync {
 	public static function apply( array $data ) {
 		$allow = array_flip( self::sync_keys() );
 		$meta  = isset( $data[ self::META_KEY ] ) && is_array( $data[ self::META_KEY ] ) ? $data[ self::META_KEY ] : array();
-		if ( isset( $data['emcp_tools_disabled_tools'] ) && is_array( $data['emcp_tools_disabled_tools'] ) ) {
-			$data['emcp_tools_disabled_tools'] = self::with_newer_defaults( $data['emcp_tools_disabled_tools'], $meta );
+		if ( isset( $data[self::STR_EMCP_TOOLS_DISABLED_TOOLS] ) && is_array( $data[self::STR_EMCP_TOOLS_DISABLED_TOOLS] ) ) {
+			$data[self::STR_EMCP_TOOLS_DISABLED_TOOLS] = self::with_newer_defaults( $data[self::STR_EMCP_TOOLS_DISABLED_TOOLS], $meta );
 		}
 		$n      = 0;
 		$before = array();
@@ -158,7 +162,7 @@ class EMCP_Tools_Settings_Sync {
 	 * @return array
 	 */
 	private static function with_newer_defaults( array $disabled, array $meta ) {
-		$source = isset( $meta['defaults_version'] ) ? (int) $meta['defaults_version'] : 0;
+		$source = isset( $meta[self::STR_DEFAULTS_VERSION] ) ? (int) $meta[self::STR_DEFAULTS_VERSION] : 0;
 		$local  = self::defaults_version();
 		// A push without _meta has no known defaults version: keep it as sent.
 		if ( $source < 1 || $source >= $local || '1' === (string) get_option( 'emcp_tools_auto_enable_new_tools', '0' ) ) {

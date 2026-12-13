@@ -31,7 +31,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Free_Brand_Kits {
 
-	/**
+	private const STR_CATEGORIES = 'categories';
+    /**
 	 * In-memory cache of the parsed bundle for the current request.
 	 *
 	 * @var array|null
@@ -67,21 +68,21 @@ class EMCP_Tools_Free_Brand_Kits {
 
 		$file = EMCP_TOOLS_DIR . self::DATA_PATH;
 		if ( ! is_readable( $file ) ) {
-			self::$bundle = array( 'categories' => array() );
+			self::$bundle = array( self::STR_CATEGORIES => array() );
 			return self::$bundle;
 		}
 
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Reading a local plugin file.
 		$decoded = json_decode( (string) file_get_contents( $file ), true );
-		if ( ! is_array( $decoded ) || empty( $decoded['categories'] ) || ! is_array( $decoded['categories'] ) ) {
-			self::$bundle = array( 'categories' => array() );
+		if ( ! is_array( $decoded ) || empty( $decoded[self::STR_CATEGORIES] ) || ! is_array( $decoded[self::STR_CATEGORIES] ) ) {
+			self::$bundle = array( self::STR_CATEGORIES => array() );
 			return self::$bundle;
 		}
 
 		$assets_url = EMCP_TOOLS_URL . 'assets/brand-kits/';
 		$assets_dir = EMCP_TOOLS_DIR . 'assets/brand-kits/';
 
-		foreach ( $decoded['categories'] as &$category ) {
+		foreach ( $decoded[self::STR_CATEGORIES] as &$category ) {
 			if ( empty( $category['kits'] ) || ! is_array( $category['kits'] ) ) {
 				continue;
 			}
@@ -117,7 +118,7 @@ class EMCP_Tools_Free_Brand_Kits {
 	 * @return array|null
 	 */
 	public static function find_kit( string $kit_slug, string $category_slug = '' ): ?array {
-		foreach ( self::get_bundle()['categories'] as $category ) {
+		foreach ( self::get_bundle()[self::STR_CATEGORIES] as $category ) {
 			if ( '' !== $category_slug && ( $category['slug'] ?? '' ) !== $category_slug ) {
 				continue;
 			}
@@ -139,7 +140,7 @@ class EMCP_Tools_Free_Brand_Kits {
 	 */
 	public static function count_kits(): int {
 		$total = 0;
-		foreach ( self::get_bundle()['categories'] as $category ) {
+		foreach ( self::get_bundle()[self::STR_CATEGORIES] as $category ) {
 			if ( ! empty( $category['kits'] ) && is_array( $category['kits'] ) ) {
 				$total += count( $category['kits'] );
 			}

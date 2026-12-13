@@ -20,7 +20,12 @@ defined( 'ABSPATH' ) || exit;
 
 class EMCP_Tools_Migration_Engine {
 
-	/** Packet payload size in bytes (2 MB). */
+	private const STR_ENGINE_UNAVAILABLE = 'engine_unavailable';
+    private const STR_TARGET_URL = 'target_url';
+    private const STR_RESUME_OFFSET = 'resume_offset';
+    private const STR_X_EMCP_SIGNATURE = 'X-EMCP-Signature';
+    private const STR_TRANSFER_ID = 'transfer_id';
+    /** Packet payload size in bytes (2 MB). */
 	const CHUNK_SIZE = 2 * 1024 * 1024;
 
 	/**
@@ -44,7 +49,7 @@ class EMCP_Tools_Migration_Engine {
 	public static function destination_from_input( array $input ) {
 		if ( ! empty( $input['target_id'] ) ) {
 			if ( ! class_exists( 'EMCP_Tools_Migrate_Targets' ) ) {
-				return new WP_Error( 'engine_unavailable', __( 'The paired-targets store is not available.', 'emcp-tools' ) );
+				return new WP_Error( self::STR_ENGINE_UNAVAILABLE, __( 'The paired-targets store is not available.', 'emcp-tools' ) );
 			}
 			$target = EMCP_Tools_Migrate_Targets::get( (int) $input['target_id'] );
 			if ( ! $target ) {
@@ -58,7 +63,7 @@ class EMCP_Tools_Migration_Engine {
 				'endpoint'   => (string) $target['endpoint'],
 				'secret'     => $secret,
 				'label'      => (string) $target['label'],
-				'target_url' => (string) $target['target_url'],
+				self::STR_TARGET_URL => (string) $target[self::STR_TARGET_URL],
 			);
 		}
 
@@ -75,7 +80,7 @@ class EMCP_Tools_Migration_Engine {
 			'endpoint'   => self::endpoint_for_url( $remote ),
 			'secret'     => $secret,
 			'label'      => $url,
-			'target_url' => $url,
+			self::STR_TARGET_URL => $url,
 		);
 	}
 
@@ -89,7 +94,7 @@ class EMCP_Tools_Migration_Engine {
 	 */
 	public static function archive_for_push( array $opts ) {
 		if ( ! class_exists( 'EMCP_Tools_Packager' ) ) {
-			return new WP_Error( 'engine_unavailable', __( 'The packager engine is not available.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_ENGINE_UNAVAILABLE, __( 'The packager engine is not available.', 'emcp-tools' ) );
 		}
 		$backup_id = sanitize_file_name( (string) ( $opts['backup_id'] ?? '' ) );
 		if ( '' !== $backup_id ) {
@@ -144,7 +149,7 @@ class EMCP_Tools_Migration_Engine {
 		// already enforces this via archive_path()/create_archive(); the guard is
 		// defense-in-depth so push_packets can never read an arbitrary path.
 		if ( ! class_exists( 'EMCP_Tools_Packager' ) ) {
-			return new WP_Error( 'engine_unavailable', __( 'The packager engine is not available.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_ENGINE_UNAVAILABLE, __( 'The packager engine is not available.', 'emcp-tools' ) );
 		}
 		$backup_dir = rtrim( wp_normalize_path( EMCP_Tools_Packager::backup_dir() ), '/' ) . '/';
 		if ( 0 !== strpos( wp_normalize_path( $path ), $backup_dir ) || ! is_file( $path ) ) {
@@ -153,7 +158,7 @@ class EMCP_Tools_Migration_Engine {
 
 		$chunk_size = self::CHUNK_SIZE;
 		$total      = self::packet_count( filesize( $path ) ); // NOSONAR -- $path is guarded to the backups dir above.
-		$start      = max( 0, (int) ( $opts['resume_offset'] ?? 0 ) );
+		$start      = max( 0, (int) ( $opts[self::STR_RESUME_OFFSET] ?? 0 ) );
 		$on_packet  = isset( $opts['on_packet'] ) && is_callable( $opts['on_packet'] ) ? $opts['on_packet'] : null;
 
 		$handle = fopen( $path, 'rb' ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- NOSONAR -- $path guarded above.
@@ -181,10 +186,10 @@ class EMCP_Tools_Migration_Engine {
 					'timeout' => 120,
 					'headers' => array(
 						'Content-Type'     => 'application/json',
-						'X-EMCP-Signature' => hash_hmac( 'sha256', $canonical, $secret ),
+						self::STR_X_EMCP_SIGNATURE => hash_hmac( 'sha256', $canonical, $secret ),
 					),
 					'body'    => wp_json_encode( array(
-						'transfer_id' => $transfer_id,
+						self::STR_TRANSFER_ID => $transfer_id,
 						'index'       => $index,
 						'total'       => $total,
 						'data_b64'    => base64_encode( $data ),
@@ -218,14 +223,14 @@ class EMCP_Tools_Migration_Engine {
 			return new WP_Error(
 				'packet_failed',
 				sprintf( /* translators: 1: error message. */ __( 'Upload failed at packet %1$d: %2$s', 'emcp-tools' ), $index, $response->get_error_message() ),
-				array( 'resume_offset' => $index )
+				array( self::STR_RESUME_OFFSET => $index )
 			);
 		}
 		$code  = (int) wp_remote_retrieve_response_code( $response );
 		$rbody = json_decode( (string) wp_remote_retrieve_body( $response ), true );
 		if ( $code < 200 || $code >= 300 || ! is_array( $rbody ) || ! empty( $rbody['code'] ) ) {
 			$msg = is_array( $rbody ) && isset( $rbody['message'] ) ? (string) $rbody['message'] : sprintf( 'HTTP %d', $code );
-			return new WP_Error( 'packet_rejected', sprintf( /* translators: 1: packet index, 2: message. */ __( 'Destination rejected packet %1$d: %2$s', 'emcp-tools' ), $index, $msg ), array( 'resume_offset' => $index ) );
+			return new WP_Error( 'packet_rejected', sprintf( /* translators: 1: packet index, 2: message. */ __( 'Destination rejected packet %1$d: %2$s', 'emcp-tools' ), $index, $msg ), array( self::STR_RESUME_OFFSET => $index ) );
 		}
 		return null;
 	}
@@ -251,9 +256,9 @@ class EMCP_Tools_Migration_Engine {
 				'timeout'  => 300,
 				'headers'  => array(
 					'Content-Type'     => 'application/json',
-					'X-EMCP-Signature' => hash_hmac( 'sha256', $canonical, $secret ),
+					self::STR_X_EMCP_SIGNATURE => hash_hmac( 'sha256', $canonical, $secret ),
 				),
-				'body'     => wp_json_encode( array( 'transfer_id' => $transfer_id, 'sha256' => $whole_sha ) ),
+				'body'     => wp_json_encode( array( self::STR_TRANSFER_ID => $transfer_id, 'sha256' => $whole_sha ) ),
 			)
 		);
 		if ( is_wp_error( $response ) ) {
@@ -289,7 +294,7 @@ class EMCP_Tools_Migration_Engine {
 				$endpoint . '/job/' . rawurlencode( $job_id ),
 				array(
 					'timeout' => $timeout,
-					'headers' => array( 'X-EMCP-Signature' => hash_hmac( 'sha256', 'job|' . $job_id, $secret ) ),
+					'headers' => array( self::STR_X_EMCP_SIGNATURE => hash_hmac( 'sha256', 'job|' . $job_id, $secret ) ),
 				)
 			);
 			if ( ! is_wp_error( $response ) ) {
@@ -327,7 +332,7 @@ class EMCP_Tools_Migration_Engine {
 			return new WP_Error( 'invalid_args', __( 'A path, endpoint and secret are required to push.', 'emcp-tools' ) );
 		}
 
-		$transfer_id = (string) ( $opts['transfer_id'] ?? '' );
+		$transfer_id = (string) ( $opts[self::STR_TRANSFER_ID] ?? '' );
 		if ( '' === $transfer_id ) {
 			$transfer_id = self::transfer_id();
 		}

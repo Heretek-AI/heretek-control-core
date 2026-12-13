@@ -21,7 +21,12 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Pro_Ajax {
 
-	/**
+	private const STR_MANAGE_OPTIONS = 'manage_options';
+    private const STR_CATEGORIES = 'categories';
+    private const STR_FETCHED_AT = 'fetched_at';
+    private const STR_CATEGORY_SLUG = 'category_slug';
+    private const STR_TEMPLATE_SLUG = 'template_slug';
+    /**
 	 * Registers all wp_ajax_* handlers for the Pro library pages.
 	 *
 	 * @since 2.1.0
@@ -46,7 +51,7 @@ class EMCP_Tools_Pro_Ajax {
 	public static function sync_prompts(): void {
 		check_ajax_referer( 'emcp_tools_sync_pro_prompts', 'nonce' );
 
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( self::STR_MANAGE_OPTIONS ) ) {
 			wp_send_json_error( array( 'message' => __( 'You do not have permission to sync prompts.', 'emcp-tools' ) ), 403 );
 		}
 
@@ -56,7 +61,7 @@ class EMCP_Tools_Pro_Ajax {
 		}
 
 		$total = 0;
-		foreach ( $bundle['categories'] as $category ) {
+		foreach ( $bundle[self::STR_CATEGORIES] as $category ) {
 			$total += isset( $category['prompts'] ) && is_array( $category['prompts'] ) ? count( $category['prompts'] ) : 0;
 		}
 
@@ -66,9 +71,9 @@ class EMCP_Tools_Pro_Ajax {
 					/* translators: %1$d: total prompts, %2$d: total categories */
 					__( 'Synced %1$d prompts across %2$d categories.', 'emcp-tools' ),
 					$total,
-					count( $bundle['categories'] )
+					count( $bundle[self::STR_CATEGORIES] )
 				),
-				'fetched_at' => $bundle['fetched_at'],
+				self::STR_FETCHED_AT => $bundle[self::STR_FETCHED_AT],
 			)
 		);
 	}
@@ -81,7 +86,7 @@ class EMCP_Tools_Pro_Ajax {
 	public static function sync_templates(): void {
 		check_ajax_referer( 'emcp_tools_sync_pro_templates', 'nonce' );
 
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( self::STR_MANAGE_OPTIONS ) ) {
 			wp_send_json_error( array( 'message' => __( 'You do not have permission to sync templates.', 'emcp-tools' ) ), 403 );
 		}
 
@@ -91,7 +96,7 @@ class EMCP_Tools_Pro_Ajax {
 		}
 
 		$total = 0;
-		foreach ( $bundle['categories'] as $category ) {
+		foreach ( $bundle[self::STR_CATEGORIES] as $category ) {
 			$total += isset( $category['templates'] ) && is_array( $category['templates'] ) ? count( $category['templates'] ) : 0;
 		}
 
@@ -101,9 +106,9 @@ class EMCP_Tools_Pro_Ajax {
 					/* translators: %1$d: total templates, %2$d: total categories */
 					__( 'Synced %1$d templates across %2$d categories.', 'emcp-tools' ),
 					$total,
-					count( $bundle['categories'] )
+					count( $bundle[self::STR_CATEGORIES] )
 				),
-				'fetched_at' => $bundle['fetched_at'],
+				self::STR_FETCHED_AT => $bundle[self::STR_FETCHED_AT],
 			)
 		);
 	}
@@ -120,8 +125,8 @@ class EMCP_Tools_Pro_Ajax {
 			wp_send_json_error( array( 'message' => __( 'You do not have permission to create pages.', 'emcp-tools' ) ), 403 );
 		}
 
-		$category_slug  = isset( $_POST['category_slug'] ) ? sanitize_key( wp_unslash( $_POST['category_slug'] ) ) : '';
-		$template_slug  = isset( $_POST['template_slug'] ) ? sanitize_key( wp_unslash( $_POST['template_slug'] ) ) : '';
+		$category_slug  = isset( $_POST[self::STR_CATEGORY_SLUG] ) ? sanitize_key( wp_unslash( $_POST[self::STR_CATEGORY_SLUG] ) ) : '';
+		$template_slug  = isset( $_POST[self::STR_TEMPLATE_SLUG] ) ? sanitize_key( wp_unslash( $_POST[self::STR_TEMPLATE_SLUG] ) ) : '';
 		$target_post_id = isset( $_POST['target_post_id'] ) ? absint( wp_unslash( $_POST['target_post_id'] ) ) : 0;
 
 		if ( '' === $category_slug || '' === $template_slug ) {
@@ -148,8 +153,8 @@ class EMCP_Tools_Pro_Ajax {
 			wp_send_json_error( array( 'message' => __( 'You do not have permission to import templates.', 'emcp-tools' ) ), 403 );
 		}
 
-		$category_slug = isset( $_POST['category_slug'] ) ? sanitize_key( wp_unslash( $_POST['category_slug'] ) ) : '';
-		$template_slug = isset( $_POST['template_slug'] ) ? sanitize_key( wp_unslash( $_POST['template_slug'] ) ) : '';
+		$category_slug = isset( $_POST[self::STR_CATEGORY_SLUG] ) ? sanitize_key( wp_unslash( $_POST[self::STR_CATEGORY_SLUG] ) ) : '';
+		$template_slug = isset( $_POST[self::STR_TEMPLATE_SLUG] ) ? sanitize_key( wp_unslash( $_POST[self::STR_TEMPLATE_SLUG] ) ) : '';
 
 		if ( '' === $category_slug || '' === $template_slug ) {
 			wp_send_json_error( array( 'message' => __( 'Missing category or template slug.', 'emcp-tools' ) ), 400 );
@@ -171,7 +176,7 @@ class EMCP_Tools_Pro_Ajax {
 	public static function sync_brand_kits(): void {
 		check_ajax_referer( 'emcp_tools_sync_pro_brand_kits', 'nonce' );
 
-		if ( ! current_user_can( 'manage_options' ) || ! EMCP_Tools_Pro_Brand_Kits::user_has_access() ) {
+		if ( ! current_user_can( self::STR_MANAGE_OPTIONS ) || ! EMCP_Tools_Pro_Brand_Kits::user_has_access() ) {
 			wp_send_json_error( array( 'message' => __( 'You do not have permission to sync brand kits.', 'emcp-tools' ) ), 403 );
 		}
 
@@ -181,7 +186,7 @@ class EMCP_Tools_Pro_Ajax {
 		}
 
 		$total = 0;
-		foreach ( $bundle['categories'] as $category ) {
+		foreach ( $bundle[self::STR_CATEGORIES] as $category ) {
 			$total += isset( $category['kits'] ) && is_array( $category['kits'] ) ? count( $category['kits'] ) : 0;
 		}
 
@@ -191,9 +196,9 @@ class EMCP_Tools_Pro_Ajax {
 					/* translators: %1$d: total kits, %2$d: total categories */
 					__( 'Synced %1$d brand kits across %2$d categories.', 'emcp-tools' ),
 					$total,
-					count( $bundle['categories'] )
+					count( $bundle[self::STR_CATEGORIES] )
 				),
-				'fetched_at' => $bundle['fetched_at'],
+				self::STR_FETCHED_AT => $bundle[self::STR_FETCHED_AT],
 			)
 		);
 	}
@@ -206,12 +211,12 @@ class EMCP_Tools_Pro_Ajax {
 	public static function apply_brand_kit(): void {
 		check_ajax_referer( 'emcp_tools_apply_pro_brand_kit', 'nonce' );
 
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( self::STR_MANAGE_OPTIONS ) ) {
 			wp_send_json_error( array( 'message' => __( 'You do not have permission to apply brand kits.', 'emcp-tools' ) ), 403 );
 		}
 
 		$kit_slug      = isset( $_POST['kit_slug'] ) ? sanitize_key( wp_unslash( $_POST['kit_slug'] ) ) : '';
-		$category_slug = isset( $_POST['category_slug'] ) ? sanitize_key( wp_unslash( $_POST['category_slug'] ) ) : '';
+		$category_slug = isset( $_POST[self::STR_CATEGORY_SLUG] ) ? sanitize_key( wp_unslash( $_POST[self::STR_CATEGORY_SLUG] ) ) : '';
 		$do_backup     = ! isset( $_POST['backup'] ) || '0' !== (string) wp_unslash( $_POST['backup'] );
 
 		if ( '' === $kit_slug ) {
@@ -258,7 +263,7 @@ class EMCP_Tools_Pro_Ajax {
 	public static function restore_brand_kit(): void {
 		check_ajax_referer( 'emcp_tools_restore_pro_brand_kit', 'nonce' );
 
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( self::STR_MANAGE_OPTIONS ) ) {
 			wp_send_json_error( array( 'message' => __( 'You do not have permission to restore brand kits.', 'emcp-tools' ) ), 403 );
 		}
 

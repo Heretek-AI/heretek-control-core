@@ -13,7 +13,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class EMCP_Tools_Admin_Brand_Kits_Data {
 
-	const PER_PAGE       = 12;
+	private const STR_CATEGORIES = 'categories';
+    private const STR_DESCRIPTION = 'description';
+    const PER_PAGE       = 12;
 	const OPTION_CURRENT = 'emcp_tools_current_brand_kit';
 	/** Backup post meta: the current-kit record from before that backup's apply. */
 	const META_PREV_CURRENT = '_emcp_prev_current_kit';
@@ -33,7 +35,7 @@ final class EMCP_Tools_Admin_Brand_Kits_Data {
 	private function library(): array {
 		if ( self::licensed() ) {
 			$bundle = EMCP_Tools_Pro_Brand_Kits::get_bundle();
-			if ( ! is_wp_error( $bundle ) && ! empty( $bundle['categories'] ) ) {
+			if ( ! is_wp_error( $bundle ) && ! empty( $bundle[self::STR_CATEGORIES] ) ) {
 				return array( 'bundle' => $bundle, 'source' => 'pro', 'error' => '' );
 			}
 			$error = is_wp_error( $bundle ) ? $bundle->get_error_message() : __( 'The brand kit library is empty.', 'emcp-tools' );
@@ -56,7 +58,7 @@ final class EMCP_Tools_Admin_Brand_Kits_Data {
 	}
 
 	public function find( string $category, string $slug ): ?array {
-		foreach ( $this->library()['bundle']['categories'] ?? array() as $cat ) {
+		foreach ( $this->library()['bundle'][self::STR_CATEGORIES] ?? array() as $cat ) {
 			if ( ( $cat['slug'] ?? '' ) !== $category ) {
 				continue;
 			}
@@ -155,10 +157,10 @@ final class EMCP_Tools_Admin_Brand_Kits_Data {
 		$lib     = $this->library();
 		$current = self::current();
 		$list    = EMCP_Tools_Admin_Library_List::build(
-			$lib['bundle']['categories'] ?? array(),
+			$lib['bundle'][self::STR_CATEGORIES] ?? array(),
 			'kits',
 			static function ( array $k ): string {
-				return ( $k['title'] ?? '' ) . ' ' . ( $k['description'] ?? '' ) . ' ' . implode( ' ', (array) ( $k['tags'] ?? array() ) );
+				return ( $k['title'] ?? '' ) . ' ' . ( $k[self::STR_DESCRIPTION] ?? '' ) . ' ' . implode( ' ', (array) ( $k['tags'] ?? array() ) );
 			},
 			$query,
 			self::PER_PAGE
@@ -170,7 +172,7 @@ final class EMCP_Tools_Admin_Brand_Kits_Data {
 					'category'      => (string) $k['category'],
 					'categoryLabel' => (string) $k['categoryLabel'],
 					'title'         => (string) ( $k['title'] ?? '' ),
-					'description'   => (string) ( $k['description'] ?? '' ),
+					self::STR_DESCRIPTION   => (string) ( $k[self::STR_DESCRIPTION] ?? '' ),
 					'swatches'      => self::swatches( $k ),
 					'headingFont'   => (string) ( $k['typography']['primary']['font_family'] ?? '' ),
 					'bodyFont'      => (string) ( $k['typography']['text']['font_family'] ?? '' ),

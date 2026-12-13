@@ -20,7 +20,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Svg_Icon_Abilities {
 
-	/**
+	private const STR_DESCRIPTION = 'description';
+    private const STR_PROPERTIES = 'properties';
+    private const STR_ATTACHMENT_ID = 'attachment_id';
+    private const STR_IMAGE_SVG_XML = 'image/svg+xml';
+    /**
 	 * @var EMCP_Tools_Data
 	 */
 	private $data;
@@ -94,43 +98,43 @@ class EMCP_Tools_Svg_Icon_Abilities {
 			'emcp-tools/upload-svg-icon',
 			array(
 				'label'               => __( 'Upload SVG Icon', 'emcp-tools' ),
-				'description'         => __( 'Uploads an SVG icon to the WordPress Media Library and returns an Elementor icon object ready to use with any widget that accepts icons (icon, icon-box, button, etc.). Accepts either an external SVG URL or raw SVG markup. The returned icon object has the format: { "value": { "id": 123, "url": "..." }, "library": "svg" }. Use this value for the selected_icon setting in icon/icon-box widgets, or the selected_icon setting in button widgets.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Uploads an SVG icon to the WordPress Media Library and returns an Elementor icon object ready to use with any widget that accepts icons (icon, icon-box, button, etc.). Accepts either an external SVG URL or raw SVG markup. The returned icon object has the format: { "value": { "id": 123, "url": "..." }, "library": "svg" }. Use this value for the selected_icon setting in icon/icon-box widgets, or the selected_icon setting in button widgets.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
 				'execute_callback'    => array( $this, 'execute_upload_svg_icon' ),
 				'permission_callback' => array( $this, 'check_upload_permission' ),
 				'input_schema'        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'svg_url'     => array(
 							'type'        => 'string',
-							'description' => __( 'External URL to an SVG file to download and import. Use this OR svg_content, not both.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'External URL to an SVG file to download and import. Use this OR svg_content, not both.', 'emcp-tools' ),
 						),
 						'svg_content' => array(
 							'type'        => 'string',
-							'description' => __( 'Raw SVG markup string (e.g. "<svg viewBox=\'0 0 24 24\'><path d=\'M12 ...\'/></svg>"). Use this OR svg_url, not both.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Raw SVG markup string (e.g. "<svg viewBox=\'0 0 24 24\'><path d=\'M12 ...\'/></svg>"). Use this OR svg_url, not both.', 'emcp-tools' ),
 						),
 						'title'       => array(
 							'type'        => 'string',
-							'description' => __( 'Title for the SVG in the Media Library. Falls back to filename or "Custom SVG Icon".', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Title for the SVG in the Media Library. Falls back to filename or "Custom SVG Icon".', 'emcp-tools' ),
 						),
 					),
 				),
 				'output_schema'       => array(
 					'type'       => 'object',
-					'properties' => array(
-						'attachment_id' => array( 'type' => 'integer' ),
+					self::STR_PROPERTIES => array(
+						self::STR_ATTACHMENT_ID => array( 'type' => 'integer' ),
 						'url'           => array( 'type' => 'string' ),
 						'change_id'     => array(
 							'type'        => 'string',
-							'description' => __( 'History entry of the upload; rollback-change removes the attachment and its file.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'History entry of the upload; rollback-change removes the attachment and its file.', 'emcp-tools' ),
 						),
 						'icon_object'   => array(
 							'type'        => 'object',
-							'description' => __( 'Ready-to-use Elementor icon object. Pass this directly as the selected_icon setting.', 'emcp-tools' ),
-							'properties'  => array(
+							self::STR_DESCRIPTION => __( 'Ready-to-use Elementor icon object. Pass this directly as the selected_icon setting.', 'emcp-tools' ),
+							self::STR_PROPERTIES  => array(
 								'value'   => array(
 									'type'       => 'object',
-									'properties' => array(
+									self::STR_PROPERTIES => array(
 										'id'  => array( 'type' => 'integer' ),
 										'url' => array( 'type' => 'string' ),
 									),
@@ -192,7 +196,7 @@ class EMCP_Tools_Svg_Icon_Abilities {
 
 		// Enable SVG uploads temporarily via filter.
 		$allow_svg = function ( $mimes ) {
-			$mimes['svg'] = 'image/svg+xml';
+			$mimes['svg'] = self::STR_IMAGE_SVG_XML;
 			return $mimes;
 		};
 		add_filter( 'upload_mimes', $allow_svg );
@@ -200,13 +204,13 @@ class EMCP_Tools_Svg_Icon_Abilities {
 		// Also bypass real MIME check for SVG (WordPress misidentifies SVG MIME).
 		$fix_svg_mime = function ( $data, $file, $filename ) {
 			if ( ! empty( $data['ext'] ) && 'svg' === $data['ext'] ) {
-				$data['type'] = 'image/svg+xml';
+				$data['type'] = self::STR_IMAGE_SVG_XML;
 			}
 			if ( empty( $data['ext'] ) && ! empty( $filename ) ) {
 				$ext = strtolower( pathinfo( $filename, PATHINFO_EXTENSION ) );
 				if ( 'svg' === $ext ) {
 					$data['ext']             = 'svg';
-					$data['type']            = 'image/svg+xml';
+					$data['type']            = self::STR_IMAGE_SVG_XML;
 					$data['proper_filename'] = $filename;
 				}
 			}
@@ -228,7 +232,7 @@ class EMCP_Tools_Svg_Icon_Abilities {
 			return $result;
 		}
 
-		$attachment_id = $result['attachment_id'];
+		$attachment_id = $result[self::STR_ATTACHMENT_ID];
 		$local_url     = $result['url'];
 
 		// Set the title.
@@ -253,12 +257,12 @@ class EMCP_Tools_Svg_Icon_Abilities {
 		if ( class_exists( 'EMCP_Tools_Change_Recorder' ) ) {
 			$change_id = EMCP_Tools_Change_Recorder::record_resource_create( (int) $attachment_id, 'media', 'upload-svg-icon' );
 			if ( ! EMCP_Tools_Change_Log::$suppress && '' === $change_id ) {
-				return new \WP_Error( 'history_record_failed', __( 'The SVG was uploaded, but History could not save its creation. Inspect the attachment before retrying.', 'emcp-tools' ), array( 'attachment_id' => (int) $attachment_id ) );
+				return new \WP_Error( 'history_record_failed', __( 'The SVG was uploaded, but History could not save its creation. Inspect the attachment before retrying.', 'emcp-tools' ), array( self::STR_ATTACHMENT_ID => (int) $attachment_id ) );
 			}
 		}
 
 		return array(
-			'attachment_id' => $attachment_id,
+			self::STR_ATTACHMENT_ID => $attachment_id,
 			'url'           => $local_url,
 			'icon_object'   => $icon_object,
 			'change_id'     => $change_id,
@@ -384,7 +388,7 @@ class EMCP_Tools_Svg_Icon_Abilities {
 		$local_url = wp_get_attachment_url( $attachment_id );
 
 		return array(
-			'attachment_id' => $attachment_id,
+			self::STR_ATTACHMENT_ID => $attachment_id,
 			'url'           => $local_url ? $local_url : '',
 		);
 	}

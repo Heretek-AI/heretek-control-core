@@ -19,7 +19,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Url_Guard {
 
-	/**
+	private const STR_RESOLVE_HOST = 'resolve_host';
+    private const STR_BLOCKED_HOST = 'blocked_host';
+    /**
 	 * Whether a URL is a safe http(s) target that does not resolve to a
 	 * private, reserved, or loopback address.
 	 *
@@ -81,7 +83,7 @@ class EMCP_Tools_Url_Guard {
 			return self::ip_is_blocked( $host );
 		}
 
-		$resolver = $resolver ?? array( __CLASS__, 'resolve_host' );
+		$resolver = $resolver ?? array( __CLASS__, self::STR_RESOLVE_HOST );
 		$ips      = (array) call_user_func( $resolver, $host );
 		if ( empty( $ips ) ) {
 			return true;
@@ -324,22 +326,22 @@ class EMCP_Tools_Url_Guard {
 		// An IP literal needs no DNS — check it directly.
 		if ( false !== filter_var( $host, FILTER_VALIDATE_IP ) ) {
 			return self::ip_is_blocked( $host )
-				? new \WP_Error( 'blocked_host', __( 'That address is on a private, loopback, or link-local network and cannot be fetched.', 'emcp-tools' ) )
+				? new \WP_Error( self::STR_BLOCKED_HOST, __( 'That address is on a private, loopback, or link-local network and cannot be fetched.', 'emcp-tools' ) )
 				: $url;
 		}
 
-		$resolver = $resolver ?? array( __CLASS__, 'resolve_host' );
+		$resolver = $resolver ?? array( __CLASS__, self::STR_RESOLVE_HOST );
 		$ips      = (array) call_user_func( $resolver, $host );
 
 		if ( empty( $ips ) ) {
-			return new \WP_Error( 'blocked_host', __( 'That host could not be resolved.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_BLOCKED_HOST, __( 'That host could not be resolved.', 'emcp-tools' ) );
 		}
 
 		// EVERY resolved address must be public: a host publishing one public
 		// and one internal record must not slip through.
 		foreach ( $ips as $ip ) {
 			if ( self::ip_is_blocked( (string) $ip ) ) {
-				return new \WP_Error( 'blocked_host', __( 'That host resolves to a private, loopback, or link-local address and cannot be fetched.', 'emcp-tools' ) );
+				return new \WP_Error( self::STR_BLOCKED_HOST, __( 'That host resolves to a private, loopback, or link-local address and cannot be fetched.', 'emcp-tools' ) );
 			}
 		}
 
@@ -368,23 +370,29 @@ class EMCP_Tools_Url_Guard {
 		$parts  = wp_parse_url( $checked );
 		$host   = self::normalize_host( (string) ( $parts['host'] ?? '' ) );
 		$scheme = strtolower( (string) ( $parts['scheme'] ?? 'https' ) );
-		$port   = isset( $parts['port'] ) ? (int) $parts['port'] : ( 'http' === $scheme ? 80 : 443 );
+		if (isset( $parts['port'] )) {
+            $port = (int) $parts['port'];
+        } elseif ('http' === $scheme) {
+            $port = 80;
+        } else {
+            $port = 443;
+        }
 
 		// An IP literal is already the address we validated.
 		if ( false !== filter_var( $host, FILTER_VALIDATE_IP ) ) {
 			return array( 'url' => $checked, 'host' => $host, 'ip' => $host, 'port' => $port );
 		}
 
-		$resolver = $resolver ?? array( __CLASS__, 'resolve_host' );
+		$resolver = $resolver ?? array( __CLASS__, self::STR_RESOLVE_HOST );
 		$ips      = (array) call_user_func( $resolver, $host );
 		if ( empty( $ips ) ) {
-			return new \WP_Error( 'blocked_host', __( 'That host could not be resolved.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_BLOCKED_HOST, __( 'That host could not be resolved.', 'emcp-tools' ) );
 		}
 		// Re-check here too: this is the answer set we are about to pin to, and it
 		// may differ from the one validate() saw a moment ago.
 		foreach ( $ips as $ip ) {
 			if ( self::ip_is_blocked( (string) $ip ) ) {
-				return new \WP_Error( 'blocked_host', __( 'That host resolves to a private, loopback, or link-local address and cannot be fetched.', 'emcp-tools' ) );
+				return new \WP_Error( self::STR_BLOCKED_HOST, __( 'That host resolves to a private, loopback, or link-local address and cannot be fetched.', 'emcp-tools' ) );
 			}
 		}
 		return array( 'url' => $checked, 'host' => $host, 'ip' => (string) reset( $ips ), 'port' => $port );

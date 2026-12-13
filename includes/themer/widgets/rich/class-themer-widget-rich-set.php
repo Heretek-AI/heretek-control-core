@@ -96,7 +96,8 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Post_Navigation' ) ) {
 	/** @since 3.13.0 */
 	class EMCP_Tools_Themer_Widget_Post_Navigation extends EMCP_Tools_Themer_Widget_Rich_Base {
 
-		protected function emcp_key(): string {
+		private const STR_SHOW_LABEL = 'show_label';
+        protected function emcp_key(): string {
 			return 'post-navigation';
 		}
 
@@ -107,7 +108,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Post_Navigation' ) ) {
 		protected function register_controls(): void {
 			$this->start_controls_section( 'emcp_content', array( 'label' => __( 'Post Navigation', 'emcp-tools' ) ) );
 
-			$this->emcp_toggle( 'show_label', __( 'Label', 'emcp-tools' ) );
+			$this->emcp_toggle( self::STR_SHOW_LABEL, __( 'Label', 'emcp-tools' ) );
 			$this->emcp_toggle( 'show_title', __( 'Post title', 'emcp-tools' ) );
 			$this->emcp_toggle( 'show_arrow', __( 'Arrow', 'emcp-tools' ) );
 			$this->add_control(
@@ -116,7 +117,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Post_Navigation' ) ) {
 					'label'       => __( 'Previous label', 'emcp-tools' ),
 					'type'        => \Elementor\Controls_Manager::TEXT,
 					'default'     => __( 'Previous', 'emcp-tools' ),
-					'condition'   => array( 'show_label' => 'yes' ),
+					'condition'   => array( self::STR_SHOW_LABEL => 'yes' ),
 				)
 			);
 			$this->add_control(
@@ -125,7 +126,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Post_Navigation' ) ) {
 					'label'     => __( 'Next label', 'emcp-tools' ),
 					'type'      => \Elementor\Controls_Manager::TEXT,
 					'default'   => __( 'Next', 'emcp-tools' ),
-					'condition' => array( 'show_label' => 'yes' ),
+					'condition' => array( self::STR_SHOW_LABEL => 'yes' ),
 				)
 			);
 			$this->emcp_toggle( 'in_same_term', __( 'Stay in the same term', 'emcp-tools' ), '' );

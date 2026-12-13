@@ -22,7 +22,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Search_Index {
 
-	const DB_VERSION        = 1;
+	private const STR_OBJECT_TYPE = 'object_type';
+    private const STR_GLOBAL_COLOR = 'global_color';
+    private const STR_GLOBAL_FONT = 'global_font';
+    const DB_VERSION        = 1;
 	const DB_VERSION_OPTION = 'emcp_tools_search_index_db_version';
 	const OBJECT_TYPES      = array( 'page', 'template', 'widget', 'global_color', 'global_font', 'global_class' );
 
@@ -106,7 +109,7 @@ class EMCP_Tools_Search_Index {
 		$wpdb->replace(
 			self::table(),
 			array(
-				'object_type' => $object_type,
+				self::STR_OBJECT_TYPE => $object_type,
 				'object_id'   => $object_id,
 				'title'       => $title,
 				'content'     => $content,
@@ -126,7 +129,7 @@ class EMCP_Tools_Search_Index {
 	 */
 	public static function remove( string $object_type, string $object_id ): void {
 		global $wpdb;
-		$wpdb->delete( self::table(), array( 'object_type' => $object_type, 'object_id' => $object_id ), array( '%s', '%s' ) );
+		$wpdb->delete( self::table(), array( self::STR_OBJECT_TYPE => $object_type, 'object_id' => $object_id ), array( '%s', '%s' ) );
 	}
 
 	/**
@@ -159,7 +162,7 @@ class EMCP_Tools_Search_Index {
 				}
 			}
 			$docs[] = array(
-				'object_type' => (string) ( $r['object_type'] ?? '' ),
+				self::STR_OBJECT_TYPE => (string) ( $r[self::STR_OBJECT_TYPE] ?? '' ),
 				'object_id'   => (string) ( $r['object_id'] ?? '' ),
 				'title'       => (string) ( $r['title'] ?? '' ),
 				'content'     => (string) ( $r['content'] ?? '' ),
@@ -191,9 +194,9 @@ class EMCP_Tools_Search_Index {
 			self::clear_type( 'template' );
 			$counts['template'] = self::index_templates();
 		}
-		if ( $all || array_intersect( array( 'global_color', 'global_font', 'global_class' ), $types ) ) {
-			self::clear_type( 'global_color' );
-			self::clear_type( 'global_font' );
+		if ( $all || array_intersect( array( self::STR_GLOBAL_COLOR, self::STR_GLOBAL_FONT, 'global_class' ), $types ) ) {
+			self::clear_type( self::STR_GLOBAL_COLOR );
+			self::clear_type( self::STR_GLOBAL_FONT );
 			self::clear_type( 'global_class' );
 			$counts['globals'] = self::index_globals();
 		}
@@ -218,7 +221,7 @@ class EMCP_Tools_Search_Index {
 	private static function index_widgets(): int {
 		$n = 0;
 		foreach ( self::widget_documents() as $d ) {
-			self::upsert( $d['object_type'], $d['object_id'], $d['title'], $d['content'], $d['meta'] ?? array() );
+			self::upsert( $d[self::STR_OBJECT_TYPE], $d['object_id'], $d['title'], $d['content'], $d['meta'] ?? array() );
 			++$n;
 		}
 		return $n;
@@ -306,7 +309,7 @@ class EMCP_Tools_Search_Index {
 				}
 				$title = (string) ( $c['title'] ?? $c['_id'] );
 				$color = (string) ( $c['color'] ?? '' );
-				self::upsert( 'global_color', (string) $c['_id'], $title, trim( $title . ' ' . $color . ' color ' . $c['_id'] ), array( 'value' => $color ) );
+				self::upsert( self::STR_GLOBAL_COLOR, (string) $c['_id'], $title, trim( $title . ' ' . $color . ' color ' . $c['_id'] ), array( 'value' => $color ) );
 				++$n;
 			}
 		}
@@ -317,7 +320,7 @@ class EMCP_Tools_Search_Index {
 				}
 				$title = (string) ( $f['title'] ?? $f['_id'] );
 				$font  = (string) ( $f['typography_font_family'] ?? '' );
-				self::upsert( 'global_font', (string) $f['_id'], $title, trim( $title . ' ' . $font . ' typography font ' . $f['_id'] ), array( 'font' => $font ) );
+				self::upsert( self::STR_GLOBAL_FONT, (string) $f['_id'], $title, trim( $title . ' ' . $font . ' typography font ' . $f['_id'] ), array( 'font' => $font ) );
 				++$n;
 			}
 		}
@@ -362,7 +365,13 @@ class EMCP_Tools_Search_Index {
 				self::index_globals();
 				return;
 			}
-			$ptype = $post && isset( $post->post_type ) ? $post->post_type : ( function_exists( 'get_post_type' ) ? get_post_type( $post_id ) : '' );
+			if ($post && isset( $post->post_type )) {
+                $ptype = $post->post_type;
+            } elseif (function_exists( 'get_post_type' )) {
+                $ptype = get_post_type( $post_id );
+            } else {
+                $ptype = '';
+            }
 			if ( 'elementor_library' === $ptype ) {
 				self::index_post_ids( array( $post_id ), 'template' );
 			} elseif ( in_array( $ptype, array( 'page', 'post' ), true ) && 'builder' === get_post_meta( $post_id, '_elementor_edit_mode', true ) ) {
@@ -463,7 +472,7 @@ class EMCP_Tools_Search_Index {
 				$params,
 			) ) );
 			$docs[]   = array(
-				'object_type' => 'widget',
+				self::STR_OBJECT_TYPE => 'widget',
 				'object_id'   => (string) $type,
 				'title'       => (string) ( $e['title'] ?? $type ),
 				'content'     => $content,

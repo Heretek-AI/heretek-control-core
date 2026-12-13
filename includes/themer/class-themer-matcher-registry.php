@@ -21,7 +21,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Themer_Matcher_Registry {
 
-	/** @var array<string,array{specificity:int,callback:callable}> */
+	private const STR_SPECIFICITY = 'specificity';
+    /** @var array<string,array{specificity:int,callback:callable}> */
 	private $matchers = array();
 
 	/**
@@ -52,44 +53,44 @@ class EMCP_Tools_Themer_Matcher_Registry {
 	private function free_matchers(): array {
 		return array(
 			'entire-site'       => array(
-				'specificity' => 0,
+				self::STR_SPECIFICITY => 0,
 				'callback'    => static function ( array $rule, array $ctx ): bool {
 					return true;
 				},
 			),
 			'all-singular'      => array(
-				'specificity' => 10,
+				self::STR_SPECIFICITY => 10,
 				'callback'    => static function ( array $rule, array $ctx ): bool {
 					return ! empty( $ctx['is_singular'] );
 				},
 			),
 			'all-archives'      => array(
-				'specificity' => 10,
+				self::STR_SPECIFICITY => 10,
 				'callback'    => static function ( array $rule, array $ctx ): bool {
 					return ! empty( $ctx['is_archive'] ) || ! empty( $ctx['is_post_type_archive'] )
 						|| ! empty( $ctx['is_author'] ) || ! empty( $ctx['is_date'] ) || ! empty( $ctx['is_home'] );
 				},
 			),
 			'front-page'        => array(
-				'specificity' => 20,
+				self::STR_SPECIFICITY => 20,
 				'callback'    => static function ( array $rule, array $ctx ): bool {
 					return ! empty( $ctx['is_front_page'] );
 				},
 			),
 			'post-type'         => array(
-				'specificity' => 20,
+				self::STR_SPECIFICITY => 20,
 				'callback'    => static function ( array $rule, array $ctx ): bool {
 					return ! empty( $ctx['is_singular'] ) && ( $ctx['post_type'] ?? '' ) === self::param( $rule );
 				},
 			),
 			'post-type-archive' => array(
-				'specificity' => 20,
+				self::STR_SPECIFICITY => 20,
 				'callback'    => static function ( array $rule, array $ctx ): bool {
 					return ! empty( $ctx['is_post_type_archive'] ) && ( $ctx['queried_post_type'] ?? '' ) === self::param( $rule );
 				},
 			),
 			'tax-archive'       => array(
-				'specificity' => 20,
+				self::STR_SPECIFICITY => 20,
 				'callback'    => static function ( array $rule, array $ctx ): bool {
 					return ( $ctx['queried_taxonomy'] ?? '' ) === self::param( $rule );
 				},
@@ -155,6 +156,6 @@ class EMCP_Tools_Themer_Matcher_Registry {
 	 */
 	public function specificity( array $rule ): int {
 		$key = self::key( $rule );
-		return isset( $this->matchers[ $key ] ) ? (int) $this->matchers[ $key ]['specificity'] : 0;
+		return isset( $this->matchers[ $key ] ) ? (int) $this->matchers[ $key ][self::STR_SPECIFICITY] : 0;
 	}
 }

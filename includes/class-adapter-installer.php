@@ -26,7 +26,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class EMCP_Tools_Adapter_Installer {
 
-	/** admin-post action and nonce action. */
+	private const STR_ADMIN_POST_PHP = 'admin-post.php';
+    private const STR_DISMISSIBLE = 'dismissible';
+    /** admin-post action and nonce action. */
 	const ACTION = 'emcp_tools_install_mcp_adapter';
 
 	/** Query arg carrying the outcome back to the screen the admin came from. */
@@ -83,7 +85,7 @@ final class EMCP_Tools_Adapter_Installer {
 
 	/** The one-click URL (nonce-protected admin-post GET). */
 	public static function action_url(): string {
-		$network = self::network_wide() ? network_admin_url( 'admin-post.php' ) : admin_url( 'admin-post.php' );
+		$network = self::network_wide() ? network_admin_url( self::STR_ADMIN_POST_PHP ) : admin_url( self::STR_ADMIN_POST_PHP );
 		return wp_nonce_url( add_query_arg( 'action', self::ACTION, $network ), self::ACTION );
 	}
 
@@ -129,12 +131,12 @@ final class EMCP_Tools_Adapter_Installer {
 		)[ $state ] ?? '';
 		if ( ! $loaded ) {
 			$message = __( 'EMCP Tools needs the free MCP Adapter plugin from WordPress.org for its MCP server. Until it is active, AI clients cannot connect to this site.', 'emcp-tools' );
-			return array( 'type' => 'error', 'message' => $message, 'button' => $button, 'dismissible' => false );
+			return array( 'type' => 'error', 'message' => $message, 'button' => $button, self::STR_DISMISSIBLE => false );
 		}
 		if ( 'old' === $state ) {
 			/* translators: 1: installed version, 2: minimum version. */
 			$message = sprintf( __( 'The MCP Adapter plugin is version %1$s; EMCP Tools uses it from version %2$s. Until it is updated, EMCP Tools keeps using its own copy, and your AI connections keep working.', 'emcp-tools' ), (string) $status['version'], EMCP_Tools_Adapter_Bootstrap::MIN_VERSION );
-			return array( 'type' => 'warning', 'message' => $message, 'button' => $button, 'dismissible' => true );
+			return array( 'type' => 'warning', 'message' => $message, 'button' => $button, self::STR_DISMISSIBLE => true );
 		}
 		if ( '' === (string) ( $status['plugin'] ?? '' ) ) {
 			// EMCP's own copy serves, a permanent fallback: nothing to ask of the admin.
@@ -142,7 +144,7 @@ final class EMCP_Tools_Adapter_Installer {
 		}
 		/* translators: %s: plugin folder of the copy in use. */
 		$message = sprintf( __( 'Your AI connections work, using the copy of MCP Adapter that %s bundles. You can install the official MCP Adapter plugin from WordPress.org instead.', 'emcp-tools' ), (string) $status['plugin'] );
-		return array( 'type' => 'info', 'message' => $message, 'button' => $button, 'dismissible' => true );
+		return array( 'type' => 'info', 'message' => $message, 'button' => $button, self::STR_DISMISSIBLE => true );
 	}
 
 	/**
@@ -178,7 +180,7 @@ final class EMCP_Tools_Adapter_Installer {
 
 	/** The "Not now" URL. */
 	public static function dismiss_url(): string {
-		return wp_nonce_url( add_query_arg( 'action', self::DISMISS_ACTION, self_admin_url( 'admin-post.php' ) ), self::DISMISS_ACTION );
+		return wp_nonce_url( add_query_arg( 'action', self::DISMISS_ACTION, self_admin_url( self::STR_ADMIN_POST_PHP ) ), self::DISMISS_ACTION );
 	}
 
 	/** admin-post "Not now": remember the dismissed state for this user. */
@@ -198,7 +200,7 @@ final class EMCP_Tools_Adapter_Installer {
 			if ( self::on_frame() ) {
 				self::frame_notice( 'success', $done, '', '', '', '' );
 			} else {
-				wp_admin_notice( esc_html( $done ), array( 'type' => 'success', 'dismissible' => true ) );
+				wp_admin_notice( esc_html( $done ), array( 'type' => 'success', self::STR_DISMISSIBLE => true ) );
 			}
 			return;
 		}
@@ -208,7 +210,7 @@ final class EMCP_Tools_Adapter_Installer {
 		if ( null === $banner || ! self::can( (string) $status['state'] ) ) {
 			return;
 		}
-		if ( $banner['dismissible'] && '' === $result && self::signature( $status ) === (string) get_user_meta( get_current_user_id(), self::DISMISSED_META, true ) ) {
+		if ( $banner[self::STR_DISMISSIBLE] && '' === $result && self::signature( $status ) === (string) get_user_meta( get_current_user_id(), self::DISMISSED_META, true ) ) {
 			return;
 		}
 
@@ -218,7 +220,7 @@ final class EMCP_Tools_Adapter_Installer {
 			delete_transient( self::error_key() );
 		}
 
-		$dismiss = $banner['dismissible'] ? self::dismiss_url() : '';
+		$dismiss = $banner[self::STR_DISMISSIBLE] ? self::dismiss_url() : '';
 		if ( self::on_frame() ) {
 			self::frame_notice( $banner['type'], $banner['message'], $error, $banner['button'], self::action_url(), $dismiss );
 			return;
@@ -299,7 +301,13 @@ final class EMCP_Tools_Adapter_Installer {
 			set_transient( self::error_key(), $result->get_error_message(), 10 * MINUTE_IN_SECONDS );
 		}
 		$back = wp_get_referer();
-		$back = $back ? $back : ( self::network_wide() ? network_admin_url( 'plugins.php' ) : admin_url( 'plugins.php' ) );
+		if ($back) {
+            $back = $back;
+        } elseif (self::network_wide()) {
+            $back = network_admin_url( 'plugins.php' );
+        } else {
+            $back = admin_url( 'plugins.php' );
+        }
 		wp_safe_redirect( add_query_arg( self::RESULT_ARG, is_wp_error( $result ) ? 'failed' : 'activated', $back ) );
 		exit;
 	}

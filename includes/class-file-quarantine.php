@@ -28,7 +28,16 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_File_Quarantine {
 
-	const DIR_NAME         = 'emcp-quarantine';
+	private const STR_OUTSIDE_ROOT = 'outside_root';
+    private const STR_PATH_IS_OUTSIDE_THE_WORDPRESS_IN = 'Path is outside the WordPress installation.';
+    private const STR_ORIGINAL_PATH = 'original_path';
+    private const STR_USER_LOGIN = 'user_login';
+    private const STR_NEUTRALIZED = 'neutralized';
+    private const STR_CONTENT_DIR = 'content_dir';
+    private const STR_PLUGIN_DIR = 'plugin_dir';
+    private const STR_FORCE_COPY = 'force_copy';
+    private const STR_OUTSIDE_OK = 'outside_ok';
+    const DIR_NAME         = 'emcp-quarantine';
 	const ROLLBACK_TYPE    = 'file-quarantine';
 	const LOCATION_OUTSIDE = 'outside-web-root';
 	const LOCATION_CONTENT = 'wp-content';
@@ -96,7 +105,7 @@ class EMCP_Tools_File_Quarantine {
 		if ( '' !== $root && self::is_within( $path, $root ) ) {
 			$path = (string) substr( $path, strlen( $root ) );
 		} elseif ( 1 === preg_match( '#^(/|[A-Za-z]:)#', $path ) ) {
-			return new \WP_Error( 'outside_root', __( 'Path is outside the WordPress installation.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_OUTSIDE_ROOT, __( self::STR_PATH_IS_OUTSIDE_THE_WORDPRESS_IN, 'emcp-tools' ) );
 		}
 		$parts = array();
 		foreach ( explode( '/', $path ) as $segment ) {
@@ -104,7 +113,7 @@ class EMCP_Tools_File_Quarantine {
 				continue;
 			}
 			if ( '..' === $segment ) {
-				return new \WP_Error( 'outside_root', __( 'Path is outside the WordPress installation.', 'emcp-tools' ) );
+				return new \WP_Error( self::STR_OUTSIDE_ROOT, __( self::STR_PATH_IS_OUTSIDE_THE_WORDPRESS_IN, 'emcp-tools' ) );
 			}
 			$parts[] = $segment;
 		}
@@ -235,7 +244,7 @@ class EMCP_Tools_File_Quarantine {
 		$is_dir = 'dir' === ( $f['type'] ?? '' );
 		return array(
 			'id'            => (string) ( $f['id'] ?? '' ),
-			'original_path' => (string) ( $f['original_path'] ?? '' ),
+			self::STR_ORIGINAL_PATH => (string) ( $f[self::STR_ORIGINAL_PATH] ?? '' ),
 			'type'          => $is_dir ? 'dir' : 'file',
 			'size'          => (int) ( $f['size'] ?? 0 ),
 			'files'         => $is_dir ? (int) ( $f['files'] ?? 0 ) : 1,
@@ -246,7 +255,7 @@ class EMCP_Tools_File_Quarantine {
 			'reason'        => self::clean_reason( (string) ( $f['reason'] ?? '' ) ),
 			'user'          => array(
 				'id'    => (int) ( $f['user_id'] ?? 0 ),
-				'login' => (string) ( $f['user_login'] ?? '' ),
+				'login' => (string) ( $f[self::STR_USER_LOGIN] ?? '' ),
 			),
 			'time'          => gmdate( 'c', (int) ( $f['time'] ?? 0 ) ),
 			'location'      => (string) ( $f['location'] ?? '' ),
@@ -254,7 +263,7 @@ class EMCP_Tools_File_Quarantine {
 			'status'        => self::STATUS_HELD,
 			'change_id'     => (string) ( $f['change_id'] ?? '' ),
 			'restored_at'   => null,
-			'neutralized'   => ! empty( $f['neutralized'] ),
+			self::STR_NEUTRALIZED   => ! empty( $f[self::STR_NEUTRALIZED] ),
 		);
 	}
 
@@ -270,8 +279,8 @@ class EMCP_Tools_File_Quarantine {
 		if ( ! is_array( $data ) || ! self::is_valid_id( (string) ( $data['id'] ?? '' ) ) ) {
 			return null;
 		}
-		$rel = self::normalize_relative( (string) ( $data['original_path'] ?? '' ) );
-		if ( is_wp_error( $rel ) || '' === $rel || $rel !== $data['original_path'] ) {
+		$rel = self::normalize_relative( (string) ( $data[self::STR_ORIGINAL_PATH] ?? '' ) );
+		if ( is_wp_error( $rel ) || '' === $rel || $rel !== $data[self::STR_ORIGINAL_PATH] ) {
 			return null;
 		}
 		return $data;
@@ -320,19 +329,19 @@ class EMCP_Tools_File_Quarantine {
 		$root = rtrim( self::slash( (string) realpath( $ctx['root'] ?? ABSPATH ) ), '/' );
 		$out  = array_merge(
 			array(
-				'content_dir' => defined( 'WP_CONTENT_DIR' ) ? WP_CONTENT_DIR : $root . '/wp-content',
-				'plugin_dir'  => defined( 'EMCP_TOOLS_DIR' ) ? EMCP_TOOLS_DIR : '',
+				self::STR_CONTENT_DIR => defined( 'WP_CONTENT_DIR' ) ? WP_CONTENT_DIR : $root . '/wp-content',
+				self::STR_PLUGIN_DIR  => defined( 'EMCP_TOOLS_DIR' ) ? EMCP_TOOLS_DIR : '',
 				'user_id'     => function_exists( 'get_current_user_id' ) ? (int) get_current_user_id() : 0,
-				'user_login'  => function_exists( 'wp_get_current_user' ) ? (string) wp_get_current_user()->user_login : '',
+				self::STR_USER_LOGIN  => function_exists( 'wp_get_current_user' ) ? (string) wp_get_current_user()->user_login : '',
 				'now'         => time(),
-				'force_copy'  => false,
+				self::STR_FORCE_COPY  => false,
 			),
 			$ctx
 		);
 		$out['root']        = $root;
-		$out['content_dir'] = rtrim( self::slash( (string) $out['content_dir'] ), '/' );
-		if ( ! isset( $out['outside_ok'] ) ) {
-			$out['outside_ok'] = self::outside_writable( $root );
+		$out[self::STR_CONTENT_DIR] = rtrim( self::slash( (string) $out[self::STR_CONTENT_DIR] ), '/' );
+		if ( ! isset( $out[self::STR_OUTSIDE_OK] ) ) {
+			$out[self::STR_OUTSIDE_OK] = self::outside_writable( $root );
 		}
 		return $out;
 	}
@@ -451,7 +460,7 @@ class EMCP_Tools_File_Quarantine {
 	 * @param array  $manifest Manifest.
 	 */
 	private static function on_disk( string $stored, array $manifest ): string {
-		return ! empty( $manifest['neutralized'] ) && 'dir' !== ( $manifest['type'] ?? '' ) ? $stored . self::SUFFIX : $stored;
+		return ! empty( $manifest[self::STR_NEUTRALIZED] ) && 'dir' !== ( $manifest['type'] ?? '' ) ? $stored . self::SUFFIX : $stored;
 	}
 
 	// ---- Quarantine ----------------------------------------------------
@@ -486,14 +495,14 @@ class EMCP_Tools_File_Quarantine {
 		if ( ! wp_mkdir_p( dirname( $dest ) ) ) {
 			return new \WP_Error( 'mkdir_failed', __( 'Could not create the quarantine folder.', 'emcp-tools' ) );
 		}
-		$moved = EMCP_Tools_File_Mover::move( $source['abs'], $dest, ! empty( $ctx['force_copy'] ) );
+		$moved = EMCP_Tools_File_Mover::move( $source['abs'], $dest, ! empty( $ctx[self::STR_FORCE_COPY] ) );
 		if ( is_wp_error( $moved ) ) {
 			EMCP_Tools_File_Mover::prune_empty( dirname( $dest ), $base['dir'] );
 			return $moved;
 		}
 		$neutral = self::neutralize( $dest );
 		if ( is_wp_error( $neutral ) ) {
-			EMCP_Tools_File_Mover::move( $dest, $source['abs'], ! empty( $ctx['force_copy'] ) );
+			EMCP_Tools_File_Mover::move( $dest, $source['abs'], ! empty( $ctx[self::STR_FORCE_COPY] ) );
 			EMCP_Tools_File_Mover::prune_empty( dirname( $dest ), $base['dir'] );
 			return $neutral;
 		}
@@ -501,12 +510,12 @@ class EMCP_Tools_File_Quarantine {
 			array_merge(
 				$stats,
 				array(
-					'neutralized'   => true,
+					self::STR_NEUTRALIZED   => true,
 					'id'            => $id,
-					'original_path' => $source['rel'],
+					self::STR_ORIGINAL_PATH => $source['rel'],
 					'reason'        => $reason,
 					'user_id'       => $ctx['user_id'],
-					'user_login'    => $ctx['user_login'],
+					self::STR_USER_LOGIN    => $ctx[self::STR_USER_LOGIN],
 					'time'          => $ctx['now'],
 					'location'      => $base['location'],
 					'method'        => $moved['method'],
@@ -515,7 +524,7 @@ class EMCP_Tools_File_Quarantine {
 		);
 		if ( ! self::write_manifest( $base['dir'], $manifest ) ) {
 			self::revive( $dest );
-			EMCP_Tools_File_Mover::move( $dest, $source['abs'], ! empty( $ctx['force_copy'] ) );
+			EMCP_Tools_File_Mover::move( $dest, $source['abs'], ! empty( $ctx[self::STR_FORCE_COPY] ) );
 			EMCP_Tools_File_Mover::prune_empty( dirname( $dest ), $base['dir'] );
 			return new \WP_Error( 'manifest_failed', __( 'Could not write the quarantine manifest, so the file was put back.', 'emcp-tools' ) );
 		}
@@ -542,8 +551,8 @@ class EMCP_Tools_File_Quarantine {
 		if ( is_wp_error( $rel ) ) {
 			return $rel;
 		}
-		$content_rel = self::relative( $ctx['content_dir'], $root );
-		$plugin_rel  = '' === (string) $ctx['plugin_dir'] ? '' : self::relative( (string) realpath( $ctx['plugin_dir'] ), $root );
+		$content_rel = self::relative( $ctx[self::STR_CONTENT_DIR], $root );
+		$plugin_rel  = '' === (string) $ctx[self::STR_PLUGIN_DIR] ? '' : self::relative( (string) realpath( $ctx[self::STR_PLUGIN_DIR] ), $root );
 		$refused     = self::refusal( $rel, $content_rel, $plugin_rel );
 		if ( $refused ) {
 			return $refused;
@@ -554,7 +563,7 @@ class EMCP_Tools_File_Quarantine {
 		}
 		$parent = realpath( dirname( $lexical ) );
 		if ( false === $parent || ! self::is_within( self::slash( $parent ), $root ) ) {
-			return new \WP_Error( 'outside_root', __( 'Path is outside the WordPress installation.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_OUTSIDE_ROOT, __( self::STR_PATH_IS_OUTSIDE_THE_WORDPRESS_IN, 'emcp-tools' ) );
 		}
 		if ( is_link( $lexical ) ) {
 			$target = realpath( $lexical );
@@ -568,7 +577,7 @@ class EMCP_Tools_File_Quarantine {
 		if ( $refused ) {
 			return $refused;
 		}
-		foreach ( self::candidate_bases( $root, $ctx['content_dir'] ) as $base ) {
+		foreach ( self::candidate_bases( $root, $ctx[self::STR_CONTENT_DIR] ) as $base ) {
 			if ( self::is_within( $abs, $base['dir'] ) ) {
 				return new \WP_Error( 'protected_quarantine', __( 'The quarantine folder itself cannot be quarantined.', 'emcp-tools' ) );
 			}
@@ -654,8 +663,8 @@ class EMCP_Tools_File_Quarantine {
 			return $found;
 		}
 		$manifest = $found['manifest'];
-		$rel      = $manifest['original_path'];
-		$refused  = self::refusal( $rel, self::relative( $ctx['content_dir'], $ctx['root'] ) );
+		$rel      = $manifest[self::STR_ORIGINAL_PATH];
+		$refused  = self::refusal( $rel, self::relative( $ctx[self::STR_CONTENT_DIR], $ctx['root'] ) );
 		if ( $refused ) {
 			return $refused;
 		}
@@ -673,7 +682,7 @@ class EMCP_Tools_File_Quarantine {
 		if ( is_wp_error( $replaced ) ) {
 			return $replaced;
 		}
-		if ( ! empty( $manifest['neutralized'] ) ) {
+		if ( ! empty( $manifest[self::STR_NEUTRALIZED] ) ) {
 			$revived = self::revive( $stored );
 			if ( is_wp_error( $revived ) ) {
 				if ( is_string( $replaced ) ) {
@@ -683,9 +692,9 @@ class EMCP_Tools_File_Quarantine {
 			}
 		}
 		$integrity = self::integrity( $manifest, $stored );
-		$moved     = EMCP_Tools_File_Mover::move( $stored, $target, ! empty( $ctx['force_copy'] ) );
+		$moved     = EMCP_Tools_File_Mover::move( $stored, $target, ! empty( $ctx[self::STR_FORCE_COPY] ) );
 		if ( is_wp_error( $moved ) ) {
-			if ( ! empty( $manifest['neutralized'] ) ) {
+			if ( ! empty( $manifest[self::STR_NEUTRALIZED] ) ) {
 				self::neutralize( $stored );
 			}
 			if ( is_string( $replaced ) ) {
@@ -740,7 +749,7 @@ class EMCP_Tools_File_Quarantine {
 		if ( ! self::is_valid_id( $id ) ) {
 			return new \WP_Error( 'invalid_id', __( 'Invalid quarantine id. Use an id from list-quarantine.', 'emcp-tools' ) );
 		}
-		foreach ( self::candidate_bases( $ctx['root'], $ctx['content_dir'] ) as $base ) {
+		foreach ( self::candidate_bases( $ctx['root'], $ctx[self::STR_CONTENT_DIR] ) as $base ) {
 			$file = self::manifest_path( $base['dir'], $id );
 			if ( ! is_file( $file ) ) {
 				continue;
@@ -773,14 +782,14 @@ class EMCP_Tools_File_Quarantine {
 		}
 		$real = realpath( $probe );
 		if ( false === $real || ! self::is_within( self::slash( $real ), $root ) ) {
-			return new \WP_Error( 'outside_root', __( 'The original folder now leads outside the WordPress installation.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_OUTSIDE_ROOT, __( 'The original folder now leads outside the WordPress installation.', 'emcp-tools' ) );
 		}
 		if ( ! wp_mkdir_p( $dir ) ) {
 			return new \WP_Error( 'mkdir_failed', __( 'Could not recreate the original folder.', 'emcp-tools' ) );
 		}
 		$real = realpath( $dir );
 		if ( false === $real || ! self::is_within( self::slash( $real ), $root ) ) {
-			return new \WP_Error( 'outside_root', __( 'The original folder now leads outside the WordPress installation.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_OUTSIDE_ROOT, __( 'The original folder now leads outside the WordPress installation.', 'emcp-tools' ) );
 		}
 		return rtrim( self::slash( $real ), '/' );
 	}
@@ -838,7 +847,7 @@ class EMCP_Tools_File_Quarantine {
 		if ( '' === $ctx['root'] ) {
 			return $out;
 		}
-		foreach ( self::candidate_bases( $ctx['root'], $ctx['content_dir'] ) as $base ) {
+		foreach ( self::candidate_bases( $ctx['root'], $ctx[self::STR_CONTENT_DIR] ) as $base ) {
 			$files = is_dir( $base['dir'] ) ? glob( $base['dir'] . '/*.json' ) : array();
 			foreach ( (array) $files as $file ) {
 				$manifest = self::parse_manifest( (string) file_get_contents( $file ) );
@@ -883,9 +892,9 @@ class EMCP_Tools_File_Quarantine {
 	 * @return array|\WP_Error { dir, location }
 	 */
 	private static function prepare_base( array $ctx ) {
-		$order = $ctx['outside_ok'] ? array( true, false ) : array( false );
+		$order = $ctx[self::STR_OUTSIDE_OK] ? array( true, false ) : array( false );
 		foreach ( $order as $outside ) {
-			$base = self::choose_base( $ctx['root'], $ctx['content_dir'], $outside );
+			$base = self::choose_base( $ctx['root'], $ctx[self::STR_CONTENT_DIR], $outside );
 			if ( self::protect_dir( $base['dir'] ) ) {
 				return $base;
 			}
@@ -910,10 +919,8 @@ class EMCP_Tools_File_Quarantine {
 		if ( ! is_file( $dir . '/index.php' ) && false === @file_put_contents( $dir . '/index.php', "<?php\n// Silence is golden.\n" ) ) { // phpcs:ignore
 			return false;
 		}
-		if ( ! is_file( $dir . '/web.config' ) && false === @file_put_contents( $dir . '/web.config', self::web_config_rules() ) ) { // phpcs:ignore
-			return false;
-		}
-		return true;
+		return ! ( ! is_file( $dir . '/web.config' ) && false === @file_put_contents( $dir . '/web.config', self::web_config_rules() ) )  // phpcs:ignore
+;
 	}
 
 	/**

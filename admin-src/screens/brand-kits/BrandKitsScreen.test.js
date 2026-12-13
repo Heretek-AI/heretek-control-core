@@ -11,8 +11,8 @@ const kit = ( slug, applied = false ) => ( {
 	category: 'corporate',
 	categoryLabel: 'Corporate & Tech',
 	title: slug
-		.replace( /-/g, ' ' )
-		.replace( /\b\w/g, ( c ) => c.toUpperCase() ),
+		.replaceAll( '-', ' ' )
+		.replaceAll( /\b\w/g, ( c ) => c.toUpperCase() ),
 	description: 'A kit.',
 	swatches: [ '#1e3a5f', '#334155', '#1f2937', '#2563eb' ],
 	headingFont: 'Source Sans 3',

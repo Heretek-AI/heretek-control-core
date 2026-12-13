@@ -28,7 +28,29 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_A11y_Abilities {
 
-	/**
+	private const STR_DESCRIPTION = 'description';
+    private const STR_EXECUTE_CALLBACK = 'execute_callback';
+    private const STR_PERMISSION_CALLBACK = 'permission_callback';
+    private const STR_INPUT_SCHEMA = 'input_schema';
+    private const STR_PROPERTIES = 'properties';
+    private const STR_OUTPUT_SCHEMA = 'output_schema';
+    private const STR_ANNOTATIONS = 'annotations';
+    private const STR_DESTRUCTIVE = 'destructive';
+    private const STR_IDEMPOTENT = 'idempotent';
+    private const STR_SHOW_IN_REST = 'show_in_rest';
+    private const STR_NO_LICENSE = 'no_license';
+    private const STR_A_VALID_EMCP_TOOLS_PRO_LICENSE_I = 'A valid EMCP Tools Pro license is required.';
+    private const STR_MISSING_POST_ID = 'missing_post_id';
+    private const STR_A_VALID_POST_ID_IS_REQUIRED = 'A valid post_id is required.';
+    private const STR_NO_ELEMENTOR_DATA_FOUND_FOR_THIS = 'No Elementor data found for this page.';
+    private const STR_ELEMENT_ID = 'element_id';
+    private const STR_TARGET_RATIO = 'target_ratio';
+    private const STR_ATTACHMENT_ID = 'attachment_id';
+    private const STR_PROPOSED_ALT = 'proposed_alt';
+    private const STR_BACKGROUND = 'background';
+    private const STR_INCONCLUSIVE = 'inconclusive';
+    private const STR_FORM_FIELDS = 'form_fields';
+    /**
 	 * Data access layer.
 	 *
 	 * @var EMCP_Tools_Data
@@ -114,28 +136,28 @@ class EMCP_Tools_A11y_Abilities {
 			'emcp-tools/audit-page-a11y',
 			array(
 				'label'               => __( 'Audit Page Accessibility', 'emcp-tools' ),
-				'description'         => __( 'Audits a page for accessibility issues: color contrast (best-effort), missing image alt text, heading hierarchy, generic link text, and form-label coverage. Read-only; returns a scored WCAG-oriented report.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Audits a page for accessibility issues: color contrast (best-effort), missing image alt text, heading hierarchy, generic link text, and form-label coverage. Read-only; returns a scored WCAG-oriented report.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_audit_page_a11y' ),
-				'permission_callback' => array( $this, 'check_read_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_audit_page_a11y' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, 'check_read_permission' ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'post_id' => array( 'type' => 'integer', 'description' => __( 'The page/post ID to audit.', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'post_id' => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'The page/post ID to audit.', 'emcp-tools' ) ),
 					),
 					'required'   => array( 'post_id' ),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'score'   => array( 'type' => 'integer' ),
 						'checks'  => array( 'type' => 'array' ),
 						'summary' => array( 'type' => 'object' ),
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array( 'readonly' => true, 'destructive' => false, 'idempotent' => true ),
-					'show_in_rest' => true,
+					self::STR_ANNOTATIONS  => array( 'readonly' => true, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => true ),
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -147,18 +169,18 @@ class EMCP_Tools_A11y_Abilities {
 	 */
 	public function execute_audit_page_a11y( $input ) {
 		if ( ! $this->has_access() ) {
-			return new \WP_Error( 'no_license', __( 'A valid EMCP Tools Pro license is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_NO_LICENSE, __( self::STR_A_VALID_EMCP_TOOLS_PRO_LICENSE_I, 'emcp-tools' ) );
 		}
 		$post_id = isset( $input['post_id'] ) ? absint( $input['post_id'] ) : 0;
 		if ( $post_id <= 0 ) {
-			return new \WP_Error( 'missing_post_id', __( 'A valid post_id is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_POST_ID, __( self::STR_A_VALID_POST_ID_IS_REQUIRED, 'emcp-tools' ) );
 		}
 		$page = $this->data->get_page_data( $post_id );
 		if ( is_wp_error( $page ) ) {
 			return $page;
 		}
 		if ( ! is_array( $page ) ) {
-			return new \WP_Error( 'no_data', __( 'No Elementor data found for this page.', 'emcp-tools' ) );
+			return new \WP_Error( 'no_data', __( self::STR_NO_ELEMENTOR_DATA_FOUND_FOR_THIS, 'emcp-tools' ) );
 		}
 		$host = function_exists( 'home_url' ) ? (string) wp_parse_url( home_url(), PHP_URL_HOST ) : '';
 		$ex   = EMCP_Tools_Content_Extractor::extract( $page, $host );
@@ -174,23 +196,23 @@ class EMCP_Tools_A11y_Abilities {
 			'emcp-tools/fix-color-contrast',
 			array(
 				'label'               => __( 'Fix Color Contrast', 'emcp-tools' ),
-				'description'         => __( 'Proposes (and, with apply:true, writes) adjusted text colors so failing text/background pairs meet WCAG AA. Dry-run by default — returns the proposed changes without modifying the page unless apply is true. Reversible via Elementor revisions.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Proposes (and, with apply:true, writes) adjusted text colors so failing text/background pairs meet WCAG AA. Dry-run by default — returns the proposed changes without modifying the page unless apply is true. Reversible via Elementor revisions.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_fix_color_contrast' ),
-				'permission_callback' => array( $this, 'check_edit_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_fix_color_contrast' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, 'check_edit_permission' ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'post_id'      => array( 'type' => 'integer' ),
-						'element_id'   => array( 'type' => 'string', 'description' => __( 'Optional: only fix this element.', 'emcp-tools' ) ),
-						'target_ratio' => array( 'type' => 'number', 'description' => __( 'Target contrast ratio (default 4.5).', 'emcp-tools' ) ),
-						'apply'        => array( 'type' => 'boolean', 'description' => __( 'Write the changes. Defaults to false (dry-run preview).', 'emcp-tools' ) ),
+						self::STR_ELEMENT_ID   => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Optional: only fix this element.', 'emcp-tools' ) ),
+						self::STR_TARGET_RATIO => array( 'type' => 'number', self::STR_DESCRIPTION => __( 'Target contrast ratio (default 4.5).', 'emcp-tools' ) ),
+						'apply'        => array( 'type' => 'boolean', self::STR_DESCRIPTION => __( 'Write the changes. Defaults to false (dry-run preview).', 'emcp-tools' ) ),
 					),
 					'required'   => array( 'post_id' ),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'applied'  => array( 'type' => 'boolean' ),
 						'count'    => array( 'type' => 'integer' ),
 						'proposed' => array( 'type' => 'array' ),
@@ -198,8 +220,8 @@ class EMCP_Tools_A11y_Abilities {
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array( 'readonly' => false, 'destructive' => true, 'idempotent' => true ),
-					'show_in_rest' => true,
+					self::STR_ANNOTATIONS  => array( 'readonly' => false, self::STR_DESTRUCTIVE => true, self::STR_IDEMPOTENT => true ),
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -211,24 +233,24 @@ class EMCP_Tools_A11y_Abilities {
 	 */
 	public function execute_fix_color_contrast( $input ) {
 		if ( ! $this->has_access() ) {
-			return new \WP_Error( 'no_license', __( 'A valid EMCP Tools Pro license is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_NO_LICENSE, __( self::STR_A_VALID_EMCP_TOOLS_PRO_LICENSE_I, 'emcp-tools' ) );
 		}
 		$post_id = isset( $input['post_id'] ) ? absint( $input['post_id'] ) : 0;
 		if ( $post_id <= 0 ) {
-			return new \WP_Error( 'missing_post_id', __( 'A valid post_id is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_POST_ID, __( self::STR_A_VALID_POST_ID_IS_REQUIRED, 'emcp-tools' ) );
 		}
 		$page = $this->data->get_page_data( $post_id );
 		if ( is_wp_error( $page ) ) {
 			return $page;
 		}
 		if ( ! is_array( $page ) ) {
-			return new \WP_Error( 'no_data', __( 'No Elementor data found for this page.', 'emcp-tools' ) );
+			return new \WP_Error( 'no_data', __( self::STR_NO_ELEMENTOR_DATA_FOUND_FOR_THIS, 'emcp-tools' ) );
 		}
 
 		$host       = function_exists( 'home_url' ) ? (string) wp_parse_url( home_url(), PHP_URL_HOST ) : '';
 		$ex         = EMCP_Tools_Content_Extractor::extract( $page, $host );
-		$element_id = isset( $input['element_id'] ) ? sanitize_text_field( (string) $input['element_id'] ) : '';
-		$target     = isset( $input['target_ratio'] ) ? (float) $input['target_ratio'] : EMCP_Tools_Color_Contrast::AA_NORMAL;
+		$element_id = isset( $input[self::STR_ELEMENT_ID] ) ? sanitize_text_field( (string) $input[self::STR_ELEMENT_ID] ) : '';
+		$target     = isset( $input[self::STR_TARGET_RATIO] ) ? (float) $input[self::STR_TARGET_RATIO] : EMCP_Tools_Color_Contrast::AA_NORMAL;
 		$fixes      = self::propose_contrast_fixes( $ex, ( '' !== $element_id ) ? $element_id : null, $target );
 
 		if ( empty( $input['apply'] ) ) {
@@ -245,7 +267,7 @@ class EMCP_Tools_A11y_Abilities {
 			if ( '' === $f['color_key'] ) {
 				continue;
 			}
-			if ( $this->data->update_element_settings( $page, $f['element_id'], array( $f['color_key'] => $f['to'] ) ) ) {
+			if ( $this->data->update_element_settings( $page, $f[self::STR_ELEMENT_ID], array( $f['color_key'] => $f['to'] ) ) ) {
 				$applied++;
 			}
 		}
@@ -267,21 +289,21 @@ class EMCP_Tools_A11y_Abilities {
 			'emcp-tools/add-alt-text-from-context',
 			array(
 				'label'               => __( 'Add Alt Text from Context', 'emcp-tools' ),
-				'description'         => __( 'Proposes (and, with apply:true, writes) alt text for images that lack it, derived from the image filename, the nearest heading, or the page title. No AI call. Dry-run by default; writes to the media library alt + the image widget when applied.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Proposes (and, with apply:true, writes) alt text for images that lack it, derived from the image filename, the nearest heading, or the page title. No AI call. Dry-run by default; writes to the media library alt + the image widget when applied.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_add_alt_text' ),
-				'permission_callback' => array( $this, 'check_edit_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_add_alt_text' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, 'check_edit_permission' ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'post_id' => array( 'type' => 'integer' ),
-						'apply'   => array( 'type' => 'boolean', 'description' => __( 'Write the alt text. Defaults to false (dry-run preview).', 'emcp-tools' ) ),
+						'apply'   => array( 'type' => 'boolean', self::STR_DESCRIPTION => __( 'Write the alt text. Defaults to false (dry-run preview).', 'emcp-tools' ) ),
 					),
 					'required'   => array( 'post_id' ),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'applied'  => array( 'type' => 'boolean' ),
 						'count'    => array( 'type' => 'integer' ),
 						'proposed' => array( 'type' => 'array' ),
@@ -290,8 +312,8 @@ class EMCP_Tools_A11y_Abilities {
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array( 'readonly' => false, 'destructive' => true, 'idempotent' => true ),
-					'show_in_rest' => true,
+					self::STR_ANNOTATIONS  => array( 'readonly' => false, self::STR_DESTRUCTIVE => true, self::STR_IDEMPOTENT => true ),
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -303,18 +325,18 @@ class EMCP_Tools_A11y_Abilities {
 	 */
 	public function execute_add_alt_text( $input ) {
 		if ( ! $this->has_access() ) {
-			return new \WP_Error( 'no_license', __( 'A valid EMCP Tools Pro license is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_NO_LICENSE, __( self::STR_A_VALID_EMCP_TOOLS_PRO_LICENSE_I, 'emcp-tools' ) );
 		}
 		$post_id = isset( $input['post_id'] ) ? absint( $input['post_id'] ) : 0;
 		if ( $post_id <= 0 ) {
-			return new \WP_Error( 'missing_post_id', __( 'A valid post_id is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_POST_ID, __( self::STR_A_VALID_POST_ID_IS_REQUIRED, 'emcp-tools' ) );
 		}
 		$page = $this->data->get_page_data( $post_id );
 		if ( is_wp_error( $page ) ) {
 			return $page;
 		}
 		if ( ! is_array( $page ) ) {
-			return new \WP_Error( 'no_data', __( 'No Elementor data found for this page.', 'emcp-tools' ) );
+			return new \WP_Error( 'no_data', __( self::STR_NO_ELEMENTOR_DATA_FOUND_FOR_THIS, 'emcp-tools' ) );
 		}
 
 		$host      = function_exists( 'home_url' ) ? (string) wp_parse_url( home_url(), PHP_URL_HOST ) : '';
@@ -334,23 +356,23 @@ class EMCP_Tools_A11y_Abilities {
 		$skipped = array();
 		$dirty   = false;
 		foreach ( $proposals as $p ) {
-			if ( (int) $p['attachment_id'] > 0 ) {
+			if ( (int) $p[self::STR_ATTACHMENT_ID] > 0 ) {
 				if ( function_exists( 'update_post_meta' ) ) {
-					update_post_meta( (int) $p['attachment_id'], '_wp_attachment_image_alt', $p['proposed_alt'] );
+					update_post_meta( (int) $p[self::STR_ATTACHMENT_ID], '_wp_attachment_image_alt', $p[self::STR_PROPOSED_ALT] );
 				}
 				// Also set the widget-level alt so this specific image renders it.
-				$el    = $this->data->find_element_by_id( $page, $p['element_id'] );
+				$el    = $this->data->find_element_by_id( $page, $p[self::STR_ELEMENT_ID] );
 				$image = ( is_array( $el ) && isset( $el['settings']['image'] ) && is_array( $el['settings']['image'] ) ) ? $el['settings']['image'] : null;
 				if ( null !== $image ) {
-					$image['alt'] = $p['proposed_alt'];
-					if ( $this->data->update_element_settings( $page, $p['element_id'], array( 'image' => $image ) ) ) {
+					$image['alt'] = $p[self::STR_PROPOSED_ALT];
+					if ( $this->data->update_element_settings( $page, $p[self::STR_ELEMENT_ID], array( 'image' => $image ) ) ) {
 						$dirty = true;
 					}
 				}
 				$applied++;
 			} else {
 				// Raw <img> inside an HTML widget — can't be safely auto-written.
-				$skipped[] = $p['element_id'];
+				$skipped[] = $p[self::STR_ELEMENT_ID];
 			}
 		}
 		if ( $dirty ) {
@@ -384,7 +406,7 @@ class EMCP_Tools_A11y_Abilities {
 		$inconclusive = 0;
 		$worst = array();
 		foreach ( $ex['text_style_contexts'] as $ctx ) {
-			$bg = $ctx['background'] ?? null;
+			$bg = $ctx[self::STR_BACKGROUND] ?? null;
 			if ( null === $bg || '' === $bg ) {
 				$inconclusive++;
 				continue;
@@ -398,12 +420,12 @@ class EMCP_Tools_A11y_Abilities {
 				$pass++;
 			} else {
 				$fail++;
-				$worst[] = sprintf( '%s (%.2f:1)', $ctx['element_id'], $ratio );
+				$worst[] = sprintf( '%s (%.2f:1)', $ctx[self::STR_ELEMENT_ID], $ratio );
 			}
 		}
 		$total_ctx = $pass + $fail + $inconclusive;
 		if ( 0 === $total_ctx ) {
-			$contrast_status = 'inconclusive';
+			$contrast_status = self::STR_INCONCLUSIVE;
 			$contrast_detail = __( 'No resolvable text/background color pairs found (colors may use globals or theme defaults).', 'emcp-tools' );
 		} elseif ( $fail > 0 ) {
 			$contrast_status = 'fail';
@@ -423,7 +445,7 @@ class EMCP_Tools_A11y_Abilities {
 				$inconclusive
 			);
 		} else {
-			$contrast_status = 'inconclusive';
+			$contrast_status = self::STR_INCONCLUSIVE;
 			$contrast_detail = sprintf( /* translators: %d: count */ __( '%d color pair(s) inconclusive — background could not be resolved.', 'emcp-tools' ), $inconclusive );
 		}
 		$checks[] = self::check(
@@ -495,17 +517,17 @@ class EMCP_Tools_A11y_Abilities {
 
 		// --- Form label coverage --------------------------------------------
 		$unlabeled = 0;
-		foreach ( $ex['form_fields'] as $f ) {
+		foreach ( $ex[self::STR_FORM_FIELDS] as $f ) {
 			if ( '' === trim( (string) $f['label'] ) ) {
 				$unlabeled++;
 			}
 		}
-		if ( ! empty( $ex['form_fields'] ) ) {
+		if ( ! empty( $ex[self::STR_FORM_FIELDS] ) ) {
 			$checks[] = self::check(
 				'form_label_coverage',
 				__( 'Form label coverage', 'emcp-tools' ),
 				( 0 === $unlabeled ) ? 'pass' : 'fail',
-				sprintf( /* translators: 1: unlabeled, 2: total */ __( '%1$d of %2$d form fields have no label.', 'emcp-tools' ), $unlabeled, count( $ex['form_fields'] ) ),
+				sprintf( /* translators: 1: unlabeled, 2: total */ __( '%1$d of %2$d form fields have no label.', 'emcp-tools' ), $unlabeled, count( $ex[self::STR_FORM_FIELDS] ) ),
 				( 0 === $unlabeled ) ? '' : __( 'Give every form field a visible label.', 'emcp-tools' )
 			);
 		}
@@ -531,10 +553,10 @@ class EMCP_Tools_A11y_Abilities {
 	public static function propose_contrast_fixes( array $ex, ?string $element_id, float $target = EMCP_Tools_Color_Contrast::AA_NORMAL ): array {
 		$fixes = array();
 		foreach ( $ex['text_style_contexts'] as $ctx ) {
-			if ( null !== $element_id && ( $ctx['element_id'] ?? '' ) !== $element_id ) {
+			if ( null !== $element_id && ( $ctx[self::STR_ELEMENT_ID] ?? '' ) !== $element_id ) {
 				continue;
 			}
-			$bg = $ctx['background'] ?? null;
+			$bg = $ctx[self::STR_BACKGROUND] ?? null;
 			if ( null === $bg || '' === $bg ) {
 				continue; // Can't fix what we can't measure.
 			}
@@ -548,9 +570,9 @@ class EMCP_Tools_A11y_Abilities {
 			}
 			$new_ratio = EMCP_Tools_Color_Contrast::contrast_ratio( $suggest, (string) $bg );
 			$fixes[]   = array(
-				'element_id' => (string) $ctx['element_id'],
+				self::STR_ELEMENT_ID => (string) $ctx[self::STR_ELEMENT_ID],
 				'color_key'  => (string) ( $ctx['color_key'] ?? '' ),
-				'background' => (string) $bg,
+				self::STR_BACKGROUND => (string) $bg,
 				'from'       => (string) $ctx['color'],
 				'to'         => $suggest,
 				'old_ratio'  => round( (float) $ratio, 2 ),
@@ -588,12 +610,12 @@ class EMCP_Tools_A11y_Abilities {
 				continue; // Nothing to propose.
 			}
 			$out[] = array(
-				'element_id'    => (string) $img['element_id'],
-				'attachment_id' => (int) $img['attachment_id'],
+				self::STR_ELEMENT_ID    => (string) $img[self::STR_ELEMENT_ID],
+				self::STR_ATTACHMENT_ID => (int) $img[self::STR_ATTACHMENT_ID],
 				'url'           => (string) $img['url'],
-				'proposed_alt'  => $alt,
+				self::STR_PROPOSED_ALT  => $alt,
 				'source'        => $source,
-				'writable'      => ( (int) $img['attachment_id'] > 0 ),
+				'writable'      => ( (int) $img[self::STR_ATTACHMENT_ID] > 0 ),
 			);
 		}
 		return $out;
@@ -669,7 +691,7 @@ class EMCP_Tools_A11y_Abilities {
 		$sum   = 0.0;
 		$count = 0;
 		foreach ( $checks as $c ) {
-			if ( 'inconclusive' === $c['status'] ) {
+			if ( self::STR_INCONCLUSIVE === $c['status'] ) {
 				continue;
 			}
 			$count++;
@@ -685,7 +707,7 @@ class EMCP_Tools_A11y_Abilities {
 	 * @return array
 	 */
 	private static function summary( array $checks ): array {
-		$s = array( 'passes' => 0, 'warnings' => 0, 'failures' => 0, 'inconclusive' => 0 );
+		$s = array( 'passes' => 0, 'warnings' => 0, 'failures' => 0, self::STR_INCONCLUSIVE => 0 );
 		foreach ( $checks as $c ) {
 			switch ( $c['status'] ) {
 				case 'pass':
@@ -694,8 +716,8 @@ class EMCP_Tools_A11y_Abilities {
 				case 'warn':
 					$s['warnings']++;
 					break;
-				case 'inconclusive':
-					$s['inconclusive']++;
+				case self::STR_INCONCLUSIVE:
+					$s[self::STR_INCONCLUSIVE]++;
 					break;
 				default:
 					$s['failures']++;

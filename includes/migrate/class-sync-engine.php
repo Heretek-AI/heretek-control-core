@@ -21,7 +21,8 @@ defined( 'ABSPATH' ) || exit;
 
 class EMCP_Tools_Sync_Engine {
 
-	/** Operational tables never offered as sync candidates or rewritten. */
+	private const STR_FILE_ROOTS = 'file_roots';
+    /** Operational tables never offered as sync candidates or rewritten. */
 	private static function table_denylist(): array {
 		global $wpdb;
 		$p = $wpdb->prefix;
@@ -52,7 +53,7 @@ class EMCP_Tools_Sync_Engine {
 	public static function normalize_scope( $scope ): array {
 		$scope = is_array( $scope ) ? $scope : array();
 		$db    = array_key_exists( 'db', $scope ) ? $scope['db'] : ( $scope['tables'] ?? 'all' );
-		$files = array_key_exists( 'files', $scope ) ? $scope['files'] : ( $scope['file_roots'] ?? 'all' );
+		$files = array_key_exists( 'files', $scope ) ? $scope['files'] : ( $scope[self::STR_FILE_ROOTS] ?? 'all' );
 		return array(
 			'db'    => self::normalize_part( $db ),
 			'files' => self::normalize_part( $files ),
@@ -238,9 +239,9 @@ class EMCP_Tools_Sync_Engine {
 			$packager_opts['db'] = $db_mode;
 		}
 		if ( 'none' === $scope['files'] ) {
-			$packager_opts['file_roots'] = 'none';
+			$packager_opts[self::STR_FILE_ROOTS] = 'none';
 		} else {
-			$packager_opts['file_roots'] = $file_roots;
+			$packager_opts[self::STR_FILE_ROOTS] = $file_roots;
 		}
 
 		$path = EMCP_Tools_Packager::create_archive( $name, $packager_opts );

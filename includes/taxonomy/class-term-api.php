@@ -19,7 +19,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Term_Api {
 
-	/** @var EMCP_Tools_Term_Api|null */
+	private const STR_DESCRIPTION = 'description';
+    private const STR_HIDE_EMPTY = 'hide_empty';
+    /** @var EMCP_Tools_Term_Api|null */
 	private static $api;
 
 	/** The API in use. */
@@ -103,7 +105,7 @@ class EMCP_Tools_Term_Api {
 			'taxonomy'    => (string) $t->taxonomy,
 			'name'        => (string) $t->name,
 			'slug'        => (string) $t->slug,
-			'description' => (string) $t->description,
+			self::STR_DESCRIPTION => (string) $t->description,
 			'parent'      => (int) $t->parent,
 			'count'       => (int) $t->count,
 		);
@@ -129,7 +131,7 @@ class EMCP_Tools_Term_Api {
 	public function terms( array $q ): array {
 		$args = array(
 			'taxonomy'   => $q['taxonomy'],
-			'hide_empty' => ! empty( $q['hide_empty'] ),
+			self::STR_HIDE_EMPTY => ! empty( $q[self::STR_HIDE_EMPTY] ),
 			'search'     => (string) ( $q['search'] ?? '' ),
 			'orderby'    => (string) ( $q['orderby'] ?? 'name' ),
 			'order'      => (string) ( $q['order'] ?? 'ASC' ),
@@ -154,7 +156,7 @@ class EMCP_Tools_Term_Api {
 	 * @return int[]
 	 */
 	public function children( int $id, string $tax ): array {
-		$ids = get_terms( array( 'taxonomy' => $tax, 'parent' => $id, 'hide_empty' => false, 'fields' => 'ids' ) );
+		$ids = get_terms( array( 'taxonomy' => $tax, 'parent' => $id, self::STR_HIDE_EMPTY => false, 'fields' => 'ids' ) );
 		return is_array( $ids ) ? array_map( 'intval', $ids ) : array();
 	}
 
@@ -166,7 +168,7 @@ class EMCP_Tools_Term_Api {
 	 * @return int|WP_Error Term id.
 	 */
 	public function insert( string $tax, array $f ) {
-		$res = wp_insert_term( (string) $f['name'], $tax, array( 'slug' => (string) $f['slug'], 'description' => (string) $f['description'], 'parent' => (int) $f['parent'] ) );
+		$res = wp_insert_term( (string) $f['name'], $tax, array( 'slug' => (string) $f['slug'], self::STR_DESCRIPTION => (string) $f[self::STR_DESCRIPTION], 'parent' => (int) $f['parent'] ) );
 		return is_wp_error( $res ) ? $res : (int) $res['term_id'];
 	}
 
@@ -179,7 +181,7 @@ class EMCP_Tools_Term_Api {
 	 * @return true|WP_Error
 	 */
 	public function update( int $id, string $tax, array $f ) {
-		$res = wp_update_term( $id, $tax, array_intersect_key( $f, array_flip( array( 'name', 'slug', 'description', 'parent' ) ) ) );
+		$res = wp_update_term( $id, $tax, array_intersect_key( $f, array_flip( array( 'name', 'slug', self::STR_DESCRIPTION, 'parent' ) ) ) );
 		return is_wp_error( $res ) ? $res : true;
 	}
 
@@ -219,7 +221,7 @@ class EMCP_Tools_Term_Api {
 		if ( false === $ok ) {
 			return new WP_Error( 'restore_failed', __( 'The term could not be restored.', 'emcp-tools' ) );
 		}
-		$ok = $wpdb->insert( $wpdb->term_taxonomy, array( 'term_taxonomy_id' => $tt_id, 'term_id' => $id, 'taxonomy' => (string) $f['taxonomy'], 'description' => (string) $f['description'], 'parent' => (int) $f['parent'], 'count' => 0 ), array( '%d', '%d', '%s', '%s', '%d', '%d' ) );
+		$ok = $wpdb->insert( $wpdb->term_taxonomy, array( 'term_taxonomy_id' => $tt_id, 'term_id' => $id, 'taxonomy' => (string) $f['taxonomy'], self::STR_DESCRIPTION => (string) $f[self::STR_DESCRIPTION], 'parent' => (int) $f['parent'], 'count' => 0 ), array( '%d', '%d', '%s', '%s', '%d', '%d' ) );
 		if ( false === $ok ) {
 			$wpdb->delete( $wpdb->terms, array( 'term_id' => $id ), array( '%d' ) );
 			return new WP_Error( 'restore_failed', __( 'The term could not be restored.', 'emcp-tools' ) );

@@ -20,7 +20,8 @@ interface EMCP_Tools_Static_Site_Credit_Api {
 
 final class EMCP_Tools_Static_Site_Credits implements EMCP_Tools_Static_Site_Credit_Api {
 
-	const BASE            = '/api/cloud/v1/static-sites';
+	private const STR_GENERATIONS = '/generations/';
+    const BASE            = '/api/cloud/v1/static-sites';
 	const ALLOWANCE_CACHE = 'emcp_tools_static_allowance';
 	/** Statuses whose JSON error the route itself returned before writing anything. */
 	const REFUSALS = array( 401, 402, 403, 404, 409, 426 );
@@ -53,15 +54,15 @@ final class EMCP_Tools_Static_Site_Credits implements EMCP_Tools_Static_Site_Cre
 	}
 
 	public function start( string $id, string $token ): array {
-		return $this->post( '/generations/' . rawurlencode( $id ) . '/start', array( 'token' => $token ) );
+		return $this->post( self::STR_GENERATIONS . rawurlencode( $id ) . '/start', array( 'token' => $token ) );
 	}
 
 	public function complete( string $id, string $token, array $stats ): array {
-		return $this->post( '/generations/' . rawurlencode( $id ) . '/complete', array( 'token' => $token ) + $stats );
+		return $this->post( self::STR_GENERATIONS . rawurlencode( $id ) . '/complete', array( 'token' => $token ) + $stats );
 	}
 
 	public function cancel( string $id, string $token ): array {
-		return $this->post( '/generations/' . rawurlencode( $id ) . '/cancel', array( 'token' => $token ) );
+		return $this->post( self::STR_GENERATIONS . rawurlencode( $id ) . '/cancel', array( 'token' => $token ) );
 	}
 
 	public function void( string $request_id, string $token ): array {

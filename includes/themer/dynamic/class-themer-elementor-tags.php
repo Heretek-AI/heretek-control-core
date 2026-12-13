@@ -59,6 +59,8 @@ class EMCP_Tools_Themer_Elementor_Tags {
 				return array( 'url' );
 			case 'image':
 				return array( 'image' );
+            default:
+                break;
 		}
 		return array();
 	}

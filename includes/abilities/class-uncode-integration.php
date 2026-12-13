@@ -19,7 +19,11 @@ require_once dirname( __DIR__ ) . '/uncode/class-uncode-options.php';
 
 class EMCP_Tools_Uncode_Integration {
 
-	public function id(): string {
+	private const STR_EMCP_TOOLS_UNCODE_READ = 'emcp-tools/uncode-read';
+    private const STR_EMCP_TOOLS_UNCODE_WRITE = 'emcp-tools/uncode-write';
+    private const STR_NOT_REBUILT_IN_THIS_FORK_SLICE_A = 'Not rebuilt in this fork slice (answers unavailable).';
+    private const STR_DESCRIPTION = 'description';
+    public function id(): string {
 		return 'uncode';
 	}
 
@@ -28,7 +32,7 @@ class EMCP_Tools_Uncode_Integration {
 	}
 
 	public function get_ability_names(): array {
-		return array( 'emcp-tools/uncode-read', 'emcp-tools/uncode-write' );
+		return array( self::STR_EMCP_TOOLS_UNCODE_READ, self::STR_EMCP_TOOLS_UNCODE_WRITE );
 	}
 
 	private static function read_ops(): array {
@@ -37,15 +41,15 @@ class EMCP_Tools_Uncode_Integration {
 			'list-option-sections' => 'Option sections and their setting ids.',
 			'get-options'          => 'Stored option values (optionally one section).',
 			'get-option-schema'    => 'Setting definitions with types and choices.',
-			'list-wireframes'      => 'Not rebuilt in this fork slice (answers unavailable).',
-			'get-wireframe'        => 'Not rebuilt in this fork slice (answers unavailable).',
+			'list-wireframes'      => self::STR_NOT_REBUILT_IN_THIS_FORK_SLICE_A,
+			'get-wireframe'        => self::STR_NOT_REBUILT_IN_THIS_FORK_SLICE_A,
 		);
 	}
 
 	private static function write_ops(): array {
 		return array(
 			'update-options'     => 'Change theme options (type-checked, undoable, CSS rebuilt).',
-			'prepare-wireframes' => 'Not rebuilt in this fork slice (answers unavailable).',
+			'prepare-wireframes' => self::STR_NOT_REBUILT_IN_THIS_FORK_SLICE_A,
 		);
 	}
 
@@ -54,10 +58,10 @@ class EMCP_Tools_Uncode_Integration {
 		$write_names = array_keys( self::write_ops() );
 
 		emcp_tools_register_ability(
-			'emcp-tools/uncode-read',
+			self::STR_EMCP_TOOLS_UNCODE_READ,
 			array(
 				'label'               => __( 'Uncode Read', 'emcp-tools' ),
-				'description'         => sprintf(
+				self::STR_DESCRIPTION         => sprintf(
 					/* translators: %s: comma-separated operation names */
 					__( 'Read the Uncode context and theme options with types and choices. Wireframes are not rebuilt in this fork slice. Pass operation and arguments, or omit operation for the catalog. Operations: %s.', 'emcp-tools' ),
 					implode( ', ', $read_names )
@@ -69,11 +73,11 @@ class EMCP_Tools_Uncode_Integration {
 						'operation' => array(
 							'type'        => 'string',
 							'enum'        => $read_names,
-							'description' => __( 'The read operation to run.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'The read operation to run.', 'emcp-tools' ),
 						),
 						'arguments' => array(
 							'type'        => array( 'object', 'null' ),
-							'description' => __( 'Arguments passed to the chosen operation.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Arguments passed to the chosen operation.', 'emcp-tools' ),
 						),
 					),
 				),
@@ -88,10 +92,10 @@ class EMCP_Tools_Uncode_Integration {
 		);
 
 		emcp_tools_register_ability(
-			'emcp-tools/uncode-write',
+			self::STR_EMCP_TOOLS_UNCODE_WRITE,
 			array(
 				'label'               => __( 'Uncode Write', 'emcp-tools' ),
-				'description'         => sprintf(
+				self::STR_DESCRIPTION         => sprintf(
 					/* translators: %s: comma-separated operation names */
 					__( 'Change Uncode theme options (type-checked, undoable). Wireframes preparation is not rebuilt in this fork slice. Pass operation and arguments, or omit operation for the catalog. Operations: %s.', 'emcp-tools' ),
 					implode( ', ', $write_names )
@@ -103,11 +107,11 @@ class EMCP_Tools_Uncode_Integration {
 						'operation' => array(
 							'type'        => 'string',
 							'enum'        => $write_names,
-							'description' => __( 'The write operation to run.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'The write operation to run.', 'emcp-tools' ),
 						),
 						'arguments' => array(
 							'type'        => array( 'object', 'null' ),
-							'description' => __( 'Arguments passed to the chosen operation.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Arguments passed to the chosen operation.', 'emcp-tools' ),
 						),
 					),
 				),
@@ -136,7 +140,7 @@ class EMCP_Tools_Uncode_Integration {
 		$in = isset( $args['arguments'] ) && is_array( $args['arguments'] ) ? $args['arguments'] : array();
 
 		if ( '' === $op ) {
-			return $this->catalog( 'emcp-tools/uncode-read', self::read_ops(), 'read' );
+			return $this->catalog( self::STR_EMCP_TOOLS_UNCODE_READ, self::read_ops(), 'read' );
 		}
 
 		if ( in_array( $op, array( 'list-wireframes', 'get-wireframe' ), true ) ) {
@@ -201,7 +205,7 @@ class EMCP_Tools_Uncode_Integration {
 		$in = isset( $args['arguments'] ) && is_array( $args['arguments'] ) ? $args['arguments'] : array();
 
 		if ( '' === $op ) {
-			return $this->catalog( 'emcp-tools/uncode-write', self::write_ops(), 'write' );
+			return $this->catalog( self::STR_EMCP_TOOLS_UNCODE_WRITE, self::write_ops(), 'write' );
 		}
 
 		if ( 'prepare-wireframes' === $op ) {
@@ -234,12 +238,12 @@ class EMCP_Tools_Uncode_Integration {
 		foreach ( $ops as $name => $description ) {
 			$operations[ $name ] = array(
 				'mode'        => $mode,
-				'description' => $description,
+				self::STR_DESCRIPTION => $description,
 			);
 		}
 		return array(
 			'tool'        => $tool,
-			'description' => 'uncode',
+			self::STR_DESCRIPTION => 'uncode',
 			'operations'  => $operations,
 		);
 	}

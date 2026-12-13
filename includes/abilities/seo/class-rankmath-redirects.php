@@ -154,7 +154,13 @@ trait EMCP_Tools_RankMath_Redirects_Trait {
 			if ( ! is_array( $s ) ) {
 				continue;
 			}
-			$type = isset( $s['type'] ) ? (string) $s['type'] : ( isset( $s['comparison'] ) ? (string) $s['comparison'] : 'exact' );
+			if (isset( $s['type'] )) {
+                $type = (string) $s['type'];
+            } elseif (isset( $s['comparison'] )) {
+                $type = (string) $s['comparison'];
+            } else {
+                $type = 'exact';
+            }
 			if ( 'start' === $type ) {
 				$type = 'startswith';
 			} elseif ( 'end' === $type ) {
@@ -339,9 +345,13 @@ trait EMCP_Tools_RankMath_Redirects_Trait {
 		}
 		$id = isset( $result['insert_id'] ) ? (int) $result['insert_id'] : 0;
 		$rows = $id > 0 ? $this->rm_read_redirects( $id ) : array();
-		return isset( $result['change_id'] ) && '' !== (string) $result['change_id']
-			? array_merge( $rows ? $this->rm_present_redirect( $rows[0] ) : array( 'id' => $id ), array( 'history_id' => $result['change_id'] ) )
-			: ( $rows ? $this->rm_present_redirect( $rows[0] ) : array( 'id' => $id ) );
+		if (isset( $result['change_id'] ) && '' !== (string) $result['change_id']) {
+            return array_merge( $rows ? $this->rm_present_redirect( $rows[0] ) : array( 'id' => $id ), array( 'history_id' => $result['change_id'] ) );
+        } elseif ($rows) {
+            return $this->rm_present_redirect( $rows[0] );
+        } else {
+            return array( 'id' => $id );
+        }
 	}
 
 	/** op: update-redirect */

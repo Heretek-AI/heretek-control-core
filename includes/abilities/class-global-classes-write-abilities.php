@@ -33,7 +33,18 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Global_Classes_Write_Abilities {
 
-	const REPOSITORY  = '\\Elementor\\Modules\\GlobalClasses\\Global_Classes_Repository';
+	private const STR_DESCRIPTION = 'description';
+    private const STR_EXECUTE_CALLBACK = 'execute_callback';
+    private const STR_PERMISSION_CALLBACK = 'permission_callback';
+    private const STR_CHECK_WRITE_PERMISSION = 'check_write_permission';
+    private const STR_INPUT_SCHEMA = 'input_schema';
+    private const STR_PROPERTIES = 'properties';
+    private const STR_BREAKPOINT = 'breakpoint';
+    private const STR_ANNOTATIONS = 'annotations';
+    private const STR_DESTRUCTIVE = 'destructive';
+    private const STR_IDEMPOTENT = 'idempotent';
+    private const STR_SHOW_IN_REST = 'show_in_rest';
+    const REPOSITORY  = '\\Elementor\\Modules\\GlobalClasses\\Global_Classes_Repository';
 	const UPDATE_CAP  = 'elementor_global_classes_update_class';
 
 	/** Elementor v4 breakpoint ids a variant may target. */
@@ -67,42 +78,42 @@ class EMCP_Tools_Global_Classes_Write_Abilities {
 
 		$styles_schema = array(
 			'type'        => 'object',
-			'description' => __( 'Friendly flat styles, mapped to Elementor atomic props: background_color, color, width, min_height, border_radius, padding|padding_top|padding_right|padding_bottom|padding_left, margin(+ per-side), direction, justify, align, wrap, gap, row_gap, column_gap (each size accepts a <key>_unit). Anything not covered goes in "props".', 'emcp-tools' ),
+			self::STR_DESCRIPTION => __( 'Friendly flat styles, mapped to Elementor atomic props: background_color, color, width, min_height, border_radius, padding|padding_top|padding_right|padding_bottom|padding_left, margin(+ per-side), direction, justify, align, wrap, gap, row_gap, column_gap (each size accepts a <key>_unit). Anything not covered goes in "props".', 'emcp-tools' ),
 		);
 		$props_schema  = array(
 			'type'        => 'object',
-			'description' => __( 'Raw escape hatch: CSS-property => $$type-wrapped value (e.g. {"border-radius":{"$$type":"size","value":{"size":8,"unit":"px"}}}). Merged over the built styles.', 'emcp-tools' ),
+			self::STR_DESCRIPTION => __( 'Raw escape hatch: CSS-property => $$type-wrapped value (e.g. {"border-radius":{"$$type":"size","value":{"size":8,"unit":"px"}}}). Merged over the built styles.', 'emcp-tools' ),
 		);
 		$bp_schema     = array(
 			'type'        => 'string',
 			'enum'        => self::BREAKPOINTS,
-			'description' => __( 'Breakpoint this variant targets (default desktop). Call update per breakpoint to build responsive styles.', 'emcp-tools' ),
+			self::STR_DESCRIPTION => __( 'Breakpoint this variant targets (default desktop). Call update per breakpoint to build responsive styles.', 'emcp-tools' ),
 		);
 		$state_schema  = array(
 			'type'        => 'string',
-			'description' => __( 'Optional state for this variant, e.g. hover, focus, active. Omit for the normal state.', 'emcp-tools' ),
+			self::STR_DESCRIPTION => __( 'Optional state for this variant, e.g. hover, focus, active. Omit for the normal state.', 'emcp-tools' ),
 		);
 
 		emcp_tools_register_ability(
 			'emcp-tools/create-global-class',
 			array(
 				'label'               => __( 'Create Global Class', 'emcp-tools' ),
-				'description'         => __( 'Create an Elementor v4 Global Class (Class Manager) with a label and styles. Returns the new g- id to apply to elements. Pass friendly "styles" and/or raw "props"; optional breakpoint/state.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Create an Elementor v4 Global Class (Class Manager) with a label and styles. Returns the new g- id to apply to elements. Pass friendly "styles" and/or raw "props"; optional breakpoint/state.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_create_global_class' ),
-				'permission_callback' => array( $this, 'check_write_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_create_global_class' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_WRITE_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'label'      => array( 'type' => 'string', 'description' => __( 'Human-readable class name, e.g. "card-base".', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'label'      => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Human-readable class name, e.g. "card-base".', 'emcp-tools' ) ),
 						'styles'     => $styles_schema,
 						'props'      => $props_schema,
-						'breakpoint' => $bp_schema,
+						self::STR_BREAKPOINT => $bp_schema,
 						'state'      => $state_schema,
 					),
 					'required'   => array( 'label' ),
 				),
-				'meta'                => array( 'annotations' => array( 'destructive' => false, 'idempotent' => false ), 'show_in_rest' => true ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => false ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 
@@ -110,24 +121,24 @@ class EMCP_Tools_Global_Classes_Write_Abilities {
 			'emcp-tools/update-global-class',
 			array(
 				'label'               => __( 'Update Global Class', 'emcp-tools' ),
-				'description'         => __( 'Update a Global Class by g- id: change its label and/or merge styles/props into the variant for a breakpoint+state (replace_variant:true replaces that variant instead of merging).', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Update a Global Class by g- id: change its label and/or merge styles/props into the variant for a breakpoint+state (replace_variant:true replaces that variant instead of merging).', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_update_global_class' ),
-				'permission_callback' => array( $this, 'check_write_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_update_global_class' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_WRITE_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'id'              => array( 'type' => 'string', 'description' => __( 'The g- class id to update.', 'emcp-tools' ) ),
-						'label'           => array( 'type' => 'string', 'description' => __( 'New label (optional).', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'id'              => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'The g- class id to update.', 'emcp-tools' ) ),
+						'label'           => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'New label (optional).', 'emcp-tools' ) ),
 						'styles'          => $styles_schema,
 						'props'           => $props_schema,
-						'breakpoint'      => $bp_schema,
+						self::STR_BREAKPOINT      => $bp_schema,
 						'state'           => $state_schema,
-						'replace_variant' => array( 'type' => 'boolean', 'description' => __( 'Replace the target variant\'s props instead of merging into them.', 'emcp-tools' ) ),
+						'replace_variant' => array( 'type' => 'boolean', self::STR_DESCRIPTION => __( 'Replace the target variant\'s props instead of merging into them.', 'emcp-tools' ) ),
 					),
 					'required'   => array( 'id' ),
 				),
-				'meta'                => array( 'annotations' => array( 'destructive' => false, 'idempotent' => false ), 'show_in_rest' => true ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => false ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 
@@ -135,19 +146,19 @@ class EMCP_Tools_Global_Classes_Write_Abilities {
 			'emcp-tools/delete-global-class',
 			array(
 				'label'               => __( 'Delete Global Class', 'emcp-tools' ),
-				'description'         => __( 'Delete a Global Class by g- id. Destructive — also removes the class from every element that uses it. Requires confirm:true.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Delete a Global Class by g- id. Destructive — also removes the class from every element that uses it. Requires confirm:true.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_delete_global_class' ),
-				'permission_callback' => array( $this, 'check_write_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_delete_global_class' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_WRITE_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'id'      => array( 'type' => 'string', 'description' => __( 'The g- class id to delete.', 'emcp-tools' ) ),
-						'confirm' => array( 'type' => 'boolean', 'description' => __( 'Must be true to delete.', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'id'      => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'The g- class id to delete.', 'emcp-tools' ) ),
+						'confirm' => array( 'type' => 'boolean', self::STR_DESCRIPTION => __( 'Must be true to delete.', 'emcp-tools' ) ),
 					),
 					'required'   => array( 'id' ),
 				),
-				'meta'                => array( 'annotations' => array( 'destructive' => true, 'idempotent' => false ), 'show_in_rest' => true ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( self::STR_DESTRUCTIVE => true, self::STR_IDEMPOTENT => false ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 
@@ -155,22 +166,22 @@ class EMCP_Tools_Global_Classes_Write_Abilities {
 			'emcp-tools/reorder-global-classes',
 			array(
 				'label'               => __( 'Reorder Global Classes', 'emcp-tools' ),
-				'description'         => __( 'Set the order of the Elementor v4 Global Classes. The Class Manager order IS the CSS source order, so it decides which class wins when two apply (later overrides earlier at equal specificity). Pass { order: [g-id, ...] }; any existing classes you omit are appended after, keeping their current relative order.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Set the order of the Elementor v4 Global Classes. The Class Manager order IS the CSS source order, so it decides which class wins when two apply (later overrides earlier at equal specificity). Pass { order: [g-id, ...] }; any existing classes you omit are appended after, keeping their current relative order.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_reorder_global_classes' ),
-				'permission_callback' => array( $this, 'check_write_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_reorder_global_classes' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_WRITE_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'order' => array(
 							'type'        => 'array',
 							'items'       => array( 'type' => 'string' ),
-							'description' => __( 'The desired top-to-bottom order of g- class ids. Classes omitted here are appended after, in their current order.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'The desired top-to-bottom order of g- class ids. Classes omitted here are appended after, in their current order.', 'emcp-tools' ),
 						),
 					),
 					'required'   => array( 'order' ),
 				),
-				'meta'                => array( 'annotations' => array( 'destructive' => false, 'idempotent' => true ), 'show_in_rest' => true ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => true ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 	}
@@ -611,7 +622,7 @@ class EMCP_Tools_Global_Classes_Write_Abilities {
 	 * @return array { breakpoint, state }.
 	 */
 	private function variant_meta( array $input ): array {
-		$bp = isset( $input['breakpoint'] ) ? sanitize_key( (string) $input['breakpoint'] ) : 'desktop';
+		$bp = isset( $input[self::STR_BREAKPOINT] ) ? sanitize_key( (string) $input[self::STR_BREAKPOINT] ) : 'desktop';
 		if ( ! in_array( $bp, self::BREAKPOINTS, true ) ) {
 			$bp = 'desktop';
 		}
@@ -620,7 +631,7 @@ class EMCP_Tools_Global_Classes_Write_Abilities {
 			$state = preg_replace( '/[^a-z-]/', '', strtolower( (string) $input['state'] ) );
 			$state = '' !== $state ? $state : null;
 		}
-		return array( 'breakpoint' => $bp, 'state' => $state );
+		return array( self::STR_BREAKPOINT => $bp, 'state' => $state );
 	}
 
 	/**
@@ -633,9 +644,9 @@ class EMCP_Tools_Global_Classes_Write_Abilities {
 	private function find_variant_index( array $variants, array $meta ): ?int {
 		foreach ( array_values( $variants ) as $i => $v ) {
 			$vm = (array) ( ( (array) $v )['meta'] ?? array() );
-			$bp = $vm['breakpoint'] ?? 'desktop';
+			$bp = $vm[self::STR_BREAKPOINT] ?? 'desktop';
 			$st = $vm['state'] ?? null;
-			if ( $bp === $meta['breakpoint'] && $st === $meta['state'] ) {
+			if ( $bp === $meta[self::STR_BREAKPOINT] && $st === $meta['state'] ) {
 				return $i;
 			}
 		}

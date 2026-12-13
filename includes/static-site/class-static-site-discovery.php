@@ -110,6 +110,8 @@ final class EMCP_Tools_Static_Site_Discovery {
 					}
 				}
 				break;
+            default:
+                break;
 		}
 		if ( $more ) {
 			return array( 'urls' => $urls, 'cursor' => array( 'source' => $source, 'offset' => $offset + self::PAGE ) );

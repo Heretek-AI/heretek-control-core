@@ -26,7 +26,14 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Base' ) && class_exists( '\E
 	 */
 	abstract class EMCP_Tools_Themer_Widget_Loop_Base extends \Elementor\Widget_Base {
 
-		/** Devices the responsive controls offer (the stylesheet's breakpoints). */
+		private const STR_EMCP_TOOLS_THEMER_LOOP_OPTIONS = 'EMCP_Tools_Themer_Loop_Options';
+        private const STR_DESCRIPTION = 'description';
+        private const STR_EMCP_SOURCE = 'emcp_source';
+        private const STR_LABEL_BLOCK = 'label_block';
+        private const STR_EMCP_SOURCE_2 = 'emcp_source!';
+        private const STR_PLACEHOLDER = 'placeholder';
+        private const STR_EMCP_HOVER_EFFECT = 'emcp_hover_effect';
+        /** Devices the responsive controls offer (the stylesheet's breakpoints). */
 		const DEVICES = array( 'desktop', 'tablet', 'mobile' );
 
 		/** @var array<string,string[]>|null Saved option values in the edited document. */
@@ -197,7 +204,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Base' ) && class_exists( '\E
 			return EMCP_Tools_Themer_Loop_Widget_Map::merge_saved(
 				EMCP_Tools_Themer_Loop_Options::loop_templates(),
 				self::emcp_saved()['templates'],
-				array( 'EMCP_Tools_Themer_Loop_Options', 'template_label' )
+				array( self::STR_EMCP_TOOLS_THEMER_LOOP_OPTIONS, 'template_label' )
 			);
 		}
 
@@ -209,7 +216,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Base' ) && class_exists( '\E
 			return EMCP_Tools_Themer_Loop_Widget_Map::merge_saved(
 				EMCP_Tools_Themer_Loop_Options::flat_terms(),
 				self::emcp_saved()['terms'],
-				array( 'EMCP_Tools_Themer_Loop_Options', 'term_label' )
+				array( self::STR_EMCP_TOOLS_THEMER_LOOP_OPTIONS, 'term_label' )
 			);
 		}
 
@@ -221,7 +228,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Base' ) && class_exists( '\E
 			return EMCP_Tools_Themer_Loop_Widget_Map::merge_saved(
 				EMCP_Tools_Themer_Loop_Options::authors(),
 				self::emcp_saved()['authors'],
-				array( 'EMCP_Tools_Themer_Loop_Options', 'author_label' )
+				array( self::STR_EMCP_TOOLS_THEMER_LOOP_OPTIONS, 'author_label' )
 			);
 		}
 
@@ -281,7 +288,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Base' ) && class_exists( '\E
 					'type'        => \Elementor\Controls_Manager::SELECT,
 					'options'     => self::emcp_select_options( array( 0 => __( 'Select a Loop Item', 'emcp-tools' ) ) + $templates ),
 					'default'     => '0',
-					'description' => $desc,
+					self::STR_DESCRIPTION => $desc,
 				)
 			);
 		}
@@ -302,13 +309,13 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Base' ) && class_exists( '\E
 				$sources['products'] = __( 'Products', 'emcp-tools' );
 			}
 			$this->add_control(
-				'emcp_source',
+				self::STR_EMCP_SOURCE,
 				array(
 					'label'       => __( 'Source', 'emcp-tools' ),
 					'type'        => \Elementor\Controls_Manager::SELECT,
 					'options'     => self::emcp_select_options( $sources ),
 					'default'     => 'posts',
-					'description' => __( 'Current query repeats the archive this template is on. Related uses the viewed post\'s terms.', 'emcp-tools' ),
+					self::STR_DESCRIPTION => __( 'Current query repeats the archive this template is on. Related uses the viewed post\'s terms.', 'emcp-tools' ),
 				)
 			);
 
@@ -320,8 +327,8 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Base' ) && class_exists( '\E
 					'multiple'    => true,
 					'options'     => self::emcp_post_type_options(),
 					'default'     => array( 'post' ),
-					'label_block' => true,
-					'condition'   => array( 'emcp_source' => array( 'posts' ) ),
+					self::STR_LABEL_BLOCK => true,
+					'condition'   => array( self::STR_EMCP_SOURCE => array( 'posts' ) ),
 				)
 			);
 
@@ -333,7 +340,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Base' ) && class_exists( '\E
 					'min'       => 1,
 					'max'       => EMCP_Tools_Themer_Loop_Query::MAX_PER_PAGE,
 					'default'   => EMCP_Tools_Themer_Loop_Query::DEFAULT_PER_PAGE,
-					'condition' => array( 'emcp_source!' => 'current' ),
+					'condition' => array( self::STR_EMCP_SOURCE_2 => 'current' ),
 				)
 			);
 
@@ -345,8 +352,8 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Base' ) && class_exists( '\E
 					'min'         => 0,
 					'max'         => EMCP_Tools_Themer_Loop_Query::MAX_OFFSET,
 					'default'     => 0,
-					'description' => __( 'Useful when a featured block above already shows the newest posts.', 'emcp-tools' ),
-					'condition'   => array( 'emcp_source!' => array( 'current', 'manual' ) ),
+					self::STR_DESCRIPTION => __( 'Useful when a featured block above already shows the newest posts.', 'emcp-tools' ),
+					'condition'   => array( self::STR_EMCP_SOURCE_2 => array( 'current', 'manual' ) ),
 				)
 			);
 
@@ -358,8 +365,8 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Base' ) && class_exists( '\E
 					'type'        => \Elementor\Controls_Manager::SELECT2,
 					'multiple'    => true,
 					'options'     => $terms,
-					'label_block' => true,
-					'condition'   => array( 'emcp_source' => array( 'posts', 'products' ) ),
+					self::STR_LABEL_BLOCK => true,
+					'condition'   => array( self::STR_EMCP_SOURCE => array( 'posts', 'products' ) ),
 				)
 			);
 			$this->add_control(
@@ -369,8 +376,8 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Base' ) && class_exists( '\E
 					'type'        => \Elementor\Controls_Manager::SELECT2,
 					'multiple'    => true,
 					'options'     => $terms,
-					'label_block' => true,
-					'condition'   => array( 'emcp_source' => array( 'posts', 'products' ) ),
+					self::STR_LABEL_BLOCK => true,
+					'condition'   => array( self::STR_EMCP_SOURCE => array( 'posts', 'products' ) ),
 				)
 			);
 			$this->add_control(
@@ -380,8 +387,8 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Base' ) && class_exists( '\E
 					'type'        => \Elementor\Controls_Manager::SELECT2,
 					'multiple'    => true,
 					'options'     => self::emcp_author_options(),
-					'label_block' => true,
-					'condition'   => array( 'emcp_source' => array( 'posts' ) ),
+					self::STR_LABEL_BLOCK => true,
+					'condition'   => array( self::STR_EMCP_SOURCE => array( 'posts' ) ),
 				)
 			);
 			$this->add_control(
@@ -391,7 +398,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Base' ) && class_exists( '\E
 					'type'      => \Elementor\Controls_Manager::SELECT,
 					'options'   => self::emcp_select_options( self::emcp_taxonomy_options() ),
 					'default'   => 'category',
-					'condition' => array( 'emcp_source' => 'related' ),
+					'condition' => array( self::STR_EMCP_SOURCE => 'related' ),
 				)
 			);
 			$this->add_control(
@@ -399,10 +406,10 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Base' ) && class_exists( '\E
 				array(
 					'label'       => __( 'Include IDs', 'emcp-tools' ),
 					'type'        => \Elementor\Controls_Manager::TEXT,
-					'placeholder' => '12, 44, 7',
-					'description' => __( 'Comma separated. With Manual selection this is also the display order.', 'emcp-tools' ),
-					'label_block' => true,
-					'condition'   => array( 'emcp_source!' => 'current' ),
+					self::STR_PLACEHOLDER => '12, 44, 7',
+					self::STR_DESCRIPTION => __( 'Comma separated. With Manual selection this is also the display order.', 'emcp-tools' ),
+					self::STR_LABEL_BLOCK => true,
+					'condition'   => array( self::STR_EMCP_SOURCE_2 => 'current' ),
 				)
 			);
 			$this->add_control(
@@ -410,9 +417,9 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Base' ) && class_exists( '\E
 				array(
 					'label'       => __( 'Exclude IDs', 'emcp-tools' ),
 					'type'        => \Elementor\Controls_Manager::TEXT,
-					'placeholder' => '9, 10',
-					'label_block' => true,
-					'condition'   => array( 'emcp_source!' => array( 'current', 'manual' ) ),
+					self::STR_PLACEHOLDER => '9, 10',
+					self::STR_LABEL_BLOCK => true,
+					'condition'   => array( self::STR_EMCP_SOURCE_2 => array( 'current', 'manual' ) ),
 				)
 			);
 			$this->add_control(
@@ -421,7 +428,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Base' ) && class_exists( '\E
 					'label'     => __( 'Exclude current post', 'emcp-tools' ),
 					'type'      => \Elementor\Controls_Manager::SWITCHER,
 					'default'   => '',
-					'condition' => array( 'emcp_source' => array( 'posts', 'products' ) ),
+					'condition' => array( self::STR_EMCP_SOURCE => array( 'posts', 'products' ) ),
 				)
 			);
 			// Related has its own switcher, on by default: the post being
@@ -432,7 +439,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Base' ) && class_exists( '\E
 					'label'     => __( 'Exclude current post', 'emcp-tools' ),
 					'type'      => \Elementor\Controls_Manager::SWITCHER,
 					'default'   => 'yes',
-					'condition' => array( 'emcp_source' => 'related' ),
+					'condition' => array( self::STR_EMCP_SOURCE => 'related' ),
 				)
 			);
 			$this->add_control(
@@ -441,7 +448,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Base' ) && class_exists( '\E
 					'label'     => __( 'Ignore sticky posts', 'emcp-tools' ),
 					'type'      => \Elementor\Controls_Manager::SWITCHER,
 					'default'   => 'yes',
-					'condition' => array( 'emcp_source' => array( 'posts' ) ),
+					'condition' => array( self::STR_EMCP_SOURCE => array( 'posts' ) ),
 				)
 			);
 
@@ -453,7 +460,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Base' ) && class_exists( '\E
 					'options'   => self::emcp_select_options( EMCP_Tools_Themer_Loop_Options::date_ranges() ),
 					'default'   => 'all',
 					'separator' => 'before',
-					'condition' => array( 'emcp_source!' => array( 'current', 'manual' ) ),
+					'condition' => array( self::STR_EMCP_SOURCE_2 => array( 'current', 'manual' ) ),
 				)
 			);
 			$this->add_control(
@@ -461,10 +468,10 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Base' ) && class_exists( '\E
 				array(
 					'label'       => __( 'After', 'emcp-tools' ),
 					'type'        => \Elementor\Controls_Manager::TEXT,
-					'placeholder' => '2026-01-01',
+					self::STR_PLACEHOLDER => '2026-01-01',
 					'condition'   => array(
 						'emcp_date'     => 'custom',
-						'emcp_source!' => array( 'current', 'manual' ),
+						self::STR_EMCP_SOURCE_2 => array( 'current', 'manual' ),
 					),
 				)
 			);
@@ -473,10 +480,10 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Base' ) && class_exists( '\E
 				array(
 					'label'       => __( 'Before', 'emcp-tools' ),
 					'type'        => \Elementor\Controls_Manager::TEXT,
-					'placeholder' => '2026-12-31',
+					self::STR_PLACEHOLDER => '2026-12-31',
 					'condition'   => array(
 						'emcp_date'     => 'custom',
-						'emcp_source!' => array( 'current', 'manual' ),
+						self::STR_EMCP_SOURCE_2 => array( 'current', 'manual' ),
 					),
 				)
 			);
@@ -489,7 +496,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Base' ) && class_exists( '\E
 					'options'   => self::emcp_select_options( EMCP_Tools_Themer_Loop_Options::orderby( $woo ) ),
 					'default'   => 'date',
 					'separator' => 'before',
-					'condition' => array( 'emcp_source!' => array( 'current', 'manual' ) ),
+					'condition' => array( self::STR_EMCP_SOURCE_2 => array( 'current', 'manual' ) ),
 				)
 			);
 			$this->add_control(
@@ -499,7 +506,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Base' ) && class_exists( '\E
 					'type'      => \Elementor\Controls_Manager::TEXT,
 					'condition' => array(
 						'emcp_orderby' => array( 'meta_value', 'meta_value_num' ),
-						'emcp_source!' => array( 'current', 'manual' ),
+						self::STR_EMCP_SOURCE_2 => array( 'current', 'manual' ),
 					),
 				)
 			);
@@ -515,7 +522,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Base' ) && class_exists( '\E
 						)
 					),
 					'default'   => 'desc',
-					'condition' => array( 'emcp_source!' => array( 'current', 'manual' ) ),
+					'condition' => array( self::STR_EMCP_SOURCE_2 => array( 'current', 'manual' ) ),
 				)
 			);
 
@@ -526,7 +533,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Base' ) && class_exists( '\E
 						'label'     => __( 'Hide out of stock', 'emcp-tools' ),
 						'type'      => \Elementor\Controls_Manager::SWITCHER,
 						'separator' => 'before',
-						'condition' => array( 'emcp_source' => 'products' ),
+						'condition' => array( self::STR_EMCP_SOURCE => 'products' ),
 					)
 				);
 				$this->add_control(
@@ -534,7 +541,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Base' ) && class_exists( '\E
 					array(
 						'label'     => __( 'On sale only', 'emcp-tools' ),
 						'type'      => \Elementor\Controls_Manager::SWITCHER,
-						'condition' => array( 'emcp_source' => 'products' ),
+						'condition' => array( self::STR_EMCP_SOURCE => 'products' ),
 					)
 				);
 				$this->add_control(
@@ -542,7 +549,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Base' ) && class_exists( '\E
 					array(
 						'label'     => __( 'Featured only', 'emcp-tools' ),
 						'type'      => \Elementor\Controls_Manager::SWITCHER,
-						'condition' => array( 'emcp_source' => 'products' ),
+						'condition' => array( self::STR_EMCP_SOURCE => 'products' ),
 					)
 				);
 			}
@@ -576,7 +583,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Base' ) && class_exists( '\E
 					'label'       => __( 'Nothing found message', 'emcp-tools' ),
 					'type'        => \Elementor\Controls_Manager::TEXT,
 					'default'     => __( 'No posts found.', 'emcp-tools' ),
-					'label_block' => true,
+					self::STR_LABEL_BLOCK => true,
 				)
 			);
 			$this->add_control(
@@ -688,7 +695,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Base' ) && class_exists( '\E
 			);
 			if ( 'grid' === $this->emcp_kind() ) {
 				$this->add_control(
-					'emcp_hover_effect',
+					self::STR_EMCP_HOVER_EFFECT,
 					array(
 						'label'   => __( 'Hover effect', 'emcp-tools' ),
 						'type'    => \Elementor\Controls_Manager::SELECT,
@@ -719,7 +726,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Base' ) && class_exists( '\E
 							'unit' => 'px',
 						),
 						'selectors' => array( $root => '--emcp-lift: {{SIZE}}{{UNIT}};' ),
-						'condition' => array( 'emcp_hover_effect' => 'lift' ),
+						'condition' => array( self::STR_EMCP_HOVER_EFFECT => 'lift' ),
 					)
 				);
 				$this->add_control(
@@ -736,7 +743,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Base' ) && class_exists( '\E
 						),
 						'default'   => array( 'size' => 1.03 ),
 						'selectors' => array( $root => '--emcp-zoom: {{SIZE}};' ),
-						'condition' => array( 'emcp_hover_effect' => 'zoom' ),
+						'condition' => array( self::STR_EMCP_HOVER_EFFECT => 'zoom' ),
 					)
 				);
 				$this->add_control(

@@ -12,9 +12,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class EMCP_Tools_Admin_REST_Marketplace extends EMCP_Tools_Admin_REST_Controller {
 
-	public function register_routes(): void {
+	private const STR_MARKETPLACE = 'marketplace';
+    public function register_routes(): void {
 		$this->route(
-			'marketplace',
+			self::STR_MARKETPLACE,
 			array(
 				'methods'  => 'GET',
 				'callback' => array( $this, 'get' ),
@@ -37,10 +38,10 @@ final class EMCP_Tools_Admin_REST_Marketplace extends EMCP_Tools_Admin_REST_Cont
 
 	public static function register_screen(): void {
 		EMCP_Tools_Admin_Screens::register(
-			'marketplace',
+			self::STR_MARKETPLACE,
 			array(
 				'script' => 'screen-marketplace',
-				'tabs'   => array( 'marketplace' ),
+				'tabs'   => array( self::STR_MARKETPLACE ),
 				'boot'   => static function (): array {
 					return ( new EMCP_Tools_Admin_Marketplace_Data() )->boot();
 				},

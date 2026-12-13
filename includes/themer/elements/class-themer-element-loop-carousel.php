@@ -19,7 +19,15 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Themer_Element_Loop_Carousel extends EMCP_Tools_Themer_Element_Loop_Base {
 
-	const EFFECTS  = array( 'slide', 'fade', 'coverflow' );
+	private const STR_SLIDES_TO_SCROLL = 'slides_to_scroll';
+    private const STR_MOUSEWHEEL = 'mousewheel';
+    private const STR_ARROWS_POSITION = 'arrows_position';
+    private const STR_DOTS_POSITION = 'dots_position';
+    private const STR_SLIDESPERVIEW = 'slidesPerView';
+    private const STR_SLIDESPERGROUP = 'slidesPerGroup';
+    private const STR_SPACEBETWEEN = 'spaceBetween';
+    private const STR_STROKE_WIDTH = 'stroke-width';
+    const EFFECTS  = array( 'slide', 'fade', 'coverflow' );
 	const DOTS     = array( 'none', 'bullets', 'fraction', 'progress' );
 	const OFFSETS  = array( 'none', 'both', 'left', 'right' );
 	const ARROWS   = array( 'inside', 'outside', 'bottom' );
@@ -34,7 +42,7 @@ class EMCP_Tools_Themer_Element_Loop_Carousel extends EMCP_Tools_Themer_Element_
 			'slides'                  => 3,
 			'slides_tablet'           => 2,
 			'slides_mobile'           => 1,
-			'slides_to_scroll'        => 1,
+			self::STR_SLIDES_TO_SCROLL        => 1,
 			'slides_to_scroll_tablet' => 1,
 			'slides_to_scroll_mobile' => 1,
 			'gap'                     => 24,
@@ -53,14 +61,14 @@ class EMCP_Tools_Themer_Element_Loop_Carousel extends EMCP_Tools_Themer_Element_
 			'offset_width'            => 40,
 			'effect'                  => 'slide',
 			'keyboard'                => false,
-			'mousewheel'              => false,
+			self::STR_MOUSEWHEEL              => false,
 			'arrows'                  => true,
-			'arrows_position'         => 'inside',
+			self::STR_ARROWS_POSITION         => 'inside',
 			'arrows_hide_mobile'      => false,
 			'arrow_prev_svg'          => '',
 			'arrow_next_svg'          => '',
 			'dots'                    => 'bullets',
-			'dots_position'           => 'inside',
+			self::STR_DOTS_POSITION           => 'inside',
 		);
 	}
 
@@ -111,7 +119,7 @@ class EMCP_Tools_Themer_Element_Loop_Carousel extends EMCP_Tools_Themer_Element_
 	public static function class_list( array $args ): array {
 		$classes = array( 'emcp-loop', 'emcp-loop--carousel' );
 		if ( self::truthy( $args['arrows'] ) ) {
-			$classes[] = 'arrows-' . ( in_array( (string) $args['arrows_position'], self::ARROWS, true ) ? (string) $args['arrows_position'] : 'inside' );
+			$classes[] = 'arrows-' . ( in_array( (string) $args[self::STR_ARROWS_POSITION], self::ARROWS, true ) ? (string) $args[self::STR_ARROWS_POSITION] : 'inside' );
 			// On the element's own class list, not the widget wrapper, so the
 			// stylesheet can reach this carousel's own arrows by child chain.
 			if ( self::truthy( $args['arrows_hide_mobile'] ?? false ) ) {
@@ -119,7 +127,7 @@ class EMCP_Tools_Themer_Element_Loop_Carousel extends EMCP_Tools_Themer_Element_
 			}
 		}
 		if ( 'none' !== (string) $args['dots'] && in_array( (string) $args['dots'], self::DOTS, true ) ) {
-			$classes[] = 'dots-' . ( in_array( (string) $args['dots_position'], self::DOTS_POS, true ) ? (string) $args['dots_position'] : 'inside' );
+			$classes[] = 'dots-' . ( in_array( (string) $args[self::STR_DOTS_POSITION], self::DOTS_POS, true ) ? (string) $args[self::STR_DOTS_POSITION] : 'inside' );
 		}
 		$offset = (string) $args['offset_sides'];
 		if ( in_array( $offset, self::OFFSETS, true ) && 'none' !== $offset ) {
@@ -209,9 +217,9 @@ class EMCP_Tools_Themer_Element_Loop_Carousel extends EMCP_Tools_Themer_Element_
 		$effect = in_array( (string) $args['effect'], self::EFFECTS, true ) ? (string) $args['effect'] : 'slide';
 		$r      = self::responsive( $args );
 		$o      = array(
-			'slidesPerView'  => $r['slides']['d'],
-			'slidesPerGroup' => self::slides_to_scroll_value( $args['slides_to_scroll'] ),
-			'spaceBetween'   => $r['gap']['d'],
+			self::STR_SLIDESPERVIEW  => $r['slides']['d'],
+			self::STR_SLIDESPERGROUP => self::slides_to_scroll_value( $args[self::STR_SLIDES_TO_SCROLL] ),
+			self::STR_SPACEBETWEEN   => $r['gap']['d'],
 			'speed'          => max( 100, min( 5000, (int) $args['speed'] ) ),
 			'loop'           => self::truthy( $args['loop'] ),
 			// No 'dir' key: Swiper has no such init option in any version. It
@@ -224,19 +232,19 @@ class EMCP_Tools_Themer_Element_Loop_Carousel extends EMCP_Tools_Themer_Element_
 			'autoplay'       => false,
 			'breakpoints'    => array(
 				0    => array(
-					'slidesPerView'  => $r['slides']['m'],
-					'slidesPerGroup' => self::slides_to_scroll_value( $args['slides_to_scroll_mobile'] ),
-					'spaceBetween'   => $r['gap']['m'],
+					self::STR_SLIDESPERVIEW  => $r['slides']['m'],
+					self::STR_SLIDESPERGROUP => self::slides_to_scroll_value( $args['slides_to_scroll_mobile'] ),
+					self::STR_SPACEBETWEEN   => $r['gap']['m'],
 				),
 				768  => array(
-					'slidesPerView'  => $r['slides']['t'],
-					'slidesPerGroup' => self::slides_to_scroll_value( $args['slides_to_scroll_tablet'] ),
-					'spaceBetween'   => $r['gap']['t'],
+					self::STR_SLIDESPERVIEW  => $r['slides']['t'],
+					self::STR_SLIDESPERGROUP => self::slides_to_scroll_value( $args['slides_to_scroll_tablet'] ),
+					self::STR_SPACEBETWEEN   => $r['gap']['t'],
 				),
 				1025 => array(
-					'slidesPerView'  => $r['slides']['d'],
-					'slidesPerGroup' => self::slides_to_scroll_value( $args['slides_to_scroll'] ),
-					'spaceBetween'   => $r['gap']['d'],
+					self::STR_SLIDESPERVIEW  => $r['slides']['d'],
+					self::STR_SLIDESPERGROUP => self::slides_to_scroll_value( $args[self::STR_SLIDES_TO_SCROLL] ),
+					self::STR_SPACEBETWEEN   => $r['gap']['d'],
 				),
 			),
 		);
@@ -256,8 +264,8 @@ class EMCP_Tools_Themer_Element_Loop_Carousel extends EMCP_Tools_Themer_Element_
 		if ( self::truthy( $args['keyboard'] ) ) {
 			$o['keyboard'] = array( 'enabled' => true );
 		}
-		if ( self::truthy( $args['mousewheel'] ) ) {
-			$o['mousewheel'] = array( 'forceToAxis' => true );
+		if ( self::truthy( $args[self::STR_MOUSEWHEEL] ) ) {
+			$o[self::STR_MOUSEWHEEL] = array( 'forceToAxis' => true );
 		}
 		$dots = (string) $args['dots'];
 		if ( in_array( $dots, self::DOTS, true ) && 'none' !== $dots ) {
@@ -309,9 +317,9 @@ class EMCP_Tools_Themer_Element_Loop_Carousel extends EMCP_Tools_Themer_Element_
 		}
 		$allowed = array(
 			'svg'      => array( 'viewbox' => true, 'width' => true, 'height' => true, 'xmlns' => true, 'fill' => true, 'stroke' => true, 'aria-hidden' => true, 'focusable' => true, 'class' => true ),
-			'path'     => array( 'd' => true, 'fill' => true, 'stroke' => true, 'stroke-width' => true, 'stroke-linecap' => true, 'stroke-linejoin' => true ),
-			'polyline' => array( 'points' => true, 'fill' => true, 'stroke' => true, 'stroke-width' => true ),
-			'line'     => array( 'x1' => true, 'y1' => true, 'x2' => true, 'y2' => true, 'stroke' => true, 'stroke-width' => true ),
+			'path'     => array( 'd' => true, 'fill' => true, 'stroke' => true, self::STR_STROKE_WIDTH => true, 'stroke-linecap' => true, 'stroke-linejoin' => true ),
+			'polyline' => array( 'points' => true, 'fill' => true, 'stroke' => true, self::STR_STROKE_WIDTH => true ),
+			'line'     => array( 'x1' => true, 'y1' => true, 'x2' => true, 'y2' => true, 'stroke' => true, self::STR_STROKE_WIDTH => true ),
 			'circle'   => array( 'cx' => true, 'cy' => true, 'r' => true, 'fill' => true, 'stroke' => true ),
 			'g'        => array( 'fill' => true, 'stroke' => true ),
 		);

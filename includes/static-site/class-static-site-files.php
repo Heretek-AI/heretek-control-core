@@ -31,11 +31,11 @@ final class EMCP_Tools_Static_Site_Files {
 	/** @return int Bytes written. */
 	public static function write( string $path, string $data ): int {
 		if ( ! self::ensure_dir( dirname( $path ) ) ) {
-			throw new RuntimeException( 'write_failed' );
+			throw new \EMCP_Tools_Runtime_Exception( 'write_failed' );
 		}
 		$written = file_put_contents( $path, $data, LOCK_EX ); // phpcs:ignore WordPress.WP.AlternativeFunctions
 		if ( false === $written ) {
-			throw new RuntimeException( 'write_failed' );
+			throw new \EMCP_Tools_Runtime_Exception( 'write_failed' );
 		}
 		return $written;
 	}

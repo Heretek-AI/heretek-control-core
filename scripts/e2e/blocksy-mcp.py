@@ -5,6 +5,7 @@ import pathlib
 import queue
 import subprocess
 import threading
+import contextlib
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
@@ -19,10 +20,8 @@ def rpc_tool(name, arguments=None):
     responses = queue.Queue()
     def read():
         for line in proc.stdout:
-            try:
+            with contextlib.suppress(json.JSONDecodeError):
                 responses.put(json.loads(line))
-            except json.JSONDecodeError:
-                pass
     threading.Thread(target=read, daemon=True).start()
     def send(value):
         proc.stdin.write(json.dumps(value, separators=(',', ':')) + '\n')

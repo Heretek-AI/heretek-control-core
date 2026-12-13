@@ -20,7 +20,14 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Global_Variables_Abilities {
 
-	const SERVICE         = '\Elementor\Modules\Variables\Services\Variables_Service';
+	private const STR_DESCRIPTION = 'description';
+    private const STR_PROPERTIES = 'properties';
+    private const STR_CHECK_WRITE_PERMISSION = 'check_write_permission';
+    private const STR_OPERATIONS = 'operations';
+    private const STR_INVALID_ORDER = 'invalid_order';
+    private const STR_ORDER_MUST_BE_A_NON_NEGATIVE_INT = 'Order must be a non-negative integer.';
+    private const STR_INVALID_BATCH_OPERATION = 'invalid_batch_operation';
+    const SERVICE         = '\Elementor\Modules\Variables\Services\Variables_Service';
 	const REPOSITORY      = '\Elementor\Modules\Variables\Storage\Variables_Repository';
 	const BATCH_PROCESSOR = '\Elementor\Modules\Variables\Services\Batch_Operations\Batch_Processor';
 	const MODULE          = '\Elementor\Modules\Variables\Module';
@@ -61,7 +68,7 @@ class EMCP_Tools_Global_Variables_Abilities {
 		$types = $this->variable_types();
 		$type_schema = array(
 			'type'        => 'string',
-			'description' => __( 'Elementor variable type. Use list-variables to discover the types supported by this Elementor installation.', 'emcp-tools' ),
+			self::STR_DESCRIPTION => __( 'Elementor variable type. Use list-variables to discover the types supported by this Elementor installation.', 'emcp-tools' ),
 		);
 		if ( ! empty( $types ) ) {
 			$type_schema['enum'] = $types;
@@ -69,8 +76,8 @@ class EMCP_Tools_Global_Variables_Abilities {
 
 		$variable_fields = array(
 			'type'  => $type_schema,
-			'label' => array( 'type' => 'string', 'description' => __( 'CSS custom-property label without spaces; maximum 50 characters.', 'emcp-tools' ) ),
-			'value' => array( 'type' => 'string', 'description' => __( 'Variable value; maximum 512 characters.', 'emcp-tools' ) ),
+			'label' => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'CSS custom-property label without spaces; maximum 50 characters.', 'emcp-tools' ) ),
+			'value' => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Variable value; maximum 512 characters.', 'emcp-tools' ) ),
 		);
 
 		$this->register_ability(
@@ -79,8 +86,8 @@ class EMCP_Tools_Global_Variables_Abilities {
 			__( 'List Elementor Global Variables (design tokens), their stable ids, labels, values, types, order, and storage watermark.', 'emcp-tools' ),
 			array(
 				'type'       => 'object',
-				'properties' => array(
-					'include_deleted' => array( 'type' => 'boolean', 'description' => __( 'Include soft-deleted variables that can be restored.', 'emcp-tools' ) ),
+				self::STR_PROPERTIES => array(
+					'include_deleted' => array( 'type' => 'boolean', self::STR_DESCRIPTION => __( 'Include soft-deleted variables that can be restored.', 'emcp-tools' ) ),
 				),
 			),
 			array( $this, 'execute_list_variables' ),
@@ -94,16 +101,16 @@ class EMCP_Tools_Global_Variables_Abilities {
 			'emcp-tools/create-variable',
 			__( 'Create Global Variable', 'emcp-tools' ),
 			__( 'Create an Elementor Global Variable and return its stable id and watermark.', 'emcp-tools' ),
-			array( 'type' => 'object', 'properties' => $variable_fields, 'required' => array( 'type', 'label', 'value' ) ),
+			array( 'type' => 'object', self::STR_PROPERTIES => $variable_fields, 'required' => array( 'type', 'label', 'value' ) ),
 			array( $this, 'execute_create_variable' ),
-			array( $this, 'check_write_permission' ),
+			array( $this, self::STR_CHECK_WRITE_PERMISSION ),
 			false,
 			false,
 			false
 		);
 
 		$update_fields = array_merge(
-			array( 'id' => array( 'type' => 'string', 'description' => __( 'Stable Elementor variable id.', 'emcp-tools' ) ) ),
+			array( 'id' => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Stable Elementor variable id.', 'emcp-tools' ) ) ),
 			$variable_fields,
 			array( 'order' => array( 'type' => 'integer', 'minimum' => 0 ) )
 		);
@@ -111,9 +118,9 @@ class EMCP_Tools_Global_Variables_Abilities {
 			'emcp-tools/update-variable',
 			__( 'Update Global Variable', 'emcp-tools' ),
 			__( 'Update a Global Variable label/value and optionally its type or order.', 'emcp-tools' ),
-			array( 'type' => 'object', 'properties' => $update_fields, 'required' => array( 'id', 'label', 'value' ) ),
+			array( 'type' => 'object', self::STR_PROPERTIES => $update_fields, 'required' => array( 'id', 'label', 'value' ) ),
 			array( $this, 'execute_update_variable' ),
-			array( $this, 'check_write_permission' ),
+			array( $this, self::STR_CHECK_WRITE_PERMISSION ),
 			false,
 			false,
 			true
@@ -125,14 +132,14 @@ class EMCP_Tools_Global_Variables_Abilities {
 			__( 'Soft-delete a Global Variable. Existing references may stop resolving until it is restored. Requires confirm:true.', 'emcp-tools' ),
 			array(
 				'type'       => 'object',
-				'properties' => array(
+				self::STR_PROPERTIES => array(
 					'id'      => array( 'type' => 'string' ),
 					'confirm' => array( 'type' => 'boolean' ),
 				),
 				'required'   => array( 'id', 'confirm' ),
 			),
 			array( $this, 'execute_delete_variable' ),
-			array( $this, 'check_write_permission' ),
+			array( $this, self::STR_CHECK_WRITE_PERMISSION ),
 			false,
 			true,
 			false
@@ -144,9 +151,9 @@ class EMCP_Tools_Global_Variables_Abilities {
 			'emcp-tools/restore-variable',
 			__( 'Restore Global Variable', 'emcp-tools' ),
 			__( 'Restore a soft-deleted Global Variable, optionally overriding its label, value, or compatible type.', 'emcp-tools' ),
-			array( 'type' => 'object', 'properties' => $restore_fields, 'required' => array( 'id' ) ),
+			array( 'type' => 'object', self::STR_PROPERTIES => $restore_fields, 'required' => array( 'id' ) ),
 			array( $this, 'execute_restore_variable' ),
-			array( $this, 'check_write_permission' ),
+			array( $this, self::STR_CHECK_WRITE_PERMISSION ),
 			false,
 			false,
 			false
@@ -158,18 +165,18 @@ class EMCP_Tools_Global_Variables_Abilities {
 			__( 'Atomically create, update, delete, or restore multiple Global Variables. Pass the watermark returned by list-variables; delete batches also require confirm:true.', 'emcp-tools' ),
 			array(
 				'type'       => 'object',
-				'properties' => array(
+				self::STR_PROPERTIES => array(
 					'watermark'  => array( 'type' => 'integer', 'minimum' => 0 ),
-					'operations' => array(
+					self::STR_OPERATIONS => array(
 						'type'  => 'array',
 						'items' => array( 'type' => 'object' ),
 					),
 					'confirm'    => array( 'type' => 'boolean' ),
 				),
-				'required'   => array( 'watermark', 'operations' ),
+				'required'   => array( 'watermark', self::STR_OPERATIONS ),
 			),
 			array( $this, 'execute_batch_variables' ),
-			array( $this, 'check_write_permission' ),
+			array( $this, self::STR_CHECK_WRITE_PERMISSION ),
 			false,
 			true,
 			false
@@ -184,7 +191,7 @@ class EMCP_Tools_Global_Variables_Abilities {
 			$name,
 			array(
 				'label'               => $label,
-				'description'         => $description,
+				self::STR_DESCRIPTION         => $description,
 				'category'            => 'emcp-tools',
 				'input_schema'        => $input_schema,
 				'execute_callback'    => $execute,
@@ -259,7 +266,7 @@ class EMCP_Tools_Global_Variables_Abilities {
 		}
 		if ( isset( $input['order'] ) ) {
 			if ( ! is_numeric( $input['order'] ) || (int) $input['order'] < 0 ) {
-				return new \WP_Error( 'invalid_order', __( 'Order must be a non-negative integer.', 'emcp-tools' ), array( 'status' => 400 ) );
+				return new \WP_Error( self::STR_INVALID_ORDER, __( self::STR_ORDER_MUST_BE_A_NON_NEGATIVE_INT, 'emcp-tools' ), array( 'status' => 400 ) );
 			}
 			$data['order'] = (int) $input['order'];
 		}
@@ -299,23 +306,23 @@ class EMCP_Tools_Global_Variables_Abilities {
 		if ( ! isset( $input['watermark'] ) || ! is_numeric( $input['watermark'] ) || (int) $input['watermark'] < 0 ) {
 			return new \WP_Error( 'invalid_watermark', __( 'A non-negative watermark is required.', 'emcp-tools' ), array( 'status' => 400 ) );
 		}
-		if ( empty( $input['operations'] ) || ! is_array( $input['operations'] ) ) {
+		if ( empty( $input[self::STR_OPERATIONS] ) || ! is_array( $input[self::STR_OPERATIONS] ) ) {
 			return new \WP_Error( 'missing_operations', __( 'A non-empty operations array is required.', 'emcp-tools' ), array( 'status' => 400 ) );
 		}
 
 		$allowed    = array( 'create', 'update', 'delete', 'restore' );
 		$has_delete = false;
-		foreach ( $input['operations'] as $index => $operation ) {
+		foreach ( $input[self::STR_OPERATIONS] as $index => $operation ) {
 			$type = is_array( $operation ) ? (string) ( $operation['type'] ?? '' ) : '';
 			if ( ! in_array( $type, $allowed, true ) ) {
-				return new \WP_Error( 'invalid_batch_operation', sprintf( /* translators: %d: position of the operation in the batch. */ __( 'Invalid variable operation at index %d.', 'emcp-tools' ), (int) $index ), array( 'status' => 400 ) );
+				return new \WP_Error( self::STR_INVALID_BATCH_OPERATION, sprintf( /* translators: %d: position of the operation in the batch. */ __( 'Invalid variable operation at index %d.', 'emcp-tools' ), (int) $index ), array( 'status' => 400 ) );
 			}
 			$has_delete = $has_delete || 'delete' === $type;
 		}
 		if ( $has_delete && empty( $input['confirm'] ) ) {
 			return new \WP_Error( 'confirm_required', __( 'A batch containing deletes requires confirm:true.', 'emcp-tools' ), array( 'status' => 400 ) );
 		}
-		$operations = $this->normalize_batch_operations( $input['operations'] );
+		$operations = $this->normalize_batch_operations( $input[self::STR_OPERATIONS] );
 		if ( is_wp_error( $operations ) ) {
 			return $operations;
 		}
@@ -436,7 +443,7 @@ class EMCP_Tools_Global_Variables_Abilities {
 
 			if ( 'create' === $type ) {
 				if ( empty( $operation['variable'] ) || ! is_array( $operation['variable'] ) ) {
-					return new \WP_Error( 'invalid_batch_operation', sprintf( /* translators: %d: position of the operation in the batch. */ __( 'Create operation at index %d requires a variable object.', 'emcp-tools' ), (int) $index ), array( 'status' => 400 ) );
+					return new \WP_Error( self::STR_INVALID_BATCH_OPERATION, sprintf( /* translators: %d: position of the operation in the batch. */ __( 'Create operation at index %d requires a variable object.', 'emcp-tools' ), (int) $index ), array( 'status' => 400 ) );
 				}
 				$variable = $this->variable_data( $operation['variable'], array( 'type', 'label', 'value' ) );
 				if ( is_wp_error( $variable ) ) {
@@ -447,7 +454,7 @@ class EMCP_Tools_Global_Variables_Abilities {
 				}
 				if ( isset( $operation['variable']['order'] ) ) {
 					if ( ! is_numeric( $operation['variable']['order'] ) || (int) $operation['variable']['order'] < 0 ) {
-						return new \WP_Error( 'invalid_order', __( 'Order must be a non-negative integer.', 'emcp-tools' ), array( 'status' => 400 ) );
+						return new \WP_Error( self::STR_INVALID_ORDER, __( self::STR_ORDER_MUST_BE_A_NON_NEGATIVE_INT, 'emcp-tools' ), array( 'status' => 400 ) );
 					}
 					$variable['order'] = (int) $operation['variable']['order'];
 				}
@@ -458,7 +465,7 @@ class EMCP_Tools_Global_Variables_Abilities {
 					return $id;
 				}
 				if ( empty( $operation['variable'] ) || ! is_array( $operation['variable'] ) ) {
-					return new \WP_Error( 'invalid_batch_operation', sprintf( /* translators: %d: position of the operation in the batch. */ __( 'Update operation at index %d requires a variable object.', 'emcp-tools' ), (int) $index ), array( 'status' => 400 ) );
+					return new \WP_Error( self::STR_INVALID_BATCH_OPERATION, sprintf( /* translators: %d: position of the operation in the batch. */ __( 'Update operation at index %d requires a variable object.', 'emcp-tools' ), (int) $index ), array( 'status' => 400 ) );
 				}
 				$variable = $this->variable_data( $operation['variable'], array() );
 				if ( is_wp_error( $variable ) ) {
@@ -466,7 +473,7 @@ class EMCP_Tools_Global_Variables_Abilities {
 				}
 				if ( isset( $operation['variable']['order'] ) ) {
 					if ( ! is_numeric( $operation['variable']['order'] ) || (int) $operation['variable']['order'] < 0 ) {
-						return new \WP_Error( 'invalid_order', __( 'Order must be a non-negative integer.', 'emcp-tools' ), array( 'status' => 400 ) );
+						return new \WP_Error( self::STR_INVALID_ORDER, __( self::STR_ORDER_MUST_BE_A_NON_NEGATIVE_INT, 'emcp-tools' ), array( 'status' => 400 ) );
 					}
 					$variable['order'] = (int) $operation['variable']['order'];
 				}
@@ -534,7 +541,13 @@ class EMCP_Tools_Global_Variables_Abilities {
 			'FatalError'            => 'variable_write_failed',
 		);
 		$client_errors = array( 'VariablesLimitReached', 'DuplicatedLabel', 'Type_Mismatch', 'InvalidVariable', 'BatchOperationFailed' );
-		$status        = 'RecordNotFound' === $short ? 404 : ( in_array( $short, $client_errors, true ) ? 400 : 500 );
+		if ('RecordNotFound' === $short) {
+            $status = 404;
+        } elseif (in_array( $short, $client_errors, true )) {
+            $status = 400;
+        } else {
+            $status = 500;
+        }
 		$data          = array( 'status' => $status );
 		if ( method_exists( $e, 'getErrorDetails' ) ) {
 			$data['errors'] = $e->getErrorDetails();

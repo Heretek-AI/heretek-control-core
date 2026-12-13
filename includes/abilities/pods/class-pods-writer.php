@@ -2,7 +2,10 @@
 /** Native Pods writes, insert attribution and bounded field recovery. */
 defined( 'ABSPATH' ) || exit;
 final class EMCP_Tools_Pods_Writer {
-	const HISTORY = 'pods-native';
+	private const STR_CREATE_POD = 'create-pod';
+    private const STR_CREATE_RECORD = 'create-record';
+    private const STR_PARTIAL_WRITE = 'partial_write';
+    const HISTORY = 'pods-native';
 	const LOCK = 'pods_native';
 	public static function boot(): void {
 		add_filter( 'emcp_tools_change_current_hash', array( __CLASS__, 'history_hash' ), 10, 2 );
@@ -15,7 +18,13 @@ final class EMCP_Tools_Pods_Writer {
 	}
 	private static function record( string $operation, string $name, int $id, ?array $before, string $schema, bool $irreversible ): string {
 		$pod = EMCP_Tools_Pods_Api::pod( $name );
-		$hash = is_wp_error( $pod ) ? 'unavailable' : ( $id ? EMCP_Tools_Pods_Api::record_hash( $pod, $id ) : EMCP_Tools_Pods_Api::schema_hash( $pod ) );
+		if (is_wp_error( $pod )) {
+            $hash = 'unavailable';
+        } elseif ($id) {
+            $hash = EMCP_Tools_Pods_Api::record_hash( $pod, $id );
+        } else {
+            $hash = EMCP_Tools_Pods_Api::schema_hash( $pod );
+        }
 		$rollback = $irreversible ? array( 'type' => 'irreversible', 'reason' => 'Creation or uncertain native writes require native inspection. Automatic deletion could remove later content or schema references.' )
 			: array( 'type' => self::HISTORY, 'pod' => $name, 'object_id' => $id, 'before' => $before, 'schema' => $schema, 'after_hash' => $hash );
 		return EMCP_Tools_Change_Log::record( array( 'domain' => 'pods', 'action' => $operation, 'target' => $name . ':' . $id, 'summary' => 'Pods: ' . $operation . ' ' . $name, 'rollback' => $rollback ) );
@@ -30,8 +39,8 @@ final class EMCP_Tools_Pods_Writer {
 		return self::locked( static function () use ( $operation, $args ) {
 			if ( ! EMCP_Tools_Pods_Api::allowed() ) { return EMCP_Tools_Pods_Api::error( 'forbidden', 'Pods administrator access required.' ); }
 			$name = $args['pod']; $id = $args['id'] ?? 0; $before = null; $schema = ''; $data = array(); $pod = null;
-			$create = in_array( $operation, array( 'create-pod', 'create-record' ), true );
-			if ( 'create-pod' === $operation ) {
+			$create = in_array( $operation, array( self::STR_CREATE_POD, self::STR_CREATE_RECORD ), true );
+			if ( self::STR_CREATE_POD === $operation ) {
 				if ( EMCP_Tools_Pods_Api::protected_name( $name ) || post_type_exists( $name ) || taxonomy_exists( $name ) || pods_api()->load_pod( $name ) ) { return EMCP_Tools_Pods_Api::error( 'protected_slug', 'Choose an unused, non-reserved schema slug.' ); }
 				$names = array();
 				foreach ( $args['fields'] as $field ) {
@@ -56,22 +65,24 @@ final class EMCP_Tools_Pods_Writer {
 			if ( ! empty( $args['dry_run'] ) ) { return array( 'dry_run' => true, 'validated' => true ); }
 			$capture = EMCP_Tools_Query_Capture::run( array( 'tables' => array( 'posts' ) ), static function () use ( $operation, $args, $name, $id, $pod, $data ) {
 				switch ( $operation ) {
-					case 'create-pod':
+					case self::STR_CREATE_POD:
 						$result = pods_api()->save_pod( array( 'name' => $name, 'label' => $args['label'], 'type' => 'post_type', 'storage' => 'meta', 'public' => 1, 'show_ui' => 1, 'rest_enable' => 1, 'capability_type' => 'post', 'fields' => $args['fields'] ) );
 						if ( ! is_wp_error( $result ) ) { pods_meta()->cache_pods( true ); pods_init()->setup_content_types( true ); flush_rewrite_rules( false ); } return $result;
 					case 'update-pod-label': return pods_api()->save_pod( array( 'id' => (int) $pod['id'], 'label' => $args['label'] ) );
-					case 'create-record': return ( new Pods( $name ) )->add( array( 'post_title' => $args['title'], 'post_author' => get_current_user_id(), 'post_status' => 'draft' ) + $data );
+					case self::STR_CREATE_RECORD: return ( new Pods( $name ) )->add( array( 'post_title' => $args['title'], 'post_author' => get_current_user_id(), 'post_status' => 'draft' ) + $data );
 					case 'update-record': return self::save_values( $name, $id, $data );
+                    default:
+                        break;
 				}
 			} );
 			if ( $create ) {
 				$inserted = $capture['inserted']['posts'] ?? array(); $native_id = is_numeric( $capture['result'] ) ? (int) $capture['result'] : 0;
 				$owned = $native_id && in_array( $native_id, $inserted, true );
-				if ( 'create-record' === $operation && $owned ) { $id = $native_id; }
+				if ( self::STR_CREATE_RECORD === $operation && $owned ) { $id = $native_id; }
 				$verified = $owned && ! $capture['error'] && empty( $capture['uncertain'] );
 				$saved_pod = EMCP_Tools_Pods_Api::pod( $name );
 				$verified = $verified && ! is_wp_error( $saved_pod );
-				if ( $verified && 'create-pod' === $operation ) {
+				if ( $verified && self::STR_CREATE_POD === $operation ) {
 					$verified = (int) $saved_pod['id'] === $native_id && $saved_pod['label'] === $args['label'];
 					$fields = $saved_pod->get_fields( array( 'bypass_cache' => true ) );
 					foreach ( $args['fields'] as $field ) {
@@ -79,14 +90,14 @@ final class EMCP_Tools_Pods_Writer {
 						if ( ! $stored || $stored['type'] !== $field['type'] || $stored['label'] !== $field['label'] || ! EMCP_Tools_Pods_Api::field_supported( $stored ) ) { $verified = false; }
 					}
 				}
-				if ( $verified && 'create-record' === $operation ) {
+				if ( $verified && self::STR_CREATE_RECORD === $operation ) {
 					clean_post_cache( $id ); $saved = get_post( $id );
 					$verified = $saved && ( $saved_pod['object'] ?: $saved_pod['name'] ) === $saved->post_type && 'draft' === $saved->post_status && (int) $saved->post_author === get_current_user_id() && $args['title'] === $saved->post_title;
 					$values = EMCP_Tools_Pods_Api::values( $saved_pod, $id );
 					foreach ( $data as $key => $value ) { if ( ! self::same_value( $values[ $key ] ?? null, $value ) ) { $verified = false; } }
 				}
 				$change = self::record( $verified ? $operation : 'partial-' . $operation, $name, $id, null, '', true );
-				if ( ! $verified || '' === $change ) { return new WP_Error( 'partial_write', 'Creation did not finish cleanly. Inspect the captured native IDs and History; do not replay automatically.', array( 'created_ids' => $inserted, 'change_id' => $change ) ); }
+				if ( ! $verified || '' === $change ) { return new WP_Error( self::STR_PARTIAL_WRITE, 'Creation did not finish cleanly. Inspect the captured native IDs and History; do not replay automatically.', array( 'created_ids' => $inserted, 'change_id' => $change ) ); }
 				return array( 'id' => $native_id, 'pod' => $name, 'change_id' => $change, 'irreversible' => true );
 			}
 			$current_pod = EMCP_Tools_Pods_Api::pod( $name ); $verified = ! is_wp_error( $current_pod ) && ! $capture['error'] && is_numeric( $capture['result'] );
@@ -95,10 +106,10 @@ final class EMCP_Tools_Pods_Writer {
 			if ( ! $verified ) {
 				$restored = self::restore( $name, $id, $before, $schema );
 				$change = self::record( true === $restored ? 'recovered-' . $operation : 'partial-' . $operation, $name, $id, $before, $schema, true === $restored );
-				return new WP_Error( true === $restored ? 'native_error_recovered' : 'partial_write', 'Native save failed. Check the recovery result in History before retrying.', array( 'change_id' => $change, 'recovered' => true === $restored ) );
+				return new WP_Error( true === $restored ? 'native_error_recovered' : self::STR_PARTIAL_WRITE, 'Native save failed. Check the recovery result in History before retrying.', array( 'change_id' => $change, 'recovered' => true === $restored ) );
 			}
 			$change = self::record( $operation, $name, $id, $before, $schema, false );
-			if ( '' === $change ) { $restored = self::restore( $name, $id, $before, $schema ); return EMCP_Tools_Pods_Api::error( true === $restored ? 'history_error_recovered' : 'partial_write', 'History failed. Read the native object before retrying.' ); }
+			if ( '' === $change ) { $restored = self::restore( $name, $id, $before, $schema ); return EMCP_Tools_Pods_Api::error( true === $restored ? 'history_error_recovered' : self::STR_PARTIAL_WRITE, 'History failed. Read the native object before retrying.' ); }
 			return array( 'pod' => $name, 'id' => $id, 'change_id' => $change, 'version' => $id ? EMCP_Tools_Pods_Api::record_hash( $current_pod, $id ) : EMCP_Tools_Pods_Api::schema_hash( $current_pod ) );
 		} );
 	}
@@ -137,7 +148,7 @@ final class EMCP_Tools_Pods_Writer {
 			$result = self::restore( $rb['pod'], $rb['object_id'], $rb['before'], $rb['schema'] );
 			if ( true === $result || is_wp_error( $result ) ) { return $result; }
 			$change = self::record( 'partial-undo', $rb['pod'], $rb['object_id'], null, '', true );
-			return new WP_Error( 'partial_write', 'Native undo failed. Inspect Pods before retrying.', array( 'change_id' => $change ) );
+			return new WP_Error( self::STR_PARTIAL_WRITE, 'Native undo failed. Inspect Pods before retrying.', array( 'change_id' => $change ) );
 		} );
 	}
 }

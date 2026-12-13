@@ -20,7 +20,23 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Query_Abilities {
 
-	/**
+	private const STR_DESCRIPTION = 'description';
+    private const STR_EXECUTE_CALLBACK = 'execute_callback';
+    private const STR_PERMISSION_CALLBACK = 'permission_callback';
+    private const STR_CHECK_READ_PERMISSION = 'check_read_permission';
+    private const STR_INPUT_SCHEMA = 'input_schema';
+    private const STR_PROPERTIES = 'properties';
+    private const STR_OUTPUT_SCHEMA = 'output_schema';
+    private const STR_ANNOTATIONS = 'annotations';
+    private const STR_DESTRUCTIVE = 'destructive';
+    private const STR_IDEMPOTENT = 'idempotent';
+    private const STR_SHOW_IN_REST = 'show_in_rest';
+    private const STR_WIDGET_TYPE = 'widget_type';
+    private const STR_MISSING_POST_ID = 'missing_post_id';
+    private const STR_THE_POST_ID_PARAMETER_IS_REQUIRE = 'The post_id parameter is required.';
+    private const STR_WIDGETTYPE = 'widgetType';
+    private const STR_ELEMENT_ID = 'element_id';
+    /**
 	 * The data access layer.
 	 *
 	 * @var EMCP_Tools_Data
@@ -108,36 +124,36 @@ class EMCP_Tools_Query_Abilities {
 			'emcp-tools/list-widgets',
 			array(
 				'label'               => __( 'List Elementor Widgets', 'emcp-tools' ),
-				'description'         => __( 'Lists Elementor widgets from the curated catalog as a compact index (type, title, tier, one-line use-case, param names). Filter by tier (free/pro/woo), category, or search by intent. Step 1 of discover → get-widget-schema → add-free-widget/add-pro-widget.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Lists Elementor widgets from the curated catalog as a compact index (type, title, tier, one-line use-case, param names). Filter by tier (free/pro/woo), category, or search by intent. Step 1 of discover → get-widget-schema → add-free-widget/add-pro-widget.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_list_widgets' ),
-				'permission_callback' => array( $this, 'check_read_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_list_widgets' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_READ_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'tier'     => array(
 							'type'        => 'string',
 							'enum'        => array( 'all', 'free', 'pro', 'woo' ),
-							'description' => __( 'Filter by tier. Default: all.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Filter by tier. Default: all.', 'emcp-tools' ),
 						),
 						'category' => array(
 							'type'        => 'string',
-							'description' => __( 'Filter by widget category.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Filter by widget category.', 'emcp-tools' ),
 						),
 						'search'   => array(
 							'type'        => 'string',
-							'description' => __( 'Match by intent across title, use-case, and keywords (e.g. "pricing table").', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Match by intent across title, use-case, and keywords (e.g. "pricing table").', 'emcp-tools' ),
 						),
 					),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'widgets' => array(
 							'type'  => 'array',
 							'items' => array(
 								'type'       => 'object',
-								'properties' => array(
+								self::STR_PROPERTIES => array(
 									'type'        => array( 'type' => 'string' ),
 									'title'       => array( 'type' => 'string' ),
 									'tier'        => array( 'type' => 'string' ),
@@ -154,12 +170,12 @@ class EMCP_Tools_Query_Abilities {
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array(
+					self::STR_ANNOTATIONS  => array(
 						'readonly'    => true,
-						'destructive' => false,
-						'idempotent'  => true,
+						self::STR_DESTRUCTIVE => false,
+						self::STR_IDEMPOTENT  => true,
 					),
-					'show_in_rest' => true,
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -231,32 +247,32 @@ class EMCP_Tools_Query_Abilities {
 			'emcp-tools/get-widget-schema',
 			array(
 				'label'               => __( 'Get Widget Schema', 'emcp-tools' ),
-				'description'         => __( 'Returns curated parameters (params, required, defaults) for a widget type by default. Pass types[] for a batch lookup ({widgets:[...]}), or full:true for the raw auto-generated control schema.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Returns curated parameters (params, required, defaults) for a widget type by default. Pass types[] for a batch lookup ({widgets:[...]}), or full:true for the raw auto-generated control schema.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_get_widget_schema' ),
-				'permission_callback' => array( $this, 'check_read_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_get_widget_schema' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_READ_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'widget_type' => array(
+					self::STR_PROPERTIES => array(
+						self::STR_WIDGET_TYPE => array(
 							'type'        => 'string',
-							'description' => __( 'A single widget type, e.g. "heading".', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'A single widget type, e.g. "heading".', 'emcp-tools' ),
 						),
 						'types'       => array(
 							'type'        => 'array',
 							'items'       => array( 'type' => 'string' ),
-							'description' => __( 'Batch: several widget types in one call. Returns {widgets:[...]}.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Batch: several widget types in one call. Returns {widgets:[...]}.', 'emcp-tools' ),
 						),
 						'full'        => array(
 							'type'        => 'boolean',
-							'description' => __( 'Return the full auto-generated control schema instead of the curated params. Default: false.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Return the full auto-generated control schema instead of the curated params. Default: false.', 'emcp-tools' ),
 						),
 					),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
-						'widget_type' => array( 'type' => 'string' ),
+					self::STR_PROPERTIES => array(
+						self::STR_WIDGET_TYPE => array( 'type' => 'string' ),
 						'tier'        => array( 'type' => 'string' ),
 						'use_case'    => array( 'type' => 'string' ),
 						'params'      => array( 'type' => 'object' ),
@@ -267,12 +283,12 @@ class EMCP_Tools_Query_Abilities {
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array(
+					self::STR_ANNOTATIONS  => array(
 						'readonly'    => true,
-						'destructive' => false,
-						'idempotent'  => true,
+						self::STR_DESTRUCTIVE => false,
+						self::STR_IDEMPOTENT  => true,
 					),
-					'show_in_rest' => true,
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -297,8 +313,8 @@ class EMCP_Tools_Query_Abilities {
 
 		if ( ! empty( $input['types'] ) && is_array( $input['types'] ) ) {
 			$types = array_map( 'sanitize_text_field', $input['types'] );
-		} elseif ( ! empty( $input['widget_type'] ) ) {
-			$types = array( sanitize_text_field( $input['widget_type'] ) );
+		} elseif ( ! empty( $input[self::STR_WIDGET_TYPE] ) ) {
+			$types = array( sanitize_text_field( $input[self::STR_WIDGET_TYPE] ) );
 		}
 
 		if ( empty( $types ) ) {
@@ -312,7 +328,7 @@ class EMCP_Tools_Query_Abilities {
 				// Escape hatch: full auto-generated control schema (needs a live widget).
 				$schema = $this->schema_generator->generate( $type );
 				return array(
-					'widget_type' => $type,
+					self::STR_WIDGET_TYPE => $type,
 					'tier'        => EMCP_Tools_Widget_Catalog::tier_of( $type ),
 					'use_case'    => $entry['use_case'] ?? '',
 					'schema'      => is_wp_error( $schema ) ? array() : $schema,
@@ -321,13 +337,13 @@ class EMCP_Tools_Query_Abilities {
 
 			if ( null === $entry ) {
 				return array(
-					'widget_type' => $type,
+					self::STR_WIDGET_TYPE => $type,
 					'error'       => __( 'Not in the curated catalog. Retry with full:true for the raw control schema.', 'emcp-tools' ),
 				);
 			}
 
 			return array(
-				'widget_type' => $type,
+				self::STR_WIDGET_TYPE => $type,
 				'tier'        => $entry['tier'] ?? 'free',
 				'use_case'    => $entry['use_case'] ?? '',
 				'params'      => $entry['params'] ?? array(),
@@ -367,27 +383,27 @@ class EMCP_Tools_Query_Abilities {
 			'emcp-tools/get-container-schema',
 			array(
 				'label'               => __( 'Get Container Schema', 'emcp-tools' ),
-				'description'         => __( 'Returns JSON Schema for all container controls (flex + grid), including flex_direction, justify_content, align_items, flex_wrap, gap, content_width, min_height, container_type, grid controls, background, border, padding, and more.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Returns JSON Schema for all container controls (flex + grid), including flex_direction, justify_content, align_items, flex_wrap, gap, content_width, min_height, container_type, grid controls, background, border, padding, and more.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_get_container_schema' ),
-				'permission_callback' => array( $this, 'check_read_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_get_container_schema' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_READ_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => new \stdClass(),
+					self::STR_PROPERTIES => new \stdClass(),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'schema' => array( 'type' => 'object' ),
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array(
+					self::STR_ANNOTATIONS  => array(
 						'readonly'    => true,
-						'destructive' => false,
-						'idempotent'  => true,
+						self::STR_DESTRUCTIVE => false,
+						self::STR_IDEMPOTENT  => true,
 					),
-					'show_in_rest' => true,
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -395,7 +411,7 @@ class EMCP_Tools_Query_Abilities {
 
 	public function execute_get_container_schema( $input ) {
 		// Get a temporary container element to introspect its controls.
-		$document = \Elementor\Plugin::$instance->documents->get_current();
+		\Elementor\Plugin::$instance->documents->get_current();
 
 		// Create a temporary container element to get its controls.
 		$element_type = \Elementor\Plugin::$instance->elements_manager->get_element_types( 'container' );
@@ -407,8 +423,8 @@ class EMCP_Tools_Query_Abilities {
 		$controls = $element_type->get_controls();
 		$schema   = array(
 			'type'       => 'object',
-			'description' => 'Settings for the Container element. Grid defaults to 2 rows; for a single row set grid_rows_grid: {"unit":"fr","size":1}. Dimension controls such as margin/padding should supply all four sides: one blank side can suppress the entire CSS rule.',
-			'properties' => array(),
+			self::STR_DESCRIPTION => 'Settings for the Container element. Grid defaults to 2 rows; for a single row set grid_rows_grid: {"unit":"fr","size":1}. Dimension controls such as margin/padding should supply all four sides: one blank side can suppress the entire CSS rule.',
+			self::STR_PROPERTIES => array(),
 		);
 
 		foreach ( $controls as $control_id => $control ) {
@@ -417,7 +433,7 @@ class EMCP_Tools_Query_Abilities {
 			);
 
 			if ( ! empty( $control['label'] ) ) {
-				$prop['description'] = $control['label'];
+				$prop[self::STR_DESCRIPTION] = $control['label'];
 			}
 
 			if ( isset( $control['default'] ) ) {
@@ -438,7 +454,7 @@ class EMCP_Tools_Query_Abilities {
 				}
 			}
 
-			$schema['properties'][ $control_id ] = $prop;
+			$schema[self::STR_PROPERTIES][ $control_id ] = $prop;
 		}
 
 		return array( 'schema' => $schema );
@@ -491,31 +507,31 @@ class EMCP_Tools_Query_Abilities {
 			'emcp-tools/get-page-structure',
 			array(
 				'label'               => __( 'Get Page Structure', 'emcp-tools' ),
-				'description'         => __( 'Returns the element tree for an Elementor page, showing all containers, widgets, and their nesting structure. Each element includes its ID, type, widget type (for widgets), and child elements.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Returns the element tree for an Elementor page, showing all containers, widgets, and their nesting structure. Each element includes its ID, type, widget type (for widgets), and child elements.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_get_page_structure' ),
-				'permission_callback' => array( $this, 'check_read_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_get_page_structure' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_READ_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'post_id'   => array(
 							'type'        => 'integer',
-							'description' => __( 'The WordPress post/page ID.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'The WordPress post/page ID.', 'emcp-tools' ),
 						),
 						'summary'   => array(
 							'type'        => 'boolean',
-							'description' => __( 'Return a lighter tree: omit per-element settings and add a child_count per node. Use for large pages.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Return a lighter tree: omit per-element settings and add a child_count per node. Use for large pages.', 'emcp-tools' ),
 						),
 						'max_depth' => array(
 							'type'        => 'integer',
-							'description' => __( 'Only descend this many levels; deeper nodes report child_count instead of their children. 0 or omitted = full depth.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Only descend this many levels; deeper nodes report child_count instead of their children. 0 or omitted = full depth.', 'emcp-tools' ),
 						),
 					),
 					'required'   => array( 'post_id' ),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'post_id'   => array( 'type' => 'integer' ),
 						'title'     => array( 'type' => 'string' ),
 						'type'      => array( 'type' => 'string' ),
@@ -523,12 +539,12 @@ class EMCP_Tools_Query_Abilities {
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array(
+					self::STR_ANNOTATIONS  => array(
 						'readonly'    => true,
-						'destructive' => false,
-						'idempotent'  => true,
+						self::STR_DESTRUCTIVE => false,
+						self::STR_IDEMPOTENT  => true,
 					),
-					'show_in_rest' => true,
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -546,7 +562,7 @@ class EMCP_Tools_Query_Abilities {
 		$post_id = absint( $input['post_id'] ?? 0 );
 
 		if ( ! $post_id ) {
-			return new \WP_Error( 'missing_post_id', __( 'The post_id parameter is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_POST_ID, __( self::STR_THE_POST_ID_PARAMETER_IS_REQUIRE, 'emcp-tools' ) );
 		}
 
 		$post = get_post( $post_id );
@@ -593,8 +609,8 @@ class EMCP_Tools_Query_Abilities {
 				'elType' => $element['elType'] ?? '',
 			);
 
-			if ( ! empty( $element['widgetType'] ) ) {
-				$item['widgetType'] = $element['widgetType'];
+			if ( ! empty( $element[self::STR_WIDGETTYPE] ) ) {
+				$item[self::STR_WIDGETTYPE] = $element[self::STR_WIDGETTYPE];
 			}
 
 			// Include key settings for context — omitted in summary mode.
@@ -669,40 +685,40 @@ class EMCP_Tools_Query_Abilities {
 			'emcp-tools/get-element-settings',
 			array(
 				'label'               => __( 'Get Element Settings', 'emcp-tools' ),
-				'description'         => __( 'Returns the current settings for a specific element on a page. Provide the post ID and element ID to retrieve all control values for that element.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Returns the current settings for a specific element on a page. Provide the post ID and element ID to retrieve all control values for that element.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_get_element_settings' ),
-				'permission_callback' => array( $this, 'check_read_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_get_element_settings' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_READ_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'post_id'    => array(
 							'type'        => 'integer',
-							'description' => __( 'The WordPress post/page ID.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'The WordPress post/page ID.', 'emcp-tools' ),
 						),
-						'element_id' => array(
+						self::STR_ELEMENT_ID => array(
 							'type'        => 'string',
-							'description' => __( 'The Elementor element ID.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'The Elementor element ID.', 'emcp-tools' ),
 						),
 					),
-					'required'   => array( 'post_id', 'element_id' ),
+					'required'   => array( 'post_id', self::STR_ELEMENT_ID ),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
-						'element_id' => array( 'type' => 'string' ),
+					self::STR_PROPERTIES => array(
+						self::STR_ELEMENT_ID => array( 'type' => 'string' ),
 						'elType'     => array( 'type' => 'string' ),
-						'widgetType' => array( 'type' => 'string' ),
+						self::STR_WIDGETTYPE => array( 'type' => 'string' ),
 						'settings'   => array( 'type' => 'object' ),
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array(
+					self::STR_ANNOTATIONS  => array(
 						'readonly'    => true,
-						'destructive' => false,
-						'idempotent'  => true,
+						self::STR_DESTRUCTIVE => false,
+						self::STR_IDEMPOTENT  => true,
 					),
-					'show_in_rest' => true,
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -718,10 +734,10 @@ class EMCP_Tools_Query_Abilities {
 	 */
 	public function execute_get_element_settings( $input ) {
 		$post_id    = absint( $input['post_id'] ?? 0 );
-		$element_id = sanitize_text_field( $input['element_id'] ?? '' );
+		$element_id = sanitize_text_field( $input[self::STR_ELEMENT_ID] ?? '' );
 
 		if ( ! $post_id ) {
-			return new \WP_Error( 'missing_post_id', __( 'The post_id parameter is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_POST_ID, __( self::STR_THE_POST_ID_PARAMETER_IS_REQUIRE, 'emcp-tools' ) );
 		}
 
 		if ( empty( $element_id ) ) {
@@ -748,9 +764,9 @@ class EMCP_Tools_Query_Abilities {
 		}
 
 		return array(
-			'element_id' => $element['id'],
+			self::STR_ELEMENT_ID => $element['id'],
 			'elType'     => $element['elType'] ?? '',
-			'widgetType' => $element['widgetType'] ?? '',
+			self::STR_WIDGETTYPE => $element[self::STR_WIDGETTYPE] ?? '',
 			'settings'   => $element['settings'] ?? array(),
 		);
 	}
@@ -764,52 +780,52 @@ class EMCP_Tools_Query_Abilities {
 			'emcp-tools/find-element',
 			array(
 				'label'               => __( 'Find Element', 'emcp-tools' ),
-				'description'         => __( 'Searches elements on a page by type, widget type, or settings content. Returns matching element IDs, types, and a settings preview.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Searches elements on a page by type, widget type, or settings content. Returns matching element IDs, types, and a settings preview.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_find_element' ),
-				'permission_callback' => array( $this, 'check_read_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_find_element' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_READ_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'post_id'       => array(
 							'type'        => 'integer',
-							'description' => __( 'The post/page ID to search.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'The post/page ID to search.', 'emcp-tools' ),
 						),
-						'widget_type'   => array(
+						self::STR_WIDGET_TYPE   => array(
 							'type'        => 'string',
-							'description' => __( 'Filter by widget type (e.g. "heading", "button"). Leave empty for all.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Filter by widget type (e.g. "heading", "button"). Leave empty for all.', 'emcp-tools' ),
 						),
 						'element_type'  => array(
 							'type'        => 'string',
 							'enum'        => array( 'container', 'widget' ),
-							'description' => __( 'Filter by element type.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Filter by element type.', 'emcp-tools' ),
 						),
 						'search_text'   => array(
 							'type'        => 'string',
-							'description' => __( 'Search for text content in settings values (case-insensitive).', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Search for text content in settings values (case-insensitive).', 'emcp-tools' ),
 						),
 						'setting_key'   => array(
 							'type'        => 'string',
-							'description' => __( 'Filter by setting key existence (e.g. "title_color").', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Filter by setting key existence (e.g. "title_color").', 'emcp-tools' ),
 						),
 						'setting_value' => array(
 							'type'        => 'string',
-							'description' => __( 'Filter by setting value (requires setting_key).', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Filter by setting value (requires setting_key).', 'emcp-tools' ),
 						),
 					),
 					'required'   => array( 'post_id' ),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'matches' => array(
 							'type'  => 'array',
 							'items' => array(
 								'type'       => 'object',
-								'properties' => array(
-									'element_id'  => array( 'type' => 'string' ),
+								self::STR_PROPERTIES => array(
+									self::STR_ELEMENT_ID  => array( 'type' => 'string' ),
 									'elType'      => array( 'type' => 'string' ),
-									'widgetType'  => array( 'type' => 'string' ),
+									self::STR_WIDGETTYPE  => array( 'type' => 'string' ),
 									'settings_preview' => array( 'type' => 'object' ),
 								),
 							),
@@ -818,12 +834,12 @@ class EMCP_Tools_Query_Abilities {
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array(
+					self::STR_ANNOTATIONS  => array(
 						'readonly'    => true,
-						'destructive' => false,
-						'idempotent'  => true,
+						self::STR_DESTRUCTIVE => false,
+						self::STR_IDEMPOTENT  => true,
 					),
-					'show_in_rest' => true,
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -831,14 +847,14 @@ class EMCP_Tools_Query_Abilities {
 
 	public function execute_find_element( $input ) {
 		$post_id       = absint( $input['post_id'] ?? 0 );
-		$widget_type   = sanitize_text_field( $input['widget_type'] ?? '' );
+		$widget_type   = sanitize_text_field( $input[self::STR_WIDGET_TYPE] ?? '' );
 		$element_type  = sanitize_text_field( $input['element_type'] ?? '' );
 		$search_text   = $input['search_text'] ?? '';
 		$setting_key   = sanitize_text_field( $input['setting_key'] ?? '' );
 		$setting_value = $input['setting_value'] ?? null;
 
 		if ( ! $post_id ) {
-			return new \WP_Error( 'missing_post_id', __( 'The post_id parameter is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_POST_ID, __( self::STR_THE_POST_ID_PARAMETER_IS_REQUIRE, 'emcp-tools' ) );
 		}
 
 		$data = $this->data->get_page_data( $post_id );
@@ -870,7 +886,7 @@ class EMCP_Tools_Query_Abilities {
 	private function search_elements( array $elements, string $widget_type, string $element_type, string $search_text, string $setting_key, $setting_value, array &$matches ): void {
 		foreach ( $elements as $element ) {
 			$el_type    = $element['elType'] ?? '';
-			$wt         = $element['widgetType'] ?? '';
+			$wt         = $element[self::STR_WIDGETTYPE] ?? '';
 			$settings   = $element['settings'] ?? array();
 			$is_match   = true;
 
@@ -920,9 +936,9 @@ class EMCP_Tools_Query_Abilities {
 				}
 
 				$matches[] = array(
-					'element_id'       => $element['id'] ?? '',
+					self::STR_ELEMENT_ID       => $element['id'] ?? '',
 					'elType'           => $el_type,
-					'widgetType'       => $wt,
+					self::STR_WIDGETTYPE       => $wt,
 					'settings_preview' => $preview,
 				);
 			}
@@ -944,31 +960,31 @@ class EMCP_Tools_Query_Abilities {
 			'emcp-tools/list-pages',
 			array(
 				'label'               => __( 'List Elementor Pages', 'emcp-tools' ),
-				'description'         => __( 'Returns all WordPress pages and posts that are built with Elementor. Optionally filter by post type and status.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Returns all WordPress pages and posts that are built with Elementor. Optionally filter by post type and status.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_list_pages' ),
-				'permission_callback' => array( $this, 'check_read_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_list_pages' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_READ_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'post_type' => array(
 							'type'        => 'string',
-							'description' => __( 'Filter by post type (e.g. "page", "post"). Default: any.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Filter by post type (e.g. "page", "post"). Default: any.', 'emcp-tools' ),
 						),
 						'status'    => array(
 							'type'        => 'string',
-							'description' => __( 'Filter by post status (e.g. "publish", "draft"). Default: any.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Filter by post status (e.g. "publish", "draft"). Default: any.', 'emcp-tools' ),
 						),
 					),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'pages' => array(
 							'type'  => 'array',
 							'items' => array(
 								'type'       => 'object',
-								'properties' => array(
+								self::STR_PROPERTIES => array(
 									'post_id'  => array( 'type' => 'integer' ),
 									'title'    => array( 'type' => 'string' ),
 									'type'     => array( 'type' => 'string' ),
@@ -980,12 +996,12 @@ class EMCP_Tools_Query_Abilities {
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array(
+					self::STR_ANNOTATIONS  => array(
 						'readonly'    => true,
-						'destructive' => false,
-						'idempotent'  => true,
+						self::STR_DESTRUCTIVE => false,
+						self::STR_IDEMPOTENT  => true,
 					),
-					'show_in_rest' => true,
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -1045,27 +1061,27 @@ class EMCP_Tools_Query_Abilities {
 			'emcp-tools/list-templates',
 			array(
 				'label'               => __( 'List Elementor Templates', 'emcp-tools' ),
-				'description'         => __( 'Returns all saved Elementor templates from the template library. Optionally filter by template type (page, section, container).', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Returns all saved Elementor templates from the template library. Optionally filter by template type (page, section, container).', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_list_templates' ),
-				'permission_callback' => array( $this, 'check_read_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_list_templates' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_READ_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'template_type' => array(
 							'type'        => 'string',
-							'description' => __( 'Filter by template type (e.g. "page", "section", "container").', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Filter by template type (e.g. "page", "section", "container").', 'emcp-tools' ),
 						),
 					),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'templates' => array(
 							'type'  => 'array',
 							'items' => array(
 								'type'       => 'object',
-								'properties' => array(
+								self::STR_PROPERTIES => array(
 									'id'    => array( 'type' => 'integer' ),
 									'title' => array( 'type' => 'string' ),
 									'type'  => array( 'type' => 'string' ),
@@ -1076,12 +1092,12 @@ class EMCP_Tools_Query_Abilities {
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array(
+					self::STR_ANNOTATIONS  => array(
 						'readonly'    => true,
-						'destructive' => false,
-						'idempotent'  => true,
+						self::STR_DESTRUCTIVE => false,
+						self::STR_IDEMPOTENT  => true,
 					),
-					'show_in_rest' => true,
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -1142,29 +1158,29 @@ class EMCP_Tools_Query_Abilities {
 			'emcp-tools/get-global-settings',
 			array(
 				'label'               => __( 'Get Global Settings', 'emcp-tools' ),
-				'description'         => __( 'Returns the active Elementor kit/global settings including colors, typography, spacing, and breakpoints. These are the site-wide design tokens used across all pages.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Returns the active Elementor kit/global settings including colors, typography, spacing, and breakpoints. These are the site-wide design tokens used across all pages.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_get_global_settings' ),
-				'permission_callback' => array( $this, 'check_read_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_get_global_settings' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_READ_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => new \stdClass(),
+					self::STR_PROPERTIES => new \stdClass(),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'colors'      => array( 'type' => 'array', 'items' => array( 'type' => 'object' ) ),
 						'typography'  => array( 'type' => 'array', 'items' => array( 'type' => 'object' ) ),
 						'settings'    => array( 'type' => 'object' ),
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array(
+					self::STR_ANNOTATIONS  => array(
 						'readonly'    => true,
-						'destructive' => false,
-						'idempotent'  => true,
+						self::STR_DESTRUCTIVE => false,
+						self::STR_IDEMPOTENT  => true,
 					),
-					'show_in_rest' => true,
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);

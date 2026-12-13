@@ -29,7 +29,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_WPCLI_Abilities {
 
-	/** @var string[] */
+	private const STR_DESCRIPTION = 'description';
+    /** @var string[] */
 	private $ability_names = array();
 
 	/** @return string[] */
@@ -54,8 +55,8 @@ class EMCP_Tools_WPCLI_Abilities {
 			__( 'Run a wp-cli command and return stdout, stderr, and the exit code. Runs in-process over the WP-CLI stdio transport, or via a configured wp binary over HTTP. Dangerous commands (eval, shell, raw db query, config writes, package install) are refused. Disabled by default; manage_options.', 'emcp-tools' ),
 			'execute_run',
 			array(
-				'command' => array( 'type' => 'string', 'description' => 'The wp-cli command, without the leading "wp" (e.g. "plugin list --format=json").' ),
-				'timeout' => array( 'type' => 'integer', 'description' => 'Max seconds (shell path). Default 60, max 300.' ),
+				'command' => array( 'type' => 'string', self::STR_DESCRIPTION => 'The wp-cli command, without the leading "wp" (e.g. "plugin list --format=json").' ),
+				'timeout' => array( 'type' => 'integer', self::STR_DESCRIPTION => 'Max seconds (shell path). Default 60, max 300.' ),
 			),
 			array( 'command' ),
 			false
@@ -66,8 +67,8 @@ class EMCP_Tools_WPCLI_Abilities {
 			__( 'Run a wp-cli command as a detached background job (for long migrations / bulk tasks) and return a job id. Requires a configured wp base command. Poll it with get-wp-cli-job. Disabled by default; manage_options.', 'emcp-tools' ),
 			'execute_dispatch',
 			array(
-				'command' => array( 'type' => 'string', 'description' => 'The wp-cli command, without the leading "wp".' ),
-				'timeout' => array( 'type' => 'integer', 'description' => 'Advisory max seconds. Default 900.' ),
+				'command' => array( 'type' => 'string', self::STR_DESCRIPTION => 'The wp-cli command, without the leading "wp".' ),
+				'timeout' => array( 'type' => 'integer', self::STR_DESCRIPTION => 'Advisory max seconds. Default 900.' ),
 			),
 			array( 'command' ),
 			false
@@ -103,7 +104,7 @@ class EMCP_Tools_WPCLI_Abilities {
 			$name,
 			array(
 				'label'               => $label,
-				'description'         => $description,
+				self::STR_DESCRIPTION         => $description,
 				'category'            => 'emcp-tools',
 				'execute_callback'    => array( $this, $exec ),
 				'permission_callback' => array( $this, 'check_permission' ),

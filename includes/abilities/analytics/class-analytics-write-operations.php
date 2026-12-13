@@ -18,7 +18,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Analytics_Write_Operations {
 
-	/**
+	private const STR_DESCRIPTION = 'description';
+    private const STR_PROPERTIES = 'properties';
+    private const STR_USESNIPPET = 'useSnippet';
+    /**
 	 * Operation schema catalog.
 	 *
 	 * @return array<string, array>
@@ -26,30 +29,30 @@ class EMCP_Tools_Analytics_Write_Operations {
 	public static function op_schema(): array {
 		return array(
 			'provision-dimensions' => array(
-				'description' => 'Provision all standard Heretek Analytics custom dimensions (author_id, author, character, chapter, location, post_tag, category, post_type) in the connected GA4 property.',
+				self::STR_DESCRIPTION => 'Provision all standard Heretek Analytics custom dimensions (author_id, author, character, chapter, location, post_tag, category, post_type) in the connected GA4 property.',
 				'schema'      => array(
 					'type'       => 'object',
-					'properties' => array(),
+					self::STR_PROPERTIES => array(),
 				),
 				'example'     => array(),
 			),
 			'flush-cache' => array(
-				'description' => 'Clear cached Heretek Analytics GA4 dashboard, realtime, and taxonomy transients.',
+				self::STR_DESCRIPTION => 'Clear cached Heretek Analytics GA4 dashboard, realtime, and taxonomy transients.',
 				'schema'      => array(
 					'type'       => 'object',
-					'properties' => array(),
+					self::STR_PROPERTIES => array(),
 				),
 				'example'     => array(),
 			),
 			'resolve-sitekit-conflict' => array(
-				'description' => 'Disable duplicate frontend gtag.js snippet output in Google Site Kit (useSnippet = false) so Heretek Analytics remains the single authoritative GA4 tracker.',
+				self::STR_DESCRIPTION => 'Disable duplicate frontend gtag.js snippet output in Google Site Kit (useSnippet = false) so Heretek Analytics remains the single authoritative GA4 tracker.',
 				'schema'      => array(
 					'type'       => 'object',
 					'required'   => array( 'confirm' ),
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'confirm' => array(
 							'type'        => 'boolean',
-							'description' => 'Must be true to update Google Site Kit snippet settings.',
+							self::STR_DESCRIPTION => 'Must be true to update Google Site Kit snippet settings.',
 						),
 					),
 				),
@@ -133,16 +136,16 @@ class EMCP_Tools_Analytics_Write_Operations {
 	private static function resolve_sitekit_conflict(): array {
 		$ga4_settings = get_option( 'googlesitekit_analytics-4_settings', array() );
 		$changed_ga4  = false;
-		if ( is_array( $ga4_settings ) && ! empty( $ga4_settings['useSnippet'] ) ) {
-			$ga4_settings['useSnippet'] = false;
+		if ( is_array( $ga4_settings ) && ! empty( $ga4_settings[self::STR_USESNIPPET] ) ) {
+			$ga4_settings[self::STR_USESNIPPET] = false;
 			update_option( 'googlesitekit_analytics-4_settings', $ga4_settings );
 			$changed_ga4 = true;
 		}
 
 		$gtm_settings = get_option( 'googlesitekit_tagmanager_settings', array() );
 		$changed_gtm  = false;
-		if ( is_array( $gtm_settings ) && ! empty( $gtm_settings['useSnippet'] ) ) {
-			$gtm_settings['useSnippet'] = false;
+		if ( is_array( $gtm_settings ) && ! empty( $gtm_settings[self::STR_USESNIPPET] ) ) {
+			$gtm_settings[self::STR_USESNIPPET] = false;
 			update_option( 'googlesitekit_tagmanager_settings', $gtm_settings );
 			$changed_gtm = true;
 		}

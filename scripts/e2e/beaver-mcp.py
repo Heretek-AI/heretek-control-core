@@ -35,7 +35,7 @@ def build():
     if '--resume' not in sys.argv:
         assert call('get-context')['site_url']=='https://elementor-mcp.test'
         for slug in ['list-modules','list-pages','list-library','get-design-system']: call(slug)
-        schemas={t:call('get-module-schema',{'type':t}) for t in ['heading','rich-text','button','photo']}
+        {t:call('get-module-schema',{'type':t}) for t in ['heading','rich-text','button','photo']}
         for t in ['row','column']: call('get-node-schema',{'type':t})
     page=call('get-page',{'post_id':state['page_id']}) if state.get('page_id') else remember(call('create-page',{'title':'TIDE & TIMBER — Beaver Builder Integration Test'}))
     def edit(slug,**args):

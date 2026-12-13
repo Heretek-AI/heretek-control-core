@@ -38,7 +38,8 @@ if ( ! class_exists( 'EMCP_Tools_Admin_Fallback' ) ) {
 	 */
 	final class EMCP_Tools_Admin_Fallback {
 
-		/**
+		private const STR_EMCP_ADMIN_RESCUE = 'emcp_admin_rescue';
+        /**
 		 * Menu slug every screen of this plugin lives under.
 		 */
 		const SLUG = 'emcp-tools';
@@ -114,7 +115,7 @@ if ( ! class_exists( 'EMCP_Tools_Admin_Fallback' ) ) {
 			}
 
 			wp_safe_redirect(
-				add_query_arg( 'emcp_admin_rescue', $page, admin_url( 'admin.php?page=' . self::SLUG ) )
+				add_query_arg( self::STR_EMCP_ADMIN_RESCUE, $page, admin_url( 'admin.php?page=' . self::SLUG ) )
 			);
 			exit;
 		}
@@ -223,7 +224,7 @@ if ( ! class_exists( 'EMCP_Tools_Admin_Fallback' ) ) {
 			$emcp_source     = class_exists( 'EMCP_Tools_Adapter_Bootstrap' ) ? EMCP_Tools_Adapter_Bootstrap::source() : '—';
 
 			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only diagnostic hint.
-			$emcp_rescued = isset( $_GET['emcp_admin_rescue'] ) ? sanitize_key( wp_unslash( $_GET['emcp_admin_rescue'] ) ) : '';
+			$emcp_rescued = isset( $_GET[self::STR_EMCP_ADMIN_RESCUE] ) ? sanitize_key( wp_unslash( $_GET[self::STR_EMCP_ADMIN_RESCUE] ) ) : '';
 
 			$emcp_broken_files = array();
 			foreach ( array_keys( self::critical_files() ) as $emcp_file ) {

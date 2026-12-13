@@ -21,7 +21,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Themer_PHP_Admin {
 
-	const PAGE = 'emcp-themer-php';
+	private const STR_EMCP_THEMER_PHP_NOTICE = 'emcp_themer_php_notice_';
+    private const STR_TEMPLATE_ID = 'template_id';
+    const PAGE = 'emcp-themer-php';
 
 	/** Page hook suffix (set by add_submenu_page) — used to scope asset enqueues. */
 	private $hook = '';
@@ -71,9 +73,9 @@ class EMCP_Tools_Themer_PHP_Admin {
 		$templates = EMCP_Tools_Themer_PHP_Store::list_templates();
 		$view      = isset( $_GET['view'] ) ? absint( wp_unslash( $_GET['view'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$detail    = $view ? EMCP_Tools_Themer_PHP_Store::get( $view ) : null;
-		$notice    = get_transient( 'emcp_themer_php_notice_' . get_current_user_id() );
+		$notice    = get_transient( self::STR_EMCP_THEMER_PHP_NOTICE . get_current_user_id() );
 		if ( $notice ) {
-			delete_transient( 'emcp_themer_php_notice_' . get_current_user_id() );
+			delete_transient( self::STR_EMCP_THEMER_PHP_NOTICE . get_current_user_id() );
 		}
 		include EMCP_TOOLS_DIR . 'includes/admin/views/page-themer-php.php';
 	}
@@ -82,7 +84,7 @@ class EMCP_Tools_Themer_PHP_Admin {
 	 * Save an edited template's title + code (re-validates; recompiles if attached).
 	 */
 	public function handle_save(): void {
-		$id = isset( $_POST['template_id'] ) ? absint( wp_unslash( $_POST['template_id'] ) ) : 0;
+		$id = isset( $_POST[self::STR_TEMPLATE_ID] ) ? absint( wp_unslash( $_POST[self::STR_TEMPLATE_ID] ) ) : 0;
 		check_admin_referer( 'emcp_themer_php_save_' . $id );
 
 		$back = add_query_arg(
@@ -123,7 +125,7 @@ class EMCP_Tools_Themer_PHP_Admin {
 	}
 
 	public function handle_delete(): void {
-		$id = isset( $_POST['template_id'] ) ? absint( wp_unslash( $_POST['template_id'] ) ) : 0;
+		$id = isset( $_POST[self::STR_TEMPLATE_ID] ) ? absint( wp_unslash( $_POST[self::STR_TEMPLATE_ID] ) ) : 0;
 		check_admin_referer( 'emcp_themer_php_delete_' . $id );
 		if ( current_user_can( EMCP_Tools_Management_Access::CAPABILITY ) && current_user_can( 'unfiltered_html' ) ) {
 			EMCP_Tools_Themer_PHP_Store::delete( $id );
@@ -135,7 +137,7 @@ class EMCP_Tools_Themer_PHP_Admin {
 	/** Stash a one-shot admin notice for the current user. */
 	private function notice( string $type, string $message ): void {
 		set_transient(
-			'emcp_themer_php_notice_' . get_current_user_id(),
+			self::STR_EMCP_THEMER_PHP_NOTICE . get_current_user_id(),
 			array( 'type' => $type, 'message' => $message ),
 			60
 		);

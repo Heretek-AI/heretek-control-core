@@ -27,7 +27,10 @@ require_once __DIR__ . '/class-bricks-template-history.php';
 
 class EMCP_Tools_Bricks_Template_Importer {
 
-	/** Bricks floor for template applies. */
+	private const STR_BRICKS_PAGE_CONTENT_2 = '_bricks_page_content_2';
+    private const STR_PAGE_SETTINGS = 'page_settings';
+    private const STR_THEME_STYLE = 'theme_style';
+    /** Bricks floor for template applies. */
 	const MIN_BRICKS = '2.4.0';
 
 	/** Whether Bricks is active at a supported version. */
@@ -125,7 +128,7 @@ class EMCP_Tools_Bricks_Template_Importer {
 				true
 			) : 0;
 			if ( is_wp_error( $inserted ) || (int) $inserted <= 0 ) {
-				throw new RuntimeException( is_wp_error( $inserted ) ? $inserted->get_error_message() : 'wp_insert_post failed' );
+				throw new \EMCP_Tools_Runtime_Exception( is_wp_error( $inserted ) ? $inserted->get_error_message() : 'wp_insert_post failed' );
 			}
 			$created_post = (int) $inserted;
 
@@ -139,10 +142,10 @@ class EMCP_Tools_Bricks_Template_Importer {
 
 			if ( function_exists( 'update_post_meta' ) ) {
 				$slashed_content = function_exists( 'wp_slash' ) ? wp_slash( $content ) : $content;
-				update_post_meta( $created_post, '_bricks_page_content_2', $slashed_content );
+				update_post_meta( $created_post, self::STR_BRICKS_PAGE_CONTENT_2, $slashed_content );
 				update_post_meta( $created_post, '_bricks_editor_mode', 'bricks' );
-				if ( ! empty( $entry['page_settings'] ) && is_array( $entry['page_settings'] ) ) {
-					$slashed_settings = function_exists( 'wp_slash' ) ? wp_slash( $entry['page_settings'] ) : $entry['page_settings'];
+				if ( ! empty( $entry[self::STR_PAGE_SETTINGS] ) && is_array( $entry[self::STR_PAGE_SETTINGS] ) ) {
+					$slashed_settings = function_exists( 'wp_slash' ) ? wp_slash( $entry[self::STR_PAGE_SETTINGS] ) : $entry[self::STR_PAGE_SETTINGS];
 					update_post_meta( $created_post, '_bricks_page_settings', $slashed_settings );
 				}
 				if ( '' !== $scripts_header ) {
@@ -160,7 +163,7 @@ class EMCP_Tools_Bricks_Template_Importer {
 					'post_title'             => (string) ( $post->post_title ?? '' ),
 					'post_name'              => (string) ( $post->post_name ?? '' ),
 					'post_parent'            => (int) ( $post->post_parent ?? 0 ),
-					'_bricks_page_content_2' => function_exists( 'get_post_meta' ) ? wp_json_encode( get_post_meta( $created_post, '_bricks_page_content_2', true ) ) : '',
+					self::STR_BRICKS_PAGE_CONTENT_2 => function_exists( 'get_post_meta' ) ? wp_json_encode( get_post_meta( $created_post, self::STR_BRICKS_PAGE_CONTENT_2, true ) ) : '',
 				);
 			}
 
@@ -170,8 +173,8 @@ class EMCP_Tools_Bricks_Template_Importer {
 
 			// 5. Theme style with a main: ids condition for this page.
 			$theme_style_id = '';
-			if ( ! empty( $entry['theme_style'] ) && is_array( $entry['theme_style'] ) ) {
-				$style = $entry['theme_style'];
+			if ( ! empty( $entry[self::STR_THEME_STYLE] ) && is_array( $entry[self::STR_THEME_STYLE] ) ) {
+				$style = $entry[self::STR_THEME_STYLE];
 				$candidate_style_id = isset( $style['id'] ) ? (string) $style['id'] : substr( md5( wp_generate_password( 16, false ) ), 0, 12 );
 				$style['id'] = $candidate_style_id;
 				$style['conditions'] = array(
@@ -246,7 +249,7 @@ class EMCP_Tools_Bricks_Template_Importer {
 				) );
 				if ( '' === $history_id && ! EMCP_Tools_Change_Log::$suppress ) {
 					EMCP_Tools_Bricks_Template_History::save_registry( $before_registry );
-					throw new RuntimeException( __( 'Could not record Bricks template apply in History.', 'emcp-tools' ) );
+					throw new \EMCP_Tools_Runtime_Exception( __( 'Could not record Bricks template apply in History.', 'emcp-tools' ) );
 				}
 			}
 

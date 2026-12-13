@@ -20,7 +20,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Themer_PHP_Store {
 
-	const POST_TYPE       = 'emcp_theme_php';
+	private const STR_PARSE_ERROR = 'parse_error';
+    private const STR_VALIDATION = 'validation';
+    private const STR_POST_STATUS = 'post_status';
+    private const STR_TEMPLATE_NOT_FOUND = 'Template not found.';
+    private const STR_POSTS_PER_PAGE = 'posts_per_page';
+    private const STR_NO_FOUND_ROWS = 'no_found_rows';
+    const POST_TYPE       = 'emcp_theme_php';
 	const META_CODE       = '_emcp_theme_php_code';
 	const META_TYPE       = '_emcp_theme_php_type';
 	const META_VALIDATION = '_emcp_theme_php_validation';
@@ -112,10 +118,10 @@ class EMCP_Tools_Themer_PHP_Store {
 		$code       = isset( $args['code'] ) ? (string) $args['code'] : '';
 		$validation = EMCP_Tools_PHP_Snippet_Validator::validate( $code );
 		if ( ! $validation['valid'] ) {
-			return new WP_Error( 'invalid_php', sprintf( /* translators: %s: parse error */ __( 'The template is not valid PHP: %s', 'emcp-tools' ), $validation['parse_error'] ), array( 'validation' => $validation ) );
+			return new WP_Error( 'invalid_php', sprintf( /* translators: %s: parse error */ __( 'The template is not valid PHP: %s', 'emcp-tools' ), $validation[self::STR_PARSE_ERROR] ), array( self::STR_VALIDATION => $validation ) );
 		}
 		if ( ! $validation['safe'] ) {
-			return new WP_Error( 'unsafe_php', __( 'The template was blocked by the security validator (critical finding).', 'emcp-tools' ), array( 'validation' => $validation ) );
+			return new WP_Error( 'unsafe_php', __( 'The template was blocked by the security validator (critical finding).', 'emcp-tools' ), array( self::STR_VALIDATION => $validation ) );
 		}
 
 		$title = isset( $args['title'] ) && '' !== trim( (string) $args['title'] )
@@ -125,7 +131,7 @@ class EMCP_Tools_Themer_PHP_Store {
 		$post_id = wp_insert_post(
 			array(
 				'post_type'   => self::POST_TYPE,
-				'post_status' => 'draft',
+				self::STR_POST_STATUS => 'draft',
 				'post_title'  => $title,
 				'post_author' => get_current_user_id(),
 			),
@@ -156,16 +162,16 @@ class EMCP_Tools_Themer_PHP_Store {
 		}
 		$post = get_post( $id );
 		if ( ! $post || self::POST_TYPE !== $post->post_type ) {
-			return new WP_Error( 'not_found', __( 'Template not found.', 'emcp-tools' ) );
+			return new WP_Error( 'not_found', __( self::STR_TEMPLATE_NOT_FOUND, 'emcp-tools' ) );
 		}
 
 		$code       = array_key_exists( 'code', $args ) ? (string) $args['code'] : (string) get_post_meta( $id, self::META_CODE, true );
 		$validation = EMCP_Tools_PHP_Snippet_Validator::validate( $code );
 		if ( ! $validation['valid'] ) {
-			return new WP_Error( 'invalid_php', sprintf( /* translators: %s: parse error */ __( 'The template is not valid PHP: %s', 'emcp-tools' ), $validation['parse_error'] ), array( 'validation' => $validation ) );
+			return new WP_Error( 'invalid_php', sprintf( /* translators: %s: parse error */ __( 'The template is not valid PHP: %s', 'emcp-tools' ), $validation[self::STR_PARSE_ERROR] ), array( self::STR_VALIDATION => $validation ) );
 		}
 		if ( ! $validation['safe'] ) {
-			return new WP_Error( 'unsafe_php', __( 'The template was blocked by the security validator (critical finding).', 'emcp-tools' ), array( 'validation' => $validation ) );
+			return new WP_Error( 'unsafe_php', __( 'The template was blocked by the security validator (critical finding).', 'emcp-tools' ), array( self::STR_VALIDATION => $validation ) );
 		}
 
 		if ( isset( $args['title'] ) && '' !== trim( (string) $args['title'] ) ) {
@@ -204,7 +210,7 @@ class EMCP_Tools_Themer_PHP_Store {
 			return $summary;
 		}
 		$summary['code']       = (string) get_post_meta( $id, self::META_CODE, true );
-		$summary['validation'] = self::get_validation( $id );
+		$summary[self::STR_VALIDATION] = self::get_validation( $id );
 		return $summary;
 	}
 
@@ -217,7 +223,7 @@ class EMCP_Tools_Themer_PHP_Store {
 	public static function summary( int $id ) {
 		$post = get_post( $id );
 		if ( ! $post || self::POST_TYPE !== $post->post_type ) {
-			return new WP_Error( 'not_found', __( 'Template not found.', 'emcp-tools' ) );
+			return new WP_Error( 'not_found', __( self::STR_TEMPLATE_NOT_FOUND, 'emcp-tools' ) );
 		}
 		$compiled = '' !== (string) get_post_meta( $id, self::META_HASH, true );
 		return array(
@@ -234,10 +240,10 @@ class EMCP_Tools_Themer_PHP_Store {
 	public static function get_validation( int $id ): array {
 		$raw = get_post_meta( $id, self::META_VALIDATION, true );
 		if ( empty( $raw ) ) {
-			return array( 'valid' => true, 'safe' => true, 'parse_error' => '', 'findings' => array() );
+			return array( 'valid' => true, 'safe' => true, self::STR_PARSE_ERROR => '', 'findings' => array() );
 		}
 		$data = json_decode( (string) $raw, true );
-		return is_array( $data ) ? $data : array( 'valid' => true, 'safe' => true, 'parse_error' => '', 'findings' => array() );
+		return is_array( $data ) ? $data : array( 'valid' => true, 'safe' => true, self::STR_PARSE_ERROR => '', 'findings' => array() );
 	}
 
 	/**
@@ -250,11 +256,11 @@ class EMCP_Tools_Themer_PHP_Store {
 		$query = new WP_Query(
 			array(
 				'post_type'      => self::POST_TYPE,
-				'post_status'    => 'draft',
-				'posts_per_page' => 200,
+				self::STR_POST_STATUS    => 'draft',
+				self::STR_POSTS_PER_PAGE => 200,
 				'orderby'        => 'modified',
 				'order'          => 'DESC',
-				'no_found_rows'  => true,
+				self::STR_NO_FOUND_ROWS  => true,
 			)
 		);
 		$out = array();
@@ -283,7 +289,7 @@ class EMCP_Tools_Themer_PHP_Store {
 		}
 		$post = get_post( $id );
 		if ( ! $post || self::POST_TYPE !== $post->post_type ) {
-			return new WP_Error( 'not_found', __( 'Template not found.', 'emcp-tools' ) );
+			return new WP_Error( 'not_found', __( self::STR_TEMPLATE_NOT_FOUND, 'emcp-tools' ) );
 		}
 		self::decompile( $id );
 		wp_delete_post( $id, true );
@@ -341,13 +347,13 @@ class EMCP_Tools_Themer_PHP_Store {
 	public static function ensure_compiled( int $id ) {
 		$post = get_post( $id );
 		if ( ! $post || self::POST_TYPE !== $post->post_type ) {
-			return new WP_Error( 'not_found', __( 'Template not found.', 'emcp-tools' ) );
+			return new WP_Error( 'not_found', __( self::STR_TEMPLATE_NOT_FOUND, 'emcp-tools' ) );
 		}
 		$code       = (string) get_post_meta( $id, self::META_CODE, true );
 		$validation = EMCP_Tools_PHP_Snippet_Validator::validate( $code );
 		if ( ! $validation['valid'] || ! $validation['safe'] ) {
 			update_post_meta( $id, self::META_VALIDATION, wp_slash( (string) wp_json_encode( $validation ) ) );
-			return new WP_Error( 'compile_blocked', __( 'Cannot compile, the template fails validation.', 'emcp-tools' ), array( 'validation' => $validation ) );
+			return new WP_Error( 'compile_blocked', __( 'Cannot compile, the template fails validation.', 'emcp-tools' ), array( self::STR_VALIDATION => $validation ) );
 		}
 
 		$ensured = self::ensure_dir();
@@ -401,10 +407,10 @@ class EMCP_Tools_Themer_PHP_Store {
 		$q = new WP_Query(
 			array(
 				'post_type'      => EMCP_Tools_Themer_CPT::POST_TYPE,
-				'post_status'    => array( 'publish', 'draft' ),
-				'posts_per_page' => 100,
+				self::STR_POST_STATUS    => array( 'publish', 'draft' ),
+				self::STR_POSTS_PER_PAGE => 100,
 				'fields'         => 'ids',
-				'no_found_rows'  => true,
+				self::STR_NO_FOUND_ROWS  => true,
 				'meta_key'       => '_emcp_themer_php_template',
 				'meta_value'     => (string) $id,
 			)
@@ -433,10 +439,10 @@ class EMCP_Tools_Themer_PHP_Store {
 		$query = new WP_Query(
 			array(
 				'post_type'      => self::POST_TYPE,
-				'post_status'    => 'draft',
-				'posts_per_page' => 200,
+				self::STR_POST_STATUS    => 'draft',
+				self::STR_POSTS_PER_PAGE => 200,
 				'fields'         => 'ids',
-				'no_found_rows'  => true,
+				self::STR_NO_FOUND_ROWS  => true,
 			)
 		);
 		$entries = array();

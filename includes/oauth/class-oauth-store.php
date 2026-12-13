@@ -19,7 +19,12 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_OAuth_Store {
 
-	const DB_VERSION        = 4; // v4: bind OAuth tokens to their MCP resource/audience.
+	private const STR_CLIENT_NAME = 'client_name';
+    private const STR_REDIRECT_URIS = 'redirect_uris';
+    private const STR_CREATED_AT = 'created_at';
+    private const STR_ACTIVE_TOKENS = 'active_tokens';
+    private const STR_AUTHORIZED_AT = 'authorized_at';
+    const DB_VERSION        = 4; // v4: bind OAuth tokens to their MCP resource/audience.
 	const DB_VERSION_OPTION = 'emcp_tools_oauth_db_version';
 	// A freshly-registered client legitimately has no tokens until the user
 	// finishes authorizing, so orphan-client pruning only touches rows older
@@ -162,10 +167,10 @@ class EMCP_Tools_OAuth_Store {
 			self::clients_table(),
 			array(
 				'client_id'     => $client_id,
-				'client_name'   => mb_substr( $name, 0, 191 ),
-				'redirect_uris' => wp_json_encode( $uris ),
+				self::STR_CLIENT_NAME   => mb_substr( $name, 0, 191 ),
+				self::STR_REDIRECT_URIS => wp_json_encode( $uris ),
 				'created_by'    => $user_id,
-				'created_at'    => time(),
+				self::STR_CREATED_AT    => time(),
 			),
 			array( '%s', '%s', '%s', '%d', '%d' )
 		);
@@ -177,8 +182,8 @@ class EMCP_Tools_OAuth_Store {
 
 		return array(
 			'client_id'     => $client_id,
-			'client_name'   => $name,
-			'redirect_uris' => $uris,
+			self::STR_CLIENT_NAME   => $name,
+			self::STR_REDIRECT_URIS => $uris,
 		);
 	}
 
@@ -355,12 +360,12 @@ class EMCP_Tools_OAuth_Store {
 		if ( ! $row ) {
 			return null;
 		}
-		$uris = json_decode( (string) $row['redirect_uris'], true );
+		$uris = json_decode( (string) $row[self::STR_REDIRECT_URIS], true );
 		return array(
 			'client_id'     => (string) $row['client_id'],
-			'client_name'   => (string) $row['client_name'],
-			'redirect_uris' => is_array( $uris ) ? $uris : array(),
-			'created_at'    => (int) ( $row['created_at'] ?? 0 ),
+			self::STR_CLIENT_NAME   => (string) $row[self::STR_CLIENT_NAME],
+			self::STR_REDIRECT_URIS => is_array( $uris ) ? $uris : array(),
+			self::STR_CREATED_AT    => (int) ( $row[self::STR_CREATED_AT] ?? 0 ),
 		);
 	}
 
@@ -426,7 +431,7 @@ class EMCP_Tools_OAuth_Store {
 			'resource'   => $resource,
 			'expires_at' => time() + $ttl,
 			'refresh_of' => $refresh_of,
-			'created_at' => time(),
+			self::STR_CREATED_AT => time(),
 		);
 		$formats = array( '%s', '%s', '%s', '%d', '%s', '%s', '%d', '%d', '%d' );
 
@@ -720,10 +725,10 @@ class EMCP_Tools_OAuth_Store {
 			static function ( $r ) {
 				return array(
 					'client_id'     => (string) $r['client_id'],
-					'client_name'   => (string) $r['client_name'],
+					self::STR_CLIENT_NAME   => (string) $r[self::STR_CLIENT_NAME],
 					'user_id'       => (int) $r['user_id'],
-					'created_at'    => (int) $r['created_at'],
-					'active_tokens' => (int) $r['active_tokens'],
+					self::STR_CREATED_AT    => (int) $r[self::STR_CREATED_AT],
+					self::STR_ACTIVE_TOKENS => (int) $r[self::STR_ACTIVE_TOKENS],
 				);
 			},
 			$rows
@@ -779,15 +784,15 @@ class EMCP_Tools_OAuth_Store {
 
 		return array_map(
 			static function ( $r ) {
-				$uris = json_decode( (string) ( $r['redirect_uris'] ?? '' ), true );
+				$uris = json_decode( (string) ( $r[self::STR_REDIRECT_URIS] ?? '' ), true );
 				return array(
 					'client_id'     => (string) $r['client_id'],
-					'client_name'   => (string) $r['client_name'],
-					'redirect_uris' => is_array( $uris ) ? $uris : array(),
-					'created_at'    => (int) $r['created_at'],
-					'authorized_at' => (int) $r['authorized_at'],
+					self::STR_CLIENT_NAME   => (string) $r[self::STR_CLIENT_NAME],
+					self::STR_REDIRECT_URIS => is_array( $uris ) ? $uris : array(),
+					self::STR_CREATED_AT    => (int) $r[self::STR_CREATED_AT],
+					self::STR_AUTHORIZED_AT => (int) $r[self::STR_AUTHORIZED_AT],
 					'user_id'       => (int) $r['user_id'],
-					'active_tokens' => (int) $r['active_tokens'],
+					self::STR_ACTIVE_TOKENS => (int) $r[self::STR_ACTIVE_TOKENS],
 				);
 			},
 			$rows
@@ -820,10 +825,10 @@ class EMCP_Tools_OAuth_Store {
 	 * @return string 'connected'|'signed_out'|'registered'
 	 */
 	public static function client_state( array $row ): string {
-		if ( (int) ( $row['active_tokens'] ?? 0 ) > 0 ) {
+		if ( (int) ( $row[self::STR_ACTIVE_TOKENS] ?? 0 ) > 0 ) {
 			return 'connected';
 		}
-		return (int) ( $row['authorized_at'] ?? 0 ) > 0 ? 'signed_out' : 'registered';
+		return (int) ( $row[self::STR_AUTHORIZED_AT] ?? 0 ) > 0 ? 'signed_out' : 'registered';
 	}
 
 	/**

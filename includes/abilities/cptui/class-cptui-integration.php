@@ -4,7 +4,14 @@ defined( 'ABSPATH' ) || exit;
 
 final class EMCP_Tools_Cptui_Integration {
 
-	public static function operations(): array {
+	private const STR_SINGULAR_LABEL = 'singular_label';
+    private const STR_DESCRIPTION = 'description';
+    private const STR_SHOW_IN_REST = 'show_in_rest';
+    private const STR_HIERARCHICAL = 'hierarchical';
+    private const STR_OBJECT_TYPES = 'object_types';
+    private const STR_PROPERTIES = 'properties';
+    private const STR_ADDITIONALPROPERTIES = 'additionalProperties';
+    public static function operations(): array {
 		return array(
 			'status' => array( 'read', '', array(), array() ),
 			'list-post-types' => array( 'read', '', array( 'page', 'per_page' ), array() ),
@@ -12,10 +19,10 @@ final class EMCP_Tools_Cptui_Integration {
 			'list-registered-post-types' => array( 'read', '', array( 'page', 'per_page' ), array() ),
 			'get-post-type' => array( 'read', '', array( 'slug' ), array( 'slug' ) ),
 			'get-taxonomy' => array( 'read', '', array( 'slug' ), array( 'slug' ) ),
-			'create-post-type' => array( 'write', '', array( 'slug', 'label', 'singular_label', 'description', 'public', 'show_in_rest', 'hierarchical', 'supports' ), array( 'slug', 'label', 'singular_label' ) ),
-			'create-taxonomy' => array( 'write', '', array( 'slug', 'label', 'singular_label', 'description', 'public', 'show_in_rest', 'hierarchical', 'object_types' ), array( 'slug', 'label', 'singular_label', 'object_types' ) ),
-			'update-post-type' => array( 'write', '', array( 'slug', 'version', 'label', 'singular_label', 'description' ), array( 'slug', 'version' ) ),
-			'update-taxonomy' => array( 'write', '', array( 'slug', 'version', 'label', 'singular_label', 'description' ), array( 'slug', 'version' ) ),
+			'create-post-type' => array( 'write', '', array( 'slug', 'label', self::STR_SINGULAR_LABEL, self::STR_DESCRIPTION, 'public', self::STR_SHOW_IN_REST, self::STR_HIERARCHICAL, 'supports' ), array( 'slug', 'label', self::STR_SINGULAR_LABEL ) ),
+			'create-taxonomy' => array( 'write', '', array( 'slug', 'label', self::STR_SINGULAR_LABEL, self::STR_DESCRIPTION, 'public', self::STR_SHOW_IN_REST, self::STR_HIERARCHICAL, self::STR_OBJECT_TYPES ), array( 'slug', 'label', self::STR_SINGULAR_LABEL, self::STR_OBJECT_TYPES ) ),
+			'update-post-type' => array( 'write', '', array( 'slug', 'version', 'label', self::STR_SINGULAR_LABEL, self::STR_DESCRIPTION ), array( 'slug', 'version' ) ),
+			'update-taxonomy' => array( 'write', '', array( 'slug', 'version', 'label', self::STR_SINGULAR_LABEL, self::STR_DESCRIPTION ), array( 'slug', 'version' ) ),
 		);
 	}
 
@@ -26,13 +33,13 @@ final class EMCP_Tools_Cptui_Integration {
 			'per_page' => array( 'type' => 'integer', 'minimum' => 1, 'maximum' => 100 ),
 			'version' => array( 'type' => 'string', 'pattern' => '^[a-f0-9]{64}$' ),
 			'label' => array( 'type' => 'string', 'minLength' => 1, 'maxLength' => 100 ),
-			'singular_label' => array( 'type' => 'string', 'minLength' => 1, 'maxLength' => 100 ),
-			'description' => array( 'type' => 'string', 'maxLength' => 2000 ),
+			self::STR_SINGULAR_LABEL => array( 'type' => 'string', 'minLength' => 1, 'maxLength' => 100 ),
+			self::STR_DESCRIPTION => array( 'type' => 'string', 'maxLength' => 2000 ),
 			'public' => array( 'type' => 'boolean' ),
-			'show_in_rest' => array( 'type' => 'boolean' ),
-			'hierarchical' => array( 'type' => 'boolean' ),
+			self::STR_SHOW_IN_REST => array( 'type' => 'boolean' ),
+			self::STR_HIERARCHICAL => array( 'type' => 'boolean' ),
 			'supports' => array( 'type' => 'array', 'maxItems' => 8, 'uniqueItems' => true, 'items' => array( 'type' => 'string', 'enum' => EMCP_Tools_Cptui_Api::SUPPORTS ) ),
-			'object_types' => array( 'type' => 'array', 'minItems' => 1, 'maxItems' => 20, 'uniqueItems' => true, 'items' => array( 'type' => 'string', 'pattern' => '^[a-z][a-z0-9_]{1,19}$' ) ),
+			self::STR_OBJECT_TYPES => array( 'type' => 'array', 'minItems' => 1, 'maxItems' => 20, 'uniqueItems' => true, 'items' => array( 'type' => 'string', 'pattern' => '^[a-z][a-z0-9_]{1,19}$' ) ),
 			'confirm' => array( 'type' => 'boolean' ),
 			'dry_run' => array( 'type' => 'boolean' ),
 		);
@@ -43,7 +50,7 @@ final class EMCP_Tools_Cptui_Integration {
 		$fields = $op[2];
 		$required = $op[3];
 		if ( 'write' === $op[0] ) { $fields = array_merge( $fields, array( 'confirm', 'dry_run' ) ); $required[] = 'confirm'; }
-		return array( 'type' => 'object', 'properties' => array_intersect_key( self::fields(), array_flip( $fields ) ), 'required' => $required, 'additionalProperties' => false );
+		return array( 'type' => 'object', self::STR_PROPERTIES => array_intersect_key( self::fields(), array_flip( $fields ) ), 'required' => $required, self::STR_ADDITIONALPROPERTIES => false );
 	}
 
 	public function get_ability_names(): array {
@@ -54,17 +61,17 @@ final class EMCP_Tools_Cptui_Integration {
 		foreach ( array( 'read', 'write' ) as $mode ) {
 			emcp_tools_register_ability( 'emcp-tools/cptui-' . $mode, array(
 				'label' => 'CPT UI ' . ucfirst( $mode ),
-				'description' => 'read' === $mode
+				self::STR_DESCRIPTION => 'read' === $mode
 					? __( 'Inspect CPT UI-owned post types and taxonomies, registered public types and schema versions. Call without an operation for schemas.', 'emcp-tools' )
 					: __( 'Create structured CPT UI post types and taxonomies; update labels and descriptions. Slugs immutable, no code or custom capabilities. Requires confirm and current version for updates. Undo of creation refuses populated definitions. Writes default off.', 'emcp-tools' ),
 				'category' => 'emcp-tools',
 				'permission_callback' => array( $this, 'permission' ),
 				'execute_callback' => array( $this, 'run_' . $mode ),
-				'input_schema' => array( 'type' => 'object', 'properties' => array(
+				'input_schema' => array( 'type' => 'object', self::STR_PROPERTIES => array(
 					'operation' => array( 'type' => 'string' ),
-					'arguments' => array( 'type' => 'object', 'properties' => self::fields(), 'additionalProperties' => false ),
-				), 'additionalProperties' => false ),
-				'meta' => array( 'show_in_rest' => true, 'annotations' => array( 'readonly' => 'read' === $mode, 'destructive' => 'write' === $mode, 'idempotent' => 'read' === $mode ) ),
+					'arguments' => array( 'type' => 'object', self::STR_PROPERTIES => self::fields(), self::STR_ADDITIONALPROPERTIES => false ),
+				), self::STR_ADDITIONALPROPERTIES => false ),
+				'meta' => array( self::STR_SHOW_IN_REST => true, 'annotations' => array( 'readonly' => 'read' === $mode, 'destructive' => 'write' === $mode, 'idempotent' => 'read' === $mode ) ),
 			) );
 		}
 	}

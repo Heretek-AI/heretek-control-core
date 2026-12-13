@@ -2,7 +2,7 @@ import { __ } from '@wordpress/i18n';
 import { Button, CodeBlock, CopyField, SafeHtml } from '@emcp/ui';
 
 const escapeHtml = ( s ) =>
-	String( s ).replace(
+	String( s ).replaceAll(
 		/[&<>"']/g,
 		( c ) =>
 			( {
@@ -89,16 +89,16 @@ export function StepContent( { steps, vars = {}, onBundle } ) {
 							{ 'guide' === s.kind && (
 								<SafeHtml
 									html={ String( s.text )
-										.replace(
-											/%NAME%/g,
+										.replaceAll(
+											'%NAME%',
 											escapeHtml( vars.name || '' )
 										)
-										.replace(
-											/%ENDPOINT%/g,
+										.replaceAll(
+											'%ENDPOINT%',
 											escapeHtml( vars.endpoint || '' )
 										)
-										.replace(
-											/%B64%/g,
+										.replaceAll(
+											'%B64%',
 											escapeHtml( vars.b64 || '' )
 										) }
 								/>

@@ -29,7 +29,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_SQL_Policy {
 
-	/**
+	private const STR_NOT_READ_ONLY = 'not_read_only';
+    private const STR_IDENTIFIERS = 'identifiers';
+    private const STR_QUALIFIERS = 'qualifiers';
+    /**
 	 * The MySQL session modes that change TOKENIZATION.
 	 *
 	 * This list is the correctness boundary of the whole design, so it is stated
@@ -157,7 +160,7 @@ class EMCP_Tools_SQL_Policy {
 			: '';
 		if ( ! in_array( $first, self::READ_KEYWORDS, true ) ) {
 			return new WP_Error(
-				'not_read_only',
+				self::STR_NOT_READ_ONLY,
 				$first
 					/* translators: %s: SQL keyword. */
 					? sprintf( __( 'Only read-only queries are allowed (got %s).', 'emcp-tools' ), strtoupper( $first ) )
@@ -172,7 +175,7 @@ class EMCP_Tools_SQL_Policy {
 			// `:=` assigns a session variable. That is a side effect, so it is not
 			// a read however harmless the assigned value looks.
 			if ( EMCP_Tools_SQL_Lexer::T_PUNCT === $t['t'] && ':=' === $t['v'] ) {
-				return new WP_Error( 'not_read_only', __( 'Variable assignment is not allowed in a read-only query.', 'emcp-tools' ) );
+				return new WP_Error( self::STR_NOT_READ_ONLY, __( 'Variable assignment is not allowed in a read-only query.', 'emcp-tools' ) );
 			}
 			if ( EMCP_Tools_SQL_Lexer::T_IDENT !== $t['t'] ) {
 				continue;
@@ -191,7 +194,7 @@ class EMCP_Tools_SQL_Policy {
 					return new WP_Error( 'file_access_blocked', __( 'File-access SQL (OUTFILE/DUMPFILE/LOAD_FILE/LOAD DATA) is not allowed.', 'emcp-tools' ) );
 				}
 				if ( in_array( $lower, self::FORBIDDEN_KEYWORDS, true ) && ! ( $call && in_array( $lower, self::KEYWORD_FUNCTIONS, true ) ) ) {
-					return new WP_Error( 'not_read_only', __( 'The query contains a write or unsafe keyword.', 'emcp-tools' ) );
+					return new WP_Error( self::STR_NOT_READ_ONLY, __( 'The query contains a write or unsafe keyword.', 'emcp-tools' ) );
 				}
 				if ( $call && in_array( $lower, self::FORBIDDEN_FUNCTIONS, true ) ) {
 					return new WP_Error( 'unsafe_function_blocked', __( 'Delay, lock, and other resource-consuming SQL functions are not allowed.', 'emcp-tools' ) );
@@ -208,8 +211,8 @@ class EMCP_Tools_SQL_Policy {
 		}
 
 		return array(
-			'identifiers' => array_values( array_unique( $identifiers ) ),
-			'qualifiers'  => array_values( array_unique( $qualifiers ) ),
+			self::STR_IDENTIFIERS => array_values( array_unique( $identifiers ) ),
+			self::STR_QUALIFIERS  => array_values( array_unique( $qualifiers ) ),
 			'first'       => $first,
 			'limit'       => self::top_level_limit( $sig ),
 		);
@@ -247,8 +250,8 @@ class EMCP_Tools_SQL_Policy {
 				continue;
 			}
 			++$parsed;
-			$identifiers = array_merge( $identifiers, $one['identifiers'] );
-			$qualifiers  = array_merge( $qualifiers, $one['qualifiers'] );
+			$identifiers = array_merge( $identifiers, $one[self::STR_IDENTIFIERS] );
+			$qualifiers  = array_merge( $qualifiers, $one[self::STR_QUALIFIERS] );
 			$limits[]    = $one['limit'];
 			$first       = $one['first'];
 		}
@@ -261,8 +264,8 @@ class EMCP_Tools_SQL_Policy {
 		}
 
 		return array(
-			'identifiers' => array_values( array_unique( $identifiers ) ),
-			'qualifiers'  => array_values( array_unique( $qualifiers ) ),
+			self::STR_IDENTIFIERS => array_values( array_unique( $identifiers ) ),
+			self::STR_QUALIFIERS  => array_values( array_unique( $qualifiers ) ),
 			'first'       => $first,
 			// A bound only counts if EVERY reading agrees there is one; otherwise
 			// the caller must add its own.
@@ -283,7 +286,7 @@ class EMCP_Tools_SQL_Policy {
 		if ( is_wp_error( $a ) ) {
 			return $a;
 		}
-		foreach ( $a['qualifiers'] as $q ) {
+		foreach ( $a[self::STR_QUALIFIERS] as $q ) {
 			if ( in_array( $q, self::SYSTEM_SCHEMAS, true ) ) {
 				return new WP_Error(
 					'protected_read',
@@ -293,7 +296,7 @@ class EMCP_Tools_SQL_Policy {
 		}
 		foreach ( $protected as $p ) {
 			$p = strtolower( trim( (string) $p ) );
-			if ( '' !== $p && in_array( $p, $a['identifiers'], true ) ) {
+			if ( '' !== $p && in_array( $p, $a[self::STR_IDENTIFIERS], true ) ) {
 				return new WP_Error(
 					'protected_read',
 					__( 'Reading the user tables (passwords, session tokens, activation keys) via raw SQL is not allowed. Use the list-users / get-user tools instead.', 'emcp-tools' )
@@ -320,7 +323,7 @@ class EMCP_Tools_SQL_Policy {
 		}
 		foreach ( $tables as $t ) {
 			$t = strtolower( trim( (string) $t ) );
-			if ( '' !== $t && in_array( $t, $a['identifiers'], true ) ) {
+			if ( '' !== $t && in_array( $t, $a[self::STR_IDENTIFIERS], true ) ) {
 				return true;
 			}
 		}
@@ -339,7 +342,7 @@ class EMCP_Tools_SQL_Policy {
 		if ( is_wp_error( $a ) ) {
 			return 'empty_sql' !== $a->get_error_code();
 		}
-		foreach ( $a['qualifiers'] as $q ) {
+		foreach ( $a[self::STR_QUALIFIERS] as $q ) {
 			if ( in_array( $q, self::SYSTEM_SCHEMAS, true ) ) {
 				return true;
 			}

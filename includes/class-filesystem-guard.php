@@ -128,11 +128,7 @@ class EMCP_Tools_Filesystem_Guard {
 
 		// Anything under a .git directory: config carries remotes with tokens.
 		$norm = strtolower( str_replace( '\\', '/', $abs ) );
-		if ( false !== strpos( $norm, '/.git/' ) ) {
-			return true;
-		}
-
-		return false;
+		return (bool) ( false !== strpos( $norm, '/.git/' ) );
 	}
 
 	/**

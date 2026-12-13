@@ -25,7 +25,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Kadence_Integration extends EMCP_Tools_Theme_Integration {
 
-	/** Kadence keeps its palette in this option as a JSON string, not in a theme_mod. */
+	private const STR_INVALID_PALETTE = 'invalid_palette';
+    /** Kadence keeps its palette in this option as a JSON string, not in a theme_mod. */
 	const PALETTE_OPTION = 'kadence_global_palette';
 
 	/** The three palettes Kadence can switch between. */
@@ -210,7 +211,7 @@ class EMCP_Tools_Kadence_Integration extends EMCP_Tools_Theme_Integration {
 	private static function merged_palette( $value ) {
 		if ( ! is_array( $value ) || empty( $value ) || array_diff( array_keys( $value ), array_merge( self::PALETTES, array( 'active' ) ) ) ) {
 			/* translators: %s: the allowed keys. */
-			return new WP_Error( 'invalid_palette', sprintf( __( 'Send an object with any of: %s.', 'emcp-tools' ), implode( ', ', array_merge( self::PALETTES, array( 'active' ) ) ) ) );
+			return new WP_Error( self::STR_INVALID_PALETTE, sprintf( __( 'Send an object with any of: %s.', 'emcp-tools' ), implode( ', ', array_merge( self::PALETTES, array( 'active' ) ) ) ) );
 		}
 		$palette = self::stored_palette() ?? array();
 		foreach ( self::PALETTES as $name ) {
@@ -220,7 +221,7 @@ class EMCP_Tools_Kadence_Integration extends EMCP_Tools_Theme_Integration {
 			$slots = $value[ $name ];
 			if ( ! is_array( $slots ) || count( $slots ) < 9 || count( $slots ) > 15 ) {
 				/* translators: %s: palette name. */
-				return new WP_Error( 'invalid_palette', sprintf( __( '"%s" needs 9 to 15 slots.', 'emcp-tools' ), $name ) );
+				return new WP_Error( self::STR_INVALID_PALETTE, sprintf( __( '"%s" needs 9 to 15 slots.', 'emcp-tools' ), $name ) );
 			}
 			$clean = array();
 			foreach ( array_values( $slots ) as $i => $slot ) {
@@ -228,7 +229,7 @@ class EMCP_Tools_Kadence_Integration extends EMCP_Tools_Theme_Integration {
 				$color = is_array( $slot ) ? self::css_color( $slot['color'] ?? null ) : null;
 				if ( ! is_array( $slot ) || $slug !== ( $slot['slug'] ?? $slug ) || null === $color || '' === $color || 0 === strpos( $color, 'var(' ) ) {
 					/* translators: 1: palette name, 2: slot slug. */
-					return new WP_Error( 'invalid_palette', sprintf( __( 'Slot %2$s of "%1$s" needs the slug %2$s and a hex, rgb() or rgba() color.', 'emcp-tools' ), $name, $slug ) );
+					return new WP_Error( self::STR_INVALID_PALETTE, sprintf( __( 'Slot %2$s of "%1$s" needs the slug %2$s and a hex, rgb() or rgba() color.', 'emcp-tools' ), $name, $slug ) );
 				}
 				$label   = sanitize_text_field( is_string( $slot['name'] ?? null ) ? $slot['name'] : '' );
 				$clean[] = array(
@@ -242,7 +243,7 @@ class EMCP_Tools_Kadence_Integration extends EMCP_Tools_Theme_Integration {
 		if ( array_key_exists( 'active', $value ) ) {
 			if ( ! in_array( $value['active'], self::PALETTES, true ) ) {
 				/* translators: %s: the allowed values. */
-				return new WP_Error( 'invalid_palette', sprintf( __( '"active" must be one of: %s.', 'emcp-tools' ), implode( ', ', self::PALETTES ) ) );
+				return new WP_Error( self::STR_INVALID_PALETTE, sprintf( __( '"active" must be one of: %s.', 'emcp-tools' ), implode( ', ', self::PALETTES ) ) );
 			}
 			$palette['active'] = $value['active'];
 		}

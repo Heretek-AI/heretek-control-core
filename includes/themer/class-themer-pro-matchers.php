@@ -15,7 +15,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class EMCP_Tools_Themer_Pro_Matchers {
 
-	/**
+	private const STR_SPECIFICITY = 'specificity';
+    private const STR_IS_SINGULAR = 'is_singular';
+    /**
 	 * Register Pro matchers onto the registry filter.
 	 *
 	 * @param array $matchers Existing matchers.
@@ -23,9 +25,9 @@ class EMCP_Tools_Themer_Pro_Matchers {
 	 */
 	public static function add_matchers( array $matchers ): array {
 		$matchers['post'] = array(
-			'specificity' => 50,
+			self::STR_SPECIFICITY => 50,
 			'callback'    => static function ( array $rule, array $ctx ): bool {
-				if ( empty( $ctx['is_singular'] ) || empty( $ctx['post_id'] ) ) {
+				if ( empty( $ctx[self::STR_IS_SINGULAR] ) || empty( $ctx['post_id'] ) ) {
 					return false;
 				}
 				$target_id = (int) EMCP_Tools_Themer_Matcher_Registry::param( $rule );
@@ -34,9 +36,9 @@ class EMCP_Tools_Themer_Pro_Matchers {
 		);
 
 		$matchers['page'] = array(
-			'specificity' => 50,
+			self::STR_SPECIFICITY => 50,
 			'callback'    => static function ( array $rule, array $ctx ): bool {
-				if ( empty( $ctx['is_page'] ) && ( empty( $ctx['is_singular'] ) || ( $ctx['post_type'] ?? '' ) !== 'page' ) ) {
+				if ( empty( $ctx['is_page'] ) && ( empty( $ctx[self::STR_IS_SINGULAR] ) || ( $ctx['post_type'] ?? '' ) !== 'page' ) ) {
 					return false;
 				}
 				$target_id = (int) EMCP_Tools_Themer_Matcher_Registry::param( $rule );
@@ -45,7 +47,7 @@ class EMCP_Tools_Themer_Pro_Matchers {
 		);
 
 		$matchers['term'] = array(
-			'specificity' => 40,
+			self::STR_SPECIFICITY => 40,
 			'callback'    => static function ( array $rule, array $ctx ): bool {
 				$tax     = EMCP_Tools_Themer_Matcher_Registry::param( $rule );
 				$term_id = (int) EMCP_Tools_Themer_Matcher_Registry::param2( $rule );
@@ -54,7 +56,7 @@ class EMCP_Tools_Themer_Pro_Matchers {
 					return ( $ctx['queried_taxonomy'] ?? '' ) === $tax && (int) ( $ctx['queried_term_id'] ?? 0 ) === $term_id;
 				}
 
-				if ( ! empty( $ctx['is_singular'] ) && ! empty( $ctx['post_id'] ) ) {
+				if ( ! empty( $ctx[self::STR_IS_SINGULAR] ) && ! empty( $ctx['post_id'] ) ) {
 					return has_term( $term_id, $tax, (int) $ctx['post_id'] );
 				}
 
@@ -63,13 +65,13 @@ class EMCP_Tools_Themer_Pro_Matchers {
 		);
 
 		$matchers['author'] = array(
-			'specificity' => 30,
+			self::STR_SPECIFICITY => 30,
 			'callback'    => static function ( array $rule, array $ctx ): bool {
 				$author_id = (int) EMCP_Tools_Themer_Matcher_Registry::param( $rule );
 				if ( ! empty( $ctx['is_author'] ) ) {
 					return (int) ( $ctx['queried_author_id'] ?? 0 ) === $author_id;
 				}
-				if ( ! empty( $ctx['is_singular'] ) && ! empty( $ctx['post_id'] ) ) {
+				if ( ! empty( $ctx[self::STR_IS_SINGULAR] ) && ! empty( $ctx['post_id'] ) ) {
 					$post = get_post( (int) $ctx['post_id'] );
 					return $post && (int) $post->post_author === $author_id;
 				}
@@ -78,16 +80,16 @@ class EMCP_Tools_Themer_Pro_Matchers {
 		);
 
 		$matchers['date'] = array(
-			'specificity' => 20,
+			self::STR_SPECIFICITY => 20,
 			'callback'    => static function ( array $rule, array $ctx ): bool {
 				return ! empty( $ctx['is_date'] );
 			},
 		);
 
 		$matchers['child-of'] = array(
-			'specificity' => 45,
+			self::STR_SPECIFICITY => 45,
 			'callback'    => static function ( array $rule, array $ctx ): bool {
-				if ( empty( $ctx['is_singular'] ) || empty( $ctx['post_id'] ) ) {
+				if ( empty( $ctx[self::STR_IS_SINGULAR] ) || empty( $ctx['post_id'] ) ) {
 					return false;
 				}
 				$parent_id = (int) EMCP_Tools_Themer_Matcher_Registry::param( $rule );
@@ -97,7 +99,7 @@ class EMCP_Tools_Themer_Pro_Matchers {
 		);
 
 		$matchers['user-role'] = array(
-			'specificity' => 25,
+			self::STR_SPECIFICITY => 25,
 			'callback'    => static function ( array $rule, array $ctx ): bool {
 				if ( ! is_user_logged_in() ) {
 					return false;

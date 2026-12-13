@@ -20,7 +20,25 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Themer_Abilities {
 
-	/** @var string[] */
+	private const STR_TEMPLATE_ID = 'template_id';
+    private const STR_EMCP_THEMER_CONDITIONS = '_emcp_themer_conditions';
+    private const STR_EMCP_THEMER_TYPE = '_emcp_themer_type';
+    private const STR_CONDITIONS = 'conditions';
+    private const STR_FRONT_PAGE = 'front-page';
+    private const STR_DESCRIPTION = 'description';
+    private const STR_EXECUTE_CALLBACK = 'execute_callback';
+    private const STR_PERMISSION_CALLBACK = 'permission_callback';
+    private const STR_CHECK_READ_PERMISSION = 'check_read_permission';
+    private const STR_INPUT_SCHEMA = 'input_schema';
+    private const STR_PROPERTIES = 'properties';
+    private const STR_OUTPUT_SCHEMA = 'output_schema';
+    private const STR_ANNOTATIONS = 'annotations';
+    private const STR_DESTRUCTIVE = 'destructive';
+    private const STR_IDEMPOTENT = 'idempotent';
+    private const STR_SHOW_IN_REST = 'show_in_rest';
+    private const STR_TEMPLATE_NOT_FOUND = 'Template not found.';
+    private const STR_CHECK_WRITE_PERMISSION = 'check_write_permission';
+    /** @var string[] */
 	private $ability_names = array();
 
 	const POST_TYPE = 'emcp_theme_template';
@@ -54,7 +72,7 @@ class EMCP_Tools_Themer_Abilities {
 		if ( EMCP_Tools_Themer_CPT::excluded( get_current_user_id() ) ) {
 			return false;
 		}
-		$id = absint( $input['template_id'] ?? 0 );
+		$id = absint( $input[self::STR_TEMPLATE_ID] ?? 0 );
 		if ( $id ) {
 			return current_user_can( 'edit_post', $id );
 		}
@@ -70,7 +88,7 @@ class EMCP_Tools_Themer_Abilities {
 	 * @return array
 	 */
 	private function conditions_of( int $id ): array {
-		$raw = get_post_meta( $id, '_emcp_themer_conditions', true );
+		$raw = get_post_meta( $id, self::STR_EMCP_THEMER_CONDITIONS, true );
 		if ( is_array( $raw ) ) {
 			return $raw;
 		}
@@ -86,14 +104,14 @@ class EMCP_Tools_Themer_Abilities {
 	 */
 	private function summary( int $id ): array {
 		$post = get_post( $id );
-		$type = (string) get_post_meta( $id, '_emcp_themer_type', true );
+		$type = (string) get_post_meta( $id, self::STR_EMCP_THEMER_TYPE, true );
 		$row  = array(
-			'template_id' => $id,
+			self::STR_TEMPLATE_ID => $id,
 			'title'       => $post ? (string) $post->post_title : '',
 			'type'        => $type,
 			'is_part'     => EMCP_Tools_Themer_CPT::is_part( $type ),
 			'status'      => $post ? (string) $post->post_status : '',
-			'conditions'  => $this->conditions_of( $id ),
+			self::STR_CONDITIONS  => $this->conditions_of( $id ),
 			'edit_url'    => get_edit_post_link( $id, 'raw' ),
 		);
 		if ( $row['is_part'] ) {
@@ -115,7 +133,7 @@ class EMCP_Tools_Themer_Abilities {
 		 */
 		return (array) apply_filters(
 			'emcp_themer_selectors',
-			array( 'entire-site', 'all-singular', 'all-archives', 'front-page', 'post-type', 'post-type-archive', 'tax-archive' )
+			array( 'entire-site', 'all-singular', 'all-archives', self::STR_FRONT_PAGE, 'post-type', 'post-type-archive', 'tax-archive' )
 		);
 	}
 
@@ -127,18 +145,18 @@ class EMCP_Tools_Themer_Abilities {
 			'emcp-tools/list-theme-templates',
 			array(
 				'label'               => __( 'List Theme Templates', 'emcp-tools' ),
-				'description'         => __( 'Lists EMCP Themer templates (header/footer/single/archive/search/404, plus loop = Loop Item parts) with their type, display conditions and, for Loop Items, preview settings. Filter with type.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Lists EMCP Themer templates (header/footer/single/archive/search/404, plus loop = Loop Item parts) with their type, display conditions and, for Loop Items, preview settings. Filter with type.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_list' ),
-				'permission_callback' => array( $this, 'check_read_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_list' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_READ_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'type' => array( 'type' => 'string', 'description' => __( 'Only this template type.', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'type' => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Only this template type.', 'emcp-tools' ) ),
 					),
 				),
-				'output_schema'       => array( 'type' => 'object', 'properties' => array( 'templates' => array( 'type' => 'array', 'items' => array( 'type' => 'object' ) ) ) ),
-				'meta'                => array( 'annotations' => array( 'readonly' => true, 'destructive' => false, 'idempotent' => true ), 'show_in_rest' => true ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object', self::STR_PROPERTIES => array( 'templates' => array( 'type' => 'array', 'items' => array( 'type' => 'object' ) ) ) ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( 'readonly' => true, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => true ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 	}
@@ -154,7 +172,7 @@ class EMCP_Tools_Themer_Abilities {
 			'no_found_rows'  => true,
 		);
 		if ( '' !== $type ) {
-			$args['meta_key']   = '_emcp_themer_type';
+			$args['meta_key']   = self::STR_EMCP_THEMER_TYPE;
 			$args['meta_value'] = $type;
 		}
 		$q    = new WP_Query( $args );
@@ -173,35 +191,35 @@ class EMCP_Tools_Themer_Abilities {
 			'emcp-tools/get-theme-template',
 			array(
 				'label'               => __( 'Get Theme Template', 'emcp-tools' ),
-				'description'         => __( 'Returns one Themer template: type, display conditions, builder, and content.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Returns one Themer template: type, display conditions, builder, and content.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_get' ),
-				'permission_callback' => array( $this, 'check_read_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_get' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_READ_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array( 'template_id' => array( 'type' => 'integer' ) ),
-					'required'   => array( 'template_id' ),
+					self::STR_PROPERTIES => array( self::STR_TEMPLATE_ID => array( 'type' => 'integer' ) ),
+					'required'   => array( self::STR_TEMPLATE_ID ),
 				),
-				'output_schema'       => array( 'type' => 'object' ),
-				'meta'                => array( 'annotations' => array( 'readonly' => true, 'destructive' => false, 'idempotent' => true ), 'show_in_rest' => true ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object' ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( 'readonly' => true, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => true ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 	}
 
 	/** @param array $input @return array */
 	public function execute_get( $input ): array {
-		$id   = absint( $input['template_id'] ?? 0 );
+		$id   = absint( $input[self::STR_TEMPLATE_ID] ?? 0 );
 		$post = $id ? get_post( $id ) : null;
 		if ( ! $post || self::POST_TYPE !== $post->post_type ) {
-			return array( 'error' => __( 'Template not found.', 'emcp-tools' ) );
+			return array( 'error' => __( self::STR_TEMPLATE_NOT_FOUND, 'emcp-tools' ) );
 		}
-		$type = (string) get_post_meta( $id, '_emcp_themer_type', true );
+		$type = (string) get_post_meta( $id, self::STR_EMCP_THEMER_TYPE, true );
 		$out  = array(
-			'template_id' => $id,
+			self::STR_TEMPLATE_ID => $id,
 			'title'       => (string) $post->post_title,
 			'type'        => $type,
 			'is_part'     => EMCP_Tools_Themer_CPT::is_part( $type ),
-			'conditions'  => $this->conditions_of( $id ),
+			self::STR_CONDITIONS  => $this->conditions_of( $id ),
 			'builder'     => EMCP_Tools_Themer_Content_Renderer::detect_builder( $id ),
 			'content'     => (string) $post->post_content,
 		);
@@ -219,13 +237,13 @@ class EMCP_Tools_Themer_Abilities {
 			'emcp-tools/list-condition-targets',
 			array(
 				'label'               => __( 'List Condition Targets', 'emcp-tools' ),
-				'description'         => __( 'Discovery for set-template-conditions: available selector keys, public post types, and taxonomies to target.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Discovery for set-template-conditions: available selector keys, public post types, and taxonomies to target.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_list_condition_targets' ),
-				'permission_callback' => array( $this, 'check_read_permission' ),
-				'input_schema'        => array( 'type' => 'object', 'properties' => array() ),
-				'output_schema'       => array( 'type' => 'object' ),
-				'meta'                => array( 'annotations' => array( 'readonly' => true, 'destructive' => false, 'idempotent' => true ), 'show_in_rest' => true ),
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_list_condition_targets' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_READ_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array( 'type' => 'object', self::STR_PROPERTIES => array() ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object' ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( 'readonly' => true, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => true ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 	}
@@ -255,31 +273,31 @@ class EMCP_Tools_Themer_Abilities {
 			'emcp-tools/create-theme-template',
 			array(
 				'label'               => __( 'Create Theme Template', 'emcp-tools' ),
-				'description'         => __( 'Creates a Themer template of a type (header|footer|single|archive|search|404|loop) with optional initial content + scope. loop creates a Loop Item: a card rendered once per post by the Loop Grid / Loop Carousel widgets and blocks; it takes preview settings instead of conditions. Enforces the free 1-per-type quota. Build its content afterward with the Gutenberg/Elementor tools using the returned template_id.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Creates a Themer template of a type (header|footer|single|archive|search|404|loop) with optional initial content + scope. loop creates a Loop Item: a card rendered once per post by the Loop Grid / Loop Carousel widgets and blocks; it takes preview settings instead of conditions. Enforces the free 1-per-type quota. Build its content afterward with the Gutenberg/Elementor tools using the returned template_id.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_create' ),
-				'permission_callback' => array( $this, 'check_write_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_create' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_WRITE_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'type'    => array( 'type' => 'string', 'enum' => EMCP_Tools_Themer_CPT::TYPES ),
 						'title'   => array( 'type' => 'string' ),
-						'content' => array( 'type' => 'string', 'description' => __( 'Optional initial content (block or classic markup).', 'emcp-tools' ) ),
-						'scope'   => array( 'type' => 'string', 'description' => __( 'A broad selector key (e.g. entire-site, all-singular, post-type:page).', 'emcp-tools' ) ),
+						'content' => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Optional initial content (block or classic markup).', 'emcp-tools' ) ),
+						'scope'   => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'A broad selector key (e.g. entire-site, all-singular, post-type:page).', 'emcp-tools' ) ),
 						'preview' => array(
 							'type'        => 'object',
-							'description' => __( 'Loop Items only: the sample post the editor previews the card with.', 'emcp-tools' ),
-							'properties'  => array(
-								'post_type' => array( 'type' => 'string', 'description' => __( 'Public post type (default post).', 'emcp-tools' ) ),
-								'post_id'   => array( 'type' => 'integer', 'description' => __( 'A specific published post, 0 = latest of the type.', 'emcp-tools' ) ),
-								'width'     => array( 'type' => 'integer', 'description' => __( 'Editor canvas width in px, 200 to 1200 (default 400).', 'emcp-tools' ) ),
+							self::STR_DESCRIPTION => __( 'Loop Items only: the sample post the editor previews the card with.', 'emcp-tools' ),
+							self::STR_PROPERTIES  => array(
+								'post_type' => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Public post type (default post).', 'emcp-tools' ) ),
+								'post_id'   => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'A specific published post, 0 = latest of the type.', 'emcp-tools' ) ),
+								'width'     => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'Editor canvas width in px, 200 to 1200 (default 400).', 'emcp-tools' ) ),
 							),
 						),
 					),
 					'required'   => array( 'type' ),
 				),
-				'output_schema'       => array( 'type' => 'object' ),
-				'meta'                => array( 'annotations' => array( 'readonly' => false, 'destructive' => false, 'idempotent' => false ), 'show_in_rest' => true ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object' ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( 'readonly' => false, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => false ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 	}
@@ -290,30 +308,30 @@ class EMCP_Tools_Themer_Abilities {
 			'emcp-tools/update-theme-template',
 			array(
 				'label'               => __( 'Update Theme Template', 'emcp-tools' ),
-				'description'         => __( 'Updates a Themer template\'s title and/or content, and for a Loop Item its preview settings.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Updates a Themer template\'s title and/or content, and for a Loop Item its preview settings.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_update' ),
-				'permission_callback' => array( $this, 'check_write_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_update' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_WRITE_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'template_id' => array( 'type' => 'integer' ),
+					self::STR_PROPERTIES => array(
+						self::STR_TEMPLATE_ID => array( 'type' => 'integer' ),
 						'title'       => array( 'type' => 'string' ),
 						'content'     => array( 'type' => 'string' ),
 						'preview'     => array(
 							'type'        => 'object',
-							'description' => __( 'Loop Items only: the sample post the editor previews the card with.', 'emcp-tools' ),
-							'properties'  => array(
-								'post_type' => array( 'type' => 'string', 'description' => __( 'Public post type (default post).', 'emcp-tools' ) ),
-								'post_id'   => array( 'type' => 'integer', 'description' => __( 'A specific published post, 0 = latest of the type.', 'emcp-tools' ) ),
-								'width'     => array( 'type' => 'integer', 'description' => __( 'Editor canvas width in px, 200 to 1200 (default 400).', 'emcp-tools' ) ),
+							self::STR_DESCRIPTION => __( 'Loop Items only: the sample post the editor previews the card with.', 'emcp-tools' ),
+							self::STR_PROPERTIES  => array(
+								'post_type' => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Public post type (default post).', 'emcp-tools' ) ),
+								'post_id'   => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'A specific published post, 0 = latest of the type.', 'emcp-tools' ) ),
+								'width'     => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'Editor canvas width in px, 200 to 1200 (default 400).', 'emcp-tools' ) ),
 							),
 						),
 					),
-					'required'   => array( 'template_id' ),
+					'required'   => array( self::STR_TEMPLATE_ID ),
 				),
-				'output_schema'       => array( 'type' => 'object' ),
-				'meta'                => array( 'annotations' => array( 'readonly' => false, 'destructive' => false, 'idempotent' => false ), 'show_in_rest' => true ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object' ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( 'readonly' => false, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => false ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 	}
@@ -324,22 +342,22 @@ class EMCP_Tools_Themer_Abilities {
 			'emcp-tools/set-template-conditions',
 			array(
 				'label'               => __( 'Set Template Conditions', 'emcp-tools' ),
-				'description'         => __( 'Sets a template\'s include/exclude display rules + priority. Granular selectors (per-ID/per-term/per-author/exclude/priority) require EMCP Pro; free accepts broad scope selectors. Use list-condition-targets for valid selectors.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Sets a template\'s include/exclude display rules + priority. Granular selectors (per-ID/per-term/per-author/exclude/priority) require EMCP Pro; free accepts broad scope selectors. Use list-condition-targets for valid selectors.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_set_conditions' ),
-				'permission_callback' => array( $this, 'check_write_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_set_conditions' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_WRITE_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'template_id' => array( 'type' => 'integer' ),
+					self::STR_PROPERTIES => array(
+						self::STR_TEMPLATE_ID => array( 'type' => 'integer' ),
 						'include'     => array( 'type' => 'array', 'items' => array( 'type' => 'object' ) ),
 						'exclude'     => array( 'type' => 'array', 'items' => array( 'type' => 'object' ) ),
 						'priority'    => array( 'type' => 'integer' ),
 					),
-					'required'   => array( 'template_id', 'include' ),
+					'required'   => array( self::STR_TEMPLATE_ID, 'include' ),
 				),
-				'output_schema'       => array( 'type' => 'object' ),
-				'meta'                => array( 'annotations' => array( 'readonly' => false, 'destructive' => false, 'idempotent' => true ), 'show_in_rest' => true ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object' ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( 'readonly' => false, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => true ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 	}
@@ -350,20 +368,20 @@ class EMCP_Tools_Themer_Abilities {
 			'emcp-tools/delete-theme-template',
 			array(
 				'label'               => __( 'Delete Theme Template', 'emcp-tools' ),
-				'description'         => __( 'Deletes a Themer template (trashes by default; force:true permanently deletes). Destructive.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Deletes a Themer template (trashes by default; force:true permanently deletes). Destructive.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_delete' ),
-				'permission_callback' => array( $this, 'check_write_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_delete' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_WRITE_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'template_id' => array( 'type' => 'integer' ),
+					self::STR_PROPERTIES => array(
+						self::STR_TEMPLATE_ID => array( 'type' => 'integer' ),
 						'force'       => array( 'type' => 'boolean' ),
 					),
-					'required'   => array( 'template_id' ),
+					'required'   => array( self::STR_TEMPLATE_ID ),
 				),
-				'output_schema'       => array( 'type' => 'object' ),
-				'meta'                => array( 'annotations' => array( 'readonly' => false, 'destructive' => true, 'idempotent' => false ), 'show_in_rest' => true ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object' ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( 'readonly' => false, self::STR_DESTRUCTIVE => true, self::STR_IDEMPOTENT => false ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 	}
@@ -374,19 +392,19 @@ class EMCP_Tools_Themer_Abilities {
 			'emcp-tools/resolve-template',
 			array(
 				'label'               => __( 'Resolve Template', 'emcp-tools' ),
-				'description'         => __( 'Given a post_id (single) or a query descriptor, returns which templates fill the header/body/footer slots, so you can verify your conditions wired correctly.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Given a post_id (single) or a query descriptor, returns which templates fill the header/body/footer slots, so you can verify your conditions wired correctly.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_resolve' ),
-				'permission_callback' => array( $this, 'check_read_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_resolve' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_READ_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'post_id' => array( 'type' => 'integer', 'description' => __( 'Resolve as if viewing this singular post.', 'emcp-tools' ) ),
-						'context' => array( 'type' => 'string', 'enum' => array( 'front-page', 'search', '404' ), 'description' => __( 'Resolve a non-singular context.', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'post_id' => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'Resolve as if viewing this singular post.', 'emcp-tools' ) ),
+						'context' => array( 'type' => 'string', 'enum' => array( self::STR_FRONT_PAGE, 'search', '404' ), self::STR_DESCRIPTION => __( 'Resolve a non-singular context.', 'emcp-tools' ) ),
 					),
 				),
-				'output_schema'       => array( 'type' => 'object' ),
-				'meta'                => array( 'annotations' => array( 'readonly' => true, 'destructive' => false, 'idempotent' => true ), 'show_in_rest' => true ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object' ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( 'readonly' => true, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => true ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 	}
@@ -425,10 +443,10 @@ class EMCP_Tools_Themer_Abilities {
 			return array( 'error' => $post_id->get_error_message() );
 		}
 		$post_id = (int) $post_id;
-		update_post_meta( $post_id, '_emcp_themer_type', $type );
+		update_post_meta( $post_id, self::STR_EMCP_THEMER_TYPE, $type );
 
 		$result = array(
-			'template_id' => $post_id,
+			self::STR_TEMPLATE_ID => $post_id,
 			'type'        => $type,
 			'is_part'     => EMCP_Tools_Themer_CPT::is_part( $type ),
 			'edit_url'    => get_edit_post_link( $post_id, 'raw' ),
@@ -459,7 +477,7 @@ class EMCP_Tools_Themer_Abilities {
 			}
 			// Scope invalid on free: keep the template but leave it unconditioned.
 		}
-		update_post_meta( $post_id, '_emcp_themer_conditions', $conditions );
+		update_post_meta( $post_id, self::STR_EMCP_THEMER_CONDITIONS, $conditions );
 		EMCP_Tools_Themer_Index::rebuild();
 
 		return $result;
@@ -489,10 +507,10 @@ class EMCP_Tools_Themer_Abilities {
 
 	/** @param array $input @return array */
 	public function execute_update( $input ): array {
-		$id   = absint( $input['template_id'] ?? 0 );
+		$id   = absint( $input[self::STR_TEMPLATE_ID] ?? 0 );
 		$post = $id ? get_post( $id ) : null;
 		if ( ! $post || self::POST_TYPE !== $post->post_type ) {
-			return array( 'error' => __( 'Template not found.', 'emcp-tools' ) );
+			return array( 'error' => __( self::STR_TEMPLATE_NOT_FOUND, 'emcp-tools' ) );
 		}
 		$data = array( 'ID' => $id );
 		if ( isset( $input['title'] ) ) {
@@ -506,17 +524,17 @@ class EMCP_Tools_Themer_Abilities {
 			update_post_meta( $id, EMCP_Tools_Themer_CPT::META_LOOP_PREVIEW, EMCP_Tools_Themer_CPT::sanitize_loop_preview( array_merge( $current, $input['preview'] ) ) );
 		}
 		wp_update_post( $data, true );
-		return array( 'success' => true, 'template_id' => $id );
+		return array( 'success' => true, self::STR_TEMPLATE_ID => $id );
 	}
 
 	// ---- set-conditions ----------------------------------------------------
 
 	/** @param array $input @return array */
 	public function execute_set_conditions( $input ): array {
-		$id   = absint( $input['template_id'] ?? 0 );
+		$id   = absint( $input[self::STR_TEMPLATE_ID] ?? 0 );
 		$post = $id ? get_post( $id ) : null;
 		if ( ! $post || self::POST_TYPE !== $post->post_type ) {
-			return array( 'error' => __( 'Template not found.', 'emcp-tools' ) );
+			return array( 'error' => __( self::STR_TEMPLATE_NOT_FOUND, 'emcp-tools' ) );
 		}
 		if ( EMCP_Tools_Themer_CPT::is_part( EMCP_Tools_Themer_CPT::template_type( $id ) ) ) {
 			return array(
@@ -551,10 +569,10 @@ class EMCP_Tools_Themer_Abilities {
 			'exclude'  => array_values( $exclude ),
 			'priority' => $priority,
 		);
-		update_post_meta( $id, '_emcp_themer_conditions', $conditions );
+		update_post_meta( $id, self::STR_EMCP_THEMER_CONDITIONS, $conditions );
 		EMCP_Tools_Themer_Index::rebuild();
 
-		return array( 'success' => true, 'template_id' => $id, 'conditions' => $conditions );
+		return array( 'success' => true, self::STR_TEMPLATE_ID => $id, self::STR_CONDITIONS => $conditions );
 	}
 
 	/**
@@ -570,10 +588,10 @@ class EMCP_Tools_Themer_Abilities {
 
 	/** @param array $input @return array */
 	public function execute_delete( $input ): array {
-		$id   = absint( $input['template_id'] ?? 0 );
+		$id   = absint( $input[self::STR_TEMPLATE_ID] ?? 0 );
 		$post = $id ? get_post( $id ) : null;
 		if ( ! $post || self::POST_TYPE !== $post->post_type ) {
-			return array( 'error' => __( 'Template not found.', 'emcp-tools' ) );
+			return array( 'error' => __( self::STR_TEMPLATE_NOT_FOUND, 'emcp-tools' ) );
 		}
 		$force = ! empty( $input['force'] );
 		$res   = wp_delete_post( $id, $force );
@@ -581,7 +599,7 @@ class EMCP_Tools_Themer_Abilities {
 			return array( 'error' => __( 'Delete failed.', 'emcp-tools' ) );
 		}
 		EMCP_Tools_Themer_Index::rebuild();
-		return array( 'success' => true, 'template_id' => $id, 'forced' => $force );
+		return array( 'success' => true, self::STR_TEMPLATE_ID => $id, 'forced' => $force );
 	}
 
 	// ---- resolve -----------------------------------------------------------
@@ -624,7 +642,7 @@ class EMCP_Tools_Themer_Abilities {
 		if ( '404' === $context ) {
 			return EMCP_Tools_Themer_Context::from_parts( array( 'is_404' => true ) );
 		}
-		if ( 'front-page' === $context ) {
+		if ( self::STR_FRONT_PAGE === $context ) {
 			return EMCP_Tools_Themer_Context::from_parts( array( 'is_front_page' => true, 'is_singular' => true ) );
 		}
 		return EMCP_Tools_Themer_Context::from_parts( array() );

@@ -18,7 +18,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Performance_Server_Audit {
 
-	const MIN_MEMORY_BYTES      = 134217728;   // 128 MB
+	private const STR_MEMORY_LIMIT = 'memory_limit';
+    private const STR_PHP_VERSION = 'php_version';
+    private const STR_PHP_VERSION_2 = 'PHP version';
+    private const STR_PHP_MEMORY_LIMIT = 'PHP memory limit';
+    private const STR_AUTOLOAD_SIZE = 'autoload_size';
+    private const STR_AUTOLOADED_OPTIONS = 'Autoloaded options';
+    const MIN_MEMORY_BYTES      = 134217728;   // 128 MB
 	const AUTOLOAD_WARN_BYTES   = 1048576;     // 1 MB
 	const AUTOLOAD_CRIT_BYTES   = 3145728;     // 3 MB
 	const PLUGIN_WARN_COUNT     = 40;
@@ -36,7 +42,7 @@ class EMCP_Tools_Performance_Server_Audit {
 		$findings = array();
 
 		$findings[] = $this->evaluate_php_version( PHP_VERSION );
-		$findings[] = $this->evaluate_memory_limit( (string) ini_get( 'memory_limit' ) );
+		$findings[] = $this->evaluate_memory_limit( (string) ini_get( self::STR_MEMORY_LIMIT ) );
 		$findings[] = $this->evaluate_opcache( $this->opcache_enabled() );
 		$findings[] = $this->evaluate_object_cache( function_exists( 'wp_using_ext_object_cache' ) && wp_using_ext_object_cache() );
 		$findings[] = $this->evaluate_image_lib( extension_loaded( 'imagick' ), extension_loaded( 'gd' ) );
@@ -61,23 +67,23 @@ class EMCP_Tools_Performance_Server_Audit {
 
 	public function evaluate_php_version( string $version ): array {
 		if ( version_compare( $version, '8.2', '>=' ) ) {
-			return EMCP_Tools_Performance_Finding::make( 'php_version', 'server', 'PHP version', 'pass', $version, sprintf( 'PHP %s is current and supported.', $version ) );
+			return EMCP_Tools_Performance_Finding::make( self::STR_PHP_VERSION, 'server', self::STR_PHP_VERSION_2, 'pass', $version, sprintf( 'PHP %s is current and supported.', $version ) );
 		}
 		if ( version_compare( $version, '8.0', '>=' ) ) {
-			return EMCP_Tools_Performance_Finding::make( 'php_version', 'server', 'PHP version', 'warning', $version, sprintf( 'PHP %s is nearing end of life.', $version ), 'Upgrade to PHP 8.2 or newer for better performance and security support.' );
+			return EMCP_Tools_Performance_Finding::make( self::STR_PHP_VERSION, 'server', self::STR_PHP_VERSION_2, 'warning', $version, sprintf( 'PHP %s is nearing end of life.', $version ), 'Upgrade to PHP 8.2 or newer for better performance and security support.' );
 		}
-		return EMCP_Tools_Performance_Finding::make( 'php_version', 'server', 'PHP version', 'critical', $version, sprintf( 'PHP %s is end-of-life and unsupported.', $version ), 'Upgrade to PHP 8.2+ immediately; old PHP is slow and a security risk.' );
+		return EMCP_Tools_Performance_Finding::make( self::STR_PHP_VERSION, 'server', self::STR_PHP_VERSION_2, 'critical', $version, sprintf( 'PHP %s is end-of-life and unsupported.', $version ), 'Upgrade to PHP 8.2+ immediately; old PHP is slow and a security risk.' );
 	}
 
 	public function evaluate_memory_limit( string $limit ): array {
 		$bytes = $this->to_bytes( $limit );
 		if ( $bytes < 0 ) { // -1 = unlimited.
-			return EMCP_Tools_Performance_Finding::make( 'memory_limit', 'server', 'PHP memory limit', 'pass', $limit, 'PHP memory is unlimited.' );
+			return EMCP_Tools_Performance_Finding::make( self::STR_MEMORY_LIMIT, 'server', self::STR_PHP_MEMORY_LIMIT, 'pass', $limit, 'PHP memory is unlimited.' );
 		}
 		if ( $bytes >= self::MIN_MEMORY_BYTES ) {
-			return EMCP_Tools_Performance_Finding::make( 'memory_limit', 'server', 'PHP memory limit', 'pass', $limit, sprintf( 'PHP memory limit is %s.', $limit ) );
+			return EMCP_Tools_Performance_Finding::make( self::STR_MEMORY_LIMIT, 'server', self::STR_PHP_MEMORY_LIMIT, 'pass', $limit, sprintf( 'PHP memory limit is %s.', $limit ) );
 		}
-		return EMCP_Tools_Performance_Finding::make( 'memory_limit', 'server', 'PHP memory limit', 'warning', $limit, sprintf( 'PHP memory limit is only %s.', $limit ), 'Raise memory_limit (and WP_MEMORY_LIMIT) to at least 128M to avoid out-of-memory errors under load.' );
+		return EMCP_Tools_Performance_Finding::make( self::STR_MEMORY_LIMIT, 'server', self::STR_PHP_MEMORY_LIMIT, 'warning', $limit, sprintf( 'PHP memory limit is only %s.', $limit ), 'Raise memory_limit (and WP_MEMORY_LIMIT) to at least 128M to avoid out-of-memory errors under load.' );
 	}
 
 	public function evaluate_opcache( bool $enabled ): array {
@@ -134,12 +140,12 @@ class EMCP_Tools_Performance_Server_Audit {
 		$human = $this->human_bytes( $bytes );
 		$value = array( 'bytes' => $bytes, 'top' => $top_options );
 		if ( $bytes >= self::AUTOLOAD_CRIT_BYTES ) {
-			return EMCP_Tools_Performance_Finding::make( 'autoload_size', 'database', 'Autoloaded options', 'critical', $value, sprintf( 'Autoloaded options total %s, loaded on every request.', $human ), 'Find and disable autoload for the largest offenders (often stale plugin caches). See the listed options.' );
+			return EMCP_Tools_Performance_Finding::make( self::STR_AUTOLOAD_SIZE, 'database', self::STR_AUTOLOADED_OPTIONS, 'critical', $value, sprintf( 'Autoloaded options total %s, loaded on every request.', $human ), 'Find and disable autoload for the largest offenders (often stale plugin caches). See the listed options.' );
 		}
 		if ( $bytes >= self::AUTOLOAD_WARN_BYTES ) {
-			return EMCP_Tools_Performance_Finding::make( 'autoload_size', 'database', 'Autoloaded options', 'warning', $value, sprintf( 'Autoloaded options total %s.', $human ), 'Trim autoloaded options above ~1 MB; large autoload bloats every request.' );
+			return EMCP_Tools_Performance_Finding::make( self::STR_AUTOLOAD_SIZE, 'database', self::STR_AUTOLOADED_OPTIONS, 'warning', $value, sprintf( 'Autoloaded options total %s.', $human ), 'Trim autoloaded options above ~1 MB; large autoload bloats every request.' );
 		}
-		return EMCP_Tools_Performance_Finding::make( 'autoload_size', 'database', 'Autoloaded options', 'pass', $value, sprintf( 'Autoloaded options total %s.', $human ) );
+		return EMCP_Tools_Performance_Finding::make( self::STR_AUTOLOAD_SIZE, 'database', self::STR_AUTOLOADED_OPTIONS, 'pass', $value, sprintf( 'Autoloaded options total %s.', $human ) );
 	}
 
 	public function evaluate_database_size( int $bytes, array $top_tables ): array {

@@ -19,7 +19,19 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Themer_PHP_Abilities {
 
-	/** @var string[] */
+	private const STR_DESCRIPTION = 'description';
+    private const STR_EXECUTE_CALLBACK = 'execute_callback';
+    private const STR_PERMISSION_CALLBACK = 'permission_callback';
+    private const STR_CHECK_WRITE_PERMISSION = 'check_write_permission';
+    private const STR_INPUT_SCHEMA = 'input_schema';
+    private const STR_PROPERTIES = 'properties';
+    private const STR_OUTPUT_SCHEMA = 'output_schema';
+    private const STR_ANNOTATIONS = 'annotations';
+    private const STR_DESTRUCTIVE = 'destructive';
+    private const STR_IDEMPOTENT = 'idempotent';
+    private const STR_SHOW_IN_REST = 'show_in_rest';
+    private const STR_TEMPLATE_ID = 'template_id';
+    /** @var string[] */
 	private $ability_names = array();
 
 	/** @return string[] */
@@ -61,21 +73,21 @@ class EMCP_Tools_Themer_PHP_Abilities {
 			'emcp-tools/create-theme-php-template',
 			array(
 				'label'               => __( 'Create Theme PHP Template', 'emcp-tools' ),
-				'description'         => __( 'Create a DRAFT PHP template for a Themer region (header|footer|single|archive|any). Emit markup with echo/heredoc, a closing PHP tag is not allowed. Validated; critical constructs (code execution, shell, file loading, network, file writes) are rejected. Never runs until a human selects it in a template metabox.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Create a DRAFT PHP template for a Themer region (header|footer|single|archive|any). Emit markup with echo/heredoc, a closing PHP tag is not allowed. Validated; critical constructs (code execution, shell, file loading, network, file writes) are rejected. Never runs until a human selects it in a template metabox.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_create' ),
-				'permission_callback' => array( $this, 'check_write_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_create' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_WRITE_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'title' => array( 'type' => 'string' ),
-						'code'  => array( 'type' => 'string', 'description' => __( 'PHP body. echo markup; no closing tag; the WordPress loop + template tags are available.', 'emcp-tools' ) ),
+						'code'  => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'PHP body. echo markup; no closing tag; the WordPress loop + template tags are available.', 'emcp-tools' ) ),
 						'type'  => array( 'type' => 'string', 'enum' => array( 'header', 'footer', 'single', 'archive', 'any' ) ),
 					),
 					'required'   => array( 'code', 'type' ),
 				),
-				'output_schema'       => array( 'type' => 'object' ),
-				'meta'                => array( 'annotations' => array( 'readonly' => false, 'destructive' => false, 'idempotent' => false ), 'show_in_rest' => true ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object' ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( 'readonly' => false, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => false ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 	}
@@ -97,16 +109,16 @@ class EMCP_Tools_Themer_PHP_Abilities {
 			'emcp-tools/list-theme-php-templates',
 			array(
 				'label'               => __( 'List Theme PHP Templates', 'emcp-tools' ),
-				'description'         => __( 'List draft PHP templates (id, title, type, compiled state, last error). Optional type filter.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'List draft PHP templates (id, title, type, compiled state, last error). Optional type filter.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_list' ),
-				'permission_callback' => array( $this, 'check_read_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_list' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, 'check_read_permission' ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array( 'type' => array( 'type' => 'string' ) ),
+					self::STR_PROPERTIES => array( 'type' => array( 'type' => 'string' ) ),
 				),
-				'output_schema'       => array( 'type' => 'object', 'properties' => array( 'templates' => array( 'type' => 'array' ) ) ),
-				'meta'                => array( 'annotations' => array( 'readonly' => true, 'destructive' => false, 'idempotent' => true ), 'show_in_rest' => true ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object', self::STR_PROPERTIES => array( 'templates' => array( 'type' => 'array' ) ) ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( 'readonly' => true, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => true ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 	}
@@ -125,24 +137,24 @@ class EMCP_Tools_Themer_PHP_Abilities {
 			'emcp-tools/get-theme-php-template',
 			array(
 				'label'               => __( 'Get Theme PHP Template', 'emcp-tools' ),
-				'description'         => __( 'Return one PHP template: code, type, compiled state, and validation report.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Return one PHP template: code, type, compiled state, and validation report.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_get' ),
-				'permission_callback' => array( $this, 'check_read_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_get' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, 'check_read_permission' ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array( 'template_id' => array( 'type' => 'integer' ) ),
-					'required'   => array( 'template_id' ),
+					self::STR_PROPERTIES => array( self::STR_TEMPLATE_ID => array( 'type' => 'integer' ) ),
+					'required'   => array( self::STR_TEMPLATE_ID ),
 				),
-				'output_schema'       => array( 'type' => 'object' ),
-				'meta'                => array( 'annotations' => array( 'readonly' => true, 'destructive' => false, 'idempotent' => true ), 'show_in_rest' => true ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object' ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( 'readonly' => true, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => true ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 	}
 
 	/** @param array $input @return array */
 	public function execute_get( $input ): array {
-		return $this->payload( EMCP_Tools_Themer_PHP_Store::get( absint( $input['template_id'] ?? 0 ) ) );
+		return $this->payload( EMCP_Tools_Themer_PHP_Store::get( absint( $input[self::STR_TEMPLATE_ID] ?? 0 ) ) );
 	}
 
 	// ---- update ------------------------------------------------------------
@@ -153,29 +165,29 @@ class EMCP_Tools_Themer_PHP_Abilities {
 			'emcp-tools/update-theme-php-template',
 			array(
 				'label'               => __( 'Update Theme PHP Template', 'emcp-tools' ),
-				'description'         => __( 'Update a PHP template title/code/type; re-validates. If compiled (attached), recompiles from the new code.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Update a PHP template title/code/type; re-validates. If compiled (attached), recompiles from the new code.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_update' ),
-				'permission_callback' => array( $this, 'check_write_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_update' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_WRITE_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'template_id' => array( 'type' => 'integer' ),
+					self::STR_PROPERTIES => array(
+						self::STR_TEMPLATE_ID => array( 'type' => 'integer' ),
 						'title'       => array( 'type' => 'string' ),
 						'code'        => array( 'type' => 'string' ),
 						'type'        => array( 'type' => 'string', 'enum' => array( 'header', 'footer', 'single', 'archive', 'any' ) ),
 					),
-					'required'   => array( 'template_id' ),
+					'required'   => array( self::STR_TEMPLATE_ID ),
 				),
-				'output_schema'       => array( 'type' => 'object' ),
-				'meta'                => array( 'annotations' => array( 'readonly' => false, 'destructive' => false, 'idempotent' => false ), 'show_in_rest' => true ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object' ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( 'readonly' => false, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => false ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 	}
 
 	/** @param array $input @return array */
 	public function execute_update( $input ): array {
-		$id   = absint( $input['template_id'] ?? 0 );
+		$id   = absint( $input[self::STR_TEMPLATE_ID] ?? 0 );
 		$args = array();
 		foreach ( array( 'title', 'code', 'type' ) as $k ) {
 			if ( array_key_exists( $k, $input ) ) {
@@ -193,23 +205,23 @@ class EMCP_Tools_Themer_PHP_Abilities {
 			'emcp-tools/delete-theme-php-template',
 			array(
 				'label'               => __( 'Delete Theme PHP Template', 'emcp-tools' ),
-				'description'         => __( 'Delete a PHP template and its sandbox file.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Delete a PHP template and its sandbox file.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_delete' ),
-				'permission_callback' => array( $this, 'check_write_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_delete' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_WRITE_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array( 'template_id' => array( 'type' => 'integer' ) ),
-					'required'   => array( 'template_id' ),
+					self::STR_PROPERTIES => array( self::STR_TEMPLATE_ID => array( 'type' => 'integer' ) ),
+					'required'   => array( self::STR_TEMPLATE_ID ),
 				),
-				'output_schema'       => array( 'type' => 'object' ),
-				'meta'                => array( 'annotations' => array( 'readonly' => false, 'destructive' => true, 'idempotent' => true ), 'show_in_rest' => true ),
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object' ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( 'readonly' => false, self::STR_DESTRUCTIVE => true, self::STR_IDEMPOTENT => true ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 	}
 
 	/** @param array $input @return array */
 	public function execute_delete( $input ): array {
-		return $this->payload( EMCP_Tools_Themer_PHP_Store::delete( absint( $input['template_id'] ?? 0 ) ) );
+		return $this->payload( EMCP_Tools_Themer_PHP_Store::delete( absint( $input[self::STR_TEMPLATE_ID] ?? 0 ) ) );
 	}
 }

@@ -1,7 +1,6 @@
 """Build a native Otter Free/Pro landing page through fresh MCP calls on the test site."""
 import json, runpy
 from pathlib import Path
-from html import escape
 rpc=runpy.run_path(str(Path(__file__).with_name('otter-mcp.py')))['rpc_tool']
 def call(slug,args=None,error=False):
     r=rpc('emcp-tools-call-tool',{'name':'emcp-tools/otter-'+slug,'arguments':args or {}})

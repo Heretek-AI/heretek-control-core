@@ -27,7 +27,28 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Widget_Builder_Abilities {
 
-	/**
+	private const STR_EMCP_TOOLS_LIST_CONTROL_TYPES = 'emcp-tools/list-control-types';
+    private const STR_EMCP_TOOLS_VALIDATE_WIDGET_SPEC = 'emcp-tools/validate-widget-spec';
+    private const STR_EMCP_TOOLS_CREATE_CUSTOM_WIDGET = 'emcp-tools/create-custom-widget';
+    private const STR_EMCP_TOOLS_UPDATE_CUSTOM_WIDGET = 'emcp-tools/update-custom-widget';
+    private const STR_EMCP_TOOLS_GET_CUSTOM_WIDGET = 'emcp-tools/get-custom-widget';
+    private const STR_EMCP_TOOLS_LIST_CUSTOM_WIDGETS = 'emcp-tools/list-custom-widgets';
+    private const STR_EMCP_TOOLS_SET_WIDGET_STATUS = 'emcp-tools/set-widget-status';
+    private const STR_EMCP_TOOLS_DELETE_CUSTOM_WIDGET = 'emcp-tools/delete-custom-widget';
+    private const STR_DESCRIPTION = 'description';
+    private const STR_PROPERTIES = 'properties';
+    private const STR_EXECUTE_CALLBACK = 'execute_callback';
+    private const STR_PERMISSION_CALLBACK = 'permission_callback';
+    private const STR_INPUT_SCHEMA = 'input_schema';
+    private const STR_OUTPUT_SCHEMA = 'output_schema';
+    private const STR_ANNOTATIONS = 'annotations';
+    private const STR_DESTRUCTIVE = 'destructive';
+    private const STR_IDEMPOTENT = 'idempotent';
+    private const STR_SHOW_IN_REST = 'show_in_rest';
+    private const STR_CHECK_WRITE_PERMISSION = 'check_write_permission';
+    private const STR_MISSING_PARAMS = 'missing_params';
+    private const STR_CHECK_MANAGE_PERMISSION = 'check_manage_permission';
+    /**
 	 * Registered ability names.
 	 *
 	 * @var string[]
@@ -57,14 +78,14 @@ class EMCP_Tools_Widget_Builder_Abilities {
 			return array();
 		}
 		return array(
-			'emcp-tools/list-control-types',
-			'emcp-tools/validate-widget-spec',
-			'emcp-tools/create-custom-widget',
-			'emcp-tools/update-custom-widget',
-			'emcp-tools/get-custom-widget',
-			'emcp-tools/list-custom-widgets',
-			'emcp-tools/set-widget-status',
-			'emcp-tools/delete-custom-widget',
+			self::STR_EMCP_TOOLS_LIST_CONTROL_TYPES,
+			self::STR_EMCP_TOOLS_VALIDATE_WIDGET_SPEC,
+			self::STR_EMCP_TOOLS_CREATE_CUSTOM_WIDGET,
+			self::STR_EMCP_TOOLS_UPDATE_CUSTOM_WIDGET,
+			self::STR_EMCP_TOOLS_GET_CUSTOM_WIDGET,
+			self::STR_EMCP_TOOLS_LIST_CUSTOM_WIDGETS,
+			self::STR_EMCP_TOOLS_SET_WIDGET_STATUS,
+			self::STR_EMCP_TOOLS_DELETE_CUSTOM_WIDGET,
 		);
 	}
 
@@ -131,47 +152,47 @@ class EMCP_Tools_Widget_Builder_Abilities {
 	private function spec_schema(): array {
 		return array(
 			'type'        => 'object',
-			'description' => __( 'Widget definition. Call list-control-types first for the supported control types and template syntax.', 'emcp-tools' ),
-			'properties'  => array(
+			self::STR_DESCRIPTION => __( 'Widget definition. Call list-control-types first for the supported control types and template syntax.', 'emcp-tools' ),
+			self::STR_PROPERTIES  => array(
 				'meta'          => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'title'    => array(
 							'type'        => 'string',
-							'description' => __( 'Widget display title (required).', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Widget display title (required).', 'emcp-tools' ),
 						),
 						'name'     => array(
 							'type'        => 'string',
-							'description' => __( 'Optional machine-name hint (a unique name is assigned automatically).', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Optional machine-name hint (a unique name is assigned automatically).', 'emcp-tools' ),
 						),
 						'icon'     => array(
 							'type'        => 'string',
-							'description' => __( 'Elementor icon class, e.g. eicon-price-table.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Elementor icon class, e.g. eicon-price-table.', 'emcp-tools' ),
 						),
 						'keywords' => array(
 							'type'        => 'array',
 							'items'       => array( 'type' => 'string' ),
-							'description' => __( 'Search keywords for the widget panel.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Search keywords for the widget panel.', 'emcp-tools' ),
 						),
 					),
 					'required'   => array( 'title' ),
 				),
 				'sections'      => array(
 					'type'        => 'array',
-					'description' => __( 'Control sections, grouped into Content/Style/Advanced tabs.', 'emcp-tools' ),
+					self::STR_DESCRIPTION => __( 'Control sections, grouped into Content/Style/Advanced tabs.', 'emcp-tools' ),
 					'items'       => array(
 						'type'       => 'object',
-						'properties' => array(
+						self::STR_PROPERTIES => array(
 							'id'       => array( 'type' => 'string' ),
 							'label'    => array( 'type' => 'string' ),
 							'tab'      => array(
 								'type'        => 'string',
 								'enum'        => array( 'content', 'style', 'advanced' ),
-								'description' => __( 'Which panel tab the section appears under.', 'emcp-tools' ),
+								self::STR_DESCRIPTION => __( 'Which panel tab the section appears under.', 'emcp-tools' ),
 							),
 							'controls' => array(
 								'type'        => 'array',
-								'description' => __( 'Controls in this section. Each: { name, type, label, default?, options?, fields? }. See list-control-types.', 'emcp-tools' ),
+								self::STR_DESCRIPTION => __( 'Controls in this section. Each: { name, type, label, default?, options?, fields? }. See list-control-types.', 'emcp-tools' ),
 								'items'       => array( 'type' => 'object' ),
 							),
 						),
@@ -180,15 +201,15 @@ class EMCP_Tools_Widget_Builder_Abilities {
 				),
 				'html_template' => array(
 					'type'        => 'string',
-					'description' => __( 'HTML using {{control_name}} placeholders, {{#if name}}…{{/if}}, and {{#each repeater}}…{{/each}}. Values are escaped automatically by control type.', 'emcp-tools' ),
+					self::STR_DESCRIPTION => __( 'HTML using {{control_name}} placeholders, {{#if name}}…{{/if}}, and {{#each repeater}}…{{/each}}. Values are escaped automatically by control type.', 'emcp-tools' ),
 				),
 				'styles'        => array(
 					'type'        => 'string',
-					'description' => __( 'Optional base CSS for the widget, served as its own style.css and enqueued only when the widget is on the page. Scope rules with your own class names (e.g. .my-card). Prefer control "selectors" for buyer-editable styles.', 'emcp-tools' ),
+					self::STR_DESCRIPTION => __( 'Optional base CSS for the widget, served as its own style.css and enqueued only when the widget is on the page. Scope rules with your own class names (e.g. .my-card). Prefer control "selectors" for buyer-editable styles.', 'emcp-tools' ),
 				),
 				'scripts'       => array(
 					'type'        => 'string',
-					'description' => __( 'Optional front-end JavaScript, served as its own script.js (jQuery available) and enqueued only when the widget is on the page. Runs once per page load — scope DOM queries to your class names and guard against multiple instances.', 'emcp-tools' ),
+					self::STR_DESCRIPTION => __( 'Optional front-end JavaScript, served as its own script.js (jQuery available) and enqueued only when the widget is on the page. Runs once per page load — scope DOM queries to your class names and guard against multiple instances.', 'emcp-tools' ),
 				),
 			),
 			'required'    => array( 'meta', 'sections', 'html_template' ),
@@ -203,7 +224,7 @@ class EMCP_Tools_Widget_Builder_Abilities {
 	private function summary_schema(): array {
 		return array(
 			'type'       => 'object',
-			'properties' => array(
+			self::STR_PROPERTIES => array(
 				'widget_id'   => array( 'type' => 'integer' ),
 				'title'       => array( 'type' => 'string' ),
 				'widget_name' => array( 'type' => 'string' ),
@@ -225,29 +246,29 @@ class EMCP_Tools_Widget_Builder_Abilities {
 	 * @since 1.9.0
 	 */
 	private function register_list_control_types(): void {
-		$this->ability_names[] = 'emcp-tools/list-control-types';
+		$this->ability_names[] = self::STR_EMCP_TOOLS_LIST_CONTROL_TYPES;
 		emcp_tools_register_ability(
-			'emcp-tools/list-control-types',
+			self::STR_EMCP_TOOLS_LIST_CONTROL_TYPES,
 			array(
 				'label'               => __( 'List Widget Control Types', 'emcp-tools' ),
-				'description'         => __( 'Returns the control types and template syntax supported by the widget builder, so you can construct a valid widget spec.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Returns the control types and template syntax supported by the widget builder, so you can construct a valid widget spec.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_list_control_types' ),
-				'permission_callback' => array( $this, 'check_read_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_list_control_types' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, 'check_read_permission' ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(),
+					self::STR_PROPERTIES => array(),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'control_types'   => array( 'type' => 'array' ),
 						'template_syntax' => array( 'type' => 'string' ),
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array( 'readonly' => true, 'destructive' => false, 'idempotent' => true ),
-					'show_in_rest' => true,
+					self::STR_ANNOTATIONS  => array( 'readonly' => true, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => true ),
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -269,7 +290,7 @@ class EMCP_Tools_Widget_Builder_Abilities {
 				'type'        => $type,
 				'has_value'   => (bool) $meta['value'],
 				'group'       => $meta['group'],
-				'description' => $meta['desc'],
+				self::STR_DESCRIPTION => $meta['desc'],
 			);
 		}
 		return array(
@@ -288,30 +309,30 @@ class EMCP_Tools_Widget_Builder_Abilities {
 	 * @since 1.9.0
 	 */
 	private function register_validate_widget_spec(): void {
-		$this->ability_names[] = 'emcp-tools/validate-widget-spec';
+		$this->ability_names[] = self::STR_EMCP_TOOLS_VALIDATE_WIDGET_SPEC;
 		emcp_tools_register_ability(
-			'emcp-tools/validate-widget-spec',
+			self::STR_EMCP_TOOLS_VALIDATE_WIDGET_SPEC,
 			array(
 				'label'               => __( 'Validate Widget Spec', 'emcp-tools' ),
-				'description'         => __( 'Validates a widget spec and dry-runs the code generator without saving anything. Returns whether it is valid and any error.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Validates a widget spec and dry-runs the code generator without saving anything. Returns whether it is valid and any error.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_validate_widget_spec' ),
-				'permission_callback' => array( $this, 'check_read_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_validate_widget_spec' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, 'check_read_permission' ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array( 'spec' => $this->spec_schema() ),
+					self::STR_PROPERTIES => array( 'spec' => $this->spec_schema() ),
 					'required'   => array( 'spec' ),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'valid' => array( 'type' => 'boolean' ),
 						'error' => array( 'type' => 'string' ),
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array( 'readonly' => true, 'destructive' => false, 'idempotent' => true ),
-					'show_in_rest' => true,
+					self::STR_ANNOTATIONS  => array( 'readonly' => true, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => true ),
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -351,30 +372,30 @@ class EMCP_Tools_Widget_Builder_Abilities {
 	 * @since 1.9.0
 	 */
 	private function register_create_custom_widget(): void {
-		$this->ability_names[] = 'emcp-tools/create-custom-widget';
+		$this->ability_names[] = self::STR_EMCP_TOOLS_CREATE_CUSTOM_WIDGET;
 		emcp_tools_register_ability(
-			'emcp-tools/create-custom-widget',
+			self::STR_EMCP_TOOLS_CREATE_CUSTOM_WIDGET,
 			array(
 				'label'               => __( 'Create Custom Widget', 'emcp-tools' ),
-				'description'         => __( 'Generates a custom Elementor widget from a spec, stores it in an isolated sandbox, and activates it so it appears in the Elementor panel under "Custom (EMCP)". Use the returned widget_name with add-free-widget to place it on a page.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Generates a custom Elementor widget from a spec, stores it in an isolated sandbox, and activates it so it appears in the Elementor panel under "Custom (EMCP)". Use the returned widget_name with add-free-widget to place it on a page.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_create_custom_widget' ),
-				'permission_callback' => array( $this, 'check_write_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_create_custom_widget' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_WRITE_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'spec'     => $this->spec_schema(),
 						'activate' => array(
 							'type'        => 'boolean',
-							'description' => __( 'Activate immediately (default true). If false, the widget is created inactive.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Activate immediately (default true). If false, the widget is created inactive.', 'emcp-tools' ),
 						),
 					),
 					'required'   => array( 'spec' ),
 				),
-				'output_schema'       => $this->summary_schema(),
+				self::STR_OUTPUT_SCHEMA       => $this->summary_schema(),
 				'meta'                => array(
-					'annotations'  => array( 'readonly' => false, 'destructive' => false, 'idempotent' => false ),
-					'show_in_rest' => true,
+					self::STR_ANNOTATIONS  => array( 'readonly' => false, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => false ),
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -405,30 +426,30 @@ class EMCP_Tools_Widget_Builder_Abilities {
 	 * @since 1.9.0
 	 */
 	private function register_update_custom_widget(): void {
-		$this->ability_names[] = 'emcp-tools/update-custom-widget';
+		$this->ability_names[] = self::STR_EMCP_TOOLS_UPDATE_CUSTOM_WIDGET;
 		emcp_tools_register_ability(
-			'emcp-tools/update-custom-widget',
+			self::STR_EMCP_TOOLS_UPDATE_CUSTOM_WIDGET,
 			array(
 				'label'               => __( 'Update Custom Widget', 'emcp-tools' ),
-				'description'         => __( 'Replaces a custom widget\'s spec and regenerates its code in place.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Replaces a custom widget\'s spec and regenerates its code in place.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_update_custom_widget' ),
-				'permission_callback' => array( $this, 'check_write_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_update_custom_widget' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_WRITE_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'widget_id' => array(
 							'type'        => 'integer',
-							'description' => __( 'The widget post ID returned by create/list.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'The widget post ID returned by create/list.', 'emcp-tools' ),
 						),
 						'spec'      => $this->spec_schema(),
 					),
 					'required'   => array( 'widget_id', 'spec' ),
 				),
-				'output_schema'       => $this->summary_schema(),
+				self::STR_OUTPUT_SCHEMA       => $this->summary_schema(),
 				'meta'                => array(
-					'annotations'  => array( 'readonly' => false, 'destructive' => false, 'idempotent' => false ),
-					'show_in_rest' => true,
+					self::STR_ANNOTATIONS  => array( 'readonly' => false, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => false ),
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -447,7 +468,7 @@ class EMCP_Tools_Widget_Builder_Abilities {
 		$widget_id = absint( $input['widget_id'] ?? 0 );
 		$spec      = isset( $input['spec'] ) && is_array( $input['spec'] ) ? $input['spec'] : array();
 		if ( ! $widget_id ) {
-			return new WP_Error( 'missing_params', __( 'widget_id is required.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_MISSING_PARAMS, __( 'widget_id is required.', 'emcp-tools' ) );
 		}
 		return EMCP_Tools_Widget_Store::update( $widget_id, $spec );
 	}
@@ -462,33 +483,33 @@ class EMCP_Tools_Widget_Builder_Abilities {
 	 * @since 1.9.0
 	 */
 	private function register_get_custom_widget(): void {
-		$this->ability_names[] = 'emcp-tools/get-custom-widget';
+		$this->ability_names[] = self::STR_EMCP_TOOLS_GET_CUSTOM_WIDGET;
 		emcp_tools_register_ability(
-			'emcp-tools/get-custom-widget',
+			self::STR_EMCP_TOOLS_GET_CUSTOM_WIDGET,
 			array(
 				'label'               => __( 'Get Custom Widget', 'emcp-tools' ),
-				'description'         => __( 'Returns a custom widget\'s spec, generated PHP, status, and any last error.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Returns a custom widget\'s spec, generated PHP, status, and any last error.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_get_custom_widget' ),
-				'permission_callback' => array( $this, 'check_manage_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_get_custom_widget' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_MANAGE_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'widget_id' => array( 'type' => 'integer' ),
 					),
 					'required'   => array( 'widget_id' ),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'widget'        => $this->summary_schema(),
 						'spec'          => array( 'type' => 'object' ),
 						'generated_php' => array( 'type' => 'string' ),
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array( 'readonly' => true, 'destructive' => false, 'idempotent' => true ),
-					'show_in_rest' => true,
+					self::STR_ANNOTATIONS  => array( 'readonly' => true, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => true ),
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -526,34 +547,34 @@ class EMCP_Tools_Widget_Builder_Abilities {
 	 * @since 1.9.0
 	 */
 	private function register_list_custom_widgets(): void {
-		$this->ability_names[] = 'emcp-tools/list-custom-widgets';
+		$this->ability_names[] = self::STR_EMCP_TOOLS_LIST_CUSTOM_WIDGETS;
 		emcp_tools_register_ability(
-			'emcp-tools/list-custom-widgets',
+			self::STR_EMCP_TOOLS_LIST_CUSTOM_WIDGETS,
 			array(
 				'label'               => __( 'List Custom Widgets', 'emcp-tools' ),
-				'description'         => __( 'Lists all custom widgets generated by the widget builder, with their status.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Lists all custom widgets generated by the widget builder, with their status.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_list_custom_widgets' ),
-				'permission_callback' => array( $this, 'check_manage_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_list_custom_widgets' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_MANAGE_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'status' => array(
 							'type'        => 'string',
 							'enum'        => array( 'active', 'draft', 'any' ),
-							'description' => __( 'Filter by status. Default: any.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Filter by status. Default: any.', 'emcp-tools' ),
 						),
 					),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'widgets' => array( 'type' => 'array', 'items' => $this->summary_schema() ),
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array( 'readonly' => true, 'destructive' => false, 'idempotent' => true ),
-					'show_in_rest' => true,
+					self::STR_ANNOTATIONS  => array( 'readonly' => true, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => true ),
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -586,18 +607,18 @@ class EMCP_Tools_Widget_Builder_Abilities {
 	 * @since 1.9.0
 	 */
 	private function register_set_widget_status(): void {
-		$this->ability_names[] = 'emcp-tools/set-widget-status';
+		$this->ability_names[] = self::STR_EMCP_TOOLS_SET_WIDGET_STATUS;
 		emcp_tools_register_ability(
-			'emcp-tools/set-widget-status',
+			self::STR_EMCP_TOOLS_SET_WIDGET_STATUS,
 			array(
 				'label'               => __( 'Set Widget Status', 'emcp-tools' ),
-				'description'         => __( 'Activates (loads into Elementor) or deactivates a custom widget.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Activates (loads into Elementor) or deactivates a custom widget.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_set_widget_status' ),
-				'permission_callback' => array( $this, 'check_write_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_set_widget_status' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_WRITE_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'widget_id' => array( 'type' => 'integer' ),
 						'status'    => array(
 							'type' => 'string',
@@ -606,10 +627,10 @@ class EMCP_Tools_Widget_Builder_Abilities {
 					),
 					'required'   => array( 'widget_id', 'status' ),
 				),
-				'output_schema'       => $this->summary_schema(),
+				self::STR_OUTPUT_SCHEMA       => $this->summary_schema(),
 				'meta'                => array(
-					'annotations'  => array( 'readonly' => false, 'destructive' => false, 'idempotent' => true ),
-					'show_in_rest' => true,
+					self::STR_ANNOTATIONS  => array( 'readonly' => false, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => true ),
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -628,7 +649,7 @@ class EMCP_Tools_Widget_Builder_Abilities {
 		$widget_id = absint( $input['widget_id'] ?? 0 );
 		$status    = isset( $input['status'] ) ? sanitize_key( $input['status'] ) : '';
 		if ( ! $widget_id || ! in_array( $status, array( 'active', 'draft' ), true ) ) {
-			return new WP_Error( 'missing_params', __( 'widget_id and a valid status are required.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_MISSING_PARAMS, __( 'widget_id and a valid status are required.', 'emcp-tools' ) );
 		}
 		return EMCP_Tools_Widget_Store::set_status( $widget_id, $status );
 	}
@@ -643,32 +664,32 @@ class EMCP_Tools_Widget_Builder_Abilities {
 	 * @since 1.9.0
 	 */
 	private function register_delete_custom_widget(): void {
-		$this->ability_names[] = 'emcp-tools/delete-custom-widget';
+		$this->ability_names[] = self::STR_EMCP_TOOLS_DELETE_CUSTOM_WIDGET;
 		emcp_tools_register_ability(
-			'emcp-tools/delete-custom-widget',
+			self::STR_EMCP_TOOLS_DELETE_CUSTOM_WIDGET,
 			array(
 				'label'               => __( 'Delete Custom Widget', 'emcp-tools' ),
-				'description'         => __( 'Permanently deletes a custom widget: its record and its sandbox file. Destructive.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Permanently deletes a custom widget: its record and its sandbox file. Destructive.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_delete_custom_widget' ),
-				'permission_callback' => array( $this, 'check_manage_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_delete_custom_widget' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_MANAGE_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'widget_id' => array( 'type' => 'integer' ),
 					),
 					'required'   => array( 'widget_id' ),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'success'   => array( 'type' => 'boolean' ),
 						'widget_id' => array( 'type' => 'integer' ),
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array( 'readonly' => false, 'destructive' => true, 'idempotent' => true ),
-					'show_in_rest' => true,
+					self::STR_ANNOTATIONS  => array( 'readonly' => false, self::STR_DESTRUCTIVE => true, self::STR_IDEMPOTENT => true ),
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -686,7 +707,7 @@ class EMCP_Tools_Widget_Builder_Abilities {
 		}
 		$widget_id = absint( $input['widget_id'] ?? 0 );
 		if ( ! $widget_id ) {
-			return new WP_Error( 'missing_params', __( 'widget_id is required.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_MISSING_PARAMS, __( 'widget_id is required.', 'emcp-tools' ) );
 		}
 		return EMCP_Tools_Widget_Store::delete( $widget_id );
 	}

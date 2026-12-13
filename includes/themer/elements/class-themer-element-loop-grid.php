@@ -18,7 +18,12 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Themer_Element_Loop_Grid extends EMCP_Tools_Themer_Element_Loop_Base {
 
-	const HOVER      = array( 'none', 'lift', 'zoom', 'shadow' );
+	private const STR_FIRST_ITEM_SPAN = 'first_item_span';
+    private const STR_PAGINATION = 'pagination';
+    private const STR_PREV_LABEL = 'prev_label';
+    private const STR_NEXT_LABEL = 'next_label';
+    private const STR_LOAD_MORE_LABEL = 'load_more_label';
+    const HOVER      = array( 'none', 'lift', 'zoom', 'shadow' );
 	const ANIMATIONS = array( 'none', 'fade-up', 'fade-in', 'zoom-in' );
 
 	/** @return array */
@@ -31,16 +36,16 @@ class EMCP_Tools_Themer_Element_Loop_Grid extends EMCP_Tools_Themer_Element_Loop
 			'gap_y'           => 24,
 			'masonry'         => false,
 			'equal_height'    => false,
-			'first_item_span' => 1,
+			self::STR_FIRST_ITEM_SPAN => 1,
 			'hover_effect'    => 'none',
 			'animation'       => 'none',
 			'animation_step'  => 80,
-			'pagination'      => 'none',
+			self::STR_PAGINATION      => 'none',
 			'page_limit'      => 0,
 			'shorten'         => false,
-			'prev_label'      => '',
-			'next_label'      => '',
-			'load_more_label' => '',
+			self::STR_PREV_LABEL      => '',
+			self::STR_NEXT_LABEL      => '',
+			self::STR_LOAD_MORE_LABEL => '',
 			'ajax'            => false,
 			'infinite_offset' => 200,
 			'inline_vars'     => true,
@@ -59,7 +64,7 @@ class EMCP_Tools_Themer_Element_Loop_Grid extends EMCP_Tools_Themer_Element_Loop
 			return self::admin_comment( 'no_template', 'choose a published Loop Item' );
 		}
 		$attrs = 'class="' . esc_attr( implode( ' ', self::class_list( $args ) ) ) . '" id="emcp-loop-' . esc_attr( $p['uid'] ) . '" ' . self::data_attributes( $p );
-		if ( 'none' !== $p['pagination'] ) {
+		if ( 'none' !== $p[self::STR_PAGINATION] ) {
 			// The page URL scheme, for the script: it turns a pagination link
 			// into a page number, rebuilds the numbers nav after an AJAX
 			// replace, and builds the reload-fallback URL. Printed for every
@@ -99,7 +104,7 @@ class EMCP_Tools_Themer_Element_Loop_Grid extends EMCP_Tools_Themer_Element_Loop
 	 */
 	protected static function first_item_span( array $args ): int {
 		$cols = max( 1, min( 6, (int) ( $args['columns'] ?? 3 ) ) );
-		return max( 1, min( $cols, (int) ( $args['first_item_span'] ?? 1 ) ) );
+		return max( 1, min( $cols, (int) ( $args[self::STR_FIRST_ITEM_SPAN] ?? 1 ) ) );
 	}
 
 	/**
@@ -152,7 +157,7 @@ class EMCP_Tools_Themer_Element_Loop_Grid extends EMCP_Tools_Themer_Element_Loop
 	 * @return array
 	 */
 	protected static function layout_config( array $args ): array {
-		return array( 'first_item_span' => self::first_item_span( $args ) );
+		return array( self::STR_FIRST_ITEM_SPAN => self::first_item_span( $args ) );
 	}
 
 	/**
@@ -163,7 +168,7 @@ class EMCP_Tools_Themer_Element_Loop_Grid extends EMCP_Tools_Themer_Element_Loop
 	 */
 	public static function pagination_html( array $p ): string {
 		$args  = $p['args'];
-		$type  = $p['pagination'];
+		$type  = $p[self::STR_PAGINATION];
 		// prepare() has already clamped max_pages to page_limit; this is the
 		// single source of truth so the attribute and this markup agree.
 		$pages = (int) $p['result']['max_pages'];
@@ -174,7 +179,7 @@ class EMCP_Tools_Themer_Element_Loop_Grid extends EMCP_Tools_Themer_Element_Loop
 			if ( $p['page'] >= $pages ) {
 				return '';
 			}
-			$label = '' !== trim( (string) ( $args['load_more_label'] ?? '' ) ) ? (string) $args['load_more_label'] : __( 'Load more', 'emcp-tools' );
+			$label = '' !== trim( (string) ( $args[self::STR_LOAD_MORE_LABEL] ?? '' ) ) ? (string) $args[self::STR_LOAD_MORE_LABEL] : __( 'Load more', 'emcp-tools' );
 			return '<div class="emcp-loop__more"><button type="button" class="emcp-loop__more-btn">' . esc_html( $label ) . '</button></div>';
 		}
 		if ( 'infinite' === $type ) {
@@ -335,8 +340,8 @@ class EMCP_Tools_Themer_Element_Loop_Grid extends EMCP_Tools_Themer_Element_Loop
 	 */
 	protected static function nav_labels( array $args ): array {
 		return array(
-			'prev' => '' !== trim( (string) ( $args['prev_label'] ?? '' ) ) ? (string) $args['prev_label'] : __( 'Previous', 'emcp-tools' ),
-			'next' => '' !== trim( (string) ( $args['next_label'] ?? '' ) ) ? (string) $args['next_label'] : __( 'Next', 'emcp-tools' ),
+			'prev' => '' !== trim( (string) ( $args[self::STR_PREV_LABEL] ?? '' ) ) ? (string) $args[self::STR_PREV_LABEL] : __( 'Previous', 'emcp-tools' ),
+			'next' => '' !== trim( (string) ( $args[self::STR_NEXT_LABEL] ?? '' ) ) ? (string) $args[self::STR_NEXT_LABEL] : __( 'Next', 'emcp-tools' ),
 		);
 	}
 

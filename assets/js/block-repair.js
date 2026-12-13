@@ -28,8 +28,8 @@
 	}
 
 	function inNamespaces( name ) {
-		for ( var i = 0; i < namespaces.length; i++ ) {
-			if ( name && name.indexOf( namespaces[ i ] ) === 0 ) {
+		for ( const namespace of namespaces ) {
+			if ( name && name.indexOf( namespace ) === 0 ) {
 				return true;
 			}
 		}
@@ -63,7 +63,7 @@
 		( blocks || [] ).forEach( function ( block ) {
 			if ( false === block.isValid && inNamespaces( block.name ) ) {
 				out.push( block );
-			} else if ( block.innerBlocks && block.innerBlocks.length ) {
+			} else if ( block.innerBlocks?.length ) {
 				collectInvalid( block.innerBlocks, out );
 			}
 		} );
@@ -142,7 +142,7 @@
 		var timer = setInterval( function () {
 			tries++;
 			var blocks = wp.data.select( 'core/block-editor' ).getBlocks();
-			if ( blocks && blocks.length ) {
+			if ( blocks?.length ) {
 				clearInterval( timer );
 				repairUntilSettled();
 			} else if ( tries > 100 ) {

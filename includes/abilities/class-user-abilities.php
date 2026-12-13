@@ -23,7 +23,23 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_User_Abilities {
 
-	/** @since 3.0.0 @var string[] */
+	private const STR_DESCRIPTION = 'description';
+    private const STR_EXECUTE_CALLBACK = 'execute_callback';
+    private const STR_PERMISSION_CALLBACK = 'permission_callback';
+    private const STR_INPUT_SCHEMA = 'input_schema';
+    private const STR_PROPERTIES = 'properties';
+    private const STR_REGISTERED = 'registered';
+    private const STR_DISPLAY_NAME = 'display_name';
+    private const STR_OUTPUT_SCHEMA = 'output_schema';
+    private const STR_ANNOTATIONS = 'annotations';
+    private const STR_DESTRUCTIVE = 'destructive';
+    private const STR_IDEMPOTENT = 'idempotent';
+    private const STR_SHOW_IN_REST = 'show_in_rest';
+    private const STR_USER_EMAIL = 'user_email';
+    private const STR_POST_COUNT = 'post_count';
+    private const STR_FIRST_NAME = 'first_name';
+    private const STR_MISSING_PARAMS = 'missing_params';
+    /** @since 3.0.0 @var string[] */
 	private $ability_names = array();
 
 	/** @since 3.0.0 @return string[] */
@@ -120,12 +136,9 @@ class EMCP_Tools_User_Abilities {
 		if ( in_array( $lower, $forbidden_exact, true ) ) {
 			return true;
 		}
-		if ( preg_match( '/(^|_)capabilities$/i', $lower ) ||
+		return (bool) ( preg_match( '/(^|_)capabilities$/i', $lower ) ||
 		     preg_match( '/(^|_)user_level$/i', $lower ) ||
-		     preg_match( '/(pass|token|secret|auth|nonce|activation|digest)/i', $lower ) ) {
-			return true;
-		}
-		return false;
+		     preg_match( '/(pass|token|secret|auth|nonce|activation|digest)/i', $lower ) );
 	}
 
 	// -------------------------------------------------------------------
@@ -138,26 +151,26 @@ class EMCP_Tools_User_Abilities {
 			'emcp-tools/list-users',
 			array(
 				'label'               => __( 'List Users', 'emcp-tools' ),
-				'description'         => __( 'Lists WordPress users (admin-only). Filter by role or search text; paginated. Returns id, username, display name, email, roles, registration date, and post count. Never returns passwords or auth data.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Lists WordPress users (admin-only). Filter by role or search text; paginated. Returns id, username, display name, email, roles, registration date, and post count. Never returns passwords or auth data.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_list_users' ),
-				'permission_callback' => array( $this, 'can_list' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_list_users' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, 'can_list' ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'role'     => array( 'type' => 'string', 'description' => __( 'Filter by role slug (e.g. author).', 'emcp-tools' ) ),
-						'search'   => array( 'type' => 'string', 'description' => __( 'Search login/email/display name.', 'emcp-tools' ) ),
-						'per_page' => array( 'type' => 'integer', 'description' => __( '1-100. Default: 20.', 'emcp-tools' ) ),
-						'page'     => array( 'type' => 'integer', 'description' => __( 'Default: 1.', 'emcp-tools' ) ),
-						'orderby'  => array( 'type' => 'string', 'enum' => array( 'registered', 'display_name', 'ID' ) ),
+					self::STR_PROPERTIES => array(
+						'role'     => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Filter by role slug (e.g. author).', 'emcp-tools' ) ),
+						'search'   => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Search login/email/display name.', 'emcp-tools' ) ),
+						'per_page' => array( 'type' => 'integer', self::STR_DESCRIPTION => __( '1-100. Default: 20.', 'emcp-tools' ) ),
+						'page'     => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'Default: 1.', 'emcp-tools' ) ),
+						'orderby'  => array( 'type' => 'string', 'enum' => array( self::STR_REGISTERED, self::STR_DISPLAY_NAME, 'ID' ) ),
 						'order'    => array( 'type' => 'string', 'enum' => array( 'ASC', 'DESC' ) ),
 					),
 				),
-				'output_schema'       => array( 'type' => 'object', 'properties' => array(
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object', self::STR_PROPERTIES => array(
 					'users' => array( 'type' => 'array', 'items' => array( 'type' => 'object' ) ),
 					'total' => array( 'type' => 'integer' ), 'pages' => array( 'type' => 'integer' ), 'page' => array( 'type' => 'integer' ),
 				) ),
-				'meta'                => array( 'annotations' => array( 'readonly' => true, 'destructive' => false, 'idempotent' => true ), 'show_in_rest' => true ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( 'readonly' => true, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => true ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 	}
@@ -169,7 +182,7 @@ class EMCP_Tools_User_Abilities {
 	public function execute_list_users( $input ): array {
 		$per_page = max( 1, min( 100, absint( $input['per_page'] ?? 20 ) ) );
 		$page     = max( 1, absint( $input['page'] ?? 1 ) );
-		$orderby  = in_array( $input['orderby'] ?? '', array( 'registered', 'display_name', 'ID' ), true ) ? $input['orderby'] : 'registered';
+		$orderby  = in_array( $input['orderby'] ?? '', array( self::STR_REGISTERED, self::STR_DISPLAY_NAME, 'ID' ), true ) ? $input['orderby'] : self::STR_REGISTERED;
 		$order    = ( isset( $input['order'] ) && 'ASC' === strtoupper( (string) $input['order'] ) ) ? 'ASC' : 'DESC';
 
 		$args = array(
@@ -183,7 +196,7 @@ class EMCP_Tools_User_Abilities {
 		}
 		if ( ! empty( $input['search'] ) ) {
 			$args['search']         = '*' . sanitize_text_field( $input['search'] ) . '*';
-			$args['search_columns'] = array( 'user_login', 'user_email', 'display_name' );
+			$args['search_columns'] = array( 'user_login', self::STR_USER_EMAIL, self::STR_DISPLAY_NAME );
 		}
 
 		$query = new \WP_User_Query( $args );
@@ -210,11 +223,11 @@ class EMCP_Tools_User_Abilities {
 		return array(
 			'id'           => (int) ( $u->ID ?? 0 ),
 			'username'     => (string) ( $u->user_login ?? '' ),
-			'display_name' => (string) ( $u->display_name ?? '' ),
+			self::STR_DISPLAY_NAME => (string) ( $u->display_name ?? '' ),
 			'email'        => (string) ( $u->user_email ?? '' ),
 			'roles'        => array_values( (array) ( $u->roles ?? array() ) ),
-			'registered'   => (string) ( $u->user_registered ?? '' ),
-			'post_count'   => function_exists( 'count_user_posts' ) ? (int) count_user_posts( (int) ( $u->ID ?? 0 ) ) : 0,
+			self::STR_REGISTERED   => (string) ( $u->user_registered ?? '' ),
+			self::STR_POST_COUNT   => function_exists( 'count_user_posts' ) ? (int) count_user_posts( (int) ( $u->ID ?? 0 ) ) : 0,
 		);
 	}
 
@@ -228,29 +241,29 @@ class EMCP_Tools_User_Abilities {
 			'emcp-tools/get-user',
 			array(
 				'label'               => __( 'Get User', 'emcp-tools' ),
-				'description'         => __( 'Returns one user\'s detail: username, email, display name, first/last name, URL, description, roles, registration date, post count, and an is_admin flag (true users are off-limits to update-user). Never returns passwords or auth data.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Returns one user\'s detail: username, email, display name, first/last name, URL, description, roles, registration date, post count, and an is_admin flag (true users are off-limits to update-user). Never returns passwords or auth data.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_get_user' ),
-				'permission_callback' => array( $this, 'can_list' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_get_user' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, 'can_list' ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'id'           => array( 'type' => 'integer', 'description' => __( 'User ID.', 'emcp-tools' ) ),
-						'include_meta' => array( 'type' => 'boolean', 'description' => __( 'Whether to include safe user metadata. Default: false.', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'id'           => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'User ID.', 'emcp-tools' ) ),
+						'include_meta' => array( 'type' => 'boolean', self::STR_DESCRIPTION => __( 'Whether to include safe user metadata. Default: false.', 'emcp-tools' ) ),
 					),
 					'required'   => array( 'id' ),
 				),
-				'output_schema'       => array( 'type' => 'object', 'properties' => array(
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object', self::STR_PROPERTIES => array(
 					'id' => array( 'type' => 'integer' ), 'username' => array( 'type' => 'string' ),
-					'email' => array( 'type' => 'string' ), 'display_name' => array( 'type' => 'string' ),
-					'first_name' => array( 'type' => 'string' ), 'last_name' => array( 'type' => 'string' ),
+					'email' => array( 'type' => 'string' ), self::STR_DISPLAY_NAME => array( 'type' => 'string' ),
+					self::STR_FIRST_NAME => array( 'type' => 'string' ), 'last_name' => array( 'type' => 'string' ),
 					'nickname' => array( 'type' => 'string' ), 'url' => array( 'type' => 'string' ),
-					'description' => array( 'type' => 'string' ), 'roles' => array( 'type' => 'array', 'items' => array( 'type' => 'string' ) ),
-					'registered' => array( 'type' => 'string' ), 'post_count' => array( 'type' => 'integer' ),
+					self::STR_DESCRIPTION => array( 'type' => 'string' ), 'roles' => array( 'type' => 'array', 'items' => array( 'type' => 'string' ) ),
+					self::STR_REGISTERED => array( 'type' => 'string' ), self::STR_POST_COUNT => array( 'type' => 'integer' ),
 					'is_admin' => array( 'type' => 'boolean' ),
 					'meta' => array( 'type' => 'object' ),
 				) ),
-				'meta'                => array( 'annotations' => array( 'readonly' => true, 'destructive' => false, 'idempotent' => true ), 'show_in_rest' => true ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( 'readonly' => true, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => true ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 	}
@@ -262,7 +275,7 @@ class EMCP_Tools_User_Abilities {
 	public function execute_get_user( $input ) {
 		$id = absint( $input['id'] ?? 0 );
 		if ( ! $id ) {
-			return new \WP_Error( 'missing_params', __( 'A user "id" is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_PARAMS, __( 'A user "id" is required.', 'emcp-tools' ) );
 		}
 		$u = get_userdata( $id );
 		if ( ! $u ) {
@@ -287,15 +300,15 @@ class EMCP_Tools_User_Abilities {
 			'id'           => (int) $u->ID,
 			'username'     => (string) ( $u->user_login ?? '' ),
 			'email'        => (string) ( $u->user_email ?? '' ),
-			'display_name' => (string) ( $u->display_name ?? '' ),
-			'first_name'   => (string) ( $u->first_name ?? '' ),
+			self::STR_DISPLAY_NAME => (string) ( $u->display_name ?? '' ),
+			self::STR_FIRST_NAME   => (string) ( $u->first_name ?? '' ),
 			'last_name'    => (string) ( $u->last_name ?? '' ),
 			'nickname'     => (string) ( $u->nickname ?? '' ),
 			'url'          => (string) ( $u->user_url ?? '' ),
-			'description'  => (string) ( $u->description ?? '' ),
+			self::STR_DESCRIPTION  => (string) ( $u->description ?? '' ),
 			'roles'        => array_values( (array) ( $u->roles ?? array() ) ),
-			'registered'   => (string) ( $u->user_registered ?? '' ),
-			'post_count'   => function_exists( 'count_user_posts' ) ? (int) count_user_posts( $id ) : 0,
+			self::STR_REGISTERED   => (string) ( $u->user_registered ?? '' ),
+			self::STR_POST_COUNT   => function_exists( 'count_user_posts' ) ? (int) count_user_posts( $id ) : 0,
 			'is_admin'     => $this->user_has_admin_caps( $id ),
 			'meta'         => ! empty( $meta ) ? $meta : (object) array(),
 		);
@@ -311,31 +324,31 @@ class EMCP_Tools_User_Abilities {
 			'emcp-tools/create-user',
 			array(
 				'label'               => __( 'Create User', 'emcp-tools' ),
-				'description'         => __( 'Creates a new non-admin WordPress user. A strong password is generated automatically and the user is emailed a set-password link, the password is never returned. The role defaults to subscriber and cannot be an administrator or any admin-grade role.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Creates a new non-admin WordPress user. A strong password is generated automatically and the user is emailed a set-password link, the password is never returned. The role defaults to subscriber and cannot be an administrator or any admin-grade role.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_create_user' ),
-				'permission_callback' => array( $this, 'can_create' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_create_user' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, 'can_create' ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'username'     => array( 'type' => 'string', 'description' => __( 'The login username.', 'emcp-tools' ) ),
-						'email'        => array( 'type' => 'string', 'description' => __( 'Email address (must be unique).', 'emcp-tools' ) ),
-						'role'         => array( 'type' => 'string', 'description' => __( 'Role slug (non-admin). Default: subscriber.', 'emcp-tools' ) ),
-						'first_name'   => array( 'type' => 'string' ),
+					self::STR_PROPERTIES => array(
+						'username'     => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'The login username.', 'emcp-tools' ) ),
+						'email'        => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Email address (must be unique).', 'emcp-tools' ) ),
+						'role'         => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Role slug (non-admin). Default: subscriber.', 'emcp-tools' ) ),
+						self::STR_FIRST_NAME   => array( 'type' => 'string' ),
 						'last_name'    => array( 'type' => 'string' ),
-						'display_name' => array( 'type' => 'string' ),
+						self::STR_DISPLAY_NAME => array( 'type' => 'string' ),
 						'url'          => array( 'type' => 'string' ),
-						'description'  => array( 'type' => 'string' ),
-						'meta'         => array( 'type' => 'object', 'description' => __( 'Optional key-value pairs of user meta to save.', 'emcp-tools' ) ),
+						self::STR_DESCRIPTION  => array( 'type' => 'string' ),
+						'meta'         => array( 'type' => 'object', self::STR_DESCRIPTION => __( 'Optional key-value pairs of user meta to save.', 'emcp-tools' ) ),
 					),
 					'required'   => array( 'username', 'email' ),
 				),
-				'output_schema'       => array( 'type' => 'object', 'properties' => array(
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object', self::STR_PROPERTIES => array(
 					'id' => array( 'type' => 'integer' ), 'username' => array( 'type' => 'string' ),
 					'email' => array( 'type' => 'string' ), 'role' => array( 'type' => 'string' ),
 					'edit_link' => array( 'type' => 'string' ),
 				) ),
-				'meta'                => array( 'annotations' => array( 'readonly' => false, 'destructive' => false, 'idempotent' => false ), 'show_in_rest' => true ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( 'readonly' => false, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => false ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 	}
@@ -348,7 +361,7 @@ class EMCP_Tools_User_Abilities {
 		$username = sanitize_user( (string) ( $input['username'] ?? '' ), true );
 		$email    = sanitize_email( (string) ( $input['email'] ?? '' ) );
 		if ( '' === $username || '' === $email ) {
-			return new \WP_Error( 'missing_params', __( 'Both "username" and "email" are required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_PARAMS, __( 'Both "username" and "email" are required.', 'emcp-tools' ) );
 		}
 		if ( ! is_email( $email ) ) {
 			return new \WP_Error( 'invalid_email', __( 'That email address is not valid.', 'emcp-tools' ) );
@@ -367,11 +380,11 @@ class EMCP_Tools_User_Abilities {
 
 		$userdata = array(
 			'user_login' => $username,
-			'user_email' => $email,
+			self::STR_USER_EMAIL => $email,
 			'user_pass'  => wp_generate_password( 24, true, true ),
 			'role'       => $role,
 		);
-		foreach ( array( 'first_name' => 'first_name', 'last_name' => 'last_name', 'display_name' => 'display_name', 'description' => 'description' ) as $in => $key ) {
+		foreach ( array( self::STR_FIRST_NAME => self::STR_FIRST_NAME, 'last_name' => 'last_name', self::STR_DISPLAY_NAME => self::STR_DISPLAY_NAME, self::STR_DESCRIPTION => self::STR_DESCRIPTION ) as $in => $key ) {
 			if ( array_key_exists( $in, $input ) ) {
 				$userdata[ $key ] = sanitize_text_field( (string) $input[ $in ] );
 			}
@@ -434,30 +447,30 @@ class EMCP_Tools_User_Abilities {
 			'emcp-tools/update-user',
 			array(
 				'label'               => __( 'Update User', 'emcp-tools' ),
-				'description'         => __( 'Updates a non-admin user\'s profile: email, first/last name, display name, nickname, URL, description. Cannot change roles or passwords, and refuses to edit any user with admin-level capabilities (administrators are off-limits via MCP).', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Updates a non-admin user\'s profile: email, first/last name, display name, nickname, URL, description. Cannot change roles or passwords, and refuses to edit any user with admin-level capabilities (administrators are off-limits via MCP).', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_update_user' ),
-				'permission_callback' => array( $this, 'can_edit' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_update_user' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, 'can_edit' ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'id'           => array( 'type' => 'integer', 'description' => __( 'User ID.', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'id'           => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'User ID.', 'emcp-tools' ) ),
 						'email'        => array( 'type' => 'string' ),
-						'first_name'   => array( 'type' => 'string' ),
+						self::STR_FIRST_NAME   => array( 'type' => 'string' ),
 						'last_name'    => array( 'type' => 'string' ),
-						'display_name' => array( 'type' => 'string' ),
+						self::STR_DISPLAY_NAME => array( 'type' => 'string' ),
 						'nickname'     => array( 'type' => 'string' ),
 						'url'          => array( 'type' => 'string' ),
-						'description'  => array( 'type' => 'string' ),
-						'meta'         => array( 'type' => 'object', 'description' => __( 'Key-value pairs of user meta to save or update.', 'emcp-tools' ) ),
+						self::STR_DESCRIPTION  => array( 'type' => 'string' ),
+						'meta'         => array( 'type' => 'object', self::STR_DESCRIPTION => __( 'Key-value pairs of user meta to save or update.', 'emcp-tools' ) ),
 					),
 					'required'   => array( 'id' ),
 				),
-				'output_schema'       => array( 'type' => 'object', 'properties' => array(
+				self::STR_OUTPUT_SCHEMA       => array( 'type' => 'object', self::STR_PROPERTIES => array(
 					'id' => array( 'type' => 'integer' ), 'updated' => array( 'type' => 'array', 'items' => array( 'type' => 'string' ) ),
-					'email' => array( 'type' => 'string' ), 'display_name' => array( 'type' => 'string' ),
+					'email' => array( 'type' => 'string' ), self::STR_DISPLAY_NAME => array( 'type' => 'string' ),
 				) ),
-				'meta'                => array( 'annotations' => array( 'readonly' => false, 'destructive' => false, 'idempotent' => false ), 'show_in_rest' => true ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( 'readonly' => false, self::STR_DESTRUCTIVE => false, self::STR_IDEMPOTENT => false ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 	}
@@ -469,7 +482,7 @@ class EMCP_Tools_User_Abilities {
 	public function execute_update_user( $input ) {
 		$id = absint( $input['id'] ?? 0 );
 		if ( ! $id ) {
-			return new \WP_Error( 'missing_params', __( 'A user "id" is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_PARAMS, __( 'A user "id" is required.', 'emcp-tools' ) );
 		}
 		$u = get_userdata( $id );
 		if ( ! $u ) {
@@ -483,15 +496,15 @@ class EMCP_Tools_User_Abilities {
 		// deliberately never read, so they can never be changed here.
 		$userdata = array( 'ID' => $id );
 		$updated  = array();
-		foreach ( array( 'first_name' => 'first_name', 'last_name' => 'last_name', 'display_name' => 'display_name', 'nickname' => 'nickname' ) as $in => $key ) {
+		foreach ( array( self::STR_FIRST_NAME => self::STR_FIRST_NAME, 'last_name' => 'last_name', self::STR_DISPLAY_NAME => self::STR_DISPLAY_NAME, 'nickname' => 'nickname' ) as $in => $key ) {
 			if ( array_key_exists( $in, $input ) ) {
 				$userdata[ $key ] = sanitize_text_field( (string) $input[ $in ] );
 				$updated[]        = $in;
 			}
 		}
-		if ( array_key_exists( 'description', $input ) ) {
-			$userdata['description'] = function_exists( 'sanitize_textarea_field' ) ? sanitize_textarea_field( (string) $input['description'] ) : sanitize_text_field( (string) $input['description'] );
-			$updated[]               = 'description';
+		if ( array_key_exists( self::STR_DESCRIPTION, $input ) ) {
+			$userdata[self::STR_DESCRIPTION] = function_exists( 'sanitize_textarea_field' ) ? sanitize_textarea_field( (string) $input[self::STR_DESCRIPTION] ) : sanitize_text_field( (string) $input[self::STR_DESCRIPTION] );
+			$updated[]               = self::STR_DESCRIPTION;
 		}
 		if ( array_key_exists( 'url', $input ) ) {
 			$userdata['user_url'] = esc_url_raw( (string) $input['url'] );
@@ -502,7 +515,7 @@ class EMCP_Tools_User_Abilities {
 			if ( ! is_email( $email ) ) {
 				return new \WP_Error( 'invalid_email', __( 'That email address is not valid.', 'emcp-tools' ) );
 			}
-			$userdata['user_email'] = $email;
+			$userdata[self::STR_USER_EMAIL] = $email;
 			$updated[]              = 'email';
 		}
 
@@ -552,7 +565,7 @@ class EMCP_Tools_User_Abilities {
 			'id'           => $id,
 			'updated'      => $updated,
 			'email'        => (string) ( $fresh->user_email ?? '' ),
-			'display_name' => (string) ( $fresh->display_name ?? '' ),
+			self::STR_DISPLAY_NAME => (string) ( $fresh->display_name ?? '' ),
 		);
 	}
 }

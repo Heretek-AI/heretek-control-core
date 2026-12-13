@@ -19,7 +19,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Image_Resize_Abilities {
 
-	/** @var string[] */
+	private const STR_DESCRIPTION = 'description';
+    private const STR_ATTACHMENT_ID = 'attachment_id';
+    /** @var string[] */
 	private $ability_names = array();
 
 	/** @return string[] */
@@ -33,19 +35,19 @@ class EMCP_Tools_Image_Resize_Abilities {
 			'emcp-tools/resize-media',
 			array(
 				'label'               => __( 'Resize Media', 'emcp-tools' ),
-				'description'         => __( 'Resize an existing Media Library image in place (the attachment ID and its URLs stay the same). Scales to fit the given width and/or height, preserving aspect ratio; pass crop:true to hard-crop to exactly width×height. The original is backed up (reversible), all sub-sizes + WebP are regenerated, and, if the module\'s max-dimension cap is smaller than your target, the cap applies. JPEG/PNG/WebP/GIF.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Resize an existing Media Library image in place (the attachment ID and its URLs stay the same). Scales to fit the given width and/or height, preserving aspect ratio; pass crop:true to hard-crop to exactly width×height. The original is backed up (reversible), all sub-sizes + WebP are regenerated, and, if the module\'s max-dimension cap is smaller than your target, the cap applies. JPEG/PNG/WebP/GIF.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
 				'execute_callback'    => array( $this, 'execute_resize' ),
 				'permission_callback' => array( $this, 'check_permission' ),
 				'input_schema'        => array(
 					'type'       => 'object',
 					'properties' => array(
-						'attachment_id' => array( 'type' => 'integer', 'description' => __( 'Media Library attachment ID.', 'emcp-tools' ) ),
-						'width'         => array( 'type' => 'integer', 'description' => __( 'Target width in px. Omit to scale by height only.', 'emcp-tools' ) ),
-						'height'        => array( 'type' => 'integer', 'description' => __( 'Target height in px. Omit to scale by width only.', 'emcp-tools' ) ),
-						'crop'          => array( 'type' => 'boolean', 'description' => __( 'Hard-crop to exactly width×height (requires both). Default false = scale to fit.', 'emcp-tools' ) ),
+						self::STR_ATTACHMENT_ID => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'Media Library attachment ID.', 'emcp-tools' ) ),
+						'width'         => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'Target width in px. Omit to scale by height only.', 'emcp-tools' ) ),
+						'height'        => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'Target height in px. Omit to scale by width only.', 'emcp-tools' ) ),
+						'crop'          => array( 'type' => 'boolean', self::STR_DESCRIPTION => __( 'Hard-crop to exactly width×height (requires both). Default false = scale to fit.', 'emcp-tools' ) ),
 					),
-					'required'   => array( 'attachment_id' ),
+					'required'   => array( self::STR_ATTACHMENT_ID ),
 				),
 				'output_schema'       => array( 'type' => 'object' ),
 				'meta'                => array( 'annotations' => array( 'readonly' => false, 'destructive' => false, 'idempotent' => false ), 'show_in_rest' => true ),
@@ -55,7 +57,7 @@ class EMCP_Tools_Image_Resize_Abilities {
 
 	/** @param array|null $input @return bool */
 	public function check_permission( $input = null ): bool {
-		$id = is_array( $input ) ? absint( $input['attachment_id'] ?? 0 ) : 0;
+		$id = is_array( $input ) ? absint( $input[self::STR_ATTACHMENT_ID] ?? 0 ) : 0;
 		if ( $id ) {
 			return current_user_can( 'edit_post', $id );
 		}
@@ -64,7 +66,7 @@ class EMCP_Tools_Image_Resize_Abilities {
 
 	/** @param array $input @return array */
 	public function execute_resize( $input ): array {
-		$id     = absint( $input['attachment_id'] ?? 0 );
+		$id     = absint( $input[self::STR_ATTACHMENT_ID] ?? 0 );
 		$width  = isset( $input['width'] ) ? (int) $input['width'] : null;
 		$height = isset( $input['height'] ) ? (int) $input['height'] : null;
 		$crop   = ! empty( $input['crop'] );

@@ -11,10 +11,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class EMCP_Tools_Admin_REST_Connection extends EMCP_Tools_Admin_REST_Controller {
 
-	const CLIENT_ID = '(?P<id>[A-Za-z0-9_.-]+)';
+	private const STR_CONNECTION = 'connection';
+    const CLIENT_ID = '(?P<id>[A-Za-z0-9_.-]+)';
 
 	public function register_routes(): void {
-		$this->route( 'connection', array( 'methods' => 'GET', 'callback' => array( $this, 'get' ) ) );
+		$this->route( self::STR_CONNECTION, array( 'methods' => 'GET', 'callback' => array( $this, 'get' ) ) );
 		$this->route(
 			'connection/advanced',
 			array(
@@ -74,10 +75,10 @@ final class EMCP_Tools_Admin_REST_Connection extends EMCP_Tools_Admin_REST_Contr
 
 	public static function register_screen( EMCP_Tools_Admin $admin ): void {
 		EMCP_Tools_Admin_Screens::register(
-			'connection',
+			self::STR_CONNECTION,
 			array(
 				'script' => 'screen-connection',
-				'tabs'   => array( 'connection' ),
+				'tabs'   => array( self::STR_CONNECTION ),
 				'boot'   => static function () use ( $admin ): array {
 					return ( new EMCP_Tools_Admin_Connection_Data( $admin ) )->payload();
 				},

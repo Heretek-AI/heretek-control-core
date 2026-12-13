@@ -97,7 +97,7 @@ export function CloudLibraryDrawer( {
 		);
 	} else if ( state.loading ) {
 		body = <Skeleton lines={ 4 } />;
-	} else if ( res && res.error ) {
+	} else if ( res?.error ) {
 		body = (
 			<Notice
 				tone="danger"

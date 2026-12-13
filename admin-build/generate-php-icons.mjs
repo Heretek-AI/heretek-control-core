@@ -22,12 +22,12 @@ const rows = names.map( ( name ) => {
 	let prev;
 	do {
 		prev = inner;
-		inner = inner.replace( /<!--[\s\S]*?-->/g, '' );
+		inner = inner.replaceAll( /<!--[\s\S]*?-->/g, '' );
 	} while ( inner !== prev );
 	inner = inner
 		.replace( /^[\s\S]*?<svg[^>]*>/, '' )
 		.replace( /<\/svg>\s*$/, '' )
-		.replace( /\s+/g, ' ' )
+		.replaceAll( /\s+/g, ' ' )
 		.trim();
 	if (
 		! inner ||
@@ -39,7 +39,9 @@ const rows = names.map( ( name ) => {
 			`Unexpected markup in lucide-static icon "${ name }"`
 		);
 	}
-	const php = inner.replace( /\\/g, '\\\\' ).replace( /'/g, "\\'" );
+	const php = inner
+		.replaceAll( '\\', '\\\\' )
+		.replaceAll( "'", String.raw`\'` );
 	return `\t'${ name }' => '${ php }',`;
 } );
 

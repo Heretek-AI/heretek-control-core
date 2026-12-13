@@ -35,7 +35,7 @@ final class EMCP_Tools_Static_Site_Wpdb implements EMCP_Tools_Static_Site_Db {
 	private function check(): void {
 		global $wpdb;
 		if ( '' !== (string) $wpdb->last_error ) {
-			throw new RuntimeException( 'static_site_db_error' );
+			throw new \EMCP_Tools_Runtime_Exception( 'static_site_db_error' );
 		}
 	}
 

@@ -18,13 +18,16 @@ require_once __DIR__ . '/class-code-snippets-writer.php';
 
 class EMCP_Tools_Code_Snippets_Integration {
 
-	/** Whether the tools may register (plugin present; licence is the fork stub). */
+	private const STR_EMCP_TOOLS_CODE_SNIPPETS_READ = 'emcp-tools/code-snippets-read';
+    private const STR_EMCP_TOOLS_CODE_SNIPPETS_WRITE = 'emcp-tools/code-snippets-write';
+    private const STR_DESCRIPTION = 'description';
+    /** Whether the tools may register (plugin present; licence is the fork stub). */
 	public static function available(): bool {
 		return EMCP_Tools_Code_Snippets_Api::active() && EMCP_Tools_Code_Snippets_Api::supported();
 	}
 
 	public function get_ability_names(): array {
-		return array( 'emcp-tools/code-snippets-read', 'emcp-tools/code-snippets-write' );
+		return array( self::STR_EMCP_TOOLS_CODE_SNIPPETS_READ, self::STR_EMCP_TOOLS_CODE_SNIPPETS_WRITE );
 	}
 
 	private static function ops( string $mode ): array {
@@ -50,10 +53,10 @@ class EMCP_Tools_Code_Snippets_Integration {
 		$write_names = array_keys( self::ops( 'write' ) );
 
 		emcp_tools_register_ability(
-			'emcp-tools/code-snippets-read',
+			self::STR_EMCP_TOOLS_CODE_SNIPPETS_READ,
 			array(
 				'label'               => __( 'Code Snippets Read', 'emcp-tools' ),
-				'description'         => sprintf(
+				self::STR_DESCRIPTION         => sprintf(
 					/* translators: %s: comma-separated operation names */
 					__( 'Read the setup, the snippet list and one snippet with its exact code. Pass operation and arguments, or omit operation for the catalog. Operations: %s.', 'emcp-tools' ),
 					implode( ', ', $read_names )
@@ -65,11 +68,11 @@ class EMCP_Tools_Code_Snippets_Integration {
 						'operation' => array(
 							'type'        => 'string',
 							'enum'        => $read_names,
-							'description' => __( 'The read operation to run.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'The read operation to run.', 'emcp-tools' ),
 						),
 						'arguments' => array(
 							'type'        => array( 'object', 'null' ),
-							'description' => __( 'Arguments passed to the chosen operation.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Arguments passed to the chosen operation.', 'emcp-tools' ),
 						),
 					),
 				),
@@ -84,10 +87,10 @@ class EMCP_Tools_Code_Snippets_Integration {
 		);
 
 		emcp_tools_register_ability(
-			'emcp-tools/code-snippets-write',
+			self::STR_EMCP_TOOLS_CODE_SNIPPETS_WRITE,
 			array(
 				'label'               => __( 'Code Snippets Write', 'emcp-tools' ),
-				'description'         => sprintf(
+				self::STR_DESCRIPTION         => sprintf(
 					/* translators: %s: comma-separated operation names */
 					__( 'Create and edit inactive snippets, deactivate, trash, untrash and delete. Nothing here ever activates a snippet. Pass operation and arguments, or omit operation for the catalog. Operations: %s.', 'emcp-tools' ),
 					implode( ', ', $write_names )
@@ -99,11 +102,11 @@ class EMCP_Tools_Code_Snippets_Integration {
 						'operation' => array(
 							'type'        => 'string',
 							'enum'        => $write_names,
-							'description' => __( 'The write operation to run.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'The write operation to run.', 'emcp-tools' ),
 						),
 						'arguments' => array(
 							'type'        => array( 'object', 'null' ),
-							'description' => __( 'Arguments passed to the chosen operation.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Arguments passed to the chosen operation.', 'emcp-tools' ),
 						),
 					),
 				),
@@ -142,7 +145,7 @@ class EMCP_Tools_Code_Snippets_Integration {
 		$in = isset( $args['arguments'] ) && is_array( $args['arguments'] ) ? $args['arguments'] : array();
 
 		if ( '' === $op ) {
-			return $this->catalog( 'emcp-tools/code-snippets-read', 'read' );
+			return $this->catalog( self::STR_EMCP_TOOLS_CODE_SNIPPETS_READ, 'read' );
 		}
 
 		switch ( $op ) {
@@ -217,7 +220,7 @@ class EMCP_Tools_Code_Snippets_Integration {
 		$in = isset( $args['arguments'] ) && is_array( $args['arguments'] ) ? $args['arguments'] : array();
 
 		if ( '' === $op ) {
-			return $this->catalog( 'emcp-tools/code-snippets-write', 'write' );
+			return $this->catalog( self::STR_EMCP_TOOLS_CODE_SNIPPETS_WRITE, 'write' );
 		}
 
 		return EMCP_Tools_Code_Snippets_Writer::run( $op, $in );
@@ -228,12 +231,12 @@ class EMCP_Tools_Code_Snippets_Integration {
 		foreach ( self::ops( $mode ) as $name => $description ) {
 			$operations[ $name ] = array(
 				'mode'        => $mode,
-				'description' => $description,
+				self::STR_DESCRIPTION => $description,
 			);
 		}
 		return array(
 			'tool'        => $tool,
-			'description' => 'code-snippets',
+			self::STR_DESCRIPTION => 'code-snippets',
 			'operations'  => $operations,
 		);
 	}

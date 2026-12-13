@@ -28,7 +28,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class EMCP_Tools_Content_Extractor {
 
-	/**
+	private const STR_TEXT_BLOCKS = 'text_blocks';
+    private const STR_FORM_FIELDS = 'form_fields';
+    private const STR_CURRENT_HEADING = '_current_heading';
+    private const STR_ELEMENT_ID = 'element_id';
+    /**
 	 * Extracts the normalized content view from an element tree.
 	 *
 	 * @since 1.8.0
@@ -49,24 +53,24 @@ final class EMCP_Tools_Content_Extractor {
 	public static function extract( array $elements, string $site_host = '' ): array {
 		$out = array(
 			'headings'            => array(),
-			'text_blocks'         => array(),
+			self::STR_TEXT_BLOCKS         => array(),
 			'images'              => array(),
 			'links'               => array(),
-			'form_fields'         => array(),
+			self::STR_FORM_FIELDS         => array(),
 			'text_style_contexts' => array(),
 			'word_count'          => 0,
 		);
 
-		$out['_current_heading'] = '';
+		$out[self::STR_CURRENT_HEADING] = '';
 		self::walk( $elements, $site_host, null, $out );
-		unset( $out['_current_heading'] );
+		unset( $out[self::STR_CURRENT_HEADING] );
 
 		// Word count from headings + text blocks.
 		$words = 0;
 		foreach ( $out['headings'] as $h ) {
 			$words += self::count_words( $h['text'] );
 		}
-		foreach ( $out['text_blocks'] as $t ) {
+		foreach ( $out[self::STR_TEXT_BLOCKS] as $t ) {
 			$words += self::count_words( $t['text'] );
 		}
 		$out['word_count'] = $words;
@@ -97,7 +101,7 @@ final class EMCP_Tools_Content_Extractor {
 			$own_bg = self::resolve_bg( $settings );
 			$bg_for_children = ( null !== $own_bg ) ? $own_bg : $ancestor_bg;
 
-			self::collect_widget( $id, $type, $el_type, $settings, $site_host, $ancestor_bg, $out );
+			self::collect_widget( $id, $type, $settings, $site_host, $ancestor_bg, $out );
 
 			// Recurse into children (containers / sections / columns / atomic).
 			if ( ! empty( $el['elements'] ) && is_array( $el['elements'] ) ) {
@@ -107,17 +111,16 @@ final class EMCP_Tools_Content_Extractor {
 	}
 
 	/**
-	 * Collects content from a single element by widget type.
-	 *
-	 * @param string      $id          Element id.
-	 * @param string      $type        widgetType.
-	 * @param string      $el_type     elType.
-	 * @param array       $settings    Element settings.
-	 * @param string      $site_host   Site host.
-	 * @param string|null $ancestor_bg Nearest ancestor background hex.
-	 * @param array       $out         Accumulator (by reference).
-	 */
-	private static function collect_widget( string $id, string $type, string $el_type, array $settings, string $site_host, ?string $ancestor_bg, array &$out ): void {
+     * Collects content from a single element by widget type.
+     *
+     * @param string      $id          Element id.
+     * @param string      $type        widgetType.
+     * @param array       $settings    Element settings.
+     * @param string      $site_host   Site host.
+     * @param string|null $ancestor_bg Nearest ancestor background hex.
+     * @param array       $out         Accumulator (by reference).
+     */
+    private static function collect_widget( string $id, string $type, array $settings, string $site_host, ?string $ancestor_bg, array &$out ): void {
 		switch ( $type ) {
 			case 'heading':
 				$text  = self::scalar( $settings['title'] ?? '' );
@@ -128,11 +131,11 @@ final class EMCP_Tools_Content_Extractor {
 						$out['headings'][]       = array(
 							'level'      => $level,
 							'text'       => $plain,
-							'element_id' => $id,
+							self::STR_ELEMENT_ID => $id,
 						);
-						$out['_current_heading'] = $plain;
+						$out[self::STR_CURRENT_HEADING] = $plain;
 					} else {
-						$out['text_blocks'][] = array( 'text' => $plain, 'element_id' => $id );
+						$out[self::STR_TEXT_BLOCKS][] = array( 'text' => $plain, self::STR_ELEMENT_ID => $id );
 					}
 				}
 				self::collect_text_color( $id, $settings, array( 'title_color' ), $ancestor_bg, $out );
@@ -144,8 +147,8 @@ final class EMCP_Tools_Content_Extractor {
 				$alevel = self::header_size_to_level( self::scalar( $settings['tag'] ?? 'h2' ) );
 				if ( '' !== $atext && null !== $alevel ) {
 					$aplain                  = self::plain_text( $atext );
-					$out['headings'][]       = array( 'level' => $alevel, 'text' => $aplain, 'element_id' => $id );
-					$out['_current_heading'] = $aplain;
+					$out['headings'][]       = array( 'level' => $alevel, 'text' => $aplain, self::STR_ELEMENT_ID => $id );
+					$out[self::STR_CURRENT_HEADING] = $aplain;
 				}
 				break;
 
@@ -153,7 +156,7 @@ final class EMCP_Tools_Content_Extractor {
 			case 'e-paragraph':
 				$html = self::scalar( $settings['editor'] ?? ( $settings['paragraph'] ?? '' ) );
 				if ( '' !== $html ) {
-					$out['text_blocks'][] = array( 'text' => self::plain_text( $html ), 'element_id' => $id );
+					$out[self::STR_TEXT_BLOCKS][] = array( 'text' => self::plain_text( $html ), self::STR_ELEMENT_ID => $id );
 					self::parse_markup( $html, $site_host, $id, $out );
 				}
 				self::collect_text_color( $id, $settings, array( 'text_color', 'color' ), $ancestor_bg, $out );
@@ -163,7 +166,7 @@ final class EMCP_Tools_Content_Extractor {
 			case 'e-button':
 				$btxt = self::plain_text( self::scalar( $settings['text'] ?? '' ) );
 				if ( '' !== $btxt ) {
-					$out['text_blocks'][] = array( 'text' => $btxt, 'element_id' => $id );
+					$out[self::STR_TEXT_BLOCKS][] = array( 'text' => $btxt, self::STR_ELEMENT_ID => $id );
 				}
 				self::maybe_link( self::scalar( self::deep( $settings, array( 'link', 'url' ) ) ), $btxt, $site_host, $id, $out );
 				break;
@@ -177,10 +180,10 @@ final class EMCP_Tools_Content_Extractor {
 					$desc  = self::plain_text( self::scalar( $settings['description_text'] ?? '' ) );
 					if ( '' !== $title ) {
 						$lvl = self::header_size_to_level( self::scalar( $settings['title_size'] ?? 'h3' ) );
-						$out['headings'][] = array( 'level' => $lvl ?? 3, 'text' => $title, 'element_id' => $id );
+						$out['headings'][] = array( 'level' => $lvl ?? 3, 'text' => $title, self::STR_ELEMENT_ID => $id );
 					}
 					if ( '' !== $desc ) {
-						$out['text_blocks'][] = array( 'text' => $desc, 'element_id' => $id );
+						$out[self::STR_TEXT_BLOCKS][] = array( 'text' => $desc, self::STR_ELEMENT_ID => $id );
 					}
 				}
 				break;
@@ -194,7 +197,7 @@ final class EMCP_Tools_Content_Extractor {
 						}
 						$itxt = self::plain_text( self::scalar( $item['text'] ?? '' ) );
 						if ( '' !== $itxt ) {
-							$out['text_blocks'][] = array( 'text' => $itxt, 'element_id' => $id );
+							$out[self::STR_TEXT_BLOCKS][] = array( 'text' => $itxt, self::STR_ELEMENT_ID => $id );
 						}
 						self::maybe_link( self::scalar( self::deep( $item, array( 'link', 'url' ) ) ), $itxt, $site_host, $id, $out );
 					}
@@ -204,26 +207,28 @@ final class EMCP_Tools_Content_Extractor {
 			case 'html':
 				$raw = self::scalar( $settings['html'] ?? '' );
 				if ( '' !== $raw ) {
-					$out['text_blocks'][] = array( 'text' => self::plain_text( $raw ), 'element_id' => $id );
+					$out[self::STR_TEXT_BLOCKS][] = array( 'text' => self::plain_text( $raw ), self::STR_ELEMENT_ID => $id );
 					self::parse_markup( $raw, $site_host, $id, $out );
 				}
 				break;
 
 			case 'form': // Elementor Pro.
-				$fields = $settings['form_fields'] ?? array();
+				$fields = $settings[self::STR_FORM_FIELDS] ?? array();
 				if ( is_array( $fields ) ) {
 					foreach ( $fields as $field ) {
 						if ( ! is_array( $field ) ) {
 							continue;
 						}
-						$out['form_fields'][] = array(
+						$out[self::STR_FORM_FIELDS][] = array(
 							'label'      => self::plain_text( self::scalar( $field['field_label'] ?? '' ) ),
 							'type'       => self::scalar( $field['field_type'] ?? ( $field['type'] ?? '' ) ),
-							'element_id' => $id,
+							self::STR_ELEMENT_ID => $id,
 						);
 					}
 				}
 				break;
+            default:
+                break;
 		}
 	}
 
@@ -255,11 +260,11 @@ final class EMCP_Tools_Content_Extractor {
 
 		if ( $attachment_id > 0 || '' !== $url ) {
 			$out['images'][] = array(
-				'element_id'      => $id,
+				self::STR_ELEMENT_ID      => $id,
 				'attachment_id'   => $attachment_id,
 				'url'             => $url,
 				'alt'             => trim( $alt ),
-				'context_heading' => isset( $out['_current_heading'] ) ? (string) $out['_current_heading'] : '',
+				'context_heading' => isset( $out[self::STR_CURRENT_HEADING] ) ? (string) $out[self::STR_CURRENT_HEADING] : '',
 			);
 		}
 	}
@@ -295,7 +300,7 @@ final class EMCP_Tools_Content_Extractor {
 		$bg     = ( null !== $own_bg ) ? $own_bg : $ancestor_bg;
 
 		$out['text_style_contexts'][] = array(
-			'element_id'        => $id,
+			self::STR_ELEMENT_ID        => $id,
 			'color'             => $color,
 			'color_key'         => $color_key,
 			'background'        => $bg,
@@ -333,7 +338,7 @@ final class EMCP_Tools_Content_Extractor {
 			foreach ( $hm as $m ) {
 				$txt = self::plain_text( $m[2] );
 				if ( '' !== $txt ) {
-					$out['headings'][] = array( 'level' => (int) $m[1], 'text' => $txt, 'element_id' => $id );
+					$out['headings'][] = array( 'level' => (int) $m[1], 'text' => $txt, self::STR_ELEMENT_ID => $id );
 				}
 			}
 		}
@@ -356,7 +361,7 @@ final class EMCP_Tools_Content_Extractor {
 					$src = $s[2];
 				}
 				$out['images'][] = array(
-					'element_id'    => $id,
+					self::STR_ELEMENT_ID    => $id,
 					'attachment_id' => 0,
 					'url'           => $src,
 					'alt'           => $alt,
@@ -383,7 +388,7 @@ final class EMCP_Tools_Content_Extractor {
 			'url'        => $url,
 			'text'       => trim( $text ),
 			'internal'   => self::is_internal( $url, $site_host ),
-			'element_id' => $id,
+			self::STR_ELEMENT_ID => $id,
 		);
 	}
 
@@ -410,10 +415,7 @@ final class EMCP_Tools_Content_Extractor {
 		if ( ! $host ) {
 			return true; // Relative path without scheme.
 		}
-		if ( '' !== $site_host && 0 === strcasecmp( ltrim( $host, 'www.' ), ltrim( $site_host, 'www.' ) ) ) {
-			return true;
-		}
-		return false;
+		return (bool) ( '' !== $site_host && 0 === strcasecmp( ltrim( $host, 'www.' ), ltrim( $site_host, 'www.' ) ) );
 	}
 
 	/**

@@ -20,7 +20,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Themer_Content_Renderer {
 
-	/**
+	private const STR_ELEMENTOR_PLUGIN = '\Elementor\Plugin';
+    private const STR_STYLE_CONTROLS = 'style_controls';
+    private const STR_DUPLICATION = 'duplication';
+    /**
 	 * Detect the owning builder for a post id.
 	 *
 	 * @param int $post_id Post id.
@@ -65,7 +68,7 @@ class EMCP_Tools_Themer_Content_Renderer {
 
 		$builder = self::detect_builder( $post_id );
 
-		if ( 'elementor' === $builder && class_exists( '\\Elementor\\Plugin' ) ) {
+		if ( 'elementor' === $builder && class_exists( self::STR_ELEMENTOR_PLUGIN ) ) {
 			return self::render_elementor( $post_id );
 		}
 
@@ -168,14 +171,14 @@ class EMCP_Tools_Themer_Content_Renderer {
 
 		$perf = '\\Elementor\\Core\\Frontend\\Performance';
 		if ( class_exists( $perf ) && method_exists( $perf, 'is_use_style_controls' ) ) {
-			$state['style_controls'] = (bool) $perf::is_use_style_controls();
+			$state[self::STR_STYLE_CONTROLS] = (bool) $perf::is_use_style_controls();
 		}
-		if ( ! class_exists( '\\Elementor\\Plugin' ) || ! isset( \Elementor\Plugin::$instance ) ) {
+		if ( ! class_exists( self::STR_ELEMENTOR_PLUGIN ) || ! isset( \Elementor\Plugin::$instance ) ) {
 			return $state;
 		}
 		$plugin = \Elementor\Plugin::$instance;
 		if ( isset( $plugin->breakpoints ) && method_exists( $plugin->breakpoints, 'get_responsive_control_duplication_mode' ) ) {
-			$state['duplication'] = $plugin->breakpoints->get_responsive_control_duplication_mode();
+			$state[self::STR_DUPLICATION] = $plugin->breakpoints->get_responsive_control_duplication_mode();
 		}
 		if ( isset( $plugin->editor ) && method_exists( $plugin->editor, 'is_edit_mode' ) ) {
 			$state['edit_mode'] = (bool) $plugin->editor->is_edit_mode();
@@ -199,15 +202,15 @@ class EMCP_Tools_Themer_Content_Renderer {
 		}
 
 		$perf = '\\Elementor\\Core\\Frontend\\Performance';
-		if ( array_key_exists( 'style_controls', $state ) && class_exists( $perf ) && method_exists( $perf, 'set_use_style_controls' ) ) {
-			$perf::set_use_style_controls( (bool) $state['style_controls'] );
+		if ( array_key_exists( self::STR_STYLE_CONTROLS, $state ) && class_exists( $perf ) && method_exists( $perf, 'set_use_style_controls' ) ) {
+			$perf::set_use_style_controls( (bool) $state[self::STR_STYLE_CONTROLS] );
 		}
-		if ( ! class_exists( '\\Elementor\\Plugin' ) || ! isset( \Elementor\Plugin::$instance ) ) {
+		if ( ! class_exists( self::STR_ELEMENTOR_PLUGIN ) || ! isset( \Elementor\Plugin::$instance ) ) {
 			return;
 		}
 		$plugin = \Elementor\Plugin::$instance;
-		if ( array_key_exists( 'duplication', $state ) && isset( $plugin->breakpoints ) && method_exists( $plugin->breakpoints, 'set_responsive_control_duplication_mode' ) ) {
-			$plugin->breakpoints->set_responsive_control_duplication_mode( $state['duplication'] );
+		if ( array_key_exists( self::STR_DUPLICATION, $state ) && isset( $plugin->breakpoints ) && method_exists( $plugin->breakpoints, 'set_responsive_control_duplication_mode' ) ) {
+			$plugin->breakpoints->set_responsive_control_duplication_mode( $state[self::STR_DUPLICATION] );
 		}
 		if ( array_key_exists( 'edit_mode', $state ) && isset( $plugin->editor ) && method_exists( $plugin->editor, 'set_edit_mode' ) ) {
 			$plugin->editor->set_edit_mode( (bool) $state['edit_mode'] );

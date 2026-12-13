@@ -18,7 +18,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Performance_Analyzer {
 
-	const CRITICAL_WEIGHT = 15;
+	private const STR_RESOLVED_URL = 'resolved_url';
+    private const STR_TOP_RECOMMENDATIONS = 'top_recommendations';
+    private const STR_IS_FRONT_PAGE = 'is_front_page';
+    const CRITICAL_WEIGHT = 15;
 	const WARNING_WEIGHT  = 4;
 	const TOP_RECS        = 8;
 
@@ -48,7 +51,7 @@ class EMCP_Tools_Performance_Analyzer {
 
 		$do_fetch = ! isset( $input['include_page_fetch'] ) || (bool) $input['include_page_fetch'];
 		if ( $do_fetch ) {
-			$fetched   = $this->page->fetch( $target['resolved_url'] );
+			$fetched   = $this->page->fetch( $target[self::STR_RESOLVED_URL] );
 			$result    = $this->page->analyze( $fetched, ! empty( $input['deep_assets'] ) );
 			$findings  = array_merge( $findings, $result['findings'] );
 			$page_fetch = $result['page_fetch'];
@@ -66,7 +69,7 @@ class EMCP_Tools_Performance_Analyzer {
 			),
 			'sections'            => $sections,
 			'page_fetch'          => $page_fetch,
-			'top_recommendations' => $summary['top_recommendations'],
+			self::STR_TOP_RECOMMENDATIONS => $summary[self::STR_TOP_RECOMMENDATIONS],
 		);
 	}
 
@@ -84,7 +87,7 @@ class EMCP_Tools_Performance_Analyzer {
 			if ( '' === $url || ! $this->validate_same_host( $url, $site_host ) ) {
 				return new \WP_Error( 'invalid_target', __( 'The url must be a page on this site.', 'emcp-tools' ) );
 			}
-			return array( 'resolved_url' => $url, 'post_id' => null, 'is_front_page' => false );
+			return array( self::STR_RESOLVED_URL => $url, 'post_id' => null, self::STR_IS_FRONT_PAGE => false );
 		}
 
 		if ( ! empty( $input['post_id'] ) ) {
@@ -93,10 +96,10 @@ class EMCP_Tools_Performance_Analyzer {
 			if ( ! $link ) {
 				return new \WP_Error( 'invalid_target', __( 'No published page found for that post_id.', 'emcp-tools' ) );
 			}
-			return array( 'resolved_url' => $link, 'post_id' => $post_id, 'is_front_page' => false );
+			return array( self::STR_RESOLVED_URL => $link, 'post_id' => $post_id, self::STR_IS_FRONT_PAGE => false );
 		}
 
-		return array( 'resolved_url' => home_url( '/' ), 'post_id' => null, 'is_front_page' => true );
+		return array( self::STR_RESOLVED_URL => home_url( '/' ), 'post_id' => null, self::STR_IS_FRONT_PAGE => true );
 	}
 
 	/**
@@ -143,7 +146,7 @@ class EMCP_Tools_Performance_Analyzer {
 			'counts'              => $counts,
 			'score'               => $score,
 			'grade'               => $grade,
-			'top_recommendations' => $this->rank_recommendations( $findings ),
+			self::STR_TOP_RECOMMENDATIONS => $this->rank_recommendations( $findings ),
 		);
 	}
 

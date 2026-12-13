@@ -19,7 +19,12 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Database_Abilities {
 
-	/** @var string[] */
+	private const STR_DESCRIPTION = 'description';
+    private const STR_PROTECTED_TABLE = 'protected_table';
+    private const STR_WRITES_TO_THIS_TABLE_ARE_NOT_ALL = 'Writes to this table are not allowed.';
+    private const STR_WHERE_REQUIRED = 'where_required';
+    private const STR_BEFORE_IMAGE_ROWS = 'before_image_rows';
+    /** @var string[] */
 	private $ability_names = array();
 
 	public function get_ability_names(): array {
@@ -46,7 +51,7 @@ class EMCP_Tools_Database_Abilities {
 			$name,
 			array(
 				'label'               => $label,
-				'description'         => $description,
+				self::STR_DESCRIPTION         => $description,
 				'category'            => 'emcp-tools',
 				'execute_callback'    => array( $this, $exec ),
 				'permission_callback' => array( $this, 'check_permission' ),
@@ -98,9 +103,9 @@ class EMCP_Tools_Database_Abilities {
 			__( 'Run a read-only SQL query (SELECT/SHOW/DESCRIBE/EXPLAIN). Writes/DDL and file-access SQL are rejected. Results are capped.', 'emcp-tools' ),
 			'execute_query',
 			array(
-				'sql'   => array( 'type' => 'string', 'description' => __( 'The SQL query to run.', 'emcp-tools' ) ),
-				'query' => array( 'type' => 'string', 'description' => __( 'Alias for sql.', 'emcp-tools' ) ),
-				'limit' => array( 'type' => 'integer', 'description' => __( 'Maximum rows to return.', 'emcp-tools' ) ),
+				'sql'   => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'The SQL query to run.', 'emcp-tools' ) ),
+				'query' => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Alias for sql.', 'emcp-tools' ) ),
+				'limit' => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'Maximum rows to return.', 'emcp-tools' ) ),
 			),
 			array(),
 			true
@@ -179,7 +184,7 @@ class EMCP_Tools_Database_Abilities {
 			return $table;
 		}
 		if ( EMCP_Tools_Database_Guard::is_protected( $table ) ) {
-			return new \WP_Error( 'protected_table', __( 'Writes to this table are not allowed.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_PROTECTED_TABLE, __( self::STR_WRITES_TO_THIS_TABLE_ARE_NOT_ALL, 'emcp-tools' ) );
 		}
 		$unknown = EMCP_Tools_Database_Guard::unknown_column( $table, array_keys( $data ) );
 		if ( $unknown ) {
@@ -223,7 +228,7 @@ class EMCP_Tools_Database_Abilities {
 	}
 
 	private function register_update_rows(): void {
-		$this->ability( 'emcp-tools/update-rows', __( 'Update Rows', 'emcp-tools' ), __( 'Update rows matching an equality WHERE (required, non-empty). Parameterized; refuses protected tables. Undoable from History when the table has a primary key, is InnoDB and the update leaves primary key values alone (the answer says undoable, or why not). Refused with too_many_rows when it would change more than 500 rows. To change part of a large text value without sending it back, pass edits instead of (or beside) data: { column: [ { find, replace, expect } ] } applies in order to each matched row\'s current value; the call is refused unless find occurs exactly expect times (default 1), and if_md5 { column: md5 } refuses a value that changed since you read it. The answer lists each edited value\'s length and MD5 before and after. Disabled by default.', 'emcp-tools' ), 'execute_update_rows', array( 'table' => array( 'type' => 'string' ), 'data' => array( 'type' => 'object', 'description' => __( 'New column values. Optional when edits is given.', 'emcp-tools' ) ), 'where' => array( 'type' => 'object' ), 'edits' => array( 'type' => 'object', 'description' => __( 'Find-and-replace edits per column, applied in order to the current value: { "column": [ { "find": "old", "replace": "new", "expect": 1 } ] }.', 'emcp-tools' ), 'additionalProperties' => array( 'type' => 'array', 'items' => array( 'type' => 'object', 'properties' => array( 'find' => array( 'type' => 'string' ), 'replace' => array( 'type' => 'string' ), 'expect' => array( 'type' => 'integer', 'minimum' => 1 ) ), 'required' => array( 'find', 'replace' ) ) ) ), 'if_md5' => array( 'type' => 'object', 'description' => __( 'Optional { "column": "md5 of the value you read" }; refuses the write if that value changed.', 'emcp-tools' ), 'additionalProperties' => array( 'type' => 'string' ) ) ), array( 'table', 'where' ), false );
+		$this->ability( 'emcp-tools/update-rows', __( 'Update Rows', 'emcp-tools' ), __( 'Update rows matching an equality WHERE (required, non-empty). Parameterized; refuses protected tables. Undoable from History when the table has a primary key, is InnoDB and the update leaves primary key values alone (the answer says undoable, or why not). Refused with too_many_rows when it would change more than 500 rows. To change part of a large text value without sending it back, pass edits instead of (or beside) data: { column: [ { find, replace, expect } ] } applies in order to each matched row\'s current value; the call is refused unless find occurs exactly expect times (default 1), and if_md5 { column: md5 } refuses a value that changed since you read it. The answer lists each edited value\'s length and MD5 before and after. Disabled by default.', 'emcp-tools' ), 'execute_update_rows', array( 'table' => array( 'type' => 'string' ), 'data' => array( 'type' => 'object', self::STR_DESCRIPTION => __( 'New column values. Optional when edits is given.', 'emcp-tools' ) ), 'where' => array( 'type' => 'object' ), 'edits' => array( 'type' => 'object', self::STR_DESCRIPTION => __( 'Find-and-replace edits per column, applied in order to the current value: { "column": [ { "find": "old", "replace": "new", "expect": 1 } ] }.', 'emcp-tools' ), 'additionalProperties' => array( 'type' => 'array', 'items' => array( 'type' => 'object', 'properties' => array( 'find' => array( 'type' => 'string' ), 'replace' => array( 'type' => 'string' ), 'expect' => array( 'type' => 'integer', 'minimum' => 1 ) ), 'required' => array( 'find', 'replace' ) ) ) ), 'if_md5' => array( 'type' => 'object', self::STR_DESCRIPTION => __( 'Optional { "column": "md5 of the value you read" }; refuses the write if that value changed.', 'emcp-tools' ), 'additionalProperties' => array( 'type' => 'string' ) ) ), array( 'table', 'where' ), false );
 	}
 	public function execute_update_rows( $input ) {
 		$data  = (array) ( $input['data'] ?? array() );
@@ -242,14 +247,14 @@ class EMCP_Tools_Database_Abilities {
 			return $this->update_rows_with_edits( $input, $data, $where, $edits );
 		}
 		if ( empty( $where ) ) {
-			return new \WP_Error( 'where_required', __( 'A non-empty where object is required for update.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_WHERE_REQUIRED, __( 'A non-empty where object is required for update.', 'emcp-tools' ) );
 		}
 		$table = EMCP_Tools_Database_Guard::valid_table( (string) ( $input['table'] ?? '' ) );
 		if ( is_wp_error( $table ) ) {
 			return $table;
 		}
 		if ( EMCP_Tools_Database_Guard::is_protected( $table ) ) {
-			return new \WP_Error( 'protected_table', __( 'Writes to this table are not allowed.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_PROTECTED_TABLE, __( self::STR_WRITES_TO_THIS_TABLE_ARE_NOT_ALL, 'emcp-tools' ) );
 		}
 		$unknown = EMCP_Tools_Database_Guard::unknown_column( $table, array_merge( array_keys( $data ), array_keys( $where ) ) );
 		if ( $unknown ) {
@@ -278,7 +283,7 @@ class EMCP_Tools_Database_Abilities {
 		if ( is_wp_error( $out ) ) {
 			return $out;
 		}
-		return array( 'table' => $table, 'affected' => (int) $out['result'], 'before_image_rows' => (int) $out['rows'] ) + self::undo_fields( $out );
+		return array( 'table' => $table, 'affected' => (int) $out['result'], self::STR_BEFORE_IMAGE_ROWS => (int) $out['rows'] ) + self::undo_fields( $out );
 	}
 
 	/**
@@ -328,14 +333,14 @@ class EMCP_Tools_Database_Abilities {
 	 */
 	private function update_rows_with_edits( array $input, array $data, array $where, array $edits ) {
 		if ( empty( $where ) ) {
-			return new \WP_Error( 'where_required', __( 'A non-empty where object is required for update.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_WHERE_REQUIRED, __( 'A non-empty where object is required for update.', 'emcp-tools' ) );
 		}
 		$table = EMCP_Tools_Database_Guard::valid_table( (string) ( $input['table'] ?? '' ) );
 		if ( is_wp_error( $table ) ) {
 			return $table;
 		}
 		if ( EMCP_Tools_Database_Guard::is_protected( $table ) ) {
-			return new \WP_Error( 'protected_table', __( 'Writes to this table are not allowed.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_PROTECTED_TABLE, __( self::STR_WRITES_TO_THIS_TABLE_ARE_NOT_ALL, 'emcp-tools' ) );
 		}
 		$unknown = EMCP_Tools_Database_Guard::unknown_column( $table, array_merge( array_keys( $data ), array_keys( $edits['columns'] ), array_keys( $where ) ) );
 		if ( $unknown ) {
@@ -460,7 +465,7 @@ class EMCP_Tools_Database_Abilities {
 		return array(
 			'table'             => $table,
 			'affected'          => (int) $out['result'],
-			'before_image_rows' => (int) $out['rows'],
+			self::STR_BEFORE_IMAGE_ROWS => (int) $out['rows'],
 			'edited'            => $edited,
 		) + self::undo_fields( $out );
 	}
@@ -474,14 +479,14 @@ class EMCP_Tools_Database_Abilities {
 		}
 		$where = (array) ( $input['where'] ?? array() );
 		if ( empty( $where ) ) {
-			return new \WP_Error( 'where_required', __( 'A non-empty where object is required for delete.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_WHERE_REQUIRED, __( 'A non-empty where object is required for delete.', 'emcp-tools' ) );
 		}
 		$table = EMCP_Tools_Database_Guard::valid_table( (string) ( $input['table'] ?? '' ) );
 		if ( is_wp_error( $table ) ) {
 			return $table;
 		}
 		if ( EMCP_Tools_Database_Guard::is_protected( $table ) ) {
-			return new \WP_Error( 'protected_table', __( 'Writes to this table are not allowed.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_PROTECTED_TABLE, __( self::STR_WRITES_TO_THIS_TABLE_ARE_NOT_ALL, 'emcp-tools' ) );
 		}
 		$unknown = EMCP_Tools_Database_Guard::unknown_column( $table, array_keys( $where ) );
 		if ( $unknown ) {
@@ -509,6 +514,6 @@ class EMCP_Tools_Database_Abilities {
 		if ( is_wp_error( $out ) ) {
 			return $out;
 		}
-		return array( 'table' => $table, 'affected' => (int) $out['result'], 'before_image_rows' => (int) $out['rows'] ) + self::undo_fields( $out );
+		return array( 'table' => $table, 'affected' => (int) $out['result'], self::STR_BEFORE_IMAGE_ROWS => (int) $out['rows'] ) + self::undo_fields( $out );
 	}
 }

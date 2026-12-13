@@ -29,7 +29,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Atomic_Widget_Map {
 
-	/**
+	private const STR_E_PARAGRAPH = 'e-paragraph';
+    /**
 	 * Widget types this class knows how to build from convenience params.
 	 *
 	 * @return string[]
@@ -37,7 +38,7 @@ class EMCP_Tools_Atomic_Widget_Map {
 	public static function atomic_types(): array {
 		return array(
 			'e-heading',
-			'e-paragraph',
+			self::STR_E_PARAGRAPH,
 			'e-button',
 			'e-image',
 			'e-svg',
@@ -68,7 +69,7 @@ class EMCP_Tools_Atomic_Widget_Map {
 		switch ( $widget_type ) {
 			case 'e-heading':
 				return self::heading( $params );
-			case 'e-paragraph':
+			case self::STR_E_PARAGRAPH:
 				return self::paragraph( $params );
 			case 'e-button':
 				return self::button( $params );
@@ -171,7 +172,7 @@ class EMCP_Tools_Atomic_Widget_Map {
 		// Elementor 4.3+, html-v3 before; rich_text() asks the schema), not
 		// `text`. Writing `text` silently dropped the content (issue #56).
 		$settings = array(
-			'paragraph' => EMCP_Tools_Atomic_Props::rich_text( 'e-paragraph', 'paragraph', self::inline_markup( 'e-paragraph', 'paragraph', $params['content'] ?? 'Paragraph text' ) ),
+			'paragraph' => EMCP_Tools_Atomic_Props::rich_text( self::STR_E_PARAGRAPH, 'paragraph', self::inline_markup( self::STR_E_PARAGRAPH, 'paragraph', $params['content'] ?? 'Paragraph text' ) ),
 		);
 		return self::finish( $settings, $params );
 	}

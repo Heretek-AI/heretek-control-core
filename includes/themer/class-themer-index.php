@@ -20,7 +20,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Themer_Index {
 
-	const OPTION = 'emcp_tools_themer_index';
+	private const STR_CONDITIONS = 'conditions';
+    private const STR_ON_DELETED_POST = 'on_deleted_post';
+    const OPTION = 'emcp_tools_themer_index';
 
 	/** Post type storing templates. */
 	const POST_TYPE = 'emcp_theme_template';
@@ -45,7 +47,7 @@ class EMCP_Tools_Themer_Index {
 			if ( class_exists( 'EMCP_Tools_Themer_CPT' ) && EMCP_Tools_Themer_CPT::is_part( (string) $rec['type'] ) ) {
 				continue;
 			}
-			$cond                             = is_array( $rec['conditions'] ?? null ) ? $rec['conditions'] : array();
+			$cond                             = is_array( $rec[self::STR_CONDITIONS] ?? null ) ? $rec[self::STR_CONDITIONS] : array();
 			$index[ (string) $rec['type'] ][] = array(
 				'id'       => (int) $rec['id'],
 				'include'  => is_array( $cond['include'] ?? null ) ? array_values( $cond['include'] ) : array(),
@@ -93,8 +95,14 @@ class EMCP_Tools_Themer_Index {
 				continue;
 			}
 			$raw       = get_post_meta( $id, self::META_CONDITIONS, true );
-			$cond      = is_array( $raw ) ? $raw : ( is_string( $raw ) && '' !== $raw ? json_decode( $raw, true ) : array() );
-			$records[] = array( 'id' => $id, 'type' => $type, 'conditions' => is_array( $cond ) ? $cond : array() );
+			if (is_array( $raw )) {
+                $cond = $raw;
+            } elseif (is_string( $raw ) && '' !== $raw) {
+                $cond = json_decode( $raw, true );
+            } else {
+                $cond = array();
+            }
+			$records[] = array( 'id' => $id, 'type' => $type, self::STR_CONDITIONS => is_array( $cond ) ? $cond : array() );
 		}
 
 		$index = self::build( $records );
@@ -111,9 +119,9 @@ class EMCP_Tools_Themer_Index {
 		// them or it reads stale/absent meta and produces an empty index (which
 		// makes the front end fall back to the theme's own templates).
 		add_action( 'save_post_' . self::POST_TYPE, array( __CLASS__, 'rebuild' ), 99 );
-		add_action( 'deleted_post', array( __CLASS__, 'on_deleted_post' ) );
-		add_action( 'trashed_post', array( __CLASS__, 'on_deleted_post' ) );
-		add_action( 'untrashed_post', array( __CLASS__, 'on_deleted_post' ) );
+		add_action( 'deleted_post', array( __CLASS__, self::STR_ON_DELETED_POST ) );
+		add_action( 'trashed_post', array( __CLASS__, self::STR_ON_DELETED_POST ) );
+		add_action( 'untrashed_post', array( __CLASS__, self::STR_ON_DELETED_POST ) );
 	}
 
 	/**

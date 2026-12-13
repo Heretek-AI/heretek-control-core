@@ -25,7 +25,14 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Carousel' ) && class_exists(
 	 */
 	class EMCP_Tools_Themer_Widget_Loop_Carousel extends EMCP_Tools_Themer_Widget_Loop_Base {
 
-		/** @return string */
+		private const STR_TABLET_DEFAULT = 'tablet_default';
+        private const STR_MOBILE_DEFAULT = 'mobile_default';
+        private const STR_FRONTEND_AVAILABLE = 'frontend_available';
+        private const STR_EMCP_AUTOPLAY = 'emcp_autoplay';
+        private const STR_EMCP_CENTERED = 'emcp_centered';
+        private const STR_EMCP_EFFECT = 'emcp_effect';
+        private const STR_EMCP_ARROWS = 'emcp_arrows';
+        /** @return string */
 		protected function emcp_kind(): string {
 			return 'carousel';
 		}
@@ -78,9 +85,9 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Carousel' ) && class_exists(
 					'options'            => self::emcp_select_options( $slides ),
 					'devices'            => self::DEVICES,
 					'default'            => (string) $d['slides'],
-					'tablet_default'     => (string) $d['slides_tablet'],
-					'mobile_default'     => (string) $d['slides_mobile'],
-					'frontend_available' => true,
+					self::STR_TABLET_DEFAULT     => (string) $d['slides_tablet'],
+					self::STR_MOBILE_DEFAULT     => (string) $d['slides_mobile'],
+					self::STR_FRONTEND_AVAILABLE => true,
 				)
 			);
 			$this->add_responsive_control(
@@ -92,9 +99,9 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Carousel' ) && class_exists(
 					'max'                => 10,
 					'devices'            => self::DEVICES,
 					'default'            => (int) $d['slides_to_scroll'],
-					'tablet_default'     => (int) $d['slides_to_scroll_tablet'],
-					'mobile_default'     => (int) $d['slides_to_scroll_mobile'],
-					'frontend_available' => true,
+					self::STR_TABLET_DEFAULT     => (int) $d['slides_to_scroll_tablet'],
+					self::STR_MOBILE_DEFAULT     => (int) $d['slides_to_scroll_mobile'],
+					self::STR_FRONTEND_AVAILABLE => true,
 				)
 			);
 			$this->add_responsive_control(
@@ -109,15 +116,15 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Carousel' ) && class_exists(
 						'size' => (int) $d['gap'],
 						'unit' => 'px',
 					),
-					'tablet_default'     => array(
+					self::STR_TABLET_DEFAULT     => array(
 						'size' => (int) $d['gap_tablet'],
 						'unit' => 'px',
 					),
-					'mobile_default'     => array(
+					self::STR_MOBILE_DEFAULT     => array(
 						'size' => (int) $d['gap_mobile'],
 						'unit' => 'px',
 					),
-					'frontend_available' => true,
+					self::STR_FRONTEND_AVAILABLE => true,
 				)
 			);
 			$this->add_control(
@@ -141,7 +148,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Carousel' ) && class_exists(
 			// ---- Content: carousel settings ----
 			$this->start_controls_section( 'emcp_section_settings', array( 'label' => __( 'Carousel settings', 'emcp-tools' ) ) );
 			$this->add_control(
-				'emcp_autoplay',
+				self::STR_EMCP_AUTOPLAY,
 				array(
 					'label' => __( 'Autoplay', 'emcp-tools' ),
 					'type'  => \Elementor\Controls_Manager::SWITCHER,
@@ -156,7 +163,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Carousel' ) && class_exists(
 					'max'       => 20000,
 					'step'      => 100,
 					'default'   => (int) $d['autoplay_delay'],
-					'condition' => array( 'emcp_autoplay' => 'yes' ),
+					'condition' => array( self::STR_EMCP_AUTOPLAY => 'yes' ),
 				)
 			);
 			$this->add_control(
@@ -165,7 +172,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Carousel' ) && class_exists(
 					'label'     => __( 'Pause on hover', 'emcp-tools' ),
 					'type'      => \Elementor\Controls_Manager::SWITCHER,
 					'default'   => 'yes',
-					'condition' => array( 'emcp_autoplay' => 'yes' ),
+					'condition' => array( self::STR_EMCP_AUTOPLAY => 'yes' ),
 				)
 			);
 			$this->add_control(
@@ -174,7 +181,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Carousel' ) && class_exists(
 					'label'     => __( 'Stop on interaction', 'emcp-tools' ),
 					'type'      => \Elementor\Controls_Manager::SWITCHER,
 					'default'   => 'yes',
-					'condition' => array( 'emcp_autoplay' => 'yes' ),
+					'condition' => array( self::STR_EMCP_AUTOPLAY => 'yes' ),
 				)
 			);
 			$this->add_control(
@@ -208,7 +215,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Carousel' ) && class_exists(
 				)
 			);
 			$this->add_control(
-				'emcp_centered',
+				self::STR_EMCP_CENTERED,
 				array(
 					'label' => __( 'Centered slides', 'emcp-tools' ),
 					'type'  => \Elementor\Controls_Manager::SWITCHER,
@@ -245,7 +252,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Carousel' ) && class_exists(
 				)
 			);
 			$this->add_control(
-				'emcp_effect',
+				self::STR_EMCP_EFFECT,
 				array(
 					'label'   => __( 'Effect', 'emcp-tools' ),
 					'type'    => \Elementor\Controls_Manager::SELECT,
@@ -278,7 +285,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Carousel' ) && class_exists(
 			// ---- Content: navigation ----
 			$this->start_controls_section( 'emcp_section_navigation', array( 'label' => __( 'Navigation', 'emcp-tools' ) ) );
 			$this->add_control(
-				'emcp_arrows',
+				self::STR_EMCP_ARROWS,
 				array(
 					'label'   => __( 'Arrows', 'emcp-tools' ),
 					'type'    => \Elementor\Controls_Manager::SWITCHER,
@@ -298,7 +305,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Carousel' ) && class_exists(
 						)
 					),
 					'default'   => (string) $d['arrows_position'],
-					'condition' => array( 'emcp_arrows' => 'yes' ),
+					'condition' => array( self::STR_EMCP_ARROWS => 'yes' ),
 				)
 			);
 			foreach ( array(
@@ -315,7 +322,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Carousel' ) && class_exists(
 						// SVG upload only: a font icon would need its icon font
 						// loaded, which the loop does not do.
 						'exclude_inline_options' => array( 'icon' ),
-						'condition'              => array( 'emcp_arrows' => 'yes' ),
+						'condition'              => array( self::STR_EMCP_ARROWS => 'yes' ),
 					)
 				);
 			}
@@ -325,7 +332,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Carousel' ) && class_exists(
 					'label'       => __( 'Hide arrows on mobile', 'emcp-tools' ),
 					'type'        => \Elementor\Controls_Manager::SWITCHER,
 					'description' => __( 'Below 768px, where swiping is the usual way to move.', 'emcp-tools' ),
-					'condition'   => array( 'emcp_arrows' => 'yes' ),
+					'condition'   => array( self::STR_EMCP_ARROWS => 'yes' ),
 				)
 			);
 			$this->add_control(
@@ -380,8 +387,8 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Carousel' ) && class_exists(
 					'label'     => __( 'Active slide', 'emcp-tools' ),
 					'tab'       => \Elementor\Controls_Manager::TAB_STYLE,
 					'condition' => array(
-						'emcp_centered' => 'yes',
-						'emcp_effect'   => 'slide',
+						self::STR_EMCP_CENTERED => 'yes',
+						self::STR_EMCP_EFFECT   => 'slide',
 					),
 				)
 			);
@@ -398,8 +405,8 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Carousel' ) && class_exists(
 						EMCP_Tools_Themer_Loop_Widget_Map::selector( '> .swiper > .swiper-wrapper > .emcp-loop__item' ) => 'transition: transform 300ms ease;',
 					),
 					'condition' => array(
-						'emcp_centered' => 'yes',
-						'emcp_effect'   => 'slide',
+						self::STR_EMCP_CENTERED => 'yes',
+						self::STR_EMCP_EFFECT   => 'slide',
 					),
 				)
 			);
@@ -415,7 +422,7 @@ if ( ! class_exists( 'EMCP_Tools_Themer_Widget_Loop_Carousel' ) && class_exists(
 				array(
 					'label'     => __( 'Arrows', 'emcp-tools' ),
 					'tab'       => \Elementor\Controls_Manager::TAB_STYLE,
-					'condition' => array( 'emcp_arrows' => 'yes' ),
+					'condition' => array( self::STR_EMCP_ARROWS => 'yes' ),
 				)
 			);
 			$this->add_control(

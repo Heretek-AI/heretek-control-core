@@ -22,7 +22,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Content_Mirror {
 
-	const OPTION_ENABLED = 'emcp_tools_content_mirror_enabled';
+	private const STR_ELEMENTOR_DATA = 'elementor_data';
+    private const STR_ELEMENTOR_LIBRARY = 'elementor_library';
+    const OPTION_ENABLED = 'emcp_tools_content_mirror_enabled';
 	const MIRROR_DIR     = 'emcp-content-mirror';
 
 	/**
@@ -65,7 +67,7 @@ class EMCP_Tools_Content_Mirror {
 			'type'           => (string) ( $post['type'] ?? '' ),
 			'slug'           => (string) ( $post['slug'] ?? '' ),
 			'title'          => (string) ( $post['title'] ?? '' ),
-			'elementor_data' => $elements,
+			self::STR_ELEMENTOR_DATA => $elements,
 			'exported_at'    => time(),
 		);
 	}
@@ -96,7 +98,7 @@ class EMCP_Tools_Content_Mirror {
 		if ( ! $post ) {
 			return new WP_Error( 'not_found', __( 'Post not found.', 'emcp-tools' ) );
 		}
-		$type = ( 'elementor_library' === $post->post_type ) ? 'template' : 'page';
+		$type = ( self::STR_ELEMENTOR_LIBRARY === $post->post_type ) ? 'template' : 'page';
 
 		$elements = array();
 		if ( class_exists( 'EMCP_Tools_Data' ) ) {
@@ -152,20 +154,20 @@ class EMCP_Tools_Content_Mirror {
 		if ( ! current_user_can( 'edit_post', $post_id ) ) {
 			return new WP_Error( 'cannot_edit_post', __( 'You do not have permission to restore this post.', 'emcp-tools' ) );
 		}
-		$type = ( 'elementor_library' === $post->post_type ) ? 'template' : 'page';
+		$type = ( self::STR_ELEMENTOR_LIBRARY === $post->post_type ) ? 'template' : 'page';
 		$path = self::dir() . '/' . self::file_name( $type, $post_id, (string) $post->post_name );
 		if ( ! is_file( $path ) ) {
 			return new WP_Error( 'no_export', __( 'No mirror file exists for this post.', 'emcp-tools' ) );
 		}
 		$decoded = json_decode( (string) file_get_contents( $path ), true );
-		if ( ! is_array( $decoded ) || ! isset( $decoded['elementor_data'] ) || ! is_array( $decoded['elementor_data'] ) ) {
+		if ( ! is_array( $decoded ) || ! isset( $decoded[self::STR_ELEMENTOR_DATA] ) || ! is_array( $decoded[self::STR_ELEMENTOR_DATA] ) ) {
 			return new WP_Error( 'bad_export', __( 'The mirror file is invalid.', 'emcp-tools' ) );
 		}
 		if ( ! class_exists( 'EMCP_Tools_Data' ) ) {
 			return new WP_Error( 'no_data_layer', __( 'The Elementor data layer is unavailable.', 'emcp-tools' ) );
 		}
 		$data = new EMCP_Tools_Data();
-		$res  = $data->save_page_data( $post_id, $decoded['elementor_data'] );
+		$res  = $data->save_page_data( $post_id, $decoded[self::STR_ELEMENTOR_DATA] );
 		return is_wp_error( $res ) ? $res : true;
 	}
 
@@ -191,7 +193,7 @@ class EMCP_Tools_Content_Mirror {
 		}
 
 		$templates = new WP_Query( array(
-			'post_type'      => 'elementor_library',
+			'post_type'      => self::STR_ELEMENTOR_LIBRARY,
 			'post_status'    => 'publish',
 			'posts_per_page' => -1,
 			'fields'         => 'ids',
@@ -222,8 +224,14 @@ class EMCP_Tools_Content_Mirror {
 		if ( function_exists( 'wp_is_post_revision' ) && wp_is_post_revision( $post_id ) ) {
 			return;
 		}
-		$ptype = $post && isset( $post->post_type ) ? $post->post_type : ( function_exists( 'get_post_type' ) ? get_post_type( $post_id ) : '' );
-		if ( 'elementor_library' === $ptype ) {
+		if ($post && isset( $post->post_type )) {
+            $ptype = $post->post_type;
+        } elseif (function_exists( 'get_post_type' )) {
+            $ptype = get_post_type( $post_id );
+        } else {
+            $ptype = '';
+        }
+		if ( self::STR_ELEMENTOR_LIBRARY === $ptype ) {
 			self::export_post( $post_id );
 		} elseif ( in_array( $ptype, array( 'page', 'post' ), true ) && 'builder' === get_post_meta( $post_id, '_elementor_edit_mode', true ) ) {
 			self::export_post( $post_id );
@@ -240,7 +248,7 @@ class EMCP_Tools_Content_Mirror {
 		if ( ! $post ) {
 			return;
 		}
-		$type = ( 'elementor_library' === $post->post_type ) ? 'template' : 'page';
+		$type = ( self::STR_ELEMENTOR_LIBRARY === $post->post_type ) ? 'template' : 'page';
 		$path = self::dir() . '/' . self::file_name( $type, (int) $post_id, (string) $post->post_name );
 		if ( is_file( $path ) ) {
 			wp_delete_file( $path );

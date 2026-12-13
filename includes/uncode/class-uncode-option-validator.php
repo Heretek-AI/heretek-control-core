@@ -16,7 +16,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class EMCP_Tools_Uncode_Option_Validator {
 
-	/**
+	private const STR_OPTION_TYPE_MISMATCH = 'option_type_mismatch';
+    /**
 	 * Validate one value against a setting definition.
 	 *
 	 * @param array $setting {type, choices?, min?, max?, default?}.
@@ -33,7 +34,7 @@ class EMCP_Tools_Uncode_Option_Validator {
 			case 'number':
 			case 'slider':
 				if ( ! is_numeric( $value ) ) {
-					return new WP_Error( 'option_type_mismatch', __( 'This option expects a number.', 'emcp-tools' ) );
+					return new WP_Error( self::STR_OPTION_TYPE_MISMATCH, __( 'This option expects a number.', 'emcp-tools' ) );
 				}
 				$num = $value + 0;
 				if ( isset( $setting['min'] ) && is_numeric( $setting['min'] ) && $num < $setting['min'] ) {
@@ -77,7 +78,7 @@ class EMCP_Tools_Uncode_Option_Validator {
 			case 'checkbox':
 			case 'switch':
 				if ( ! is_bool( $value ) && ! in_array( $value, array( 0, 1, '0', '1' ), true ) ) {
-					return new WP_Error( 'option_type_mismatch', __( 'This option expects a boolean.', 'emcp-tools' ) );
+					return new WP_Error( self::STR_OPTION_TYPE_MISMATCH, __( 'This option expects a boolean.', 'emcp-tools' ) );
 				}
 				return true;
 
@@ -86,7 +87,7 @@ class EMCP_Tools_Uncode_Option_Validator {
 			case 'typography':
 			default:
 				if ( null !== $value && ! is_string( $value ) && ! is_numeric( $value ) ) {
-					return new WP_Error( 'option_type_mismatch', __( 'This option expects text.', 'emcp-tools' ) );
+					return new WP_Error( self::STR_OPTION_TYPE_MISMATCH, __( 'This option expects text.', 'emcp-tools' ) );
 				}
 				return true;
 		}

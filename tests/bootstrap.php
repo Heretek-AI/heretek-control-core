@@ -20,6 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 if ( ! defined( 'EMCP_TOOLS_DIR' ) ) {
 	define( 'EMCP_TOOLS_DIR', dirname( __DIR__ ) . '/' );
 }
+require_once EMCP_TOOLS_DIR . 'includes/class-runtime-exception.php';
 
 /**
  * Resets the shared stub fixture. Call from setUp().

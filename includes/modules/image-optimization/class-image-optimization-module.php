@@ -22,7 +22,12 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Image_Optimization_Module extends EMCP_Tools_Module {
 
-	const ID     = 'image-optimization';
+	private const STR_SANITIZE_CALLBACK = 'sanitize_callback';
+    private const STR_WEBP_SERVE = 'webp_serve';
+    private const STR_WEBP_QUALITY = 'webp_quality';
+    private const STR_MAX_DIMENSION = 'max_dimension';
+    private const STR_KEEP_ORIGINALS = 'keep_originals';
+    const ID     = 'image-optimization';
 	const PREFIX = 'emcp_tools_module_image_optimization_';
 
 	public function id(): string {
@@ -87,39 +92,39 @@ class EMCP_Tools_Image_Optimization_Module extends EMCP_Tools_Module {
 			self::PREFIX . 'compress'       => array(
 				'type'              => 'string',
 				'default'           => '1',
-				'sanitize_callback' => $bool,
+				self::STR_SANITIZE_CALLBACK => $bool,
 			),
 			self::PREFIX . 'webp'           => array(
 				'type'              => 'string',
 				'default'           => '1',
-				'sanitize_callback' => $bool,
+				self::STR_SANITIZE_CALLBACK => $bool,
 			),
-			self::PREFIX . 'webp_serve'     => array(
+			self::PREFIX . self::STR_WEBP_SERVE     => array(
 				'type'              => 'string',
 				'default'           => '1',
-				'sanitize_callback' => $bool,
+				self::STR_SANITIZE_CALLBACK => $bool,
 			),
 			self::PREFIX . 'quality'        => array(
 				'type'              => 'string',
 				'default'           => '60',
-				'sanitize_callback' => $int,
+				self::STR_SANITIZE_CALLBACK => $int,
 			),
-			self::PREFIX . 'webp_quality'   => array(
+			self::PREFIX . self::STR_WEBP_QUALITY   => array(
 				'type'              => 'string',
 				'default'           => '0',
-				'sanitize_callback' => static function ( $v ) {
+				self::STR_SANITIZE_CALLBACK => static function ( $v ) {
 					return (string) max( 0, min( 100, (int) $v ) );
 				},
 			),
-			self::PREFIX . 'max_dimension'  => array(
+			self::PREFIX . self::STR_MAX_DIMENSION  => array(
 				'type'              => 'string',
 				'default'           => '0',
-				'sanitize_callback' => $int,
+				self::STR_SANITIZE_CALLBACK => $int,
 			),
-			self::PREFIX . 'keep_originals' => array(
+			self::PREFIX . self::STR_KEEP_ORIGINALS => array(
 				'type'              => 'string',
 				'default'           => '1',
-				'sanitize_callback' => $bool,
+				self::STR_SANITIZE_CALLBACK => $bool,
 			),
 		);
 	}
@@ -129,11 +134,11 @@ class EMCP_Tools_Image_Optimization_Module extends EMCP_Tools_Module {
 		return array(
 			array( 'key' => self::PREFIX . 'compress', 'type' => 'toggle', 'label' => __( 'Compress uploads', 'emcp-tools' ), 'help' => __( 'Re-encode generated image sizes at the quality below.', 'emcp-tools' ) ),
 			array( 'key' => self::PREFIX . 'webp', 'type' => 'toggle', 'label' => __( 'Create WebP copies', 'emcp-tools' ) ),
-			array( 'key' => self::PREFIX . 'webp_serve', 'type' => 'toggle', 'label' => __( 'Serve WebP on the site', 'emcp-tools' ), 'parent' => self::PREFIX . 'webp', 'help' => __( 'Every visitor gets WebP where a WebP copy exists, so cached pages look the same for everyone. MCP and REST always get WebP.', 'emcp-tools' ) ),
+			array( 'key' => self::PREFIX . self::STR_WEBP_SERVE, 'type' => 'toggle', 'label' => __( 'Serve WebP on the site', 'emcp-tools' ), 'parent' => self::PREFIX . 'webp', 'help' => __( 'Every visitor gets WebP where a WebP copy exists, so cached pages look the same for everyone. MCP and REST always get WebP.', 'emcp-tools' ) ),
 			array( 'key' => self::PREFIX . 'quality', 'type' => 'range', 'label' => __( 'Quality', 'emcp-tools' ), 'min' => 1, 'max' => 100 ),
-			array( 'key' => self::PREFIX . 'webp_quality', 'type' => 'number', 'label' => __( 'WebP quality', 'emcp-tools' ), 'parent' => self::PREFIX . 'webp', 'min' => 0, 'max' => 100, 'help' => __( '0 is automatic: 15 below Quality, where WebP looks the same as the JPEG and is smaller.', 'emcp-tools' ) ),
-			array( 'key' => self::PREFIX . 'max_dimension', 'type' => 'number', 'label' => __( 'Largest side', 'emcp-tools' ), 'min' => 0, 'unit' => 'px', 'help' => __( '0 keeps the original size.', 'emcp-tools' ) ),
-			array( 'key' => self::PREFIX . 'keep_originals', 'type' => 'toggle', 'label' => __( 'Keep originals', 'emcp-tools' ), 'help' => __( 'Back up files before changing them, so they can be restored.', 'emcp-tools' ) ),
+			array( 'key' => self::PREFIX . self::STR_WEBP_QUALITY, 'type' => 'number', 'label' => __( 'WebP quality', 'emcp-tools' ), 'parent' => self::PREFIX . 'webp', 'min' => 0, 'max' => 100, 'help' => __( '0 is automatic: 15 below Quality, where WebP looks the same as the JPEG and is smaller.', 'emcp-tools' ) ),
+			array( 'key' => self::PREFIX . self::STR_MAX_DIMENSION, 'type' => 'number', 'label' => __( 'Largest side', 'emcp-tools' ), 'min' => 0, 'unit' => 'px', 'help' => __( '0 keeps the original size.', 'emcp-tools' ) ),
+			array( 'key' => self::PREFIX . self::STR_KEEP_ORIGINALS, 'type' => 'toggle', 'label' => __( 'Keep originals', 'emcp-tools' ), 'help' => __( 'Back up files before changing them, so they can be restored.', 'emcp-tools' ) ),
 		);
 	}
 
@@ -151,11 +156,11 @@ class EMCP_Tools_Image_Optimization_Module extends EMCP_Tools_Module {
 		return array(
 			'compress'       => '1' === (string) get_option( self::PREFIX . 'compress', '1' ),
 			'webp'           => '1' === (string) get_option( self::PREFIX . 'webp', '1' ),
-			'webp_serve'     => '1' === (string) get_option( self::PREFIX . 'webp_serve', '1' ),
+			self::STR_WEBP_SERVE     => '1' === (string) get_option( self::PREFIX . self::STR_WEBP_SERVE, '1' ),
 			'quality'        => EMCP_Tools_Image_Optimizer::clamp_quality( (int) get_option( self::PREFIX . 'quality', 60 ) ),
-			'webp_quality'   => max( 0, min( 100, (int) get_option( self::PREFIX . 'webp_quality', 0 ) ) ),
-			'max_dimension'  => max( 0, (int) get_option( self::PREFIX . 'max_dimension', 0 ) ),
-			'keep_originals' => '1' === (string) get_option( self::PREFIX . 'keep_originals', '1' ),
+			self::STR_WEBP_QUALITY   => max( 0, min( 100, (int) get_option( self::PREFIX . self::STR_WEBP_QUALITY, 0 ) ) ),
+			self::STR_MAX_DIMENSION  => max( 0, (int) get_option( self::PREFIX . self::STR_MAX_DIMENSION, 0 ) ),
+			self::STR_KEEP_ORIGINALS => '1' === (string) get_option( self::PREFIX . self::STR_KEEP_ORIGINALS, '1' ),
 		);
 	}
 
@@ -175,7 +180,7 @@ class EMCP_Tools_Image_Optimization_Module extends EMCP_Tools_Module {
 		if ( $settings['webp'] ) {
 			// REST/CLI (MCP media tools) always resolve to WebP; the frontend
 			// rewrite is gated by the separate "serve on frontend" toggle.
-			( new EMCP_Tools_Webp_Rewriter( $settings['webp_serve'] ) )->register();
+			( new EMCP_Tools_Webp_Rewriter( $settings[self::STR_WEBP_SERVE] ) )->register();
 		}
 	}
 
@@ -188,7 +193,7 @@ class EMCP_Tools_Image_Optimization_Module extends EMCP_Tools_Module {
 	 */
 	public static function watch_changes(): void {
 		add_action( 'update_option_' . EMCP_Tools_Module::OPTION_ACTIVE, array( __CLASS__, 'on_modules_changed' ), 10, 2 );
-		foreach ( array( 'webp', 'webp_serve' ) as $key ) {
+		foreach ( array( 'webp', self::STR_WEBP_SERVE ) as $key ) {
 			add_action( 'add_option_' . self::PREFIX . $key, array( __CLASS__, 'flush_elementor_cache' ), 10, 0 );
 			add_action( 'update_option_' . self::PREFIX . $key, array( __CLASS__, 'flush_elementor_cache' ), 10, 0 );
 		}

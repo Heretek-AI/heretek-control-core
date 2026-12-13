@@ -20,7 +20,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class EMCP_Tools_Dispatcher_Abilities {
 
-	const NAMES = array(
+	private const STR_ANNOTATIONS = 'annotations';
+    private const STR_DESTRUCTIVE = 'destructive';
+    private const STR_DESCRIPTION = 'description';
+    private const STR_EXECUTE_CALLBACK = 'execute_callback';
+    private const STR_PERMISSION_CALLBACK = 'permission_callback';
+    private const STR_CHECK_READ_PERMISSION = 'check_read_permission';
+    private const STR_INPUT_SCHEMA = 'input_schema';
+    private const STR_PROPERTIES = 'properties';
+    private const STR_SHOW_IN_REST = 'show_in_rest';
+    const NAMES = array(
 		'emcp-tools/list-tools',
 		'emcp-tools/get-tool-schema',
 		'emcp-tools/call-tool',
@@ -84,7 +93,7 @@ class EMCP_Tools_Dispatcher_Abilities {
 	 */
 	private function is_destructive( $ability ): bool {
 		$meta = method_exists( $ability, 'get_meta' ) ? (array) $ability->get_meta() : array();
-		return ! empty( $meta['annotations']['destructive'] );
+		return ! empty( $meta[self::STR_ANNOTATIONS][self::STR_DESTRUCTIVE] );
 	}
 
 	/**
@@ -97,7 +106,7 @@ class EMCP_Tools_Dispatcher_Abilities {
 	 */
 	private function is_readonly( $ability ): bool {
 		$meta = method_exists( $ability, 'get_meta' ) ? (array) $ability->get_meta() : array();
-		return true === ( $meta['annotations']['readonly'] ?? null );
+		return true === ( $meta[self::STR_ANNOTATIONS]['readonly'] ?? null );
 	}
 
 	/**
@@ -126,9 +135,9 @@ class EMCP_Tools_Dispatcher_Abilities {
 			}
 			$tools[] = array(
 				'name'        => $name,
-				'description' => $desc,
+				self::STR_DESCRIPTION => $desc,
 				'category'    => $cat,
-				'destructive' => $this->is_destructive( $ability ),
+				self::STR_DESTRUCTIVE => $this->is_destructive( $ability ),
 				'readonly'    => $this->is_readonly( $ability ),
 			);
 		}
@@ -159,7 +168,7 @@ class EMCP_Tools_Dispatcher_Abilities {
 				continue;
 			}
 			$schemas[ $name ] = array(
-				'description' => (string) $ability->get_description(),
+				self::STR_DESCRIPTION => (string) $ability->get_description(),
 				'inputSchema' => (array) $ability->get_input_schema(),
 				'readonly'    => $this->is_readonly( $ability ),
 			);
@@ -211,18 +220,18 @@ class EMCP_Tools_Dispatcher_Abilities {
 			'emcp-tools/list-tools',
 			array(
 				'label'               => __( 'List Tools', 'emcp-tools' ),
-				'description'         => __( 'Compact catalog of the available EMCP tools (name, description, category). Filter with search or category. Step 1 of compact tool mode: list-tools -> get-tool-schema -> call-tool. Read-only.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Compact catalog of the available EMCP tools (name, description, category). Filter with search or category. Step 1 of compact tool mode: list-tools -> get-tool-schema -> call-tool. Read-only.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_list_tools' ),
-				'permission_callback' => array( $this, 'check_read_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_list_tools' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_READ_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
-						'search'   => array( 'type' => 'string', 'description' => __( 'Filter by substring of the tool name or description.', 'emcp-tools' ) ),
-						'category' => array( 'type' => 'string', 'description' => __( 'Filter by tool category.', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'search'   => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Filter by substring of the tool name or description.', 'emcp-tools' ) ),
+						'category' => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Filter by tool category.', 'emcp-tools' ) ),
 					),
 				),
-				'meta'                => array( 'annotations' => array( 'readonly' => true, 'destructive' => false, 'idempotent' => true ), 'show_in_rest' => true ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( 'readonly' => true, self::STR_DESTRUCTIVE => false, 'idempotent' => true ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 
@@ -230,22 +239,22 @@ class EMCP_Tools_Dispatcher_Abilities {
 			'emcp-tools/get-tool-schema',
 			array(
 				'label'               => __( 'Get Tool Schema', 'emcp-tools' ),
-				'description'         => __( 'Return the full input schema for one or more tools by name. Step 2 of compact tool mode. Read-only.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Return the full input schema for one or more tools by name. Step 2 of compact tool mode. Read-only.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_get_tool_schema' ),
-				'permission_callback' => array( $this, 'check_read_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_get_tool_schema' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_READ_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
 					'required'   => array( 'names' ),
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'names' => array(
 							'type'        => 'array',
 							'items'       => array( 'type' => 'string' ),
-							'description' => __( 'Tool names to fetch schemas for (e.g. ["emcp-tools/list-widgets"]).', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Tool names to fetch schemas for (e.g. ["emcp-tools/list-widgets"]).', 'emcp-tools' ),
 						),
 					),
 				),
-				'meta'                => array( 'annotations' => array( 'readonly' => true, 'destructive' => false, 'idempotent' => true ), 'show_in_rest' => true ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( 'readonly' => true, self::STR_DESTRUCTIVE => false, 'idempotent' => true ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 
@@ -253,19 +262,19 @@ class EMCP_Tools_Dispatcher_Abilities {
 			'emcp-tools/call-tool',
 			array(
 				'label'               => __( 'Call Tool', 'emcp-tools' ),
-				'description'         => __( 'Run a tool by name with its arguments. Step 3 of compact tool mode. Enforces the target tool\'s own permissions; check the destructive flag from list-tools before calling.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Run a tool by name with its arguments. Step 3 of compact tool mode. Enforces the target tool\'s own permissions; check the destructive flag from list-tools before calling.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_call_tool' ),
-				'permission_callback' => array( $this, 'check_read_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_call_tool' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_READ_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
 					'required'   => array( 'name' ),
-					'properties' => array(
-						'name'      => array( 'type' => 'string', 'description' => __( 'The tool name to run (from list-tools).', 'emcp-tools' ) ),
-						'arguments' => array( 'type' => 'object', 'description' => __( 'The arguments object for the tool (shape from get-tool-schema).', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'name'      => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'The tool name to run (from list-tools).', 'emcp-tools' ) ),
+						'arguments' => array( 'type' => 'object', self::STR_DESCRIPTION => __( 'The arguments object for the tool (shape from get-tool-schema).', 'emcp-tools' ) ),
 					),
 				),
-				'meta'                => array( 'annotations' => array( 'readonly' => false, 'destructive' => false ), 'show_in_rest' => true ),
+				'meta'                => array( self::STR_ANNOTATIONS => array( 'readonly' => false, self::STR_DESTRUCTIVE => false ), self::STR_SHOW_IN_REST => true ),
 			)
 		);
 	}

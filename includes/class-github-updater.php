@@ -27,7 +27,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_GitHub_Updater {
 
-	/** GitHub `owner/repo` the free releases live on. */
+	private const STR_UPDATE_PLUGINS = 'update_plugins';
+    private const STR_HTTPS_GITHUB_COM = 'https://github.com/';
+    private const STR_REQUIRES_PHP = 'requires_php';
+    private const STR_TESTED_UP_TO = 'Tested up to';
+    /** GitHub `owner/repo` the free releases live on. */
 	const REPO = 'Heretek-AI/heretek-control-core';
 
 	/** Transient caching the parsed latest-release payload (limits API hits). */
@@ -80,7 +84,7 @@ class EMCP_Tools_GitHub_Updater {
 		$latest  = $current;
 		$update  = false;
 
-		$transient = get_site_transient( 'update_plugins' );
+		$transient = get_site_transient( self::STR_UPDATE_PLUGINS );
 		if ( is_object( $transient ) && ! empty( $transient->response[ EMCP_TOOLS_BASENAME ]->new_version ) ) {
 			$candidate = (string) $transient->response[ EMCP_TOOLS_BASENAME ]->new_version;
 			if ( version_compare( $candidate, $current, '>' ) ) {
@@ -95,15 +99,6 @@ class EMCP_Tools_GitHub_Updater {
 			'update_available' => $update,
 			'update_url'       => self_admin_url( 'update-core.php' ),
 		);
-	}
-
-	/**
-	 * Whether this is an external premium build. Unlocked fork updates via GitHub.
-	 *
-	 * @return bool
-	 */
-	private function is_premium_build(): bool {
-		return false;
 	}
 
 	/**
@@ -141,13 +136,13 @@ class EMCP_Tools_GitHub_Updater {
 			'slug'          => $this->slug,
 			'plugin'        => EMCP_TOOLS_BASENAME,
 			'new_version'   => $release['version'],
-			'url'           => 'https://github.com/' . self::REPO,
+			'url'           => self::STR_HTTPS_GITHUB_COM . self::REPO,
 			'package'       => $release['package'],
 			'icons'         => $this->plugin_icons(),
 			'banners'       => array(),
 			'tested'        => $release['tested'],
 			'requires'      => $release['requires'],
-			'requires_php'  => $release['requires_php'],
+			self::STR_REQUIRES_PHP  => $release[self::STR_REQUIRES_PHP],
 			'compatibility' => new stdClass(),
 		);
 
@@ -197,11 +192,11 @@ class EMCP_Tools_GitHub_Updater {
 		$info->slug          = $this->slug;
 		$info->version       = $release['version'];
 		$info->author        = '<a href="https://github.com/Heretek-AI">Heretek AI</a>';
-		$info->homepage      = 'https://github.com/' . self::REPO;
+		$info->homepage      = self::STR_HTTPS_GITHUB_COM . self::REPO;
 		$info->download_link = $release['package'];
 		$info->trunk         = $release['package'];
 		$info->requires      = $release['requires'];
-		$info->requires_php  = $release['requires_php'];
+		$info->requires_php  = $release[self::STR_REQUIRES_PHP];
 		$info->tested        = $release['tested'];
 		$info->last_updated  = $release['published'];
 		$info->icons         = $this->plugin_icons();
@@ -273,10 +268,10 @@ class EMCP_Tools_GitHub_Updater {
 		// Also remove our now-satisfied entry from the update_plugins transient so
 		// the "update available" notice clears immediately, without waiting for the
 		// next scheduled check. (WP rebuilds the rest on the next request.)
-		$updates = get_site_transient( 'update_plugins' );
+		$updates = get_site_transient( self::STR_UPDATE_PLUGINS );
 		if ( is_object( $updates ) ) {
 			unset( $updates->response[ EMCP_TOOLS_BASENAME ] );
-			set_site_transient( 'update_plugins', $updates );
+			set_site_transient( self::STR_UPDATE_PLUGINS, $updates );
 		}
 	}
 
@@ -351,10 +346,10 @@ class EMCP_Tools_GitHub_Updater {
 			'package'      => $package,
 			'changelog'    => (string) ( $data['body'] ?? '' ),
 			'published'    => (string) ( $data['published_at'] ?? '' ),
-			'html_url'     => (string) ( $data['html_url'] ?? ( 'https://github.com/' . self::REPO . '/releases' ) ),
-			'tested'       => $this->plugin_header( 'Tested up to', '6.9' ),
+			'html_url'     => (string) ( $data['html_url'] ?? ( self::STR_HTTPS_GITHUB_COM . self::REPO . '/releases' ) ),
+			'tested'       => $this->plugin_header( self::STR_TESTED_UP_TO, '6.9' ),
 			'requires'     => $this->plugin_header( 'Requires at least', '6.9' ),
-			'requires_php' => $this->plugin_header( 'Requires PHP', '8.1' ),
+			self::STR_REQUIRES_PHP => $this->plugin_header( 'Requires PHP', '8.1' ),
 		);
 
 		set_transient( self::TRANSIENT, $release, self::CACHE_TTL );
@@ -374,7 +369,7 @@ class EMCP_Tools_GitHub_Updater {
 		}
 		$data = get_plugin_data( EMCP_TOOLS_DIR . basename( EMCP_TOOLS_BASENAME ), false, false );
 		$map  = array(
-			'Tested up to'     => 'Tested up to',
+			self::STR_TESTED_UP_TO     => self::STR_TESTED_UP_TO,
 			'Requires at least' => 'RequiresWP',
 			'Requires PHP'     => 'RequiresPHP',
 		);
@@ -494,11 +489,11 @@ class EMCP_Tools_GitHub_Updater {
 	 */
 	public static function check_now(): bool {
 		delete_transient( self::TRANSIENT );
-		$updates = get_site_transient( 'update_plugins' );
+		$updates = get_site_transient( self::STR_UPDATE_PLUGINS );
 		if ( is_object( $updates ) ) {
 			unset( $updates->response[ EMCP_TOOLS_BASENAME ] );
 			unset( $updates->no_update[ EMCP_TOOLS_BASENAME ] );
-			set_site_transient( 'update_plugins', $updates );
+			set_site_transient( self::STR_UPDATE_PLUGINS, $updates );
 		}
 		return true;
 	}

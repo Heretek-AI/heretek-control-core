@@ -30,6 +30,8 @@ defined( 'ABSPATH' ) || exit;
  */
 class EMCP_Tools_Restore_Engine {
 
+    private const STR_SEARCH_REPLACE = 'search_replace';
+    private const STR_DB_STREAM_FAILED = 'db_stream_failed';
     const LOG_OPTION = 'emcp_migrate_restore_log';
     const LOG_CAP    = 20;
 
@@ -85,7 +87,7 @@ class EMCP_Tools_Restore_Engine {
             'action'         => 'restore',
             'filename'       => $filename,
             'files_placed'   => 0,
-            'search_replace' => null,
+            self::STR_SEARCH_REPLACE => null,
             'errors'         => array(),
         );
 
@@ -133,7 +135,7 @@ class EMCP_Tools_Restore_Engine {
      * @return bool True when the DB failed integrity and the whole restore must abort.
      */
     private static function restore_database( ZipArchive $zip, string $workdir, array $manifest, array $opts, array &$stats ): bool {
-        $sr_on = ! array_key_exists( 'search_replace', $opts ) || ! empty( $opts['search_replace'] );
+        $sr_on = ! array_key_exists( self::STR_SEARCH_REPLACE, $opts ) || ! empty( $opts[self::STR_SEARCH_REPLACE] );
         // Capture the destination URL before the import replaces wp_options —
         // do not rely on the in-memory option cache surviving the restore.
         $dest_url = (string) ( $opts['new_url'] ?? home_url() );
@@ -141,20 +143,20 @@ class EMCP_Tools_Restore_Engine {
         $db_file = $workdir . '/database.sql';
         $src     = $zip->getStream( 'database.sql' );
         if ( false === $src ) {
-            $stats['errors'][] = 'db_stream_failed';
+            $stats['errors'][] = self::STR_DB_STREAM_FAILED;
             return false;
         }
         $dst = fopen( $db_file, 'w' ); // phpcs:ignore WordPress.WP.AlternativeFunctions
         if ( false === $dst ) {
             fclose( $src ); // phpcs:ignore WordPress.WP.AlternativeFunctions
-            $stats['errors'][] = 'db_stream_failed';
+            $stats['errors'][] = self::STR_DB_STREAM_FAILED;
             return false;
         }
         $copied = stream_copy_to_stream( $src, $dst );
         fclose( $src ); // phpcs:ignore WordPress.WP.AlternativeFunctions
         fclose( $dst ); // phpcs:ignore WordPress.WP.AlternativeFunctions
         if ( false === $copied ) {
-            $stats['errors'][] = 'db_stream_failed';
+            $stats['errors'][] = self::STR_DB_STREAM_FAILED;
             return false; // Extraction failed — never import a truncated dump.
         }
 
@@ -188,7 +190,7 @@ class EMCP_Tools_Restore_Engine {
                     $r = $engine::walk_table( $wpdb, $table, $old_url, $dest_url );
                     $total += (int) $r['affected'];
                 }
-                $stats['search_replace'] = array( 'old' => $old_url, 'new' => $dest_url, 'rows' => $total );
+                $stats[self::STR_SEARCH_REPLACE] = array( 'old' => $old_url, 'new' => $dest_url, 'rows' => $total );
             }
         }
         return false;

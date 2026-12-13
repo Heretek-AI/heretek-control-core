@@ -28,7 +28,21 @@ require_once __DIR__ . '/trait-admin-catalog.php';
  */
 class EMCP_Tools_Admin {
 
-	use EMCP_Tools_Admin_Cloud_Trait;
+	private const STR_EMCP_TOOLS_MODULES_REGISTRY = 'EMCP_Tools_Modules_Registry';
+    private const STR_REDIRECTS = '-redirects';
+    private const STR_STATIC_SITE = '-static-site';
+    private const STR_MARKETPLACE = '-marketplace';
+    private const STR_BRAND_KITS = 'brand-kits';
+    private const STR_CONNECTION = 'connection';
+    private const STR_EMCP_ADMIN_MENU = 'emcp-admin-menu';
+    private const STR_TOPLEVEL_PAGE = '#toplevel_page_';
+    private const STR_EMCP_TOOLS_FS = 'emcp_tools_fs';
+    private const STR_HOOK_SUFFIX = 'hook_suffix';
+    private const STR_ASSETS_ADMIN_BUILD = 'assets/admin/build/';
+    private const STR_EMCP_ADMIN_UI = 'emcp-admin-ui';
+    private const STR_EMCP_ADMIN_SHELL = 'emcp-admin-shell';
+    private const STR_EMCP_TOOLS_PRO_TEMPLATES = 'EMCP_Tools_Pro_Templates';
+    use EMCP_Tools_Admin_Cloud_Trait;
 	use EMCP_Tools_Admin_Connection_Trait;
 	use EMCP_Tools_Admin_Settings_Trait;
 	use EMCP_Tools_Admin_Tool_Groups_Trait;
@@ -115,7 +129,7 @@ class EMCP_Tools_Admin {
 	public function module_tab_visible( string $module_id ): bool {
 		// Templates and Brand Kits follow their module switch only, never the
 		// selected page builder; each page explains itself when Elementor is off.
-		if ( ! class_exists( 'EMCP_Tools_Modules_Registry' ) ) {
+		if ( ! class_exists( self::STR_EMCP_TOOLS_MODULES_REGISTRY ) ) {
 			return true;
 		}
 		$module = EMCP_Tools_Modules_Registry::instance()->get( $module_id );
@@ -132,7 +146,7 @@ class EMCP_Tools_Admin {
 	 * @param string $module_id Module id.
 	 */
 	private function module_switched_on( string $module_id ): bool {
-		if ( ! class_exists( 'EMCP_Tools_Modules_Registry' ) ) {
+		if ( ! class_exists( self::STR_EMCP_TOOLS_MODULES_REGISTRY ) ) {
 			return true;
 		}
 		$module = EMCP_Tools_Modules_Registry::instance()->get( $module_id );
@@ -193,8 +207,8 @@ class EMCP_Tools_Admin {
 				self::PAGE_SLUG . '-management' => __( 'Management access', 'emcp-tools' ),
 				self::PAGE_SLUG . '-ai-chat'    => __( 'AI Chat', 'emcp-tools' ),
 				self::PAGE_SLUG . '-context'    => __( 'Context', 'emcp-tools' ),
-				self::PAGE_SLUG . '-redirects'  => __( 'Redirects', 'emcp-tools' ),
-				self::PAGE_SLUG . '-static-site' => __( 'Static Site', 'emcp-tools' ),
+				self::PAGE_SLUG . self::STR_REDIRECTS  => __( 'Redirects', 'emcp-tools' ),
+				self::PAGE_SLUG . self::STR_STATIC_SITE => __( 'Static Site', 'emcp-tools' ),
 				self::PAGE_SLUG . '-migrate'    => __( 'Backup & Migrate', 'emcp-tools' ),
 				self::PAGE_SLUG . '-memory'     => __( 'Memory', 'emcp-tools' ),
 				self::PAGE_SLUG . '-prompts'    => __( 'Prompts', 'emcp-tools' ),
@@ -202,7 +216,7 @@ class EMCP_Tools_Admin {
 				self::PAGE_SLUG . '-brand-kits' => __( 'Brand Kits', 'emcp-tools' ),
 				self::PAGE_SLUG . '-skills'     => __( 'Skills', 'emcp-tools' ),
 				self::PAGE_SLUG . '-widgets'    => __( 'Sandbox', 'emcp-tools' ),
-				self::PAGE_SLUG . '-marketplace' => __( 'Marketplace', 'emcp-tools' ),
+				self::PAGE_SLUG . self::STR_MARKETPLACE => __( 'Marketplace', 'emcp-tools' ),
 				self::PAGE_SLUG . '-mcp-log'    => __( 'MCP Log', 'emcp-tools' ),
 				self::PAGE_SLUG . '-history'    => __( 'History', 'emcp-tools' ),
 				self::PAGE_SLUG . '-changelog'  => __( 'Changelog', 'emcp-tools' ),
@@ -212,18 +226,18 @@ class EMCP_Tools_Admin {
 			}
 			// Marketplace is a Cloud feature — drop the tab when the Cloud module is off.
 			if ( ! ( class_exists( 'EMCP_Tools_Cloud_Module' ) && EMCP_Tools_Cloud_Module::is_enabled() ) ) {
-				unset( $this->submenus[ self::PAGE_SLUG . '-marketplace' ] );
+				unset( $this->submenus[ self::PAGE_SLUG . self::STR_MARKETPLACE ] );
 			}
 			if ( ! $this->memory_tab_visible() ) {
 				unset( $this->submenus[ self::PAGE_SLUG . '-memory' ] );
 			}
 			// Redirects tab is gated by the Redirect Manager module.
 			if ( ! $this->module_tab_visible( 'redirects' ) ) {
-				unset( $this->submenus[ self::PAGE_SLUG . '-redirects' ] );
+				unset( $this->submenus[ self::PAGE_SLUG . self::STR_REDIRECTS ] );
 			}
 			// Static Site tab is gated by its module (free; needs the Cloud module).
 			if ( ! $this->module_tab_visible( 'static-site' ) ) {
-				unset( $this->submenus[ self::PAGE_SLUG . '-static-site' ] );
+				unset( $this->submenus[ self::PAGE_SLUG . self::STR_STATIC_SITE ] );
 			}
 			// Backup & Migrate tab is gated by the Migrate (Pro) module.
 			if ( ! $this->module_tab_visible( 'migrate' ) ) {
@@ -235,7 +249,7 @@ class EMCP_Tools_Admin {
 			// Module-backed tabs: drop each when its module is off/unavailable.
 			// Templates stays in the menu whenever its module is switched on, so
 			// free and unlicensed builds reach the locked screen (spec 8.25).
-			foreach ( array( 'prompts', 'templates', 'brand-kits' ) as $emcp_mod_id ) {
+			foreach ( array( 'prompts', 'templates', self::STR_BRAND_KITS ) as $emcp_mod_id ) {
 				$emcp_visible = 'templates' === $emcp_mod_id
 					? $this->module_switched_on( 'templates' )
 					: $this->module_tab_visible( $emcp_mod_id );
@@ -263,16 +277,16 @@ class EMCP_Tools_Admin {
 				return 'tools';
 			case self::PAGE_SLUG . '-history':
 				return 'history';
-			case self::PAGE_SLUG . '-redirects':
+			case self::PAGE_SLUG . self::STR_REDIRECTS:
 				return 'redirects';
-			case self::PAGE_SLUG . '-static-site':
+			case self::PAGE_SLUG . self::STR_STATIC_SITE:
 				return 'static-site';
 			case self::PAGE_SLUG . '-migrate':
 				return 'migrate';
 			case self::PAGE_SLUG . '-modules':
 				return 'modules';
 			case self::PAGE_SLUG . '-connection':
-				return 'connection';
+				return self::STR_CONNECTION;
 			case self::PAGE_SLUG . '-management':
 				return 'management';
 			case self::PAGE_SLUG . '-ai-chat':
@@ -286,12 +300,12 @@ class EMCP_Tools_Admin {
 			case self::PAGE_SLUG . '-templates':
 				return 'templates';
 			case self::PAGE_SLUG . '-brand-kits':
-				return 'brand-kits';
+				return self::STR_BRAND_KITS;
 			case self::PAGE_SLUG . '-skills':
 				return 'skills';
 			case self::PAGE_SLUG . '-widgets':
 				return 'widgets';
-			case self::PAGE_SLUG . '-marketplace':
+			case self::PAGE_SLUG . self::STR_MARKETPLACE:
 				return 'marketplace';
 			case self::PAGE_SLUG . '-mcp-log':
 				return 'mcp-log';
@@ -507,20 +521,20 @@ class EMCP_Tools_Admin {
 	 * @since 1.7.2
 	 */
 	public function print_menu_icon_style(): void {
-		wp_register_style( 'emcp-admin-menu', false, array(), EMCP_TOOLS_VERSION );
-		wp_enqueue_style( 'emcp-admin-menu' );
-		wp_add_inline_style( 'emcp-admin-menu', ''
-			. '#toplevel_page_' . esc_attr( self::PAGE_SLUG ) . ' .wp-menu-image img{'
+		wp_register_style( self::STR_EMCP_ADMIN_MENU, false, array(), EMCP_TOOLS_VERSION );
+		wp_enqueue_style( self::STR_EMCP_ADMIN_MENU );
+		wp_add_inline_style( self::STR_EMCP_ADMIN_MENU, ''
+			. self::STR_TOPLEVEL_PAGE . esc_attr( self::PAGE_SLUG ) . ' .wp-menu-image img{'
 			. 'width:20px;height:20px;padding:7px 0 0;object-fit:contain;opacity:.95;'
 			. '}'
-			. '#toplevel_page_' . esc_attr( self::PAGE_SLUG ) . ':hover .wp-menu-image img,'
-			. '#toplevel_page_' . esc_attr( self::PAGE_SLUG ) . '.current .wp-menu-image img,'
-			. '#toplevel_page_' . esc_attr( self::PAGE_SLUG ) . '.wp-has-current-submenu .wp-menu-image img{'
+			. self::STR_TOPLEVEL_PAGE . esc_attr( self::PAGE_SLUG ) . ':hover .wp-menu-image img,'
+			. self::STR_TOPLEVEL_PAGE . esc_attr( self::PAGE_SLUG ) . '.current .wp-menu-image img,'
+			. self::STR_TOPLEVEL_PAGE . esc_attr( self::PAGE_SLUG ) . '.wp-has-current-submenu .wp-menu-image img{'
 			. 'opacity:1;'
 			. '}'
 			// The frame's own sidebar replaces the submenu (spec 5.1). The pages
 			// stay registered so every URL and deep link keeps working.
-			. '#toplevel_page_' . esc_attr( self::PAGE_SLUG ) . ' .wp-submenu{'
+			. self::STR_TOPLEVEL_PAGE . esc_attr( self::PAGE_SLUG ) . ' .wp-submenu{'
 			. 'display:none !important;'
 			. '}'
 		);
@@ -549,7 +563,7 @@ class EMCP_Tools_Admin {
 	 * @return string[] Optional 'account' and 'upgrade' URLs.
 	 */
 	private function nav_links(): array {
-		if ( ! function_exists( 'emcp_tools_fs' ) ) {
+		if ( ! function_exists( self::STR_EMCP_TOOLS_FS ) ) {
 			return array();
 		}
 		$fs    = emcp_tools_fs();
@@ -582,7 +596,7 @@ class EMCP_Tools_Admin {
 		);
 		// Cached reads only: the frame must never make a remote call (spec 5.1).
 		foreach ( $this->get_dashboard_stats( true ) as $stat ) {
-			if ( isset( $stat['key'], $stat['value'] ) && in_array( $stat['key'], array( 'prompts', 'templates', 'brand-kits' ), true ) ) {
+			if ( isset( $stat['key'], $stat['value'] ) && in_array( $stat['key'], array( 'prompts', 'templates', self::STR_BRAND_KITS ), true ) ) {
 				$counts[ $stat['key'] ] = (int) $stat['value'];
 			}
 		}
@@ -611,7 +625,7 @@ class EMCP_Tools_Admin {
 	 * @param bool $show Whether WordPress would show the tab.
 	 */
 	public function screen_options_show_screen( $show ): bool {
-		return $this->is_frame_hook( (string) ( $GLOBALS['hook_suffix'] ?? '' ) ) ? false : (bool) $show;
+		return $this->is_frame_hook( (string) ( $GLOBALS[self::STR_HOOK_SUFFIX] ?? '' ) ) ? false : (bool) $show;
 	}
 
 	/**
@@ -623,7 +637,7 @@ class EMCP_Tools_Admin {
 	 * @param object $screen WP_Screen.
 	 */
 	public function hide_help_tabs( $screen ): void {
-		if ( is_object( $screen ) && method_exists( $screen, 'remove_help_tabs' ) && $this->is_frame_hook( (string) ( $GLOBALS['hook_suffix'] ?? '' ) ) ) {
+		if ( is_object( $screen ) && method_exists( $screen, 'remove_help_tabs' ) && $this->is_frame_hook( (string) ( $GLOBALS[self::STR_HOOK_SUFFIX] ?? '' ) ) ) {
 			$screen->remove_help_tabs();
 		}
 	}
@@ -637,7 +651,7 @@ class EMCP_Tools_Admin {
 	 */
 	public function admin_body_class( $classes ): string {
 		$classes = (string) $classes;
-		$hook    = (string) ( $GLOBALS['hook_suffix'] ?? '' );
+		$hook    = (string) ( $GLOBALS[self::STR_HOOK_SUFFIX] ?? '' );
 		if ( ! $this->is_frame_hook( $hook ) ) {
 			return $classes;
 		}
@@ -698,15 +712,15 @@ class EMCP_Tools_Admin {
 				),
 				array(
 					'label' => __( 'OAuth sign-in', 'emcp-tools' ),
-					'url'   => EMCP_Tools_Admin_Nav::url( 'connection' ),
+					'url'   => EMCP_Tools_Admin_Nav::url( self::STR_CONNECTION ),
 				),
 				array(
 					'label' => __( 'Server URL override', 'emcp-tools' ),
-					'url'   => EMCP_Tools_Admin_Nav::url( 'connection' ),
+					'url'   => EMCP_Tools_Admin_Nav::url( self::STR_CONNECTION ),
 				),
 				array(
 					'label' => __( 'Application passwords', 'emcp-tools' ),
-					'url'   => EMCP_Tools_Admin_Nav::url( 'connection' ),
+					'url'   => EMCP_Tools_Admin_Nav::url( self::STR_CONNECTION ),
 				),
 				array(
 					'label' => __( 'Page builder', 'emcp-tools' ),
@@ -728,8 +742,8 @@ class EMCP_Tools_Admin {
 		return array(
 			'version' => EMCP_TOOLS_VERSION,
 			'tier'    => array(
-				'premium'  => function_exists( 'emcp_tools_fs' ) && emcp_tools_fs()->is_premium(),
-				'licensed' => function_exists( 'emcp_tools_fs' ) && emcp_tools_fs()->can_use_premium_code(),
+				'premium'  => function_exists( self::STR_EMCP_TOOLS_FS ) && emcp_tools_fs()->is_premium(),
+				'licensed' => function_exists( self::STR_EMCP_TOOLS_FS ) && emcp_tools_fs()->can_use_premium_code(),
 			),
 			'user'    => EMCP_Tools_Admin_Frame::user_summary( $user ),
 			'site'    => array(
@@ -753,8 +767,8 @@ class EMCP_Tools_Admin {
 	 * @since 3.18.0
 	 */
 	private function enqueue_frame_bundles(): void {
-		$build = EMCP_TOOLS_DIR . 'assets/admin/build/';
-		foreach ( array( 'ui' => 'emcp-admin-ui', 'shell' => 'emcp-admin-shell' ) as $file => $handle ) {
+		$build = EMCP_TOOLS_DIR . self::STR_ASSETS_ADMIN_BUILD;
+		foreach ( array( 'ui' => self::STR_EMCP_ADMIN_UI, 'shell' => self::STR_EMCP_ADMIN_SHELL ) as $file => $handle ) {
 			$asset_file = $build . $file . '.asset.php';
 			if ( ! is_readable( $asset_file ) ) {
 				continue;
@@ -763,16 +777,16 @@ class EMCP_Tools_Admin {
 			$version = (string) ( $asset['version'] ?? EMCP_TOOLS_VERSION );
 			$deps    = (array) ( $asset['dependencies'] ?? array() );
 			if ( 'shell' === $file ) {
-				$deps = array_values( array_unique( array_merge( $deps, array( 'emcp-admin-ui' ) ) ) );
+				$deps = array_values( array_unique( array_merge( $deps, array( self::STR_EMCP_ADMIN_UI ) ) ) );
 			}
-			wp_register_script( $handle, EMCP_TOOLS_URL . 'assets/admin/build/' . $file . '.js', $deps, $version, true );
+			wp_register_script( $handle, EMCP_TOOLS_URL . self::STR_ASSETS_ADMIN_BUILD . $file . '.js', $deps, $version, true );
 			wp_set_script_translations( $handle, 'emcp-tools', EMCP_TOOLS_DIR . 'languages' );
 			if ( file_exists( $build . $file . '.css' ) ) {
-				wp_enqueue_style( $handle, EMCP_TOOLS_URL . 'assets/admin/build/' . $file . '.css', 'shell' === $file ? array( 'emcp-admin-ui' ) : array(), $version );
+				wp_enqueue_style( $handle, EMCP_TOOLS_URL . self::STR_ASSETS_ADMIN_BUILD . $file . '.css', 'shell' === $file ? array( self::STR_EMCP_ADMIN_UI ) : array(), $version );
 			}
 		}
-		wp_add_inline_script( 'emcp-admin-shell', 'window.emcpShell = ' . wp_json_encode( $this->shell_data(), JSON_HEX_TAG | JSON_HEX_AMP ) . ';', 'before' );
-		wp_enqueue_script( 'emcp-admin-shell' );
+		wp_add_inline_script( self::STR_EMCP_ADMIN_SHELL, 'window.emcpShell = ' . wp_json_encode( $this->shell_data(), JSON_HEX_TAG | JSON_HEX_AMP ) . ';', 'before' );
+		wp_enqueue_script( self::STR_EMCP_ADMIN_SHELL );
 	}
 
 	/**
@@ -815,7 +829,7 @@ class EMCP_Tools_Admin {
 		}
 
 		if ( file_exists( EMCP_TOOLS_DIR . 'assets/css/heretek-theme.css' ) ) {
-			$theme_deps = array( 'emcp-admin-shell' );
+			$theme_deps = array( self::STR_EMCP_ADMIN_SHELL );
 			if ( null !== $screen ) {
 				$screen_handle = 'emcp-admin-screen-' . $screen;
 				if ( wp_style_is( $screen_handle, 'registered' ) || wp_style_is( $screen_handle, 'enqueued' ) ) {
@@ -866,7 +880,7 @@ class EMCP_Tools_Admin {
 			array( 'key' => 'pro', 'value' => count( $pro_tools ), 'label' => __( 'EMCP Pro Tools', 'emcp-tools' ) ),
 		);
 
-		if ( class_exists( 'EMCP_Tools_Modules_Registry' ) ) {
+		if ( class_exists( self::STR_EMCP_TOOLS_MODULES_REGISTRY ) ) {
 			$active_modules = 0;
 			foreach ( EMCP_Tools_Modules_Registry::instance()->active() as $module ) {
 				if ( $module->is_available() ) {
@@ -894,7 +908,7 @@ class EMCP_Tools_Admin {
 
 		// Brand kits: Pro shows the cached remote library count; everyone else
 		// shows the bundled free-kit count (applying is a free feature).
-		if ( $this->module_tab_visible( 'brand-kits' ) ) {
+		if ( $this->module_tab_visible( self::STR_BRAND_KITS ) ) {
 			$brand_kit_count = 0;
 			$show_brand_kits = false;
 			if ( class_exists( 'EMCP_Tools_Pro_Brand_Kits' ) && EMCP_Tools_Pro_Brand_Kits::user_has_access() ) {
@@ -905,19 +919,25 @@ class EMCP_Tools_Admin {
 				$show_brand_kits = $brand_kit_count > 0;
 			}
 			if ( $show_brand_kits ) {
-				$stats[] = array( 'key' => 'brand-kits', 'value' => (int) $brand_kit_count, 'label' => __( 'Brand Kits', 'emcp-tools' ) );
+				$stats[] = array( 'key' => self::STR_BRAND_KITS, 'value' => (int) $brand_kit_count, 'label' => __( 'Brand Kits', 'emcp-tools' ) );
 			}
 		}
 
 		// Templates: Pro shows the templates-library total (sum across
 		// categories). Hidden for free users and when the bundle can't be fetched.
-		if ( $this->module_tab_visible( 'templates' ) && class_exists( 'EMCP_Tools_Pro_Templates' ) && EMCP_Tools_Pro_Templates::user_has_access() ) {
+		if ( $this->module_tab_visible( 'templates' ) && class_exists( self::STR_EMCP_TOOLS_PRO_TEMPLATES ) && EMCP_Tools_Pro_Templates::user_has_access() ) {
 			$template_count  = 0;
-			$emcp_tpl_bundle = $cached_only
-				? ( method_exists( 'EMCP_Tools_Pro_Templates', 'cached_bundle' )
-					? EMCP_Tools_Pro_Templates::cached_bundle()
-					: ( method_exists( 'EMCP_Tools_Pro_Templates', 'get_bundle' ) ? EMCP_Tools_Pro_Templates::get_bundle() : null ) )
-				: EMCP_Tools_Pro_Templates::get_bundle();
+			if ($cached_only) {
+                if (method_exists( self::STR_EMCP_TOOLS_PRO_TEMPLATES, 'cached_bundle' )) {
+                    $emcp_tpl_bundle = EMCP_Tools_Pro_Templates::cached_bundle();
+                } elseif (method_exists( self::STR_EMCP_TOOLS_PRO_TEMPLATES, 'get_bundle' )) {
+                    $emcp_tpl_bundle = EMCP_Tools_Pro_Templates::get_bundle();
+                } else {
+                    $emcp_tpl_bundle = null;
+                }
+            } else {
+                $emcp_tpl_bundle = EMCP_Tools_Pro_Templates::get_bundle();
+            }
 			if ( ! is_wp_error( $emcp_tpl_bundle ) && is_array( $emcp_tpl_bundle ) && ! empty( $emcp_tpl_bundle['categories'] ) ) {
 				foreach ( $emcp_tpl_bundle['categories'] as $emcp_tpl_cat ) {
 					$template_count += is_array( $emcp_tpl_cat['templates'] ?? null ) ? count( $emcp_tpl_cat['templates'] ) : 0;
@@ -1032,7 +1052,7 @@ class EMCP_Tools_Admin {
 		// "Requires EMCP Pro" note — and ensure it carries the `pro` badge. On a
 		// licensed build the category's own availability (e.g. WooCommerce active)
 		// is left untouched, and the abilities themselves stay license-gated.
-		$emcp_is_pro = function_exists( 'emcp_tools_fs' ) && emcp_tools_fs()->can_use_premium_code();
+		$emcp_is_pro = function_exists( self::STR_EMCP_TOOLS_FS ) && emcp_tools_fs()->can_use_premium_code();
 		foreach ( $catalog as &$emcp_pro_cat ) {
 			if ( empty( $emcp_pro_cat['pro'] ) || empty( $emcp_pro_cat['tools'] ) ) {
 				continue;

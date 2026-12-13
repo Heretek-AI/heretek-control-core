@@ -12,7 +12,13 @@ require_once dirname( __FILE__ ) . '/class-rankmath-redirects.php';
 
 class EMCP_Tools_RankMath_Integration extends EMCP_Tools_SEO_Integration {
 
-	use EMCP_Tools_RankMath_Redirects_Trait;
+	private const STR_MISSING_ID = 'missing_id';
+    private const STR_POST_ID_REQUIRED = 'post_id required';
+    private const STR_RANK_MATH_TITLE = 'rank_math_title';
+    private const STR_DESCRIPTION = 'description';
+    private const STR_RANK_MATH_DESCRIPTION = 'rank_math_description';
+    private const STR_FOCUS_KEYWORD = 'focus_keyword';
+    use EMCP_Tools_RankMath_Redirects_Trait;
 
 	public function id(): string { return 'rankmath'; }
 	public function label(): string { return 'Rank Math'; }
@@ -40,12 +46,12 @@ class EMCP_Tools_RankMath_Integration extends EMCP_Tools_SEO_Integration {
 
 	public function op_get_post_seo( array $args ) {
 		$id = (int) ( $args['post_id'] ?? 0 );
-		if ( ! $id ) { return new WP_Error( 'missing_id', 'post_id required' ); }
+		if ( ! $id ) { return new WP_Error( self::STR_MISSING_ID, self::STR_POST_ID_REQUIRED ); }
 		return array(
 			'post_id'       => $id,
-			'title'         => (string) get_post_meta( $id, 'rank_math_title', true ),
-			'description'   => (string) get_post_meta( $id, 'rank_math_description', true ),
-			'focus_keyword' => (string) get_post_meta( $id, 'rank_math_focus_keyword', true ),
+			'title'         => (string) get_post_meta( $id, self::STR_RANK_MATH_TITLE, true ),
+			self::STR_DESCRIPTION   => (string) get_post_meta( $id, self::STR_RANK_MATH_DESCRIPTION, true ),
+			self::STR_FOCUS_KEYWORD => (string) get_post_meta( $id, 'rank_math_focus_keyword', true ),
 			'canonical'     => (string) get_post_meta( $id, 'rank_math_canonical_url', true ),
 			'robots'        => (array) get_post_meta( $id, 'rank_math_robots', true ),
 		);
@@ -53,35 +59,35 @@ class EMCP_Tools_RankMath_Integration extends EMCP_Tools_SEO_Integration {
 
 	public function op_update_post_seo( array $args ) {
 		$id = (int) ( $args['post_id'] ?? 0 );
-		if ( ! $id ) { return new WP_Error( 'missing_id', 'post_id required' ); }
-		if ( isset( $args['title'] ) ) { update_post_meta( $id, 'rank_math_title', sanitize_text_field( $args['title'] ) ); }
-		if ( isset( $args['description'] ) ) { update_post_meta( $id, 'rank_math_description', sanitize_textarea_field( $args['description'] ) ); }
-		if ( isset( $args['focus_keyword'] ) ) { update_post_meta( $id, 'rank_math_focus_keyword', sanitize_text_field( $args['focus_keyword'] ) ); }
+		if ( ! $id ) { return new WP_Error( self::STR_MISSING_ID, self::STR_POST_ID_REQUIRED ); }
+		if ( isset( $args['title'] ) ) { update_post_meta( $id, self::STR_RANK_MATH_TITLE, sanitize_text_field( $args['title'] ) ); }
+		if ( isset( $args[self::STR_DESCRIPTION] ) ) { update_post_meta( $id, self::STR_RANK_MATH_DESCRIPTION, sanitize_textarea_field( $args[self::STR_DESCRIPTION] ) ); }
+		if ( isset( $args[self::STR_FOCUS_KEYWORD] ) ) { update_post_meta( $id, 'rank_math_focus_keyword', sanitize_text_field( $args[self::STR_FOCUS_KEYWORD] ) ); }
 		if ( isset( $args['canonical'] ) ) { update_post_meta( $id, 'rank_math_canonical_url', esc_url_raw( $args['canonical'] ) ); }
 		return array( 'success' => true, 'post_id' => $id );
 	}
 
 	public function op_get_term_seo( array $args ) {
 		$id = (int) ( $args['term_id'] ?? 0 );
-		if ( ! $id ) { return new WP_Error( 'missing_id', 'term_id required' ); }
+		if ( ! $id ) { return new WP_Error( self::STR_MISSING_ID, 'term_id required' ); }
 		return array(
 			'term_id'     => $id,
-			'title'       => (string) get_term_meta( $id, 'rank_math_title', true ),
-			'description' => (string) get_term_meta( $id, 'rank_math_description', true ),
+			'title'       => (string) get_term_meta( $id, self::STR_RANK_MATH_TITLE, true ),
+			self::STR_DESCRIPTION => (string) get_term_meta( $id, self::STR_RANK_MATH_DESCRIPTION, true ),
 		);
 	}
 
 	public function op_update_term_seo( array $args ) {
 		$id = (int) ( $args['term_id'] ?? 0 );
-		if ( ! $id ) { return new WP_Error( 'missing_id', 'term_id required' ); }
-		if ( isset( $args['title'] ) ) { update_term_meta( $id, 'rank_math_title', sanitize_text_field( $args['title'] ) ); }
-		if ( isset( $args['description'] ) ) { update_term_meta( $id, 'rank_math_description', sanitize_textarea_field( $args['description'] ) ); }
+		if ( ! $id ) { return new WP_Error( self::STR_MISSING_ID, 'term_id required' ); }
+		if ( isset( $args['title'] ) ) { update_term_meta( $id, self::STR_RANK_MATH_TITLE, sanitize_text_field( $args['title'] ) ); }
+		if ( isset( $args[self::STR_DESCRIPTION] ) ) { update_term_meta( $id, self::STR_RANK_MATH_DESCRIPTION, sanitize_textarea_field( $args[self::STR_DESCRIPTION] ) ); }
 		return array( 'success' => true, 'term_id' => $id );
 	}
 
 	public function op_get_schema( array $args ) {
 		$id = (int) ( $args['post_id'] ?? 0 );
-		if ( ! $id ) { return new WP_Error( 'missing_id', 'post_id required' ); }
+		if ( ! $id ) { return new WP_Error( self::STR_MISSING_ID, self::STR_POST_ID_REQUIRED ); }
 		$all     = get_post_meta( $id );
 		$schemas = array();
 		if ( is_array( $all ) ) {

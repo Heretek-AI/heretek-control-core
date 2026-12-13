@@ -27,7 +27,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Global_Classes_Abilities {
 
-	/**
+	private const STR_PROPERTIES = 'properties';
+    private const STR_BREAKPOINT = 'breakpoint';
+    /**
 	 * Elementor's global-classes repository class.
 	 */
 	const REPOSITORY = '\\Elementor\\Modules\\GlobalClasses\\Global_Classes_Repository';
@@ -68,7 +70,7 @@ class EMCP_Tools_Global_Classes_Abilities {
 				'permission_callback' => array( $this, 'check_read_permission' ),
 				'input_schema'        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'class_ids' => array(
 							'type'        => 'array',
 							'items'       => array( 'type' => 'string' ),
@@ -78,13 +80,13 @@ class EMCP_Tools_Global_Classes_Abilities {
 				),
 				'output_schema'       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'count'   => array( 'type' => 'integer' ),
 						'classes' => array(
 							'type'  => 'array',
 							'items' => array(
 								'type'       => 'object',
-								'properties' => array(
+								self::STR_PROPERTIES => array(
 									'id'    => array( 'type' => 'string' ),
 									'label' => array( 'type' => 'string' ),
 									'css'   => array( 'type' => 'object' ),
@@ -199,7 +201,7 @@ class EMCP_Tools_Global_Classes_Abilities {
 		foreach ( $variants as $variant ) {
 			$variant = (array) $variant;
 			$meta    = (array) ( $variant['meta'] ?? array() );
-			$bp      = isset( $meta['breakpoint'] ) && '' !== $meta['breakpoint'] ? (string) $meta['breakpoint'] : 'desktop';
+			$bp      = isset( $meta[self::STR_BREAKPOINT] ) && '' !== $meta[self::STR_BREAKPOINT] ? (string) $meta[self::STR_BREAKPOINT] : 'desktop';
 			$state   = isset( $meta['state'] ) && '' !== $meta['state'] && null !== $meta['state'] ? (string) $meta['state'] : '';
 			$key     = '' !== $state ? $bp . ':' . $state : $bp;
 

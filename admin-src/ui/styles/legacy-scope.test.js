@@ -7,7 +7,7 @@ import path from 'path';
 
 const css = fs
 	.readFileSync( path.join( __dirname, 'base.css' ), 'utf8' )
-	.replace( /\/\*[\s\S]*?\*\//g, '' );
+	.replaceAll( /\/\*[\s\S]*?\*\//g, '' );
 
 it( 'excludes .emcp-legacy from every universal or focus rule', () => {
 	const selectors = css

@@ -25,7 +25,9 @@ require_once __DIR__ . '/class-bricks-template-assets.php';
 
 class EMCP_Tools_Bricks_Template_History {
 
-	const TYPE = 'bricks-template';
+	private const STR_BRICKS_PAGE_CONTENT_2 = '_bricks_page_content_2';
+    private const STR_GET_POST_META = 'get_post_meta';
+    const TYPE = 'bricks-template';
 
 	/** Option holding the added-items registry. */
 	const ADDED_OPTION = 'emcp_tools_bricks_template_added';
@@ -156,7 +158,7 @@ class EMCP_Tools_Bricks_Template_History {
 					'post_title'            => (string) ( $post->post_title ?? '' ),
 					'post_name'             => (string) ( $post->post_name ?? '' ),
 					'post_parent'           => (int) ( $post->post_parent ?? 0 ),
-					'_bricks_page_content_2' => function_exists( 'get_post_meta' ) ? wp_json_encode( get_post_meta( $post_id, '_bricks_page_content_2', true ) ) : '',
+					self::STR_BRICKS_PAGE_CONTENT_2 => function_exists( self::STR_GET_POST_META ) ? wp_json_encode( get_post_meta( $post_id, self::STR_BRICKS_PAGE_CONTENT_2, true ) ) : '',
 				);
 				foreach ( $now as $key => $value ) {
 					if ( array_key_exists( $key, $before ) && (string) $before[ $key ] !== (string) $value ) {
@@ -369,7 +371,7 @@ class EMCP_Tools_Bricks_Template_History {
 
 	/** Whether an image is still used by a post other than one. */
 	public static function image_still_used( int $att_id, int $excluding_post_id ): bool {
-		if ( ! function_exists( 'get_post_meta' ) ) {
+		if ( ! function_exists( self::STR_GET_POST_META ) ) {
 			return false;
 		}
 		$used_by = get_post_meta( $att_id, '_emcp_template_used_by', false );
@@ -420,8 +422,8 @@ class EMCP_Tools_Bricks_Template_History {
 	/** Read Bricks element nodes from native meta, falling back to post_content. */
 	private static function post_bricks_nodes( $post ): array {
 		$id = isset( $post->ID ) ? (int) $post->ID : 0;
-		if ( $id > 0 && function_exists( 'get_post_meta' ) ) {
-			$native = get_post_meta( $id, '_bricks_page_content_2', true );
+		if ( $id > 0 && function_exists( self::STR_GET_POST_META ) ) {
+			$native = get_post_meta( $id, self::STR_BRICKS_PAGE_CONTENT_2, true );
 			if ( is_array( $native ) && ! empty( $native ) ) {
 				return $native;
 			}
@@ -444,8 +446,8 @@ class EMCP_Tools_Bricks_Template_History {
 	private static function post_bricks_haystack( $post ): string {
 		$parts = array( isset( $post->post_content ) ? (string) $post->post_content : '' );
 		$id    = isset( $post->ID ) ? (int) $post->ID : 0;
-		if ( $id > 0 && function_exists( 'get_post_meta' ) ) {
-			$native = get_post_meta( $id, '_bricks_page_content_2', true );
+		if ( $id > 0 && function_exists( self::STR_GET_POST_META ) ) {
+			$native = get_post_meta( $id, self::STR_BRICKS_PAGE_CONTENT_2, true );
 			if ( ! empty( $native ) ) {
 				$parts[] = is_string( $native ) ? $native : (string) wp_json_encode( $native );
 			}

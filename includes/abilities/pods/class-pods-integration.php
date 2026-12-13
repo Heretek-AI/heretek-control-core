@@ -4,7 +4,9 @@ defined( 'ABSPATH' ) || exit;
 
 final class EMCP_Tools_Pods_Integration {
 
-	public static function operations(): array {
+	private const STR_PROPERTIES = 'properties';
+    private const STR_ADDITIONALPROPERTIES = 'additionalProperties';
+    public static function operations(): array {
 		return array(
 			'status' => array( 'read', '', array(), array() ),
 			'list-pods' => array( 'read', '', array( 'page', 'per_page' ), array() ),
@@ -28,15 +30,15 @@ final class EMCP_Tools_Pods_Integration {
 			'version' => array( 'type' => 'string', 'pattern' => '^[a-f0-9]{64}$' ),
 			'label' => array( 'type' => 'string', 'minLength' => 1, 'maxLength' => 100 ),
 			'title' => array( 'type' => 'string', 'minLength' => 1, 'maxLength' => 200 ),
-			'fields' => array( 'type' => 'array', 'minItems' => 1, 'maxItems' => 20, 'items' => array( 'type' => 'object', 'properties' => array(
+			'fields' => array( 'type' => 'array', 'minItems' => 1, 'maxItems' => 20, 'items' => array( 'type' => 'object', self::STR_PROPERTIES => array(
 				'name' => array( 'type' => 'string', 'pattern' => '^[a-z][a-z0-9_]{1,39}$' ),
 				'label' => array( 'type' => 'string', 'minLength' => 1, 'maxLength' => 100 ),
 				'type' => array( 'type' => 'string', 'enum' => EMCP_Tools_Pods_Api::TYPES ),
-			), 'required' => array( 'name', 'label', 'type' ), 'additionalProperties' => false ) ),
-			'values' => array( 'type' => 'array', 'minItems' => 1, 'maxItems' => 20, 'items' => array( 'type' => 'object', 'properties' => array(
+			), 'required' => array( 'name', 'label', 'type' ), self::STR_ADDITIONALPROPERTIES => false ) ),
+			'values' => array( 'type' => 'array', 'minItems' => 1, 'maxItems' => 20, 'items' => array( 'type' => 'object', self::STR_PROPERTIES => array(
 				'name' => array( 'type' => 'string', 'pattern' => '^[a-z][a-z0-9_]{1,39}$' ),
 				'value' => array( 'type' => array( 'string', 'integer', 'boolean' ) ),
-			), 'required' => array( 'name', 'value' ), 'additionalProperties' => false ) ),
+			), 'required' => array( 'name', 'value' ), self::STR_ADDITIONALPROPERTIES => false ) ),
 			'confirm' => array( 'type' => 'boolean' ),
 			'dry_run' => array( 'type' => 'boolean' ),
 		);
@@ -47,7 +49,7 @@ final class EMCP_Tools_Pods_Integration {
 		$fields = $op[2];
 		$required = $op[3];
 		if ( 'write' === $op[0] ) { $fields = array_merge( $fields, array( 'confirm', 'dry_run' ) ); $required[] = 'confirm'; }
-		return array( 'type' => 'object', 'properties' => array_intersect_key( self::fields(), array_flip( $fields ) ), 'required' => $required, 'additionalProperties' => false );
+		return array( 'type' => 'object', self::STR_PROPERTIES => array_intersect_key( self::fields(), array_flip( $fields ) ), 'required' => $required, self::STR_ADDITIONALPROPERTIES => false );
 	}
 
 	public function get_ability_names(): array {
@@ -64,10 +66,10 @@ final class EMCP_Tools_Pods_Integration {
 				'category' => 'emcp-tools',
 				'permission_callback' => array( $this, 'permission' ),
 				'execute_callback' => array( $this, 'run_' . $mode ),
-				'input_schema' => array( 'type' => 'object', 'properties' => array(
+				'input_schema' => array( 'type' => 'object', self::STR_PROPERTIES => array(
 					'operation' => array( 'type' => 'string' ),
-					'arguments' => array( 'type' => 'object', 'properties' => self::fields(), 'additionalProperties' => false ),
-				), 'additionalProperties' => false ),
+					'arguments' => array( 'type' => 'object', self::STR_PROPERTIES => self::fields(), self::STR_ADDITIONALPROPERTIES => false ),
+				), self::STR_ADDITIONALPROPERTIES => false ),
 				'meta' => array( 'show_in_rest' => true, 'annotations' => array( 'readonly' => 'read' === $mode, 'destructive' => 'write' === $mode, 'idempotent' => 'read' === $mode ) ),
 			) );
 		}

@@ -17,18 +17,22 @@ require_once __DIR__ . '/class-sitekit-api.php';
 
 class EMCP_Tools_Sitekit_Integration {
 
-	public function get_ability_names(): array {
-		return array( 'emcp-tools/sitekit-read' );
+	private const STR_EMCP_TOOLS_SITEKIT_READ = 'emcp-tools/sitekit-read';
+    private const STR_LIST_MODULES = 'list-modules';
+    private const STR_GET_MODULE = 'get-module';
+    private const STR_DESCRIPTION = 'description';
+    public function get_ability_names(): array {
+		return array( self::STR_EMCP_TOOLS_SITEKIT_READ );
 	}
 
 	public function register(): void {
-		$ops = array( 'status', 'list-modules', 'get-module' );
+		$ops = array( 'status', self::STR_LIST_MODULES, self::STR_GET_MODULE );
 
 		emcp_tools_register_ability(
-			'emcp-tools/sitekit-read',
+			self::STR_EMCP_TOOLS_SITEKIT_READ,
 			array(
 				'label'               => __( 'Site Kit Read', 'emcp-tools' ),
-				'description'         => sprintf(
+				self::STR_DESCRIPTION         => sprintf(
 					/* translators: %s: comma-separated operation names */
 					__( 'Read Site Kit authentication, setup and module state locally, without Google requests. Pass operation and arguments, or omit operation for the catalog. Operations: %s.', 'emcp-tools' ),
 					implode( ', ', $ops )
@@ -40,11 +44,11 @@ class EMCP_Tools_Sitekit_Integration {
 						'operation' => array(
 							'type'        => 'string',
 							'enum'        => $ops,
-							'description' => __( 'The read operation to run.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'The read operation to run.', 'emcp-tools' ),
 						),
 						'arguments' => array(
 							'type'        => 'object',
-							'description' => __( 'Arguments passed to the chosen operation.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Arguments passed to the chosen operation.', 'emcp-tools' ),
 						),
 					),
 				),
@@ -70,12 +74,12 @@ class EMCP_Tools_Sitekit_Integration {
 
 		if ( '' === $op ) {
 			return array(
-				'tool'        => 'emcp-tools/sitekit-read',
-				'description' => 'sitekit (local only)',
+				'tool'        => self::STR_EMCP_TOOLS_SITEKIT_READ,
+				self::STR_DESCRIPTION => 'sitekit (local only)',
 				'operations'  => array(
-					'status'       => array( 'mode' => 'read', 'description' => 'Setup, version and support state, locally.' ),
-					'list-modules' => array( 'mode' => 'read', 'description' => 'Module slugs recorded locally.' ),
-					'get-module'   => array( 'mode' => 'read', 'description' => 'One module slug state (requires slug).' ),
+					'status'       => array( 'mode' => 'read', self::STR_DESCRIPTION => 'Setup, version and support state, locally.' ),
+					self::STR_LIST_MODULES => array( 'mode' => 'read', self::STR_DESCRIPTION => 'Module slugs recorded locally.' ),
+					self::STR_GET_MODULE   => array( 'mode' => 'read', self::STR_DESCRIPTION => 'One module slug state (requires slug).' ),
 				),
 			);
 		}
@@ -84,11 +88,11 @@ class EMCP_Tools_Sitekit_Integration {
 			case 'status':
 				return EMCP_Tools_Sitekit_Api::local_status();
 
-			case 'list-modules':
+			case self::STR_LIST_MODULES:
 				$status = EMCP_Tools_Sitekit_Api::local_status();
 				return array( 'modules' => $status['modules'] );
 
-			case 'get-module':
+			case self::STR_GET_MODULE:
 				$slug = isset( $in['slug'] ) ? (string) $in['slug'] : '';
 				if ( '' === $slug ) {
 					return new WP_Error( 'module_slug_required', __( 'Pass the module slug.', 'emcp-tools' ) );

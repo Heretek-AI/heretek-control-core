@@ -20,7 +20,30 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Layout_Abilities {
 
-	/**
+	private const STR_DESCRIPTION = 'description';
+    private const STR_EXECUTE_CALLBACK = 'execute_callback';
+    private const STR_PERMISSION_CALLBACK = 'permission_callback';
+    private const STR_CHECK_EDIT_PERMISSION = 'check_edit_permission';
+    private const STR_INPUT_SCHEMA = 'input_schema';
+    private const STR_PROPERTIES = 'properties';
+    private const STR_THE_POST_PAGE_ID = 'The post/page ID.';
+    private const STR_FULL_BLEED = 'full_bleed';
+    private const STR_OUTPUT_SCHEMA = 'output_schema';
+    private const STR_ELEMENT_ID = 'element_id';
+    private const STR_ANNOTATIONS = 'annotations';
+    private const STR_DESTRUCTIVE = 'destructive';
+    private const STR_IDEMPOTENT = 'idempotent';
+    private const STR_SHOW_IN_REST = 'show_in_rest';
+    private const STR_MISSING_PARAMS = 'missing_params';
+    private const STR_ELEMENT_NOT_FOUND = 'element_not_found';
+    private const STR_ELEMENT_NOT_FOUND_2 = 'Element not found.';
+    private const STR_UPDATE_FAILED = 'update_failed';
+    private const STR_OPERATIONS = 'operations';
+    private const STR_CONTAINER_ID = 'container_id';
+    private const STR_ELEMENT_IDS = 'element_ids';
+    private const STR_TARGET_PARENT_ID = 'target_parent_id';
+    private const STR_POST_ID_AND_ELEMENT_ID_ARE_REQUI = 'post_id and element_id are required.';
+    /**
 	 * @var EMCP_Tools_Data
 	 */
 	private $data;
@@ -107,11 +130,7 @@ class EMCP_Tools_Layout_Abilities {
 		}
 
 		$post_id = absint( $input['post_id'] ?? 0 );
-		if ( $post_id && ! current_user_can( 'edit_post', $post_id ) ) {
-			return false;
-		}
-
-		return true;
+		return ! ( $post_id && ! current_user_can( 'edit_post', $post_id ) );
 	}
 
 	// -------------------------------------------------------------------------
@@ -123,51 +142,51 @@ class EMCP_Tools_Layout_Abilities {
 			'emcp-tools/add-container',
 			array(
 				'label'               => __( 'Add Container', 'emcp-tools' ),
-				'description'         => __( 'Adds a container to a page. Supports both flex (default) and grid layouts via settings.container_type. Omit parent_id for top-level, or provide a parent container ID for nesting. Flex tips: Use flex_direction=row for side-by-side children, flex_wrap=wrap for wrapping, flex_justify_content for main-axis alignment, flex_align_items for cross-axis alignment. The shorthand justify_content / align_items are also accepted. Grid tips: Set container_type=grid with grid_columns_grid, grid_rows_grid, grid_gaps inside settings. Elementor defaults to 2 rows; for a single row explicitly set grid_rows_grid: {"unit":"fr","size":1}. Background: set background_background=classic and background_color=#hex. Border: set border_border=solid, border_width, border_color. Supply all four sides for margin/padding/border dimensions: one blank side may suppress the entire CSS rule. Partial dimensions are saved unchanged with warnings. Also supports min_height, overflow, html_tag, position, z_index, animation.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Adds a container to a page. Supports both flex (default) and grid layouts via settings.container_type. Omit parent_id for top-level, or provide a parent container ID for nesting. Flex tips: Use flex_direction=row for side-by-side children, flex_wrap=wrap for wrapping, flex_justify_content for main-axis alignment, flex_align_items for cross-axis alignment. The shorthand justify_content / align_items are also accepted. Grid tips: Set container_type=grid with grid_columns_grid, grid_rows_grid, grid_gaps inside settings. Elementor defaults to 2 rows; for a single row explicitly set grid_rows_grid: {"unit":"fr","size":1}. Background: set background_background=classic and background_color=#hex. Border: set border_border=solid, border_width, border_color. Supply all four sides for margin/padding/border dimensions: one blank side may suppress the entire CSS rule. Partial dimensions are saved unchanged with warnings. Also supports min_height, overflow, html_tag, position, z_index, animation.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_add_container' ),
-				'permission_callback' => array( $this, 'check_edit_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_add_container' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_EDIT_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'post_id'   => array(
 							'type'        => 'integer',
-							'description' => __( 'The post/page ID.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( self::STR_THE_POST_PAGE_ID, 'emcp-tools' ),
 						),
 						'parent_id' => array(
 							'type'        => 'string',
-							'description' => __( 'Parent container ID for nesting. Omit for top-level.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Parent container ID for nesting. Omit for top-level.', 'emcp-tools' ),
 						),
 						'position'  => array(
 							'type'        => 'integer',
-							'description' => __( 'Insert position. -1 = append (default).', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Insert position. -1 = append (default).', 'emcp-tools' ),
 						),
 						'settings'  => array(
 							'type'        => 'object',
-							'description' => __( 'Container settings: flex_direction, flex_wrap, flex_justify_content, flex_align_items, gap, content_width, padding, margin, background, border, etc. (Unprefixed justify_content / align_items / align_content are accepted and remapped to the flex_-prefixed keys.)', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Container settings: flex_direction, flex_wrap, flex_justify_content, flex_align_items, gap, content_width, padding, margin, background, border, etc. (Unprefixed justify_content / align_items / align_content are accepted and remapped to the flex_-prefixed keys.)', 'emcp-tools' ),
 						),
-						'full_bleed' => array(
+						self::STR_FULL_BLEED => array(
 							'type'        => 'boolean',
-							'description' => __( 'When true, seed an edge-to-edge full-bleed container (full content width, 100% width, zero padding, zero flex/gap, column + stretch). Use for the top-level container on Canvas-template pages so headers/footers and full-width sections have no white strips. Any explicit `settings` you pass still override the preset.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'When true, seed an edge-to-edge full-bleed container (full content width, 100% width, zero padding, zero flex/gap, column + stretch). Use for the top-level container on Canvas-template pages so headers/footers and full-width sections have no white strips. Any explicit `settings` you pass still override the preset.', 'emcp-tools' ),
 						),
 					),
 					'required'   => array( 'post_id' ),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
-						'element_id' => array( 'type' => 'string' ),
+					self::STR_PROPERTIES => array(
+						self::STR_ELEMENT_ID => array( 'type' => 'string' ),
 						'post_id'    => array( 'type' => 'integer' ),
 						'warnings'   => array( 'type' => 'array', 'items' => array( 'type' => 'string' ) ),
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array(
+					self::STR_ANNOTATIONS  => array(
 						'readonly'    => false,
-						'destructive' => false,
-						'idempotent'  => false,
+						self::STR_DESTRUCTIVE => false,
+						self::STR_IDEMPOTENT  => false,
 					),
-					'show_in_rest' => true,
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -192,7 +211,7 @@ class EMCP_Tools_Layout_Abilities {
 		// leave white strips around headers/footers and edge-to-edge sections
 		// (#83). The preset seeds the known-good recipe; any explicit `settings`
 		// the caller passes still win, so it's a starting point, not a lock.
-		if ( ! empty( $input['full_bleed'] ) ) {
+		if ( ! empty( $input[self::STR_FULL_BLEED] ) ) {
 			$settings = array_merge( self::full_bleed_preset(), (array) $settings );
 		}
 
@@ -225,7 +244,7 @@ class EMCP_Tools_Layout_Abilities {
 			(array) $settings,
 			null,
 			array( 'elType' => 'container' ),
-			empty( $input['full_bleed'] ) ? null : self::full_bleed_preset(),
+			empty( $input[self::STR_FULL_BLEED] ) ? null : self::full_bleed_preset(),
 			'full_bleed preset'
 		);
 		$settings = $guard['settings'];
@@ -256,7 +275,7 @@ class EMCP_Tools_Layout_Abilities {
 		}
 
 		return array(
-			'element_id' => $container['id'],
+			self::STR_ELEMENT_ID => $container['id'],
 			'post_id'    => $post_id,
 			'warnings'   => $guard['warnings'],
 		);
@@ -292,42 +311,42 @@ class EMCP_Tools_Layout_Abilities {
 			'emcp-tools/update-container',
 			array(
 				'label'               => __( 'Update Container', 'emcp-tools' ),
-				'description'         => __( 'Updates settings on an existing container. Settings are merged (partial update). Supports all container controls: flex_direction, flex_justify_content, flex_align_items, flex_wrap, flex_align_content, gap, content_width, min_height, overflow, html_tag, container_type, grid controls, background (set background_background=classic first), border (set border_border=solid first), border_radius, box_shadow, padding, margin, position, z_index, animation, shape dividers, etc. (The unprefixed justify_content / align_items / align_content are accepted and remapped to the flex_-prefixed keys.)', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Updates settings on an existing container. Settings are merged (partial update). Supports all container controls: flex_direction, flex_justify_content, flex_align_items, flex_wrap, flex_align_content, gap, content_width, min_height, overflow, html_tag, container_type, grid controls, background (set background_background=classic first), border (set border_border=solid first), border_radius, box_shadow, padding, margin, position, z_index, animation, shape dividers, etc. (The unprefixed justify_content / align_items / align_content are accepted and remapped to the flex_-prefixed keys.)', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_update_container' ),
-				'permission_callback' => array( $this, 'check_edit_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_update_container' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_EDIT_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'post_id'    => array(
 							'type'        => 'integer',
-							'description' => __( 'The post/page ID.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( self::STR_THE_POST_PAGE_ID, 'emcp-tools' ),
 						),
-						'element_id' => array(
+						self::STR_ELEMENT_ID => array(
 							'type'        => 'string',
-							'description' => __( 'The container element ID.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'The container element ID.', 'emcp-tools' ),
 						),
 						'settings'   => array(
 							'type'        => 'object',
-							'description' => __( 'Partial settings to merge into the container.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Partial settings to merge into the container.', 'emcp-tools' ),
 						),
 					),
-					'required'   => array( 'post_id', 'element_id', 'settings' ),
+					'required'   => array( 'post_id', self::STR_ELEMENT_ID, 'settings' ),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'success' => array( 'type' => 'boolean' ),
 						'warnings' => array( 'type' => 'array', 'items' => array( 'type' => 'string' ) ),
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array(
+					self::STR_ANNOTATIONS  => array(
 						'readonly'    => false,
-						'destructive' => false,
-						'idempotent'  => true,
+						self::STR_DESTRUCTIVE => false,
+						self::STR_IDEMPOTENT  => true,
 					),
-					'show_in_rest' => true,
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -343,11 +362,11 @@ class EMCP_Tools_Layout_Abilities {
 	 */
 	public function execute_update_container( $input ) {
 		$post_id    = absint( $input['post_id'] ?? 0 );
-		$element_id = sanitize_text_field( $input['element_id'] ?? '' );
+		$element_id = sanitize_text_field( $input[self::STR_ELEMENT_ID] ?? '' );
 		$settings   = $input['settings'] ?? array();
 
 		if ( ! $post_id || empty( $element_id ) || empty( $settings ) ) {
-			return new \WP_Error( 'missing_params', __( 'post_id, element_id, and settings are required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_PARAMS, __( 'post_id, element_id, and settings are required.', 'emcp-tools' ) );
 		}
 
 		$page_data = $this->data->get_page_data( $post_id );
@@ -359,7 +378,7 @@ class EMCP_Tools_Layout_Abilities {
 		$element = $this->data->find_element_by_id( $page_data, $element_id );
 
 		if ( null === $element ) {
-			return new \WP_Error( 'element_not_found', __( 'Element not found.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_ELEMENT_NOT_FOUND, __( self::STR_ELEMENT_NOT_FOUND_2, 'emcp-tools' ) );
 		}
 
 		if ( ! self::is_container_type( $element['elType'] ?? '' ) ) {
@@ -373,7 +392,7 @@ class EMCP_Tools_Layout_Abilities {
 		$updated = $this->data->update_element_settings( $page_data, $element_id, $settings );
 
 		if ( ! $updated ) {
-			return new \WP_Error( 'update_failed', __( 'Failed to update container settings.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_UPDATE_FAILED, __( 'Failed to update container settings.', 'emcp-tools' ) );
 		}
 
 		$result = $this->data->save_page_data( $post_id, $page_data );
@@ -394,44 +413,44 @@ class EMCP_Tools_Layout_Abilities {
 			'emcp-tools/update-element',
 			array(
 				'label'               => __( 'Update Element', 'emcp-tools' ),
-				'description'         => __( 'Updates settings on any element (container or widget). Settings are merged (partial update). Works for all element types, no need to know if the target is a container or widget. For v4 atomic elements you may also include a `styles` map (the element\'s local CSS classes) and/or `editor_settings` (e.g. `{ "title": "Hero" }` for the Navigator label) in the settings object, these are routed to the element root automatically. Styles merge too: variants match by breakpoint and state, each prop sent replaces the stored one, a prop set to null is removed, and props you leave out are kept. Use set-element-label for just the Navigator name.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Updates settings on any element (container or widget). Settings are merged (partial update). Works for all element types, no need to know if the target is a container or widget. For v4 atomic elements you may also include a `styles` map (the element\'s local CSS classes) and/or `editor_settings` (e.g. `{ "title": "Hero" }` for the Navigator label) in the settings object, these are routed to the element root automatically. Styles merge too: variants match by breakpoint and state, each prop sent replaces the stored one, a prop set to null is removed, and props you leave out are kept. Use set-element-label for just the Navigator name.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_update_element' ),
-				'permission_callback' => array( $this, 'check_edit_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_update_element' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_EDIT_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'post_id'    => array(
 							'type'        => 'integer',
-							'description' => __( 'The post/page ID.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( self::STR_THE_POST_PAGE_ID, 'emcp-tools' ),
 						),
-						'element_id' => array(
+						self::STR_ELEMENT_ID => array(
 							'type'        => 'string',
-							'description' => __( 'The element ID (container or widget).', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'The element ID (container or widget).', 'emcp-tools' ),
 						),
 						'settings'   => array(
 							'type'        => 'object',
-							'description' => __( 'Partial settings to merge into the element.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Partial settings to merge into the element.', 'emcp-tools' ),
 						),
 					),
-					'required'   => array( 'post_id', 'element_id', 'settings' ),
+					'required'   => array( 'post_id', self::STR_ELEMENT_ID, 'settings' ),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'success'     => array( 'type' => 'boolean' ),
-						'element_id'  => array( 'type' => 'string' ),
+						self::STR_ELEMENT_ID  => array( 'type' => 'string' ),
 						'element_type' => array( 'type' => 'string' ),
 						'warnings' => array( 'type' => 'array', 'items' => array( 'type' => 'string' ) ),
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array(
+					self::STR_ANNOTATIONS  => array(
 						'readonly'    => false,
-						'destructive' => false,
-						'idempotent'  => true,
+						self::STR_DESTRUCTIVE => false,
+						self::STR_IDEMPOTENT  => true,
 					),
-					'show_in_rest' => true,
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -439,11 +458,11 @@ class EMCP_Tools_Layout_Abilities {
 
 	public function execute_update_element( $input ) {
 		$post_id    = absint( $input['post_id'] ?? 0 );
-		$element_id = sanitize_text_field( $input['element_id'] ?? '' );
+		$element_id = sanitize_text_field( $input[self::STR_ELEMENT_ID] ?? '' );
 		$settings   = $input['settings'] ?? array();
 
 		if ( ! $post_id || empty( $element_id ) || empty( $settings ) ) {
-			return new \WP_Error( 'missing_params', __( 'post_id, element_id, and settings are required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_PARAMS, __( 'post_id, element_id, and settings are required.', 'emcp-tools' ) );
 		}
 
 		$page_data = $this->data->get_page_data( $post_id );
@@ -455,7 +474,7 @@ class EMCP_Tools_Layout_Abilities {
 		$element = $this->data->find_element_by_id( $page_data, $element_id );
 
 		if ( null === $element ) {
-			return new \WP_Error( 'element_not_found', __( 'Element not found.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_ELEMENT_NOT_FOUND, __( self::STR_ELEMENT_NOT_FOUND_2, 'emcp-tools' ) );
 		}
 
 		// Partial classic dimensions: fill from the stored value or skip (#151).
@@ -465,7 +484,7 @@ class EMCP_Tools_Layout_Abilities {
 		$updated = $this->data->update_element_settings( $page_data, $element_id, $settings );
 
 		if ( ! $updated ) {
-			return new \WP_Error( 'update_failed', __( 'Failed to update element settings.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_UPDATE_FAILED, __( 'Failed to update element settings.', 'emcp-tools' ) );
 		}
 
 		$result = $this->data->save_page_data( $post_id, $page_data );
@@ -476,7 +495,7 @@ class EMCP_Tools_Layout_Abilities {
 
 		return array(
 			'success'      => true,
-			'element_id'   => $element_id,
+			self::STR_ELEMENT_ID   => $element_id,
 			'element_type' => $element['elType'] ?? 'unknown',
 			// Widget keys that are not controls are saved but likely ignored (#152).
 			'warnings'     => array_merge( $guard['warnings'], EMCP_Tools_Widget_Setting_Keys::for_element( $element, (array) $settings ) ),
@@ -492,35 +511,35 @@ class EMCP_Tools_Layout_Abilities {
 			'emcp-tools/batch-update',
 			array(
 				'label'               => __( 'Batch Update Elements', 'emcp-tools' ),
-				'description'         => __( 'Updates multiple elements in a single save operation. Each operation specifies an element_id and settings to merge. Much more efficient than calling update-element multiple times. As with update-element, a per-operation settings object may include a `styles` map and/or `editor_settings` for v4 atomic elements, these are routed to the element root automatically and merge per variant prop (null removes a prop).', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Updates multiple elements in a single save operation. Each operation specifies an element_id and settings to merge. Much more efficient than calling update-element multiple times. As with update-element, a per-operation settings object may include a `styles` map and/or `editor_settings` for v4 atomic elements, these are routed to the element root automatically and merge per variant prop (null removes a prop).', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_batch_update' ),
-				'permission_callback' => array( $this, 'check_edit_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_batch_update' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_EDIT_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'post_id'    => array(
 							'type'        => 'integer',
-							'description' => __( 'The post/page ID.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( self::STR_THE_POST_PAGE_ID, 'emcp-tools' ),
 						),
-						'operations' => array(
+						self::STR_OPERATIONS => array(
 							'type'        => 'array',
-							'description' => __( 'Array of update operations.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Array of update operations.', 'emcp-tools' ),
 							'items'       => array(
 								'type'       => 'object',
-								'properties' => array(
-									'element_id' => array( 'type' => 'string', 'description' => __( 'Element ID to update.', 'emcp-tools' ) ),
-									'settings'   => array( 'type' => 'object', 'description' => __( 'Settings to merge.', 'emcp-tools' ) ),
+								self::STR_PROPERTIES => array(
+									self::STR_ELEMENT_ID => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Element ID to update.', 'emcp-tools' ) ),
+									'settings'   => array( 'type' => 'object', self::STR_DESCRIPTION => __( 'Settings to merge.', 'emcp-tools' ) ),
 								),
-								'required'   => array( 'element_id', 'settings' ),
+								'required'   => array( self::STR_ELEMENT_ID, 'settings' ),
 							),
 						),
 					),
-					'required'   => array( 'post_id', 'operations' ),
+					'required'   => array( 'post_id', self::STR_OPERATIONS ),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'success'  => array( 'type' => 'boolean' ),
 						'updated'  => array( 'type' => 'integer' ),
 						'failed'   => array( 'type' => 'array', 'items' => array( 'type' => 'object' ) ),
@@ -528,12 +547,12 @@ class EMCP_Tools_Layout_Abilities {
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array(
+					self::STR_ANNOTATIONS  => array(
 						'readonly'    => false,
-						'destructive' => false,
-						'idempotent'  => true,
+						self::STR_DESTRUCTIVE => false,
+						self::STR_IDEMPOTENT  => true,
 					),
-					'show_in_rest' => true,
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -541,10 +560,10 @@ class EMCP_Tools_Layout_Abilities {
 
 	public function execute_batch_update( $input ) {
 		$post_id    = absint( $input['post_id'] ?? 0 );
-		$operations = $input['operations'] ?? array();
+		$operations = $input[self::STR_OPERATIONS] ?? array();
 
 		if ( ! $post_id || empty( $operations ) ) {
-			return new \WP_Error( 'missing_params', __( 'post_id and operations are required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_PARAMS, __( 'post_id and operations are required.', 'emcp-tools' ) );
 		}
 
 		$page_data = $this->data->get_page_data( $post_id );
@@ -558,18 +577,18 @@ class EMCP_Tools_Layout_Abilities {
 		$warnings      = array();
 
 		foreach ( $operations as $op ) {
-			$eid      = sanitize_text_field( $op['element_id'] ?? '' );
+			$eid      = sanitize_text_field( $op[self::STR_ELEMENT_ID] ?? '' );
 			$settings = $op['settings'] ?? array();
 
 			if ( empty( $eid ) || empty( $settings ) ) {
-				$failed[] = array( 'element_id' => $eid, 'reason' => 'missing element_id or settings' );
+				$failed[] = array( self::STR_ELEMENT_ID => $eid, 'reason' => 'missing element_id or settings' );
 				continue;
 			}
 
 			$element = $this->data->find_element_by_id( $page_data, $eid );
 
 			if ( null === $element ) {
-				$failed[] = array( 'element_id' => $eid, 'reason' => 'element not found' );
+				$failed[] = array( self::STR_ELEMENT_ID => $eid, 'reason' => 'element not found' );
 				continue;
 			}
 
@@ -586,7 +605,7 @@ class EMCP_Tools_Layout_Abilities {
 					$warnings[] = $eid . ': ' . $warning;
 				}
 			} else {
-				$failed[] = array( 'element_id' => $eid, 'reason' => 'update failed' );
+				$failed[] = array( self::STR_ELEMENT_ID => $eid, 'reason' => 'update failed' );
 			}
 		}
 
@@ -613,43 +632,43 @@ class EMCP_Tools_Layout_Abilities {
 			'emcp-tools/set-element-label',
 			array(
 				'label'               => __( 'Set Element Label', 'emcp-tools' ),
-				'description'         => __( 'Sets and verifies an element\'s Navigator label. Classic elements use settings._title; atomic elements use root editor_settings.title. The same type-aware mapping is applied by update-element and batch-update when passed editor_settings.title.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Sets and verifies an element\'s Navigator label. Classic elements use settings._title; atomic elements use root editor_settings.title. The same type-aware mapping is applied by update-element and batch-update when passed editor_settings.title.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_set_element_label' ),
-				'permission_callback' => array( $this, 'check_edit_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_set_element_label' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_EDIT_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'post_id'    => array(
 							'type'        => 'integer',
-							'description' => __( 'The post/page ID.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( self::STR_THE_POST_PAGE_ID, 'emcp-tools' ),
 						),
-						'element_id' => array(
+						self::STR_ELEMENT_ID => array(
 							'type'        => 'string',
-							'description' => __( 'The element ID to label.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'The element ID to label.', 'emcp-tools' ),
 						),
 						'title'      => array(
 							'type'        => 'string',
-							'description' => __( 'The Navigator label to set.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'The Navigator label to set.', 'emcp-tools' ),
 						),
 					),
-					'required'   => array( 'post_id', 'element_id', 'title' ),
+					'required'   => array( 'post_id', self::STR_ELEMENT_ID, 'title' ),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'success'    => array( 'type' => 'boolean' ),
-						'element_id' => array( 'type' => 'string' ),
+						self::STR_ELEMENT_ID => array( 'type' => 'string' ),
 						'title'      => array( 'type' => 'string' ),
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array(
+					self::STR_ANNOTATIONS  => array(
 						'readonly'    => false,
-						'destructive' => false,
-						'idempotent'  => true,
+						self::STR_DESTRUCTIVE => false,
+						self::STR_IDEMPOTENT  => true,
 					),
-					'show_in_rest' => true,
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -657,11 +676,11 @@ class EMCP_Tools_Layout_Abilities {
 
 	public function execute_set_element_label( $input ) {
 		$post_id    = absint( $input['post_id'] ?? 0 );
-		$element_id = sanitize_text_field( $input['element_id'] ?? '' );
+		$element_id = sanitize_text_field( $input[self::STR_ELEMENT_ID] ?? '' );
 		$title      = sanitize_text_field( $input['title'] ?? '' );
 
 		if ( ! $post_id || empty( $element_id ) || '' === $title ) {
-			return new \WP_Error( 'missing_params', __( 'post_id, element_id, and title are required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_PARAMS, __( 'post_id, element_id, and title are required.', 'emcp-tools' ) );
 		}
 
 		$page_data = $this->data->get_page_data( $post_id );
@@ -671,7 +690,7 @@ class EMCP_Tools_Layout_Abilities {
 		}
 
 		if ( null === $this->data->find_element_by_id( $page_data, $element_id ) ) {
-			return new \WP_Error( 'element_not_found', __( 'Element not found.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_ELEMENT_NOT_FOUND, __( self::STR_ELEMENT_NOT_FOUND_2, 'emcp-tools' ) );
 		}
 
 		// The data layer maps the label to the element type's native storage.
@@ -682,7 +701,7 @@ class EMCP_Tools_Layout_Abilities {
 		);
 
 		if ( ! $updated ) {
-			return new \WP_Error( 'update_failed', __( 'Failed to set element label.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_UPDATE_FAILED, __( 'Failed to set element label.', 'emcp-tools' ) );
 		}
 
 		$result = $this->data->save_page_data( $post_id, $page_data );
@@ -705,7 +724,7 @@ class EMCP_Tools_Layout_Abilities {
 
 		return array(
 			'success'    => true,
-			'element_id' => $element_id,
+			self::STR_ELEMENT_ID => $element_id,
 			'title'      => $title,
 		);
 	}
@@ -719,42 +738,42 @@ class EMCP_Tools_Layout_Abilities {
 			'emcp-tools/reorder-elements',
 			array(
 				'label'               => __( 'Reorder Elements', 'emcp-tools' ),
-				'description'         => __( 'Reorders the children of a container by providing an ordered array of element IDs. All IDs must be direct children of the specified container.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Reorders the children of a container by providing an ordered array of element IDs. All IDs must be direct children of the specified container.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_reorder_elements' ),
-				'permission_callback' => array( $this, 'check_edit_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_reorder_elements' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_EDIT_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'post_id'      => array(
 							'type'        => 'integer',
-							'description' => __( 'The post/page ID.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( self::STR_THE_POST_PAGE_ID, 'emcp-tools' ),
 						),
-						'container_id' => array(
+						self::STR_CONTAINER_ID => array(
 							'type'        => 'string',
-							'description' => __( 'The parent container element ID.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'The parent container element ID.', 'emcp-tools' ),
 						),
-						'element_ids'  => array(
+						self::STR_ELEMENT_IDS  => array(
 							'type'        => 'array',
 							'items'       => array( 'type' => 'string' ),
-							'description' => __( 'Ordered array of child element IDs in the desired order.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Ordered array of child element IDs in the desired order.', 'emcp-tools' ),
 						),
 					),
-					'required'   => array( 'post_id', 'container_id', 'element_ids' ),
+					'required'   => array( 'post_id', self::STR_CONTAINER_ID, self::STR_ELEMENT_IDS ),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'success' => array( 'type' => 'boolean' ),
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array(
+					self::STR_ANNOTATIONS  => array(
 						'readonly'    => false,
-						'destructive' => false,
-						'idempotent'  => true,
+						self::STR_DESTRUCTIVE => false,
+						self::STR_IDEMPOTENT  => true,
 					),
-					'show_in_rest' => true,
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -762,11 +781,11 @@ class EMCP_Tools_Layout_Abilities {
 
 	public function execute_reorder_elements( $input ) {
 		$post_id      = absint( $input['post_id'] ?? 0 );
-		$container_id = sanitize_text_field( $input['container_id'] ?? '' );
-		$element_ids  = $input['element_ids'] ?? array();
+		$container_id = sanitize_text_field( $input[self::STR_CONTAINER_ID] ?? '' );
+		$element_ids  = $input[self::STR_ELEMENT_IDS] ?? array();
 
 		if ( ! $post_id || empty( $container_id ) || empty( $element_ids ) ) {
-			return new \WP_Error( 'missing_params', __( 'post_id, container_id, and element_ids are required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_PARAMS, __( 'post_id, container_id, and element_ids are required.', 'emcp-tools' ) );
 		}
 
 		$page_data = $this->data->get_page_data( $post_id );
@@ -778,7 +797,7 @@ class EMCP_Tools_Layout_Abilities {
 		$container = $this->data->find_element_by_id( $page_data, $container_id );
 
 		if ( null === $container ) {
-			return new \WP_Error( 'element_not_found', __( 'Container not found.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_ELEMENT_NOT_FOUND, __( 'Container not found.', 'emcp-tools' ) );
 		}
 
 		if ( ! self::is_container_type( $container['elType'] ?? '' ) ) {
@@ -865,45 +884,45 @@ class EMCP_Tools_Layout_Abilities {
 			'emcp-tools/move-element',
 			array(
 				'label'               => __( 'Move Element', 'emcp-tools' ),
-				'description'         => __( 'Moves an element to a new parent container and/or position within the page tree.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Moves an element to a new parent container and/or position within the page tree.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_move_element' ),
-				'permission_callback' => array( $this, 'check_edit_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_move_element' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_EDIT_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'post_id'          => array(
 							'type'        => 'integer',
-							'description' => __( 'The post/page ID.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( self::STR_THE_POST_PAGE_ID, 'emcp-tools' ),
 						),
-						'element_id'       => array(
+						self::STR_ELEMENT_ID       => array(
 							'type'        => 'string',
-							'description' => __( 'The element ID to move.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'The element ID to move.', 'emcp-tools' ),
 						),
-						'target_parent_id' => array(
+						self::STR_TARGET_PARENT_ID => array(
 							'type'        => 'string',
-							'description' => __( 'Target parent container ID. Empty string for top-level.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Target parent container ID. Empty string for top-level.', 'emcp-tools' ),
 						),
 						'position'         => array(
 							'type'        => 'integer',
-							'description' => __( 'Position within target parent. -1 = append.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Position within target parent. -1 = append.', 'emcp-tools' ),
 						),
 					),
-					'required'   => array( 'post_id', 'element_id', 'target_parent_id', 'position' ),
+					'required'   => array( 'post_id', self::STR_ELEMENT_ID, self::STR_TARGET_PARENT_ID, 'position' ),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'success' => array( 'type' => 'boolean' ),
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array(
+					self::STR_ANNOTATIONS  => array(
 						'readonly'    => false,
-						'destructive' => false,
-						'idempotent'  => true,
+						self::STR_DESTRUCTIVE => false,
+						self::STR_IDEMPOTENT  => true,
 					),
-					'show_in_rest' => true,
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -919,12 +938,12 @@ class EMCP_Tools_Layout_Abilities {
 	 */
 	public function execute_move_element( $input ) {
 		$post_id          = absint( $input['post_id'] ?? 0 );
-		$element_id       = sanitize_text_field( $input['element_id'] ?? '' );
-		$target_parent_id = sanitize_text_field( $input['target_parent_id'] ?? '' );
+		$element_id       = sanitize_text_field( $input[self::STR_ELEMENT_ID] ?? '' );
+		$target_parent_id = sanitize_text_field( $input[self::STR_TARGET_PARENT_ID] ?? '' );
 		$position         = intval( $input['position'] ?? -1 );
 
 		if ( ! $post_id || empty( $element_id ) ) {
-			return new \WP_Error( 'missing_params', __( 'post_id and element_id are required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_PARAMS, __( self::STR_POST_ID_AND_ELEMENT_ID_ARE_REQUI, 'emcp-tools' ) );
 		}
 
 		$page_data = $this->data->get_page_data( $post_id );
@@ -937,7 +956,7 @@ class EMCP_Tools_Layout_Abilities {
 		$element = $this->data->find_element_by_id( $page_data, $element_id );
 
 		if ( null === $element ) {
-			return new \WP_Error( 'element_not_found', __( 'Element not found.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_ELEMENT_NOT_FOUND, __( self::STR_ELEMENT_NOT_FOUND_2, 'emcp-tools' ) );
 		}
 
 		// Remove from current position.
@@ -972,37 +991,37 @@ class EMCP_Tools_Layout_Abilities {
 			'emcp-tools/remove-element',
 			array(
 				'label'               => __( 'Remove Element', 'emcp-tools' ),
-				'description'         => __( 'Removes an element and all its children from a page.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Removes an element and all its children from a page.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_remove_element' ),
-				'permission_callback' => array( $this, 'check_edit_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_remove_element' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_EDIT_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'post_id'    => array(
 							'type'        => 'integer',
-							'description' => __( 'The post/page ID.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( self::STR_THE_POST_PAGE_ID, 'emcp-tools' ),
 						),
-						'element_id' => array(
+						self::STR_ELEMENT_ID => array(
 							'type'        => 'string',
-							'description' => __( 'The element ID to remove.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'The element ID to remove.', 'emcp-tools' ),
 						),
 					),
-					'required'   => array( 'post_id', 'element_id' ),
+					'required'   => array( 'post_id', self::STR_ELEMENT_ID ),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'success' => array( 'type' => 'boolean' ),
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array(
+					self::STR_ANNOTATIONS  => array(
 						'readonly'    => false,
-						'destructive' => true,
-						'idempotent'  => true,
+						self::STR_DESTRUCTIVE => true,
+						self::STR_IDEMPOTENT  => true,
 					),
-					'show_in_rest' => true,
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -1018,10 +1037,10 @@ class EMCP_Tools_Layout_Abilities {
 	 */
 	public function execute_remove_element( $input ) {
 		$post_id    = absint( $input['post_id'] ?? 0 );
-		$element_id = sanitize_text_field( $input['element_id'] ?? '' );
+		$element_id = sanitize_text_field( $input[self::STR_ELEMENT_ID] ?? '' );
 
 		if ( ! $post_id || empty( $element_id ) ) {
-			return new \WP_Error( 'missing_params', __( 'post_id and element_id are required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_PARAMS, __( self::STR_POST_ID_AND_ELEMENT_ID_ARE_REQUI, 'emcp-tools' ) );
 		}
 
 		$page_data = $this->data->get_page_data( $post_id );
@@ -1033,7 +1052,7 @@ class EMCP_Tools_Layout_Abilities {
 		$removed = $this->data->remove_element( $page_data, $element_id );
 
 		if ( ! $removed ) {
-			return new \WP_Error( 'element_not_found', __( 'Element not found.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_ELEMENT_NOT_FOUND, __( self::STR_ELEMENT_NOT_FOUND_2, 'emcp-tools' ) );
 		}
 
 		$result = $this->data->save_page_data( $post_id, $page_data );
@@ -1054,37 +1073,37 @@ class EMCP_Tools_Layout_Abilities {
 			'emcp-tools/duplicate-element',
 			array(
 				'label'               => __( 'Duplicate Element', 'emcp-tools' ),
-				'description'         => __( 'Duplicates an element (including all children) with fresh IDs. The duplicate is placed immediately after the original.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Duplicates an element (including all children) with fresh IDs. The duplicate is placed immediately after the original.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_duplicate_element' ),
-				'permission_callback' => array( $this, 'check_edit_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_duplicate_element' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, self::STR_CHECK_EDIT_PERMISSION ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'post_id'    => array(
 							'type'        => 'integer',
-							'description' => __( 'The post/page ID.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( self::STR_THE_POST_PAGE_ID, 'emcp-tools' ),
 						),
-						'element_id' => array(
+						self::STR_ELEMENT_ID => array(
 							'type'        => 'string',
-							'description' => __( 'The element ID to duplicate.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'The element ID to duplicate.', 'emcp-tools' ),
 						),
 					),
-					'required'   => array( 'post_id', 'element_id' ),
+					'required'   => array( 'post_id', self::STR_ELEMENT_ID ),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'new_element_id' => array( 'type' => 'string' ),
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array(
+					self::STR_ANNOTATIONS  => array(
 						'readonly'    => false,
-						'destructive' => false,
-						'idempotent'  => false,
+						self::STR_DESTRUCTIVE => false,
+						self::STR_IDEMPOTENT  => false,
 					),
-					'show_in_rest' => true,
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -1100,10 +1119,10 @@ class EMCP_Tools_Layout_Abilities {
 	 */
 	public function execute_duplicate_element( $input ) {
 		$post_id    = absint( $input['post_id'] ?? 0 );
-		$element_id = sanitize_text_field( $input['element_id'] ?? '' );
+		$element_id = sanitize_text_field( $input[self::STR_ELEMENT_ID] ?? '' );
 
 		if ( ! $post_id || empty( $element_id ) ) {
-			return new \WP_Error( 'missing_params', __( 'post_id and element_id are required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_MISSING_PARAMS, __( self::STR_POST_ID_AND_ELEMENT_ID_ARE_REQUI, 'emcp-tools' ) );
 		}
 
 		$page_data = $this->data->get_page_data( $post_id );
@@ -1115,7 +1134,7 @@ class EMCP_Tools_Layout_Abilities {
 		$element = $this->data->find_element_by_id( $page_data, $element_id );
 
 		if ( null === $element ) {
-			return new \WP_Error( 'element_not_found', __( 'Element not found.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_ELEMENT_NOT_FOUND, __( self::STR_ELEMENT_NOT_FOUND_2, 'emcp-tools' ) );
 		}
 
 		// Deep-clone and reassign all IDs.

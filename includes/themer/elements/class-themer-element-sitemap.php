@@ -19,7 +19,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Themer_Element_Sitemap extends EMCP_Tools_Themer_Element_Base {
 
-	/** Hard ceiling per list, whatever the caller asks for. */
+	private const STR_HIDE_EMPTY = 'hide_empty';
+    /** Hard ceiling per list, whatever the caller asks for. */
 	const MAX_ITEMS = 100;
 
 	/**
@@ -37,7 +38,7 @@ class EMCP_Tools_Themer_Element_Sitemap extends EMCP_Tools_Themer_Element_Base {
 
 		$exclude    = array_map( 'intval', (array) ( $args['exclude_ids'] ?? array() ) );
 		$nofollow   = self::truthy( $args['nofollow'] ?? false );
-		$hide_empty = ! array_key_exists( 'hide_empty', $args ) || self::truthy( $args['hide_empty'] );
+		$hide_empty = ! array_key_exists( self::STR_HIDE_EMPTY, $args ) || self::truthy( $args[self::STR_HIDE_EMPTY] );
 		$limit      = max( 1, min( self::MAX_ITEMS, (int) ( $args['limit'] ?? self::MAX_ITEMS ) ) );
 		$rel        = $nofollow ? ' rel="nofollow"' : '';
 
@@ -71,7 +72,7 @@ class EMCP_Tools_Themer_Element_Sitemap extends EMCP_Tools_Themer_Element_Base {
 			$terms = get_terms(
 				array(
 					'taxonomy'   => $tax,
-					'hide_empty' => $hide_empty,
+					self::STR_HIDE_EMPTY => $hide_empty,
 					'number'     => $limit,
 				)
 			);

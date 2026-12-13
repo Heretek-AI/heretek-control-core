@@ -10,7 +10,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class EMCP_Tools_Cloud_Http {
-	const TIMEOUT = 20;
+	private const STR_APPLICATION_JSON = 'application/json';
+    const TIMEOUT = 20;
 
 	/** @var callable|null Test seam: fn($url,$args) => ['code'=>int,'json'=>array]|WP_Error. */
 	private static $transport = null;
@@ -60,7 +61,7 @@ class EMCP_Tools_Cloud_Http {
 		return self::send(
 			$url,
 			array(
-				'headers' => array_merge( array( 'Content-Type' => 'application/json', 'Accept' => 'application/json' ), $headers ),
+				'headers' => array_merge( array( 'Content-Type' => self::STR_APPLICATION_JSON, 'Accept' => self::STR_APPLICATION_JSON ), $headers ),
 				'body'    => wp_json_encode( $body ),
 			)
 		);
@@ -79,7 +80,7 @@ class EMCP_Tools_Cloud_Http {
 		return self::send(
 			$url,
 			array(
-				'headers' => array_merge( array( 'Content-Type' => 'application/x-www-form-urlencoded', 'Accept' => 'application/json' ), $headers ),
+				'headers' => array_merge( array( 'Content-Type' => 'application/x-www-form-urlencoded', 'Accept' => self::STR_APPLICATION_JSON ), $headers ),
 				'body'    => $fields,
 			)
 		);

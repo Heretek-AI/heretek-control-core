@@ -25,7 +25,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Pro_Brand_Kits {
 
-	/**
+	private const STR_EMCP_TOOLS_FS = 'emcp_tools_fs';
+    private const STR_CATEGORIES = 'categories';
+    /**
 	 * Transient key for the cached bundle.
 	 *
 	 * @var string
@@ -71,7 +73,7 @@ class EMCP_Tools_Pro_Brand_Kits {
 	 * @return bool
 	 */
 	public static function user_has_access(): bool {
-		if ( ! function_exists( 'emcp_tools_fs' ) ) {
+		if ( ! function_exists( self::STR_EMCP_TOOLS_FS ) ) {
 			return false;
 		}
 		return emcp_tools_fs()->can_use_premium_code();
@@ -97,7 +99,7 @@ class EMCP_Tools_Pro_Brand_Kits {
 		$local_bundle = EMCP_TOOLS_DIR . 'assets/brand-kits/pro-brand-kits.json';
 		if ( file_exists( $local_bundle ) && is_readable( $local_bundle ) ) {
 			$data = json_decode( (string) file_get_contents( $local_bundle ), true );
-			if ( is_array( $data ) && ! empty( $data['categories'] ) ) {
+			if ( is_array( $data ) && ! empty( $data[self::STR_CATEGORIES] ) ) {
 				return $data;
 			}
 		}
@@ -108,7 +110,7 @@ class EMCP_Tools_Pro_Brand_Kits {
 				return $cached;
 			}
 			$stored = get_option( self::STORE_KEY );
-			if ( is_array( $stored ) && ! empty( $stored['categories'] ) ) {
+			if ( is_array( $stored ) && ! empty( $stored[self::STR_CATEGORIES] ) ) {
 				self::maybe_schedule_refresh();
 				return $stored;
 			}
@@ -132,7 +134,7 @@ class EMCP_Tools_Pro_Brand_Kits {
 			return null;
 		}
 
-		foreach ( $bundle['categories'] ?? array() as $category ) {
+		foreach ( $bundle[self::STR_CATEGORIES] ?? array() as $category ) {
 			if ( '' !== $category_slug && ( $category['slug'] ?? '' ) !== $category_slug ) {
 				continue;
 			}
@@ -230,7 +232,7 @@ class EMCP_Tools_Pro_Brand_Kits {
 		$body   = wp_remote_retrieve_body( $response );
 		$bundle = json_decode( $body, true );
 
-		if ( ! is_array( $bundle ) || ! isset( $bundle['categories'] ) || ! is_array( $bundle['categories'] ) ) {
+		if ( ! is_array( $bundle ) || ! isset( $bundle[self::STR_CATEGORIES] ) || ! is_array( $bundle[self::STR_CATEGORIES] ) ) {
 			return new WP_Error( 'invalid_payload', __( 'Brand Kits endpoint returned an unexpected payload.', 'emcp-tools' ) );
 		}
 
@@ -253,11 +255,11 @@ class EMCP_Tools_Pro_Brand_Kits {
 	 */
 	public static function count_cached_kits(): int {
 		$bundle = self::get_bundle();
-		if ( ! is_array( $bundle ) || empty( $bundle['categories'] ) ) {
+		if ( ! is_array( $bundle ) || empty( $bundle[self::STR_CATEGORIES] ) ) {
 			return 0;
 		}
 		$total = 0;
-		foreach ( $bundle['categories'] as $category ) {
+		foreach ( $bundle[self::STR_CATEGORIES] as $category ) {
 			if ( ! empty( $category['kits'] ) && is_array( $category['kits'] ) ) {
 				$total += count( $category['kits'] );
 			}
@@ -286,7 +288,7 @@ class EMCP_Tools_Pro_Brand_Kits {
 	 * @return string
 	 */
 	private static function get_license_key(): string {
-		if ( ! function_exists( 'emcp_tools_fs' ) ) {
+		if ( ! function_exists( self::STR_EMCP_TOOLS_FS ) ) {
 			return '';
 		}
 		$license = emcp_tools_fs()->_get_license();
@@ -304,7 +306,7 @@ class EMCP_Tools_Pro_Brand_Kits {
 	 * @return string
 	 */
 	private static function get_license_id(): string {
-		if ( ! function_exists( 'emcp_tools_fs' ) ) {
+		if ( ! function_exists( self::STR_EMCP_TOOLS_FS ) ) {
 			return '';
 		}
 		$license = emcp_tools_fs()->_get_license();

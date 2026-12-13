@@ -20,7 +20,28 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Stock_Image_Abilities {
 
-	/**
+	private const STR_EMCP_TOOLS_SEARCH_IMAGES = 'emcp-tools/search-images';
+    private const STR_EMCP_TOOLS_SIDELOAD_IMAGE = 'emcp-tools/sideload-image';
+    private const STR_DESCRIPTION = 'description';
+    private const STR_EXECUTE_CALLBACK = 'execute_callback';
+    private const STR_PERMISSION_CALLBACK = 'permission_callback';
+    private const STR_INPUT_SCHEMA = 'input_schema';
+    private const STR_PROPERTIES = 'properties';
+    private const STR_ASPECT_RATIO = 'aspect_ratio';
+    private const STR_OUTPUT_SCHEMA = 'output_schema';
+    private const STR_CREATOR_URL = 'creator_url';
+    private const STR_LICENSE_URL = 'license_url';
+    private const STR_ATTRIBUTION = 'attribution';
+    private const STR_FOREIGN_LANDING_URL = 'foreign_landing_url';
+    private const STR_ANNOTATIONS = 'annotations';
+    private const STR_DESTRUCTIVE = 'destructive';
+    private const STR_IDEMPOTENT = 'idempotent';
+    private const STR_SHOW_IN_REST = 'show_in_rest';
+    private const STR_DOWNLOAD_LOCATION = 'download_location';
+    private const STR_CONVERT_WEBP = 'convert_webp';
+    private const STR_ATTACHMENT_ID = 'attachment_id';
+    private const STR_IMAGE_SIZE = 'image_size';
+    /**
 	 * @var EMCP_Tools_Data
 	 */
 	private $data;
@@ -52,8 +73,8 @@ class EMCP_Tools_Stock_Image_Abilities {
 	 */
 	public function get_ability_names(): array {
 		return array(
-			'emcp-tools/search-images',
-			'emcp-tools/sideload-image',
+			self::STR_EMCP_TOOLS_SEARCH_IMAGES,
+			self::STR_EMCP_TOOLS_SIDELOAD_IMAGE,
 			'emcp-tools/add-stock-image',
 		);
 	}
@@ -99,7 +120,7 @@ class EMCP_Tools_Stock_Image_Abilities {
 	 * @return string[]
 	 */
 	public function provider_tool_names(): array {
-		return array( 'emcp-tools/search-images', 'emcp-tools/sideload-image' );
+		return array( self::STR_EMCP_TOOLS_SEARCH_IMAGES, self::STR_EMCP_TOOLS_SIDELOAD_IMAGE );
 	}
 
 	// -------------------------------------------------------------------------
@@ -142,11 +163,7 @@ class EMCP_Tools_Stock_Image_Abilities {
 		}
 
 		$post_id = absint( $input['post_id'] ?? 0 );
-		if ( $post_id && ! current_user_can( 'edit_post', $post_id ) ) {
-			return false;
-		}
-
-		return true;
+		return ! ( $post_id && ! current_user_can( 'edit_post', $post_id ) );
 	}
 
 	// -------------------------------------------------------------------------
@@ -155,44 +172,44 @@ class EMCP_Tools_Stock_Image_Abilities {
 
 	private function register_search_images(): void {
 		emcp_tools_register_ability(
-			'emcp-tools/search-images',
+			self::STR_EMCP_TOOLS_SEARCH_IMAGES,
 			array(
 				'label'               => __( 'Search Images', 'emcp-tools' ),
-				'description'         => __( 'Searches a stock-photo provider (Unsplash, Pexels, or Pixabay) for high-quality images. Returns image URLs, thumbnails, dimensions, and attribution. Use the returned URLs with sideload-image or add-stock-image. Requires a free API key for at least one provider (set on EMCP Tools → Connection).', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Searches a stock-photo provider (Unsplash, Pexels, or Pixabay) for high-quality images. Returns image URLs, thumbnails, dimensions, and attribution. Use the returned URLs with sideload-image or add-stock-image. Requires a free API key for at least one provider (set on EMCP Tools → Connection).', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_search_images' ),
-				'permission_callback' => array( $this, 'check_read_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_search_images' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, 'check_read_permission' ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'query'        => array(
 							'type'        => 'string',
-							'description' => __( 'Search keywords (e.g. "mountain landscape", "modern office").', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Search keywords (e.g. "mountain landscape", "modern office").', 'emcp-tools' ),
 						),
 						'provider'     => array(
 							'type'        => 'string',
 							'enum'        => array( 'unsplash', 'pexels', 'pixabay' ),
-							'description' => __( 'Which stock provider to search. Omit to use the first one you have connected.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Which stock provider to search. Omit to use the first one you have connected.', 'emcp-tools' ),
 						),
 						'page'         => array(
 							'type'        => 'integer',
-							'description' => __( 'Page number. Default: 1.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Page number. Default: 1.', 'emcp-tools' ),
 						),
 						'page_size'    => array(
 							'type'        => 'integer',
-							'description' => __( 'Results per page. Default: 5.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Results per page. Default: 5.', 'emcp-tools' ),
 						),
-						'aspect_ratio' => array(
+						self::STR_ASPECT_RATIO => array(
 							'type'        => 'string',
 							'enum'        => array( 'tall', 'wide', 'square' ),
-							'description' => __( 'Filter by orientation. Use "wide" (landscape) for hero banners, cards, and most page layouts. Use "tall" (portrait) for sidebar images. Use "square" for avatars and thumbnails.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Filter by orientation. Use "wide" (landscape) for hero banners, cards, and most page layouts. Use "tall" (portrait) for sidebar images. Use "square" for avatars and thumbnails.', 'emcp-tools' ),
 						),
 					),
 					'required'   => array( 'query' ),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'provider'     => array( 'type' => 'string' ),
 						'result_count' => array( 'type' => 'integer' ),
 						'page'         => array( 'type' => 'integer' ),
@@ -201,7 +218,7 @@ class EMCP_Tools_Stock_Image_Abilities {
 							'type'  => 'array',
 							'items' => array(
 								'type'       => 'object',
-								'properties' => array(
+								self::STR_PROPERTIES => array(
 									'id'                  => array( 'type' => 'string' ),
 									'title'               => array( 'type' => 'string' ),
 									'url'                 => array( 'type' => 'string' ),
@@ -209,24 +226,24 @@ class EMCP_Tools_Stock_Image_Abilities {
 									'width'               => array( 'type' => 'integer' ),
 									'height'              => array( 'type' => 'integer' ),
 									'creator'             => array( 'type' => 'string' ),
-									'creator_url'         => array( 'type' => 'string' ),
+									self::STR_CREATOR_URL         => array( 'type' => 'string' ),
 									'license'             => array( 'type' => 'string' ),
-									'license_url'         => array( 'type' => 'string' ),
-									'attribution'         => array( 'type' => 'string' ),
+									self::STR_LICENSE_URL         => array( 'type' => 'string' ),
+									self::STR_ATTRIBUTION         => array( 'type' => 'string' ),
 									'source'              => array( 'type' => 'string' ),
-									'foreign_landing_url' => array( 'type' => 'string' ),
+									self::STR_FOREIGN_LANDING_URL => array( 'type' => 'string' ),
 								),
 							),
 						),
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array(
+					self::STR_ANNOTATIONS  => array(
 						'readonly'    => true,
-						'destructive' => false,
-						'idempotent'  => true,
+						self::STR_DESTRUCTIVE => false,
+						self::STR_IDEMPOTENT  => true,
 					),
-					'show_in_rest' => true,
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -272,7 +289,7 @@ class EMCP_Tools_Stock_Image_Abilities {
 	 */
 	private function run_search( $client, $input ) {
 		$params = array( 'q' => sanitize_text_field( $input['query'] ?? '' ) );
-		foreach ( array( 'page', 'page_size', 'aspect_ratio' ) as $key ) {
+		foreach ( array( 'page', 'page_size', self::STR_ASPECT_RATIO ) as $key ) {
 			if ( isset( $input[ $key ] ) ) {
 				$params[ $key ] = $input[ $key ];
 			}
@@ -294,13 +311,13 @@ class EMCP_Tools_Stock_Image_Abilities {
 					'width'               => intval( $image['width'] ?? 0 ),
 					'height'              => intval( $image['height'] ?? 0 ),
 					'creator'             => $image['creator'] ?? '',
-					'creator_url'         => $image['creator_url'] ?? '',
+					self::STR_CREATOR_URL         => $image[self::STR_CREATOR_URL] ?? '',
 					'license'             => $image['license'] ?? '',
-					'license_url'         => $image['license_url'] ?? '',
-					'attribution'         => $image['attribution'] ?? '',
+					self::STR_LICENSE_URL         => $image[self::STR_LICENSE_URL] ?? '',
+					self::STR_ATTRIBUTION         => $image[self::STR_ATTRIBUTION] ?? '',
 					'source'              => $image['source'] ?? '',
-					'foreign_landing_url' => $image['foreign_landing_url'] ?? '',
-					'download_location'   => $image['download_location'] ?? '',
+					self::STR_FOREIGN_LANDING_URL => $image[self::STR_FOREIGN_LANDING_URL] ?? '',
+					self::STR_DOWNLOAD_LOCATION   => $image[self::STR_DOWNLOAD_LOCATION] ?? '',
 				);
 			}
 		}
@@ -321,68 +338,68 @@ class EMCP_Tools_Stock_Image_Abilities {
 
 	private function register_sideload_image(): void {
 		emcp_tools_register_ability(
-			'emcp-tools/sideload-image',
+			self::STR_EMCP_TOOLS_SIDELOAD_IMAGE,
 			array(
 				'label'               => __( 'Sideload Image', 'emcp-tools' ),
-				'description'         => __( 'Downloads an external image URL into the WordPress Media Library and returns the local attachment ID and URL. Use this after search-images: pass the EXACT `url` from a search result, never construct, guess, or edit an image URL (a made-up URL 404s, and the Unsplash api.unsplash.com/…/download endpoint needs a key). For stock photos, prefer add-stock-image, which searches, sideloads, and places the image in one call. Also takes any file type WordPress allows (PDF, video, audio, documents): it streams the download on the server with no request-size limit, so use it instead of upload-media for large files. The file is named from the server\'s Content-Disposition or Content-Type, so download links without an extension work; pass `filename` to choose the name.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Downloads an external image URL into the WordPress Media Library and returns the local attachment ID and URL. Use this after search-images: pass the EXACT `url` from a search result, never construct, guess, or edit an image URL (a made-up URL 404s, and the Unsplash api.unsplash.com/…/download endpoint needs a key). For stock photos, prefer add-stock-image, which searches, sideloads, and places the image in one call. Also takes any file type WordPress allows (PDF, video, audio, documents): it streams the download on the server with no request-size limit, so use it instead of upload-media for large files. The file is named from the server\'s Content-Disposition or Content-Type, so download links without an extension work; pass `filename` to choose the name.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_sideload_image' ),
-				'permission_callback' => array( $this, 'check_upload_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_sideload_image' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, 'check_upload_permission' ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'url'         => array(
 							'type'        => 'string',
-							'description' => __( 'The external URL to download (an image or any other allowed media file).', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'The external URL to download (an image or any other allowed media file).', 'emcp-tools' ),
 						),
 						'filename'    => array(
 							'type'        => 'string',
-							'description' => __( 'Optional file name, with or without an extension. Without one, the extension comes from the file\'s real type.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Optional file name, with or without an extension. Without one, the extension comes from the file\'s real type.', 'emcp-tools' ),
 						),
 						'timeout'     => array(
 							'type'        => 'integer',
 							'minimum'     => 5,
 							'maximum'     => 300,
-							'description' => __( 'Download timeout in seconds (default 30). Raise it for large files or slow hosts.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Download timeout in seconds (default 30). Raise it for large files or slow hosts.', 'emcp-tools' ),
 						),
 						'title'       => array(
 							'type'        => 'string',
-							'description' => __( 'Attachment title. Falls back to the filename.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Attachment title. Falls back to the filename.', 'emcp-tools' ),
 						),
 						'alt_text'    => array(
 							'type'        => 'string',
-							'description' => __( 'Alt text for the image.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Alt text for the image.', 'emcp-tools' ),
 						),
 						'caption'     => array(
 							'type'        => 'string',
-							'description' => __( 'Image caption.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Image caption.', 'emcp-tools' ),
 						),
-						'attribution' => array(
+						self::STR_ATTRIBUTION => array(
 							'type'        => 'string',
-							'description' => __( 'Attribution text for Creative Commons images. Stored as the attachment caption/excerpt.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Attribution text for Creative Commons images. Stored as the attachment caption/excerpt.', 'emcp-tools' ),
 						),
-						'convert_webp' => array(
+						self::STR_CONVERT_WEBP => array(
 							'type'        => 'boolean',
-							'description' => __( 'Convert the uploaded image to WebP (default true). Set false to skip conversion when it is timing out on shared hosting.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Convert the uploaded image to WebP (default true). Set false to skip conversion when it is timing out on shared hosting.', 'emcp-tools' ),
 						),
 					),
 					'required'   => array( 'url' ),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
-						'attachment_id' => array( 'type' => 'integer' ),
+					self::STR_PROPERTIES => array(
+						self::STR_ATTACHMENT_ID => array( 'type' => 'integer' ),
 						'url'           => array( 'type' => 'string' ),
 						'title'         => array( 'type' => 'string' ),
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array(
+					self::STR_ANNOTATIONS  => array(
 						'readonly'    => false,
-						'destructive' => false,
-						'idempotent'  => false,
+						self::STR_DESTRUCTIVE => false,
+						self::STR_IDEMPOTENT  => false,
 					),
-					'show_in_rest' => true,
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -536,7 +553,7 @@ class EMCP_Tools_Stock_Image_Abilities {
 		// Image Optimization module compresses + generates WebP. When the caller
 		// asks to skip conversion (convert_webp:false — for slow shared hosting),
 		// suppress that work for just this upload.
-		$skip_webp = array_key_exists( 'convert_webp', (array) $input ) && false === $input['convert_webp'];
+		$skip_webp = array_key_exists( self::STR_CONVERT_WEBP, (array) $input ) && false === $input[self::STR_CONVERT_WEBP];
 		if ( $skip_webp ) {
 			add_filter( 'emcp_tools_optimize_attachment', '__return_false', 99 );
 		}
@@ -581,7 +598,7 @@ class EMCP_Tools_Stock_Image_Abilities {
 
 		// Set caption or attribution as post excerpt.
 		$caption     = sanitize_text_field( $input['caption'] ?? '' );
-		$attribution = sanitize_text_field( $input['attribution'] ?? '' );
+		$attribution = sanitize_text_field( $input[self::STR_ATTRIBUTION] ?? '' );
 		$excerpt     = ! empty( $caption ) ? $caption : $attribution;
 
 		if ( ! empty( $excerpt ) ) {
@@ -594,7 +611,7 @@ class EMCP_Tools_Stock_Image_Abilities {
 		$local_url = wp_get_attachment_url( $attachment_id );
 
 		return array(
-			'attachment_id' => $attachment_id,
+			self::STR_ATTACHMENT_ID => $attachment_id,
 			'url'           => $local_url ? $local_url : '',
 			'title'         => $title,
 		);
@@ -609,91 +626,91 @@ class EMCP_Tools_Stock_Image_Abilities {
 			'emcp-tools/add-stock-image',
 			array(
 				'label'               => __( 'Add Stock Image', 'emcp-tools' ),
-				'description'         => __( 'Searches a stock provider (Unsplash, Pexels, or Pixabay) for a photo, downloads it to the Media Library, and adds it as an image widget to the page, all in one step. Defaults to landscape (wide) images for consistent layouts. Combines search-images + sideload-image + add-free-widget. Requires a free API key for at least one provider (EMCP Tools → Connection).', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Searches a stock provider (Unsplash, Pexels, or Pixabay) for a photo, downloads it to the Media Library, and adds it as an image widget to the page, all in one step. Defaults to landscape (wide) images for consistent layouts. Combines search-images + sideload-image + add-free-widget. Requires a free API key for at least one provider (EMCP Tools → Connection).', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
-				'execute_callback'    => array( $this, 'execute_add_stock_image' ),
-				'permission_callback' => array( $this, 'check_combined_permission' ),
-				'input_schema'        => array(
+				self::STR_EXECUTE_CALLBACK    => array( $this, 'execute_add_stock_image' ),
+				self::STR_PERMISSION_CALLBACK => array( $this, 'check_combined_permission' ),
+				self::STR_INPUT_SCHEMA        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'post_id'    => array(
 							'type'        => 'integer',
-							'description' => __( 'The post/page ID.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'The post/page ID.', 'emcp-tools' ),
 						),
 						'parent_id'  => array(
 							'type'        => 'string',
-							'description' => __( 'Parent container element ID.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Parent container element ID.', 'emcp-tools' ),
 						),
 						'query'      => array(
 							'type'        => 'string',
-							'description' => __( 'Image search keywords (e.g. "hero banner technology", "team photo office").', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Image search keywords (e.g. "hero banner technology", "team photo office").', 'emcp-tools' ),
 						),
 						'provider'   => array(
 							'type'        => 'string',
 							'enum'        => array( 'unsplash', 'pexels', 'pixabay' ),
-							'description' => __( 'Which stock provider to use. Omit to use the first one you have connected.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Which stock provider to use. Omit to use the first one you have connected.', 'emcp-tools' ),
 						),
 						'index'      => array(
 							'type'        => 'integer',
-							'description' => __( 'Which search result to use (0 = best match). Default: 0.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Which search result to use (0 = best match). Default: 0.', 'emcp-tools' ),
 						),
 						'position'   => array(
 							'type'        => 'integer',
-							'description' => __( 'Insert position within parent. -1 = append (default).', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Insert position within parent. -1 = append (default).', 'emcp-tools' ),
 						),
-						'image_size' => array(
+						self::STR_IMAGE_SIZE => array(
 							'type'        => 'string',
 							'enum'        => array( 'thumbnail', 'medium', 'medium_large', 'large', 'full' ),
-							'description' => __( 'Image size preset. Default: full.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Image size preset. Default: full.', 'emcp-tools' ),
 						),
 						'align'      => array(
 							'type'        => 'string',
 							'enum'        => array( 'left', 'center', 'right' ),
-							'description' => __( 'Image alignment.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Image alignment.', 'emcp-tools' ),
 						),
 						'caption'    => array(
 							'type'        => 'string',
-							'description' => __( 'Caption override. Defaults to the Unsplash photographer attribution.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Caption override. Defaults to the Unsplash photographer attribution.', 'emcp-tools' ),
 						),
-						'aspect_ratio' => array(
+						self::STR_ASPECT_RATIO => array(
 							'type'        => 'string',
 							'enum'        => array( 'wide', 'tall', 'square', 'any' ),
-							'description' => __( 'Image aspect ratio filter. Default: wide (landscape). Use "wide" for hero banners and card images, "tall" for sidebar/portrait, "square" for thumbnails, "any" for no filter.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Image aspect ratio filter. Default: wide (landscape). Use "wide" for hero banners and card images, "tall" for sidebar/portrait, "square" for thumbnails, "any" for no filter.', 'emcp-tools' ),
 						),
 						'alt_text'   => array(
 							'type'        => 'string',
-							'description' => __( 'Alt text override. Defaults to the image title.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Alt text override. Defaults to the image title.', 'emcp-tools' ),
 						),
 						'link_to'    => array(
 							'type'        => 'string',
 							'enum'        => array( 'none', 'file', 'custom' ),
-							'description' => __( 'Link behavior. Default: none.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Link behavior. Default: none.', 'emcp-tools' ),
 						),
-						'convert_webp' => array(
+						self::STR_CONVERT_WEBP => array(
 							'type'        => 'boolean',
-							'description' => __( 'Convert the uploaded image to WebP (default true). Set false to skip conversion when it is timing out on shared hosting.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Convert the uploaded image to WebP (default true). Set false to skip conversion when it is timing out on shared hosting.', 'emcp-tools' ),
 						),
 					),
 					'required'   => array( 'post_id', 'parent_id', 'query' ),
 				),
-				'output_schema'       => array(
+				self::STR_OUTPUT_SCHEMA       => array(
 					'type'       => 'object',
-					'properties' => array(
-						'attachment_id' => array( 'type' => 'integer' ),
+					self::STR_PROPERTIES => array(
+						self::STR_ATTACHMENT_ID => array( 'type' => 'integer' ),
 						'image_url'     => array( 'type' => 'string' ),
 						'element_id'    => array( 'type' => 'string' ),
 						'original_url'  => array( 'type' => 'string' ),
-						'attribution'   => array( 'type' => 'string' ),
+						self::STR_ATTRIBUTION   => array( 'type' => 'string' ),
 						'provider'      => array( 'type' => 'string' ),
 					),
 				),
 				'meta'                => array(
-					'annotations'  => array(
+					self::STR_ANNOTATIONS  => array(
 						'readonly'    => false,
-						'destructive' => false,
-						'idempotent'  => false,
+						self::STR_DESTRUCTIVE => false,
+						self::STR_IDEMPOTENT  => false,
 					),
-					'show_in_rest' => true,
+					self::STR_SHOW_IN_REST => true,
 				),
 			)
 		);
@@ -728,7 +745,7 @@ class EMCP_Tools_Stock_Image_Abilities {
 		list( $provider_id, $client ) = $resolved;
 
 		// Default to wide/landscape images for better layout compatibility.
-		$aspect_ratio = sanitize_key( $input['aspect_ratio'] ?? 'wide' );
+		$aspect_ratio = sanitize_key( $input[self::STR_ASPECT_RATIO] ?? 'wide' );
 
 		$search_params = array(
 			'query'     => $query,
@@ -737,7 +754,7 @@ class EMCP_Tools_Stock_Image_Abilities {
 
 		// Apply aspect ratio filter (wide = landscape, best for most layouts).
 		if ( ! empty( $aspect_ratio ) && 'any' !== $aspect_ratio ) {
-			$search_params['aspect_ratio'] = $aspect_ratio;
+			$search_params[self::STR_ASPECT_RATIO] = $aspect_ratio;
 		}
 
 		// Step 1: Search for images with the resolved provider.
@@ -774,24 +791,24 @@ class EMCP_Tools_Stock_Image_Abilities {
 
 		// Unsplash API guideline: fire the download-tracking endpoint when a photo is
 		// selected for use (no-op on providers that don't have one). Best-effort.
-		if ( ! empty( $image['download_location'] ) ) {
-			$client->trigger_download( (string) $image['download_location'] );
+		if ( ! empty( $image[self::STR_DOWNLOAD_LOCATION] ) ) {
+			$client->trigger_download( (string) $image[self::STR_DOWNLOAD_LOCATION] );
 		}
 
 		// Step 2: Sideload the image into the Media Library.
 		$alt_text    = sanitize_text_field( $input['alt_text'] ?? '' );
 		$caption     = sanitize_text_field( $input['caption'] ?? '' );
-		$attribution = $image['attribution'] ?? '';
+		$attribution = $image[self::STR_ATTRIBUTION] ?? '';
 
 		$sideload_input = array(
 			'url'         => $image['url'],
 			'title'       => $image['title'] ?? $query,
 			'alt_text'    => ! empty( $alt_text ) ? $alt_text : ( $image['title'] ?? $query ),
 			'caption'     => $caption,
-			'attribution' => $attribution,
+			self::STR_ATTRIBUTION => $attribution,
 		);
-		if ( array_key_exists( 'convert_webp', (array) $input ) ) {
-			$sideload_input['convert_webp'] = $input['convert_webp'];
+		if ( array_key_exists( self::STR_CONVERT_WEBP, (array) $input ) ) {
+			$sideload_input[self::STR_CONVERT_WEBP] = $input[self::STR_CONVERT_WEBP];
 		}
 		$sideload_result = $this->execute_sideload_image( $sideload_input );
 
@@ -803,9 +820,9 @@ class EMCP_Tools_Stock_Image_Abilities {
 		$widget_settings = array(
 			'image'      => array(
 				'url' => $sideload_result['url'],
-				'id'  => $sideload_result['attachment_id'],
+				'id'  => $sideload_result[self::STR_ATTACHMENT_ID],
 			),
-			'image_size' => sanitize_key( $input['image_size'] ?? 'full' ),
+			self::STR_IMAGE_SIZE => sanitize_key( $input[self::STR_IMAGE_SIZE] ?? 'full' ),
 		);
 
 		if ( ! empty( $input['align'] ) ) {
@@ -823,9 +840,9 @@ class EMCP_Tools_Stock_Image_Abilities {
 		$link_to = sanitize_key( $input['link_to'] ?? 'none' );
 		if ( 'file' === $link_to ) {
 			$widget_settings['link_to'] = 'file';
-		} elseif ( 'custom' === $link_to && ! empty( $image['foreign_landing_url'] ) ) {
+		} elseif ( 'custom' === $link_to && ! empty( $image[self::STR_FOREIGN_LANDING_URL] ) ) {
 			$widget_settings['link_to'] = 'custom';
-			$widget_settings['link']    = array( 'url' => $image['foreign_landing_url'] );
+			$widget_settings['link']    = array( 'url' => $image[self::STR_FOREIGN_LANDING_URL] );
 		} else {
 			$widget_settings['link_to'] = 'none';
 		}
@@ -851,11 +868,11 @@ class EMCP_Tools_Stock_Image_Abilities {
 		}
 
 		return array(
-			'attachment_id' => $sideload_result['attachment_id'],
+			self::STR_ATTACHMENT_ID => $sideload_result[self::STR_ATTACHMENT_ID],
 			'image_url'     => $sideload_result['url'],
 			'element_id'    => $widget['id'],
 			'original_url'  => $image['url'] ?? '',
-			'attribution'   => $attribution,
+			self::STR_ATTRIBUTION   => $attribution,
 			'provider'      => $provider_id,
 		);
 	}

@@ -9,14 +9,14 @@ nodes = []
 INK, MUTED, PAPER, ORANGE, LINE = '#202522', '#606760', '#F7F7F0', '#C94725', '#DADDD2'
 
 def space(n):
-    return dict(top=f'{n}px', right=f'{n}px', bottom=f'{n}px', left=f'{n}px')
+    return {'top': f'{n}px', 'right': f'{n}px', 'bottom': f'{n}px', 'left': f'{n}px'}
 
 def border(color=LINE, radius=18):
-    return dict(width=space(1), style='solid', color={'hex': color}, radius=space(radius))
+    return {'width': space(1), 'style': 'solid', 'color': {'hex': color}, 'radius': space(radius)}
 
 def add(name, parent=0, settings=None, label=None):
     ident = f'f{len(nodes)+1:05d}'
-    node = dict(id=ident, name=name, parent=parent, children=[], settings=settings or {}, label=label or name)
+    node = {'id': ident, 'name': name, 'parent': parent, 'children': [], 'settings': settings or {}, 'label': label or name}
     nodes.append(node)
     if parent:
         next(n for n in nodes if n['id'] == parent)['children'].append(ident)

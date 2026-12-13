@@ -19,7 +19,35 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Comic_Write_Operations {
 
-	/**
+	private const STR_POST_TITLE = 'post_title';
+    private const STR_Y_M_D_H_I_S = 'Y-m-d H:i:s';
+    private const STR_POST_AUTHOR = 'post_author';
+    private const STR_FEATURED_MEDIA_ID = 'featured_media_id';
+    private const STR_FEATURED_MEDIA_URL = 'featured_media_url';
+    private const STR_ADDITIONAL_IMAGES = 'additional_images';
+    private const STR_HTTPS_I = '#^https?://#i';
+    private const STR_S_PAGE_D = '%s - Page %d';
+    private const STR_ADDITIONAL_IMAGE = 'additional_image: ';
+    private const STR_COMIC_HTML_BELOW = 'comic_html_below';
+    private const STR_COMIC_HTML_BELOW_2 = 'comic-html-below';
+    private const STR_CEO_HTML_BELOW_COMIC = 'ceo_html_below_comic';
+    private const STR_SOURCE_TWEET_ID = 'source_tweet_id';
+    private const STR_SOURCE_URL = 'source_url';
+    private const STR_COMIC_HTML_ABOVE = 'comic_html_above';
+    private const STR_TRANSCRIPT = 'transcript';
+    private const STR_CONTENT_WARNING = 'content_warning';
+    private const STR_CHARACTERS = 'characters';
+    private const STR_INVALID_ID = 'invalid_id';
+    private const STR_A_VALID_COMIC_ID_IS_REQUIRED = 'A valid comic ID is required.';
+    private const STR_COMIC_NOT_FOUND = 'comic_not_found';
+    private const STR_COMIC_POST_NOT_FOUND = 'Comic post not found.';
+    private const STR_APPEND_IMAGES = 'append_images';
+    private const STR_DESCRIPTION = 'description';
+    private const STR_MENU_ORDER = 'menu_order';
+    private const STR_PROPERTIES = 'properties';
+    private const STR_COMIC_POST_ID_REQUIRED = 'Comic post ID (required).';
+    private const STR_EMCP_TOOLS_URL_GUARD = 'EMCP_Tools_Url_Guard';
+    /**
 	 * Create a comic post.
 	 *
 	 * @param array $args Creation parameters.
@@ -35,7 +63,7 @@ class EMCP_Tools_Comic_Write_Operations {
 
 		$post_data = array(
 			'post_type'    => $slug,
-			'post_title'   => $title,
+			self::STR_POST_TITLE   => $title,
 			'post_content' => isset( $args['content'] ) ? wp_kses_post( (string) $args['content'] ) : '',
 			'post_status'  => sanitize_key( (string) ( $args['status'] ?? 'publish' ) ),
 		);
@@ -43,8 +71,8 @@ class EMCP_Tools_Comic_Write_Operations {
 		if ( ! empty( $args['date'] ) ) {
 			$ts = is_numeric( $args['date'] ) ? (int) $args['date'] : strtotime( (string) $args['date'] );
 			if ( $ts ) {
-				$post_data['post_date']     = function_exists( 'get_date_from_gmt' ) ? get_date_from_gmt( gmdate( 'Y-m-d H:i:s', $ts ) ) : gmdate( 'Y-m-d H:i:s', $ts );
-				$post_data['post_date_gmt'] = gmdate( 'Y-m-d H:i:s', $ts );
+				$post_data['post_date']     = function_exists( 'get_date_from_gmt' ) ? get_date_from_gmt( gmdate( self::STR_Y_M_D_H_I_S, $ts ) ) : gmdate( self::STR_Y_M_D_H_I_S, $ts );
+				$post_data['post_date_gmt'] = gmdate( self::STR_Y_M_D_H_I_S, $ts );
 				$post_data['edit_date']     = true;
 			} else {
 				$post_data['post_date'] = sanitize_text_field( (string) $args['date'] );
@@ -53,17 +81,17 @@ class EMCP_Tools_Comic_Write_Operations {
 		}
 
 		if ( ! empty( $args['author_id'] ) ) {
-			$post_data['post_author'] = absint( $args['author_id'] );
+			$post_data[self::STR_POST_AUTHOR] = absint( $args['author_id'] );
 		} elseif ( ! empty( $args['author'] ) ) {
 			if ( is_numeric( $args['author'] ) ) {
-				$post_data['post_author'] = absint( $args['author'] );
+				$post_data[self::STR_POST_AUTHOR] = absint( $args['author'] );
 			} elseif ( is_string( $args['author'] ) && function_exists( 'get_user_by' ) ) {
 				$user = get_user_by( 'login', $args['author'] );
 				if ( ! $user ) {
 					$user = get_user_by( 'slug', $args['author'] );
 				}
 				if ( $user instanceof \WP_User ) {
-					$post_data['post_author'] = $user->ID;
+					$post_data[self::STR_POST_AUTHOR] = $user->ID;
 				}
 			}
 		}
@@ -77,10 +105,10 @@ class EMCP_Tools_Comic_Write_Operations {
 
 		// Handle featured media (Page 1)
 		$featured_id = 0;
-		if ( ! empty( $args['featured_media_id'] ) ) {
-			$featured_id = absint( $args['featured_media_id'] );
-		} elseif ( ! empty( $args['featured_media_url'] ) ) {
-			$sideload = self::sideload_image_url( (string) $args['featured_media_url'], $post_id, $title . ' - Page 1' );
+		if ( ! empty( $args[self::STR_FEATURED_MEDIA_ID] ) ) {
+			$featured_id = absint( $args[self::STR_FEATURED_MEDIA_ID] );
+		} elseif ( ! empty( $args[self::STR_FEATURED_MEDIA_URL] ) ) {
+			$sideload = self::sideload_image_url( (string) $args[self::STR_FEATURED_MEDIA_URL], $post_id, $title . ' - Page 1' );
 			if ( is_wp_error( $sideload ) ) {
 				$warnings[] = 'featured_media: ' . $sideload->get_error_message();
 			} else {
@@ -92,26 +120,26 @@ class EMCP_Tools_Comic_Write_Operations {
 		}
 
 		// Handle multi-image strip (comic-html-below)
-		$additional_images = (array) ( $args['additional_images'] ?? array() );
+		$additional_images = (array) ( $args[self::STR_ADDITIONAL_IMAGES] ?? array() );
 		$resolved_images   = array();
 		$page_counter      = 2;
 
 		foreach ( $additional_images as $img_desc ) {
-			if ( is_string( $img_desc ) && preg_match( '#^https?://#i', $img_desc ) ) {
+			if ( is_string( $img_desc ) && preg_match( self::STR_HTTPS_I, $img_desc ) ) {
 				// Sideload remote image to media library
-				$page_title = sprintf( '%s - Page %d', $title, $page_counter++ );
+				$page_title = sprintf( self::STR_S_PAGE_D, $title, $page_counter++ );
 				$att_id     = self::sideload_image_url( $img_desc, $post_id, $page_title );
 				if ( is_wp_error( $att_id ) ) {
-					$warnings[] = 'additional_image: ' . $att_id->get_error_message();
+					$warnings[] = self::STR_ADDITIONAL_IMAGE . $att_id->get_error_message();
 					$resolved_images[] = $img_desc; // keep as URL
 				} else {
 					$resolved_images[] = (int) $att_id;
 				}
-			} elseif ( is_array( $img_desc ) && ! empty( $img_desc['url'] ) && empty( $img_desc['id'] ) && preg_match( '#^https?://#i', (string) $img_desc['url'] ) ) {
-				$page_title = ! empty( $img_desc['alt'] ) ? (string) $img_desc['alt'] : sprintf( '%s - Page %d', $title, $page_counter++ );
+			} elseif ( is_array( $img_desc ) && ! empty( $img_desc['url'] ) && empty( $img_desc['id'] ) && preg_match( self::STR_HTTPS_I, (string) $img_desc['url'] ) ) {
+				$page_title = ! empty( $img_desc['alt'] ) ? (string) $img_desc['alt'] : sprintf( self::STR_S_PAGE_D, $title, $page_counter++ );
 				$att_id     = self::sideload_image_url( (string) $img_desc['url'], $post_id, $page_title );
 				if ( is_wp_error( $att_id ) ) {
-					$warnings[] = 'additional_image: ' . $att_id->get_error_message();
+					$warnings[] = self::STR_ADDITIONAL_IMAGE . $att_id->get_error_message();
 					$resolved_images[] = $img_desc;
 				} else {
 					$img_desc['id']    = (int) $att_id;
@@ -126,42 +154,42 @@ class EMCP_Tools_Comic_Write_Operations {
 		if ( ! empty( $resolved_images ) ) {
 			$html_below = EMCP_Tools_Comic_Html_Helper::build_html_below( $resolved_images );
 		}
-		if ( isset( $args['comic_html_below'] ) ) {
-			$raw_below = EMCP_Tools_Comic_Html_Helper::sanitize_html_below( (string) $args['comic_html_below'] );
+		if ( isset( $args[self::STR_COMIC_HTML_BELOW] ) ) {
+			$raw_below = EMCP_Tools_Comic_Html_Helper::sanitize_html_below( (string) $args[self::STR_COMIC_HTML_BELOW] );
 			$html_below = ! empty( $html_below ) ? $html_below . "\n" . $raw_below : $raw_below;
 		}
 
 		if ( '' !== $html_below ) {
 			// Write both keys for full Comic Easel and automation tool compatibility
-			update_post_meta( $post_id, 'comic-html-below', $html_below );
-			update_post_meta( $post_id, 'ceo_html_below_comic', $html_below );
+			update_post_meta( $post_id, self::STR_COMIC_HTML_BELOW_2, $html_below );
+			update_post_meta( $post_id, self::STR_CEO_HTML_BELOW_COMIC, $html_below );
 		}
 
 		// Source metadata
-		if ( isset( $args['source_tweet_id'] ) ) {
-			update_post_meta( $post_id, 'source_tweet_id', sanitize_text_field( (string) $args['source_tweet_id'] ) );
+		if ( isset( $args[self::STR_SOURCE_TWEET_ID] ) ) {
+			update_post_meta( $post_id, self::STR_SOURCE_TWEET_ID, sanitize_text_field( (string) $args[self::STR_SOURCE_TWEET_ID] ) );
 		}
-		if ( isset( $args['source_url'] ) ) {
-			update_post_meta( $post_id, 'source_url', esc_url_raw( (string) $args['source_url'] ) );
+		if ( isset( $args[self::STR_SOURCE_URL] ) ) {
+			update_post_meta( $post_id, self::STR_SOURCE_URL, esc_url_raw( (string) $args[self::STR_SOURCE_URL] ) );
 		}
 
 		// Comic presentation metadata
-		if ( isset( $args['comic_html_above'] ) ) {
-			update_post_meta( $post_id, 'comic-html-above', EMCP_Tools_Comic_Html_Helper::sanitize_html_below( (string) $args['comic_html_above'] ) );
+		if ( isset( $args[self::STR_COMIC_HTML_ABOVE] ) ) {
+			update_post_meta( $post_id, 'comic-html-above', EMCP_Tools_Comic_Html_Helper::sanitize_html_below( (string) $args[self::STR_COMIC_HTML_ABOVE] ) );
 		}
 		if ( isset( $args['hovertext'] ) ) {
 			update_post_meta( $post_id, 'comic-hovertext', sanitize_text_field( (string) $args['hovertext'] ) );
 		}
-		if ( isset( $args['transcript'] ) ) {
-			update_post_meta( $post_id, 'transcript', wp_kses_post( (string) $args['transcript'] ) );
+		if ( isset( $args[self::STR_TRANSCRIPT] ) ) {
+			update_post_meta( $post_id, self::STR_TRANSCRIPT, wp_kses_post( (string) $args[self::STR_TRANSCRIPT] ) );
 		}
-		if ( isset( $args['content_warning'] ) ) {
-			update_post_meta( $post_id, 'comic-content-warning', sanitize_text_field( (string) $args['content_warning'] ) );
+		if ( isset( $args[self::STR_CONTENT_WARNING] ) ) {
+			update_post_meta( $post_id, 'comic-content-warning', sanitize_text_field( (string) $args[self::STR_CONTENT_WARNING] ) );
 		}
 
 		// Assign taxonomies
 		self::assign_terms( $post_id, 'chapters', $args['chapters'] ?? array() );
-		self::assign_terms( $post_id, 'characters', $args['characters'] ?? array() );
+		self::assign_terms( $post_id, self::STR_CHARACTERS, $args[self::STR_CHARACTERS] ?? array() );
 		self::assign_terms( $post_id, 'locations', $args['locations'] ?? array() );
 		self::assign_terms( $post_id, 'post_tag', $args['tags'] ?? array() );
 
@@ -181,18 +209,18 @@ class EMCP_Tools_Comic_Write_Operations {
 	public static function update_comic( array $args ) {
 		$post_id = absint( $args['id'] ?? 0 );
 		if ( $post_id <= 0 ) {
-			return new \WP_Error( 'invalid_id', __( 'A valid comic ID is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_INVALID_ID, __( self::STR_A_VALID_COMIC_ID_IS_REQUIRED, 'emcp-tools' ) );
 		}
 
 		$slug = EMCP_Tools_Comic_Read_Operations::get_comic_slug();
 		$post = get_post( $post_id );
 		if ( ! $post instanceof \WP_Post || $post->post_type !== $slug ) {
-			return new \WP_Error( 'comic_not_found', __( 'Comic post not found.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_COMIC_NOT_FOUND, __( self::STR_COMIC_POST_NOT_FOUND, 'emcp-tools' ) );
 		}
 
 		$post_data = array( 'ID' => $post_id );
 		if ( isset( $args['title'] ) ) {
-			$post_data['post_title'] = sanitize_text_field( (string) $args['title'] );
+			$post_data[self::STR_POST_TITLE] = sanitize_text_field( (string) $args['title'] );
 		}
 		if ( isset( $args['content'] ) ) {
 			$post_data['post_content'] = wp_kses_post( (string) $args['content'] );
@@ -203,8 +231,8 @@ class EMCP_Tools_Comic_Write_Operations {
 		if ( isset( $args['date'] ) ) {
 			$ts = is_numeric( $args['date'] ) ? (int) $args['date'] : strtotime( (string) $args['date'] );
 			if ( $ts ) {
-				$post_data['post_date']     = function_exists( 'get_date_from_gmt' ) ? get_date_from_gmt( gmdate( 'Y-m-d H:i:s', $ts ) ) : gmdate( 'Y-m-d H:i:s', $ts );
-				$post_data['post_date_gmt'] = gmdate( 'Y-m-d H:i:s', $ts );
+				$post_data['post_date']     = function_exists( 'get_date_from_gmt' ) ? get_date_from_gmt( gmdate( self::STR_Y_M_D_H_I_S, $ts ) ) : gmdate( self::STR_Y_M_D_H_I_S, $ts );
+				$post_data['post_date_gmt'] = gmdate( self::STR_Y_M_D_H_I_S, $ts );
 				$post_data['edit_date']     = true;
 			} else {
 				$post_data['post_date'] = sanitize_text_field( (string) $args['date'] );
@@ -213,17 +241,17 @@ class EMCP_Tools_Comic_Write_Operations {
 		}
 
 		if ( ! empty( $args['author_id'] ) ) {
-			$post_data['post_author'] = absint( $args['author_id'] );
+			$post_data[self::STR_POST_AUTHOR] = absint( $args['author_id'] );
 		} elseif ( ! empty( $args['author'] ) ) {
 			if ( is_numeric( $args['author'] ) ) {
-				$post_data['post_author'] = absint( $args['author'] );
+				$post_data[self::STR_POST_AUTHOR] = absint( $args['author'] );
 			} elseif ( is_string( $args['author'] ) && function_exists( 'get_user_by' ) ) {
 				$user = get_user_by( 'login', $args['author'] );
 				if ( ! $user ) {
 					$user = get_user_by( 'slug', $args['author'] );
 				}
 				if ( $user instanceof \WP_User ) {
-					$post_data['post_author'] = $user->ID;
+					$post_data[self::STR_POST_AUTHOR] = $user->ID;
 				}
 			}
 		}
@@ -235,10 +263,10 @@ class EMCP_Tools_Comic_Write_Operations {
 		$warnings = array();
 
 		// Update featured media
-		if ( ! empty( $args['featured_media_id'] ) ) {
-			set_post_thumbnail( $post_id, absint( $args['featured_media_id'] ) );
-		} elseif ( ! empty( $args['featured_media_url'] ) ) {
-			$sideload = self::sideload_image_url( (string) $args['featured_media_url'], $post_id, get_the_title( $post_id ) );
+		if ( ! empty( $args[self::STR_FEATURED_MEDIA_ID] ) ) {
+			set_post_thumbnail( $post_id, absint( $args[self::STR_FEATURED_MEDIA_ID] ) );
+		} elseif ( ! empty( $args[self::STR_FEATURED_MEDIA_URL] ) ) {
+			$sideload = self::sideload_image_url( (string) $args[self::STR_FEATURED_MEDIA_URL], $post_id, get_the_title( $post_id ) );
 			if ( is_wp_error( $sideload ) ) {
 				$warnings[] = 'featured_media: ' . $sideload->get_error_message();
 			} else {
@@ -247,16 +275,16 @@ class EMCP_Tools_Comic_Write_Operations {
 		}
 
 		// Update multi-image strip
-		$append_images = ! empty( $args['append_images'] );
-		if ( isset( $args['additional_images'] ) && is_array( $args['additional_images'] ) ) {
+		$append_images = ! empty( $args[self::STR_APPEND_IMAGES] );
+		if ( isset( $args[self::STR_ADDITIONAL_IMAGES] ) && is_array( $args[self::STR_ADDITIONAL_IMAGES] ) ) {
 			$resolved_images = array();
 			$page_counter    = 2;
-			foreach ( $args['additional_images'] as $img_desc ) {
-				if ( is_string( $img_desc ) && preg_match( '#^https?://#i', $img_desc ) ) {
-					$page_title = sprintf( '%s - Page %d', get_the_title( $post_id ), $page_counter++ );
+			foreach ( $args[self::STR_ADDITIONAL_IMAGES] as $img_desc ) {
+				if ( is_string( $img_desc ) && preg_match( self::STR_HTTPS_I, $img_desc ) ) {
+					$page_title = sprintf( self::STR_S_PAGE_D, get_the_title( $post_id ), $page_counter++ );
 					$att_id     = self::sideload_image_url( $img_desc, $post_id, $page_title );
 					if ( is_wp_error( $att_id ) ) {
-						$warnings[] = 'additional_image: ' . $att_id->get_error_message();
+						$warnings[] = self::STR_ADDITIONAL_IMAGE . $att_id->get_error_message();
 						$resolved_images[] = $img_desc;
 					} else {
 						$resolved_images[] = (int) $att_id;
@@ -267,48 +295,48 @@ class EMCP_Tools_Comic_Write_Operations {
 			}
 
 			if ( $append_images ) {
-				$existing_html = (string) get_post_meta( $post_id, 'comic-html-below', true );
+				$existing_html = (string) get_post_meta( $post_id, self::STR_COMIC_HTML_BELOW_2, true );
 				$new_html      = EMCP_Tools_Comic_Html_Helper::append_to_html_below( $existing_html, $resolved_images );
 			} else {
 				$new_html = EMCP_Tools_Comic_Html_Helper::build_html_below( $resolved_images );
 			}
 
-			update_post_meta( $post_id, 'comic-html-below', $new_html );
-			update_post_meta( $post_id, 'ceo_html_below_comic', $new_html );
-		} elseif ( isset( $args['comic_html_below'] ) ) {
-			$clean_html = EMCP_Tools_Comic_Html_Helper::sanitize_html_below( (string) $args['comic_html_below'] );
-			update_post_meta( $post_id, 'comic-html-below', $clean_html );
-			update_post_meta( $post_id, 'ceo_html_below_comic', $clean_html );
+			update_post_meta( $post_id, self::STR_COMIC_HTML_BELOW_2, $new_html );
+			update_post_meta( $post_id, self::STR_CEO_HTML_BELOW_COMIC, $new_html );
+		} elseif ( isset( $args[self::STR_COMIC_HTML_BELOW] ) ) {
+			$clean_html = EMCP_Tools_Comic_Html_Helper::sanitize_html_below( (string) $args[self::STR_COMIC_HTML_BELOW] );
+			update_post_meta( $post_id, self::STR_COMIC_HTML_BELOW_2, $clean_html );
+			update_post_meta( $post_id, self::STR_CEO_HTML_BELOW_COMIC, $clean_html );
 		}
 
 		// Source metadata
-		if ( isset( $args['source_tweet_id'] ) ) {
-			update_post_meta( $post_id, 'source_tweet_id', sanitize_text_field( (string) $args['source_tweet_id'] ) );
+		if ( isset( $args[self::STR_SOURCE_TWEET_ID] ) ) {
+			update_post_meta( $post_id, self::STR_SOURCE_TWEET_ID, sanitize_text_field( (string) $args[self::STR_SOURCE_TWEET_ID] ) );
 		}
-		if ( isset( $args['source_url'] ) ) {
-			update_post_meta( $post_id, 'source_url', esc_url_raw( (string) $args['source_url'] ) );
+		if ( isset( $args[self::STR_SOURCE_URL] ) ) {
+			update_post_meta( $post_id, self::STR_SOURCE_URL, esc_url_raw( (string) $args[self::STR_SOURCE_URL] ) );
 		}
 
 		// Presentation metadata
-		if ( isset( $args['comic_html_above'] ) ) {
-			update_post_meta( $post_id, 'comic-html-above', EMCP_Tools_Comic_Html_Helper::sanitize_html_below( (string) $args['comic_html_above'] ) );
+		if ( isset( $args[self::STR_COMIC_HTML_ABOVE] ) ) {
+			update_post_meta( $post_id, 'comic-html-above', EMCP_Tools_Comic_Html_Helper::sanitize_html_below( (string) $args[self::STR_COMIC_HTML_ABOVE] ) );
 		}
 		if ( isset( $args['hovertext'] ) ) {
 			update_post_meta( $post_id, 'comic-hovertext', sanitize_text_field( (string) $args['hovertext'] ) );
 		}
-		if ( isset( $args['transcript'] ) ) {
-			update_post_meta( $post_id, 'transcript', wp_kses_post( (string) $args['transcript'] ) );
+		if ( isset( $args[self::STR_TRANSCRIPT] ) ) {
+			update_post_meta( $post_id, self::STR_TRANSCRIPT, wp_kses_post( (string) $args[self::STR_TRANSCRIPT] ) );
 		}
-		if ( isset( $args['content_warning'] ) ) {
-			update_post_meta( $post_id, 'comic-content-warning', sanitize_text_field( (string) $args['content_warning'] ) );
+		if ( isset( $args[self::STR_CONTENT_WARNING] ) ) {
+			update_post_meta( $post_id, 'comic-content-warning', sanitize_text_field( (string) $args[self::STR_CONTENT_WARNING] ) );
 		}
 
 		// Taxonomies
 		if ( isset( $args['chapters'] ) ) {
 			self::assign_terms( $post_id, 'chapters', $args['chapters'] );
 		}
-		if ( isset( $args['characters'] ) ) {
-			self::assign_terms( $post_id, 'characters', $args['characters'] );
+		if ( isset( $args[self::STR_CHARACTERS] ) ) {
+			self::assign_terms( $post_id, self::STR_CHARACTERS, $args[self::STR_CHARACTERS] );
 		}
 		if ( isset( $args['locations'] ) ) {
 			self::assign_terms( $post_id, 'locations', $args['locations'] );
@@ -333,7 +361,7 @@ class EMCP_Tools_Comic_Write_Operations {
 	public static function delete_comic( array $args ) {
 		$post_id = absint( $args['id'] ?? 0 );
 		if ( $post_id <= 0 ) {
-			return new \WP_Error( 'invalid_id', __( 'A valid comic ID is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_INVALID_ID, __( self::STR_A_VALID_COMIC_ID_IS_REQUIRED, 'emcp-tools' ) );
 		}
 
 		if ( empty( $args['confirm'] ) ) {
@@ -343,7 +371,7 @@ class EMCP_Tools_Comic_Write_Operations {
 		$slug = EMCP_Tools_Comic_Read_Operations::get_comic_slug();
 		$post = get_post( $post_id );
 		if ( ! $post instanceof \WP_Post || $post->post_type !== $slug ) {
-			return new \WP_Error( 'comic_not_found', __( 'Comic post not found.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_COMIC_NOT_FOUND, __( self::STR_COMIC_POST_NOT_FOUND, 'emcp-tools' ) );
 		}
 
 		$force   = ! empty( $args['force'] );
@@ -380,8 +408,8 @@ class EMCP_Tools_Comic_Write_Operations {
 		if ( ! empty( $args['parent'] ) ) {
 			$term_args['parent'] = absint( $args['parent'] );
 		}
-		if ( isset( $args['description'] ) ) {
-			$term_args['description'] = sanitize_textarea_field( (string) $args['description'] );
+		if ( isset( $args[self::STR_DESCRIPTION] ) ) {
+			$term_args[self::STR_DESCRIPTION] = sanitize_textarea_field( (string) $args[self::STR_DESCRIPTION] );
 		}
 
 		$term = wp_insert_term( $name, 'chapters', $term_args );
@@ -391,11 +419,11 @@ class EMCP_Tools_Comic_Write_Operations {
 
 		$term_id = (int) $term['term_id'];
 
-		if ( isset( $args['menu_order'] ) ) {
+		if ( isset( $args[self::STR_MENU_ORDER] ) ) {
 			global $wpdb;
-			$menu_order = intval( $args['menu_order'] );
-			$wpdb->update( $wpdb->terms, array( 'menu_order' => $menu_order ), array( 'term_id' => $term_id ) );
-			update_term_meta( $term_id, 'menu_order', $menu_order );
+			$menu_order = intval( $args[self::STR_MENU_ORDER] );
+			$wpdb->update( $wpdb->terms, array( self::STR_MENU_ORDER => $menu_order ), array( 'term_id' => $term_id ) );
+			update_term_meta( $term_id, self::STR_MENU_ORDER, $menu_order );
 		}
 
 		$created = get_term( $term_id, 'chapters' );
@@ -404,7 +432,7 @@ class EMCP_Tools_Comic_Write_Operations {
 			'name'        => $created->name,
 			'slug'        => $created->slug,
 			'parent'      => $created->parent,
-			'description' => $created->description,
+			self::STR_DESCRIPTION => $created->description,
 			'url'         => get_term_link( $created ),
 		);
 	}
@@ -418,7 +446,7 @@ class EMCP_Tools_Comic_Write_Operations {
 	public static function update_chapter( array $args ) {
 		$term_id = absint( $args['id'] ?? 0 );
 		if ( $term_id <= 0 ) {
-			return new \WP_Error( 'invalid_id', __( 'A valid chapter ID is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_INVALID_ID, __( 'A valid chapter ID is required.', 'emcp-tools' ) );
 		}
 
 		$term_args = array();
@@ -431,8 +459,8 @@ class EMCP_Tools_Comic_Write_Operations {
 		if ( isset( $args['parent'] ) ) {
 			$term_args['parent'] = absint( $args['parent'] );
 		}
-		if ( isset( $args['description'] ) ) {
-			$term_args['description'] = sanitize_textarea_field( (string) $args['description'] );
+		if ( isset( $args[self::STR_DESCRIPTION] ) ) {
+			$term_args[self::STR_DESCRIPTION] = sanitize_textarea_field( (string) $args[self::STR_DESCRIPTION] );
 		}
 
 		$updated = wp_update_term( $term_id, 'chapters', $term_args );
@@ -440,11 +468,11 @@ class EMCP_Tools_Comic_Write_Operations {
 			return $updated;
 		}
 
-		if ( isset( $args['menu_order'] ) ) {
+		if ( isset( $args[self::STR_MENU_ORDER] ) ) {
 			global $wpdb;
-			$menu_order = intval( $args['menu_order'] );
-			$wpdb->update( $wpdb->terms, array( 'menu_order' => $menu_order ), array( 'term_id' => $term_id ) );
-			update_term_meta( $term_id, 'menu_order', $menu_order );
+			$menu_order = intval( $args[self::STR_MENU_ORDER] );
+			$wpdb->update( $wpdb->terms, array( self::STR_MENU_ORDER => $menu_order ), array( 'term_id' => $term_id ) );
+			update_term_meta( $term_id, self::STR_MENU_ORDER, $menu_order );
 		}
 
 		$term = get_term( $term_id, 'chapters' );
@@ -453,7 +481,7 @@ class EMCP_Tools_Comic_Write_Operations {
 			'name'        => $term->name,
 			'slug'        => $term->slug,
 			'parent'      => $term->parent,
-			'description' => $term->description,
+			self::STR_DESCRIPTION => $term->description,
 			'url'         => get_term_link( $term ),
 		);
 	}
@@ -467,7 +495,7 @@ class EMCP_Tools_Comic_Write_Operations {
 	public static function delete_chapter( array $args ) {
 		$term_id = absint( $args['id'] ?? 0 );
 		if ( $term_id <= 0 ) {
-			return new \WP_Error( 'invalid_id', __( 'A valid chapter ID is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_INVALID_ID, __( 'A valid chapter ID is required.', 'emcp-tools' ) );
 		}
 
 		if ( empty( $args['confirm'] ) ) {
@@ -499,21 +527,21 @@ class EMCP_Tools_Comic_Write_Operations {
 		}
 
 		$term_args = array();
-		if ( isset( $args['description'] ) ) {
-			$term_args['description'] = sanitize_textarea_field( (string) $args['description'] );
+		if ( isset( $args[self::STR_DESCRIPTION] ) ) {
+			$term_args[self::STR_DESCRIPTION] = sanitize_textarea_field( (string) $args[self::STR_DESCRIPTION] );
 		}
 
-		$term = wp_insert_term( $name, 'characters', $term_args );
+		$term = wp_insert_term( $name, self::STR_CHARACTERS, $term_args );
 		if ( is_wp_error( $term ) ) {
 			return $term;
 		}
 
-		$created = get_term( (int) $term['term_id'], 'characters' );
+		$created = get_term( (int) $term['term_id'], self::STR_CHARACTERS );
 		return array(
 			'id'          => $created->term_id,
 			'name'        => $created->name,
 			'slug'        => $created->slug,
-			'description' => $created->description,
+			self::STR_DESCRIPTION => $created->description,
 			'url'         => get_term_link( $created ),
 		);
 	}
@@ -527,25 +555,25 @@ class EMCP_Tools_Comic_Write_Operations {
 	public static function set_source( array $args ) {
 		$post_id = absint( $args['id'] ?? 0 );
 		if ( $post_id <= 0 ) {
-			return new \WP_Error( 'invalid_id', __( 'A valid comic ID is required.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_INVALID_ID, __( self::STR_A_VALID_COMIC_ID_IS_REQUIRED, 'emcp-tools' ) );
 		}
 
 		$slug = EMCP_Tools_Comic_Read_Operations::get_comic_slug();
 		$post = get_post( $post_id );
 		if ( ! $post instanceof \WP_Post || $post->post_type !== $slug ) {
-			return new \WP_Error( 'comic_not_found', __( 'Comic post not found.', 'emcp-tools' ) );
+			return new \WP_Error( self::STR_COMIC_NOT_FOUND, __( self::STR_COMIC_POST_NOT_FOUND, 'emcp-tools' ) );
 		}
 
 		$updated = array();
-		if ( isset( $args['source_tweet_id'] ) ) {
-			$tid = sanitize_text_field( (string) $args['source_tweet_id'] );
-			update_post_meta( $post_id, 'source_tweet_id', $tid );
-			$updated['source_tweet_id'] = $tid;
+		if ( isset( $args[self::STR_SOURCE_TWEET_ID] ) ) {
+			$tid = sanitize_text_field( (string) $args[self::STR_SOURCE_TWEET_ID] );
+			update_post_meta( $post_id, self::STR_SOURCE_TWEET_ID, $tid );
+			$updated[self::STR_SOURCE_TWEET_ID] = $tid;
 		}
-		if ( isset( $args['source_url'] ) ) {
-			$surl = esc_url_raw( (string) $args['source_url'] );
-			update_post_meta( $post_id, 'source_url', $surl );
-			$updated['source_url'] = $surl;
+		if ( isset( $args[self::STR_SOURCE_URL] ) ) {
+			$surl = esc_url_raw( (string) $args[self::STR_SOURCE_URL] );
+			update_post_meta( $post_id, self::STR_SOURCE_URL, $surl );
+			$updated[self::STR_SOURCE_URL] = $surl;
 		}
 
 		return array(
@@ -568,143 +596,143 @@ class EMCP_Tools_Comic_Write_Operations {
 	public static function op_schema(): array {
 		// Field schemas shared by create-comic and update-comic (both read these keys).
 		$comic_fields = array(
-			'content'           => array( 'type' => 'string', 'description' => __( 'Comic description / body (HTML allowed; sanitized with wp_kses_post).', 'emcp-tools' ) ),
-			'status'            => array( 'type' => 'string', 'enum' => array( 'publish', 'draft', 'pending', 'private', 'future' ), 'default' => 'publish', 'description' => __( 'Publication status. Defaults to "publish"; use "draft" to queue for editorial review.', 'emcp-tools' ) ),
-			'date'              => array( 'type' => array( 'string', 'integer' ), 'description' => __( 'Backdate to the source timestamp: ISO 8601 (e.g. 2026-08-19T16:58:06.000Z), "Y-m-d H:i:s", or a unix timestamp. Omit to use the current time.', 'emcp-tools' ) ),
-			'author_id'         => array( 'type' => 'integer', 'description' => __( 'WordPress user ID to attribute the comic to.', 'emcp-tools' ) ),
-			'author'            => array( 'type' => array( 'integer', 'string' ), 'description' => __( 'Post author: a numeric user ID, or a WP user login/slug (resolved at write time).', 'emcp-tools' ) ),
-			'featured_media_id' => array( 'type' => 'integer', 'description' => __( 'Media Library attachment ID for page 1 (takes precedence over featured_media_url).', 'emcp-tools' ) ),
-			'featured_media_url' => array( 'type' => 'string', 'format' => 'uri', 'description' => __( 'Remote image URL sideloaded as page 1 when featured_media_id is absent.', 'emcp-tools' ) ),
-			'additional_images' => array( 'type' => 'array', 'items' => array(), 'description' => __( 'Pages 2..N. Each item is a Media Library attachment ID (int), an image URL (string, sideloaded), or an object { url, alt, width?, height? }. Rendered into comic-html-below.', 'emcp-tools' ) ),
-			'comic_html_below'  => array( 'type' => 'string', 'description' => __( 'Raw HTML rendered below the comic (advanced; usually prefer additional_images).', 'emcp-tools' ) ),
-			'comic_html_above'  => array( 'type' => 'string', 'description' => __( 'Raw HTML rendered above the comic.', 'emcp-tools' ) ),
-			'hovertext'         => array( 'type' => 'string', 'description' => __( 'Title/alt hover text for the comic image.', 'emcp-tools' ) ),
-			'transcript'        => array( 'type' => 'string', 'description' => __( 'Text transcript of the comic (accessibility).', 'emcp-tools' ) ),
-			'content_warning'   => array( 'type' => 'string', 'description' => __( 'Content-warning label (stored as comic-content-warning).', 'emcp-tools' ) ),
-			'chapters'          => array( 'type' => 'array', 'items' => array(), 'description' => __( 'Chapter / story-arc terms: term IDs, slugs, or names (missing names are created).', 'emcp-tools' ) ),
-			'characters'        => array( 'type' => 'array', 'items' => array(), 'description' => __( 'Character terms: term IDs, slugs, or names (missing names are created).', 'emcp-tools' ) ),
-			'locations'         => array( 'type' => 'array', 'items' => array(), 'description' => __( 'Location terms: term IDs, slugs, or names (missing names are created).', 'emcp-tools' ) ),
-			'tags'              => array( 'type' => 'array', 'items' => array(), 'description' => __( 'Post tags: term IDs, slugs, or names.', 'emcp-tools' ) ),
-			'source_tweet_id'   => array( 'type' => 'string', 'description' => __( 'Original X/Twitter status ID — source tracking and scraper idempotency (find-by-source).', 'emcp-tools' ) ),
-			'source_url'        => array( 'type' => 'string', 'format' => 'uri', 'description' => __( 'Original X/Twitter status URL — source tracking.', 'emcp-tools' ) ),
+			'content'           => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Comic description / body (HTML allowed; sanitized with wp_kses_post).', 'emcp-tools' ) ),
+			'status'            => array( 'type' => 'string', 'enum' => array( 'publish', 'draft', 'pending', 'private', 'future' ), 'default' => 'publish', self::STR_DESCRIPTION => __( 'Publication status. Defaults to "publish"; use "draft" to queue for editorial review.', 'emcp-tools' ) ),
+			'date'              => array( 'type' => array( 'string', 'integer' ), self::STR_DESCRIPTION => __( 'Backdate to the source timestamp: ISO 8601 (e.g. 2026-08-19T16:58:06.000Z), "Y-m-d H:i:s", or a unix timestamp. Omit to use the current time.', 'emcp-tools' ) ),
+			'author_id'         => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'WordPress user ID to attribute the comic to.', 'emcp-tools' ) ),
+			'author'            => array( 'type' => array( 'integer', 'string' ), self::STR_DESCRIPTION => __( 'Post author: a numeric user ID, or a WP user login/slug (resolved at write time).', 'emcp-tools' ) ),
+			self::STR_FEATURED_MEDIA_ID => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'Media Library attachment ID for page 1 (takes precedence over featured_media_url).', 'emcp-tools' ) ),
+			self::STR_FEATURED_MEDIA_URL => array( 'type' => 'string', 'format' => 'uri', self::STR_DESCRIPTION => __( 'Remote image URL sideloaded as page 1 when featured_media_id is absent.', 'emcp-tools' ) ),
+			self::STR_ADDITIONAL_IMAGES => array( 'type' => 'array', 'items' => array(), self::STR_DESCRIPTION => __( 'Pages 2..N. Each item is a Media Library attachment ID (int), an image URL (string, sideloaded), or an object { url, alt, width?, height? }. Rendered into comic-html-below.', 'emcp-tools' ) ),
+			self::STR_COMIC_HTML_BELOW  => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Raw HTML rendered below the comic (advanced; usually prefer additional_images).', 'emcp-tools' ) ),
+			self::STR_COMIC_HTML_ABOVE  => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Raw HTML rendered above the comic.', 'emcp-tools' ) ),
+			'hovertext'         => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Title/alt hover text for the comic image.', 'emcp-tools' ) ),
+			self::STR_TRANSCRIPT        => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Text transcript of the comic (accessibility).', 'emcp-tools' ) ),
+			self::STR_CONTENT_WARNING   => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Content-warning label (stored as comic-content-warning).', 'emcp-tools' ) ),
+			'chapters'          => array( 'type' => 'array', 'items' => array(), self::STR_DESCRIPTION => __( 'Chapter / story-arc terms: term IDs, slugs, or names (missing names are created).', 'emcp-tools' ) ),
+			self::STR_CHARACTERS        => array( 'type' => 'array', 'items' => array(), self::STR_DESCRIPTION => __( 'Character terms: term IDs, slugs, or names (missing names are created).', 'emcp-tools' ) ),
+			'locations'         => array( 'type' => 'array', 'items' => array(), self::STR_DESCRIPTION => __( 'Location terms: term IDs, slugs, or names (missing names are created).', 'emcp-tools' ) ),
+			'tags'              => array( 'type' => 'array', 'items' => array(), self::STR_DESCRIPTION => __( 'Post tags: term IDs, slugs, or names.', 'emcp-tools' ) ),
+			self::STR_SOURCE_TWEET_ID   => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Original X/Twitter status ID — source tracking and scraper idempotency (find-by-source).', 'emcp-tools' ) ),
+			self::STR_SOURCE_URL        => array( 'type' => 'string', 'format' => 'uri', self::STR_DESCRIPTION => __( 'Original X/Twitter status URL — source tracking.', 'emcp-tools' ) ),
 		);
 
 		return array(
 			'create-comic'     => array(
-				'description' => __( 'Create a comic post with a featured image (page 1), optional multi-image strip (additional_images, pages 2..N), source-tracking metadata, taxonomies, and presentation meta.', 'emcp-tools' ),
+				self::STR_DESCRIPTION => __( 'Create a comic post with a featured image (page 1), optional multi-image strip (additional_images, pages 2..N), source-tracking metadata, taxonomies, and presentation meta.', 'emcp-tools' ),
 				'example'     => array(
 					'title'             => 'Example Archive — 2026-08-19',
 					'status'            => 'publish',
 					'date'              => '2026-08-19T16:58:06.000Z',
-					'featured_media_id' => 15461,
-					'additional_images' => array( 15462, 'https://example.com/wp-content/uploads/2026/08/page3.png' ),
+					self::STR_FEATURED_MEDIA_ID => 15461,
+					self::STR_ADDITIONAL_IMAGES => array( 15462, 'https://example.com/wp-content/uploads/2026/08/page3.png' ),
 					'chapters'          => array( 'luckyyzinto-archive' ),
-					'source_tweet_id'   => '1829012345678901234',
-					'source_url'        => 'https://x.com/luckyyzinto/status/1829012345678901234',
+					self::STR_SOURCE_TWEET_ID   => '1829012345678901234',
+					self::STR_SOURCE_URL        => 'https://x.com/luckyyzinto/status/1829012345678901234',
 				),
 				'schema'      => array(
 					'type'       => 'object',
-					'properties' => array(
-						'title' => array( 'type' => 'string', 'description' => __( 'Comic title (required; also used to name sideloaded attachment files).', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'title' => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Comic title (required; also used to name sideloaded attachment files).', 'emcp-tools' ) ),
 					) + $comic_fields,
 					'required' => array( 'title' ),
 				),
 			),
 			'update-comic'     => array(
-				'description' => __( 'Update an existing comic: post fields, featured image, additional_images (replace or append), source metadata, and taxonomies. Only supplied fields change.', 'emcp-tools' ),
+				self::STR_DESCRIPTION => __( 'Update an existing comic: post fields, featured image, additional_images (replace or append), source metadata, and taxonomies. Only supplied fields change.', 'emcp-tools' ),
 				'example'     => array(
 					'id'                => 123,
-					'append_images'     => true,
-					'additional_images' => array( 'https://example.com/wp-content/uploads/2026/08/page4.png' ),
+					self::STR_APPEND_IMAGES     => true,
+					self::STR_ADDITIONAL_IMAGES => array( 'https://example.com/wp-content/uploads/2026/08/page4.png' ),
 					'status'            => 'publish',
 				),
 				'schema'      => array(
 					'type'       => 'object',
-					'properties' => array(
-						'id'             => array( 'type' => 'integer', 'description' => __( 'Comic post ID (required).', 'emcp-tools' ) ),
-						'append_images'  => array( 'type' => 'boolean', 'default' => false, 'description' => __( 'When set with additional_images, append the new pages to the existing strip instead of replacing it.', 'emcp-tools' ) ),
-						'title'          => array( 'type' => 'string', 'description' => __( 'New comic title.', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'id'             => array( 'type' => 'integer', self::STR_DESCRIPTION => __( self::STR_COMIC_POST_ID_REQUIRED, 'emcp-tools' ) ),
+						self::STR_APPEND_IMAGES  => array( 'type' => 'boolean', 'default' => false, self::STR_DESCRIPTION => __( 'When set with additional_images, append the new pages to the existing strip instead of replacing it.', 'emcp-tools' ) ),
+						'title'          => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'New comic title.', 'emcp-tools' ) ),
 					) + $comic_fields,
 					'required' => array( 'id' ),
 				),
 			),
 			'delete-comic'     => array(
-				'description' => __( 'Trash (or permanently delete) a comic post. Requires confirm: true.', 'emcp-tools' ),
+				self::STR_DESCRIPTION => __( 'Trash (or permanently delete) a comic post. Requires confirm: true.', 'emcp-tools' ),
 				'example'     => array( 'id' => 123, 'confirm' => true, 'force' => false ),
 				'schema'      => array(
 					'type'       => 'object',
-					'properties' => array(
-						'id'      => array( 'type' => 'integer', 'description' => __( 'Comic post ID (required).', 'emcp-tools' ) ),
-						'force'   => array( 'type' => 'boolean', 'default' => false, 'description' => __( 'Permanently delete instead of moving to trash.', 'emcp-tools' ) ),
-						'confirm' => array( 'type' => 'boolean', 'default' => false, 'description' => __( 'Must be true to delete.', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'id'      => array( 'type' => 'integer', self::STR_DESCRIPTION => __( self::STR_COMIC_POST_ID_REQUIRED, 'emcp-tools' ) ),
+						'force'   => array( 'type' => 'boolean', 'default' => false, self::STR_DESCRIPTION => __( 'Permanently delete instead of moving to trash.', 'emcp-tools' ) ),
+						'confirm' => array( 'type' => 'boolean', 'default' => false, self::STR_DESCRIPTION => __( 'Must be true to delete.', 'emcp-tools' ) ),
 					),
 					'required' => array( 'id', 'confirm' ),
 				),
 			),
 			'create-chapter'   => array(
-				'description' => __( 'Create a chapter / story-arc term, optionally nested under a parent chapter and ordered via menu_order.', 'emcp-tools' ),
-				'example'     => array( 'name' => 'Environmental Challenge', 'slug' => 'environmental-challenge', 'description' => 'Story arc', 'menu_order' => 5 ),
+				self::STR_DESCRIPTION => __( 'Create a chapter / story-arc term, optionally nested under a parent chapter and ordered via menu_order.', 'emcp-tools' ),
+				'example'     => array( 'name' => 'Environmental Challenge', 'slug' => 'environmental-challenge', self::STR_DESCRIPTION => 'Story arc', self::STR_MENU_ORDER => 5 ),
 				'schema'      => array(
 					'type'       => 'object',
-					'properties' => array(
-						'name'        => array( 'type' => 'string', 'description' => __( 'Chapter name (required).', 'emcp-tools' ) ),
-						'slug'        => array( 'type' => 'string', 'description' => __( 'URL slug; auto-derived from name when omitted.', 'emcp-tools' ) ),
-						'parent'      => array( 'type' => 'integer', 'description' => __( 'Parent chapter term ID for a nested arc.', 'emcp-tools' ) ),
-						'description' => array( 'type' => 'string', 'description' => __( 'Chapter description.', 'emcp-tools' ) ),
-						'menu_order'  => array( 'type' => 'integer', 'description' => __( 'Sort order within the chapter list.', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'name'        => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Chapter name (required).', 'emcp-tools' ) ),
+						'slug'        => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'URL slug; auto-derived from name when omitted.', 'emcp-tools' ) ),
+						'parent'      => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'Parent chapter term ID for a nested arc.', 'emcp-tools' ) ),
+						self::STR_DESCRIPTION => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Chapter description.', 'emcp-tools' ) ),
+						self::STR_MENU_ORDER  => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'Sort order within the chapter list.', 'emcp-tools' ) ),
 					),
 					'required' => array( 'name' ),
 				),
 			),
 			'update-chapter'   => array(
-				'description' => __( 'Update a chapter term: name, slug, parent, description, or menu_order.', 'emcp-tools' ),
-				'example'     => array( 'id' => 12, 'name' => 'Environmental Challenge (R)', 'menu_order' => 6 ),
+				self::STR_DESCRIPTION => __( 'Update a chapter term: name, slug, parent, description, or menu_order.', 'emcp-tools' ),
+				'example'     => array( 'id' => 12, 'name' => 'Environmental Challenge (R)', self::STR_MENU_ORDER => 6 ),
 				'schema'      => array(
 					'type'       => 'object',
-					'properties' => array(
-						'id'          => array( 'type' => 'integer', 'description' => __( 'Chapter term ID (required).', 'emcp-tools' ) ),
-						'name'        => array( 'type' => 'string', 'description' => __( 'New chapter name.', 'emcp-tools' ) ),
-						'slug'        => array( 'type' => 'string', 'description' => __( 'New URL slug.', 'emcp-tools' ) ),
-						'parent'      => array( 'type' => 'integer', 'description' => __( 'New parent chapter term ID (0 = top level).', 'emcp-tools' ) ),
-						'description' => array( 'type' => 'string', 'description' => __( 'New description.', 'emcp-tools' ) ),
-						'menu_order'  => array( 'type' => 'integer', 'description' => __( 'New sort order.', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'id'          => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'Chapter term ID (required).', 'emcp-tools' ) ),
+						'name'        => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'New chapter name.', 'emcp-tools' ) ),
+						'slug'        => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'New URL slug.', 'emcp-tools' ) ),
+						'parent'      => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'New parent chapter term ID (0 = top level).', 'emcp-tools' ) ),
+						self::STR_DESCRIPTION => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'New description.', 'emcp-tools' ) ),
+						self::STR_MENU_ORDER  => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'New sort order.', 'emcp-tools' ) ),
 					),
 					'required' => array( 'id' ),
 				),
 			),
 			'delete-chapter'   => array(
-				'description' => __( 'Delete a chapter term. Requires confirm: true.', 'emcp-tools' ),
+				self::STR_DESCRIPTION => __( 'Delete a chapter term. Requires confirm: true.', 'emcp-tools' ),
 				'example'     => array( 'id' => 12, 'confirm' => true ),
 				'schema'      => array(
 					'type'       => 'object',
-					'properties' => array(
-						'id'      => array( 'type' => 'integer', 'description' => __( 'Chapter term ID (required).', 'emcp-tools' ) ),
-						'confirm' => array( 'type' => 'boolean', 'default' => false, 'description' => __( 'Must be true to delete.', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'id'      => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'Chapter term ID (required).', 'emcp-tools' ) ),
+						'confirm' => array( 'type' => 'boolean', 'default' => false, self::STR_DESCRIPTION => __( 'Must be true to delete.', 'emcp-tools' ) ),
 					),
 					'required' => array( 'id', 'confirm' ),
 				),
 			),
 			'create-character' => array(
-				'description' => __( 'Create a character term.', 'emcp-tools' ),
-				'example'     => array( 'name' => 'Lucky Yzinto', 'description' => 'Main character' ),
+				self::STR_DESCRIPTION => __( 'Create a character term.', 'emcp-tools' ),
+				'example'     => array( 'name' => 'Lucky Yzinto', self::STR_DESCRIPTION => 'Main character' ),
 				'schema'      => array(
 					'type'       => 'object',
-					'properties' => array(
-						'name'        => array( 'type' => 'string', 'description' => __( 'Character name (required).', 'emcp-tools' ) ),
-						'description' => array( 'type' => 'string', 'description' => __( 'Character description.', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'name'        => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Character name (required).', 'emcp-tools' ) ),
+						self::STR_DESCRIPTION => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Character description.', 'emcp-tools' ) ),
 					),
 					'required' => array( 'name' ),
 				),
 			),
 			'set-source'       => array(
-				'description' => __( 'Attach source_tweet_id / source_url to an existing comic post (used to backfill provenance after import).', 'emcp-tools' ),
-				'example'     => array( 'id' => 123, 'source_tweet_id' => '1829012345678901234', 'source_url' => 'https://x.com/luckyyzinto/status/1829012345678901234' ),
+				self::STR_DESCRIPTION => __( 'Attach source_tweet_id / source_url to an existing comic post (used to backfill provenance after import).', 'emcp-tools' ),
+				'example'     => array( 'id' => 123, self::STR_SOURCE_TWEET_ID => '1829012345678901234', self::STR_SOURCE_URL => 'https://x.com/luckyyzinto/status/1829012345678901234' ),
 				'schema'      => array(
 					'type'       => 'object',
-					'properties' => array(
-						'id'             => array( 'type' => 'integer', 'description' => __( 'Comic post ID (required).', 'emcp-tools' ) ),
-						'source_tweet_id' => array( 'type' => 'string', 'description' => __( 'Original X/Twitter status ID.', 'emcp-tools' ) ),
-						'source_url'      => array( 'type' => 'string', 'format' => 'uri', 'description' => __( 'Original X/Twitter status URL.', 'emcp-tools' ) ),
+					self::STR_PROPERTIES => array(
+						'id'             => array( 'type' => 'integer', self::STR_DESCRIPTION => __( self::STR_COMIC_POST_ID_REQUIRED, 'emcp-tools' ) ),
+						self::STR_SOURCE_TWEET_ID => array( 'type' => 'string', self::STR_DESCRIPTION => __( 'Original X/Twitter status ID.', 'emcp-tools' ) ),
+						self::STR_SOURCE_URL      => array( 'type' => 'string', 'format' => 'uri', self::STR_DESCRIPTION => __( 'Original X/Twitter status URL.', 'emcp-tools' ) ),
 					),
 					'required' => array( 'id' ),
 				),
@@ -767,7 +795,7 @@ class EMCP_Tools_Comic_Write_Operations {
 		}
 
 		// Validate safe remote URL if EMCP_Tools_Url_Guard is available
-		if ( class_exists( 'EMCP_Tools_Url_Guard' ) && ! EMCP_Tools_Url_Guard::is_safe_remote_url( $url ) ) {
+		if ( class_exists( self::STR_EMCP_TOOLS_URL_GUARD ) && ! EMCP_Tools_Url_Guard::is_safe_remote_url( $url ) ) {
 			return new \WP_Error( 'unsafe_url', __( 'Remote image URL was rejected by SSRF guard.', 'emcp-tools' ) );
 		}
 
@@ -788,7 +816,7 @@ class EMCP_Tools_Comic_Write_Operations {
 		}
 
 		// Download temporary file
-		if ( class_exists( 'EMCP_Tools_Url_Guard' ) && method_exists( 'EMCP_Tools_Url_Guard', 'safe_download' ) ) {
+		if ( class_exists( self::STR_EMCP_TOOLS_URL_GUARD ) && method_exists( self::STR_EMCP_TOOLS_URL_GUARD, 'safe_download' ) ) {
 			$tmp_file = EMCP_Tools_Url_Guard::safe_download( $url, 30 );
 		} else {
 			$tmp_file = download_url( $url, 30 );
@@ -810,7 +838,7 @@ class EMCP_Tools_Comic_Write_Operations {
 		);
 
 		$post_data = array(
-			'post_title' => $title ? sanitize_text_field( $title ) : sanitize_file_name( $filename ),
+			self::STR_POST_TITLE => $title ? sanitize_text_field( $title ) : sanitize_file_name( $filename ),
 		);
 
 		$att_id = media_handle_sideload( $file_array, $post_id, null, $post_data );

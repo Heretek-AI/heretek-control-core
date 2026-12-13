@@ -19,7 +19,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Performance_Abilities {
 
-	/** @var string[] */
+	private const STR_DESCRIPTION = 'description';
+    /** @var string[] */
 	private $ability_names = array();
 
 	public function get_ability_names(): array {
@@ -40,17 +41,17 @@ class EMCP_Tools_Performance_Abilities {
 			'emcp-tools/analyze-performance',
 			array(
 				'label'               => __( 'Analyze Performance', 'emcp-tools' ),
-				'description'         => __( 'Scans server configuration, WordPress internals (database size, autoloaded options, cron backlog, object cache, OPcache, plugin count), and a target page (defaults to the frontpage; pass "url" or "post_id" for a specific page) for performance issues and bottlenecks. Returns a scored report with severities and ranked, actionable recommendations. Read-only; analyzes this site only.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Scans server configuration, WordPress internals (database size, autoloaded options, cron backlog, object cache, OPcache, plugin count), and a target page (defaults to the frontpage; pass "url" or "post_id" for a specific page) for performance issues and bottlenecks. Returns a scored report with severities and ranked, actionable recommendations. Read-only; analyzes this site only.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
 				'execute_callback'    => array( $this, 'execute_analyze_performance' ),
 				'permission_callback' => array( $this, 'check_permission' ),
 				'input_schema'        => array(
 					'type'       => 'object',
 					'properties' => array(
-						'url'                => array( 'type' => 'string', 'format' => 'uri', 'description' => __( 'A page on THIS site to analyze. External hosts are rejected. Defaults to the frontpage.', 'emcp-tools' ) ),
-						'post_id'            => array( 'type' => 'integer', 'description' => __( 'Analyze the permalink of this post/page. Ignored when url is set.', 'emcp-tools' ) ),
-						'include_page_fetch' => array( 'type' => 'boolean', 'description' => __( 'Set false to skip the loopback page fetch and run the server/database audit only. Default true.', 'emcp-tools' ) ),
-						'deep_assets'        => array( 'type' => 'boolean', 'description' => __( 'Reserved: when true, sample same-host asset sizes for an estimated page weight. Default false.', 'emcp-tools' ) ),
+						'url'                => array( 'type' => 'string', 'format' => 'uri', self::STR_DESCRIPTION => __( 'A page on THIS site to analyze. External hosts are rejected. Defaults to the frontpage.', 'emcp-tools' ) ),
+						'post_id'            => array( 'type' => 'integer', self::STR_DESCRIPTION => __( 'Analyze the permalink of this post/page. Ignored when url is set.', 'emcp-tools' ) ),
+						'include_page_fetch' => array( 'type' => 'boolean', self::STR_DESCRIPTION => __( 'Set false to skip the loopback page fetch and run the server/database audit only. Default true.', 'emcp-tools' ) ),
+						'deep_assets'        => array( 'type' => 'boolean', self::STR_DESCRIPTION => __( 'Reserved: when true, sample same-host asset sizes for an estimated page weight. Default false.', 'emcp-tools' ) ),
 					),
 				),
 				'output_schema'       => array(

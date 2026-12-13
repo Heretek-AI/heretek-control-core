@@ -12,7 +12,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class EMCP_Tools_WPForms_Integration extends EMCP_Tools_Form_Integration {
 
-	public function id(): string {
+	private const STR_MISSING_ID = 'missing_id';
+    private const STR_POST_TITLE = 'post_title';
+    private const STR_POST_CONTENT = 'post_content';
+    public function id(): string {
 		return 'wpforms';
 	}
 
@@ -92,7 +95,7 @@ class EMCP_Tools_WPForms_Integration extends EMCP_Tools_Form_Integration {
 	public function op_get_form( array $args ) {
 		$form_id = (int) ( $args['form_id'] ?? 0 );
 		if ( ! $form_id ) {
-			return new WP_Error( 'missing_id', __( 'A form_id is required.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_MISSING_ID, __( 'A form_id is required.', 'emcp-tools' ) );
 		}
 		$form = function_exists( 'wpforms' ) ? wpforms()->form->get( $form_id ) : get_post( $form_id );
 		if ( ! $form ) {
@@ -118,7 +121,7 @@ class EMCP_Tools_WPForms_Integration extends EMCP_Tools_Form_Integration {
 	public function op_get_entry( array $args ) {
 		$entry_id = (int) ( $args['entry_id'] ?? 0 );
 		if ( ! $entry_id ) {
-			return new WP_Error( 'missing_id', __( 'An entry_id is required.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_MISSING_ID, __( 'An entry_id is required.', 'emcp-tools' ) );
 		}
 		if ( ! function_exists( 'wpforms' ) || ! isset( wpforms()->entry ) ) {
 			return new WP_Error( 'unavailable', __( 'WPForms entries API is unavailable.', 'emcp-tools' ) );
@@ -130,7 +133,7 @@ class EMCP_Tools_WPForms_Integration extends EMCP_Tools_Form_Integration {
 	public function op_delete_entry( array $args ) {
 		$entry_id = (int) ( $args['entry_id'] ?? 0 );
 		if ( ! $entry_id ) {
-			return new WP_Error( 'missing_id', __( 'An entry_id is required.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_MISSING_ID, __( 'An entry_id is required.', 'emcp-tools' ) );
 		}
 		if ( function_exists( 'wpforms' ) && isset( wpforms()->entry ) ) {
 			$ok = wpforms()->entry->delete( $entry_id );
@@ -142,14 +145,14 @@ class EMCP_Tools_WPForms_Integration extends EMCP_Tools_Form_Integration {
 	public function op_update_form( array $args ) {
 		$form_id = (int) ( $args['form_id'] ?? 0 );
 		if ( ! $form_id ) {
-			return new WP_Error( 'missing_id', __( 'A form_id is required.', 'emcp-tools' ) );
+			return new WP_Error( self::STR_MISSING_ID, __( 'A form_id is required.', 'emcp-tools' ) );
 		}
 		$update_args = array( 'ID' => $form_id );
-		if ( isset( $args['post_title'] ) ) {
-			$update_args['post_title'] = sanitize_text_field( $args['post_title'] );
+		if ( isset( $args[self::STR_POST_TITLE] ) ) {
+			$update_args[self::STR_POST_TITLE] = sanitize_text_field( $args[self::STR_POST_TITLE] );
 		}
-		if ( isset( $args['post_content'] ) ) {
-			$update_args['post_content'] = (string) $args['post_content'];
+		if ( isset( $args[self::STR_POST_CONTENT] ) ) {
+			$update_args[self::STR_POST_CONTENT] = (string) $args[self::STR_POST_CONTENT];
 		}
 		$res = wp_update_post( $update_args );
 		return is_wp_error( $res ) ? $res : array( 'success' => true, 'id' => $form_id );

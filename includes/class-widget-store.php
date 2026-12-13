@@ -29,7 +29,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Widget_Store {
 
-	const POST_TYPE        = 'emcp_widget';
+	private const STR_POST_STATUS = 'post_status';
+    private const STR_WIDGET_NOT_FOUND = 'Widget not found.';
+    private const STR_POSTS_PER_PAGE = 'posts_per_page';
+    private const STR_NO_FOUND_ROWS = 'no_found_rows';
+    const POST_TYPE        = 'emcp_widget';
 	const META_SPEC        = '_emcp_spec';
 	const META_WIDGET_NAME = '_emcp_widget_name';
 	const META_CLASS_NAME  = '_emcp_class_name';
@@ -279,7 +283,7 @@ class EMCP_Tools_Widget_Store {
 		$post_id = wp_insert_post(
 			array(
 				'post_type'   => self::POST_TYPE,
-				'post_status' => $active ? 'publish' : 'draft',
+				self::STR_POST_STATUS => $active ? 'publish' : 'draft',
 				'post_title'  => $title,
 				'post_author' => get_current_user_id(),
 			),
@@ -323,7 +327,7 @@ class EMCP_Tools_Widget_Store {
 
 		$post = get_post( $post_id );
 		if ( ! $post || self::POST_TYPE !== $post->post_type ) {
-			return new WP_Error( 'not_found', __( 'Widget not found.', 'emcp-tools' ) );
+			return new WP_Error( 'not_found', __( self::STR_WIDGET_NOT_FOUND, 'emcp-tools' ) );
 		}
 
 		$ensured = self::ensure_sandbox();
@@ -531,7 +535,7 @@ class EMCP_Tools_Widget_Store {
 	private static function safeguard_active( int $post_id ): void {
 		$rt = self::runtime_validate( $post_id, 'EMCP_Widget_' . $post_id );
 		if ( is_wp_error( $rt ) ) {
-			wp_update_post( array( 'ID' => $post_id, 'post_status' => 'draft' ) );
+			wp_update_post( array( 'ID' => $post_id, self::STR_POST_STATUS => 'draft' ) );
 			update_post_meta( $post_id, self::META_LAST_ERROR, sanitize_text_field( $rt->get_error_message() ) );
 		}
 	}
@@ -552,7 +556,7 @@ class EMCP_Tools_Widget_Store {
 
 		$post = get_post( $post_id );
 		if ( ! $post || self::POST_TYPE !== $post->post_type ) {
-			return new WP_Error( 'not_found', __( 'Widget not found.', 'emcp-tools' ) );
+			return new WP_Error( 'not_found', __( self::STR_WIDGET_NOT_FOUND, 'emcp-tools' ) );
 		}
 
 		$post_status = ( 'active' === $status ) ? 'publish' : 'draft';
@@ -581,7 +585,7 @@ class EMCP_Tools_Widget_Store {
 		wp_update_post(
 			array(
 				'ID'          => $post_id,
-				'post_status' => $post_status,
+				self::STR_POST_STATUS => $post_status,
 			)
 		);
 
@@ -606,7 +610,7 @@ class EMCP_Tools_Widget_Store {
 
 		$post = get_post( $post_id );
 		if ( ! $post || self::POST_TYPE !== $post->post_type ) {
-			return new WP_Error( 'not_found', __( 'Widget not found.', 'emcp-tools' ) );
+			return new WP_Error( 'not_found', __( self::STR_WIDGET_NOT_FOUND, 'emcp-tools' ) );
 		}
 
 		// Remove the widget's whole directory (widget.php + any css/js).
@@ -635,7 +639,7 @@ class EMCP_Tools_Widget_Store {
 		wp_update_post(
 			array(
 				'ID'          => $post_id,
-				'post_status' => 'draft',
+				self::STR_POST_STATUS => 'draft',
 			)
 		);
 		self::rebuild_manifest();
@@ -673,7 +677,7 @@ class EMCP_Tools_Widget_Store {
 	public static function summary( int $post_id ) {
 		$post = get_post( $post_id );
 		if ( ! $post || self::POST_TYPE !== $post->post_type ) {
-			return new WP_Error( 'not_found', __( 'Widget not found.', 'emcp-tools' ) );
+			return new WP_Error( 'not_found', __( self::STR_WIDGET_NOT_FOUND, 'emcp-tools' ) );
 		}
 
 		return array(
@@ -752,11 +756,11 @@ class EMCP_Tools_Widget_Store {
 		$query = new WP_Query(
 			array(
 				'post_type'      => self::POST_TYPE,
-				'post_status'    => $post_status,
-				'posts_per_page' => 200,
+				self::STR_POST_STATUS    => $post_status,
+				self::STR_POSTS_PER_PAGE => 200,
 				'orderby'        => 'modified',
 				'order'          => 'DESC',
-				'no_found_rows'  => true,
+				self::STR_NO_FOUND_ROWS  => true,
 			)
 		);
 
@@ -817,9 +821,9 @@ class EMCP_Tools_Widget_Store {
 		$query = new WP_Query(
 			array(
 				'post_type'      => self::POST_TYPE,
-				'post_status'    => 'publish',
-				'posts_per_page' => 200,
-				'no_found_rows'  => true,
+				self::STR_POST_STATUS    => 'publish',
+				self::STR_POSTS_PER_PAGE => 200,
+				self::STR_NO_FOUND_ROWS  => true,
 			)
 		);
 
@@ -874,10 +878,10 @@ class EMCP_Tools_Widget_Store {
 		$query = new WP_Query(
 			array(
 				'post_type'      => self::POST_TYPE,
-				'post_status'    => 'any',
-				'posts_per_page' => -1,
+				self::STR_POST_STATUS    => 'any',
+				self::STR_POSTS_PER_PAGE => -1,
 				'fields'         => 'ids',
-				'no_found_rows'  => true,
+				self::STR_NO_FOUND_ROWS  => true,
 			)
 		);
 		foreach ( $query->posts as $id ) {

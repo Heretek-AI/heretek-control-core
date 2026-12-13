@@ -2,12 +2,13 @@
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 class EMCP_Tools_Sandbox_Bundle {
-	const SCHEMA_VERSION = 1;
+	private const STR_SCHEMA_VERSION = 'schema_version';
+    const SCHEMA_VERSION = 1;
 	const KINDS = array( 'block', 'widget', 'snippet' );
 
 	public static function build( string $kind, string $uuid, array $meta, array $spec, array $assets, int $version, string $updated_at ): array {
 		return array(
-			'schema_version' => self::SCHEMA_VERSION,
+			self::STR_SCHEMA_VERSION => self::SCHEMA_VERSION,
 			'kind'           => $kind,
 			'uuid'           => $uuid,
 			'meta'           => $meta,
@@ -25,7 +26,7 @@ class EMCP_Tools_Sandbox_Bundle {
 	}
 
 	public static function validate( array $bundle ) {
-		$sv = isset( $bundle['schema_version'] ) ? (int) $bundle['schema_version'] : 0;
+		$sv = isset( $bundle[self::STR_SCHEMA_VERSION] ) ? (int) $bundle[self::STR_SCHEMA_VERSION] : 0;
 		if ( $sv < 1 || $sv > self::SCHEMA_VERSION ) {
 			return new WP_Error( 'bundle_schema', __( 'Unsupported bundle schema version.', 'emcp-tools' ) );
 		}

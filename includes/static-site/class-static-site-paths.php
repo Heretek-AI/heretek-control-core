@@ -12,7 +12,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class EMCP_Tools_Static_Site_Paths {
 
-	const PAGE_EXT   = array( 'html', 'htm' );
+	private const STR_UNSAFE_PATH = 'unsafe_path';
+    const PAGE_EXT   = array( 'html', 'htm' );
 	const ASSET_DIRS = array(
 		'css'    => array( 'css' ),
 		'js'     => array( 'js', 'map' ),
@@ -209,11 +210,11 @@ final class EMCP_Tools_Static_Site_Paths {
 	 */
 	public static function confine( string $base, string $relative ): string {
 		if ( '' === $relative || str_contains( $relative, "\0" ) || str_contains( $relative, '\\' ) || str_starts_with( $relative, '/' ) || preg_match( '#^[A-Za-z]:#', $relative ) ) {
-			throw new InvalidArgumentException( 'unsafe_path' );
+			throw new InvalidArgumentException( self::STR_UNSAFE_PATH );
 		}
 		foreach ( explode( '/', $relative ) as $seg ) {
 			if ( '' === $seg || '.' === $seg || '..' === $seg ) {
-				throw new InvalidArgumentException( 'unsafe_path' );
+				throw new InvalidArgumentException( self::STR_UNSAFE_PATH );
 			}
 		}
 		$base   = rtrim( str_replace( '\\', '/', $base ), '/' );
@@ -225,12 +226,12 @@ final class EMCP_Tools_Static_Site_Paths {
 		$real_base   = realpath( $base );
 		$real_parent = realpath( $parent );
 		if ( false === $real_base || false === $real_parent ) {
-			throw new InvalidArgumentException( 'unsafe_path' );
+			throw new InvalidArgumentException( self::STR_UNSAFE_PATH );
 		}
 		$rb = rtrim( str_replace( '\\', '/', $real_base ), '/' );
 		$rp = rtrim( str_replace( '\\', '/', $real_parent ), '/' );
 		if ( $rp !== $rb && ! str_starts_with( $rp . '/', $rb . '/' ) ) {
-			throw new InvalidArgumentException( 'unsafe_path' );
+			throw new InvalidArgumentException( self::STR_UNSAFE_PATH );
 		}
 		return $full;
 	}

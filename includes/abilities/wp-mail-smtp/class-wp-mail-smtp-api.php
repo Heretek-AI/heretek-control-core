@@ -2,7 +2,8 @@
 /** Bounded, credential-free native WP Mail SMTP access. */
 defined( 'ABSPATH' ) || exit;
 final class EMCP_Tools_Wp_Mail_Smtp_Api {
-	/** Oldest qualified release. Later releases in the same major series are accepted (#211). */
+	private const STR_REQUEST_ID = 'request_id';
+    /** Oldest qualified release. Later releases in the same major series are accepted (#211). */
 	public const TESTED_VERSION = '4.10.3';
 	public static function active(): bool { return function_exists( 'wp_mail_smtp' ) && defined( 'WPMS_PLUGIN_VER' ); }
 	public static function allowed(): bool { return current_user_can( 'manage_options' ) && ( ! self::active() || current_user_can( wp_mail_smtp()->get_capability_manage_options() ) ); }
@@ -25,7 +26,7 @@ final class EMCP_Tools_Wp_Mail_Smtp_Api {
 	public static function receipt_key( string $id ): string { return 'emcp_wpms_test_' . hash( 'sha256', strtolower( $id ) ); }
 	public static function read( string $operation, array $args ) {
 		if ( 'test-status' === $operation ) {
-			$key = self::receipt_key( $args['request_id'] ); wp_cache_delete( $key, 'options' );
+			$key = self::receipt_key( $args[self::STR_REQUEST_ID] ); wp_cache_delete( $key, 'options' );
 			$row = get_option( $key );
 			if ( ! is_array( $row ) || (int) $row['actor'] !== get_current_user_id() ) { return self::error( 'not_found', 'No test receipt exists for this actor and request.' ); }
 			return self::public_receipt( $row );
@@ -34,7 +35,7 @@ final class EMCP_Tools_Wp_Mail_Smtp_Api {
 		$mailer = (string) $options->get( 'mail', 'mailer' );
 		return array( 'version' => WPMS_PLUGIN_VER, 'mailer' => sanitize_key( $mailer ), 'smtp_authentication' => 'smtp' === $mailer ? (bool) $options->get( 'smtp', 'auth' ) : null, 'test_email_supported' => true, 'credentials_exposed' => false, 'delivery_note' => 'A successful test means transport acceptance. Verify receipt separately.' );
 	}
-	public static function public_receipt( array $row ): array { return array_intersect_key( $row, array_flip( array( 'request_id', 'state', 'change_id', 'created_at' ) ) ); }
+	public static function public_receipt( array $row ): array { return array_intersect_key( $row, array_flip( array( self::STR_REQUEST_ID, 'state', 'change_id', 'created_at' ) ) ); }
 	public static function write( string $operation, array $args ) {
 		if ( ! is_email( $args['recipient'] ) || preg_match( '/[\r\n]/', $args['recipient'] ) ) { return self::error( 'invalid_recipient', 'Provide one valid email address.' ); }
 		if ( function_exists( 'fluentMailGetSettings' ) ) { return self::error( 'competing_mailer', 'Deactivate the competing FluentSMTP plugin before sending through WP Mail SMTP.' ); }
@@ -44,13 +45,13 @@ final class EMCP_Tools_Wp_Mail_Smtp_Api {
 		try {
 			if ( ! self::allowed() ) { return self::error( 'forbidden', 'Native mail management permission is required.' ); }
 			self::fresh_options();
-			$key = self::receipt_key( $args['request_id'] ); wp_cache_delete( $key, 'options' );
+			$key = self::receipt_key( $args[self::STR_REQUEST_ID] ); wp_cache_delete( $key, 'options' );
 			$hash = hash( 'sha256', get_current_user_id() . '|' . $args['recipient'] );
 			$existing = get_option( $key );
 			if ( is_array( $existing ) ) { return hash_equals( $existing['hash'], $hash ) ? self::public_receipt( $existing ) : self::error( 'request_conflict', 'This request ID is already bound to another input or actor.' ); }
-			$row = array( 'request_id' => strtolower( $args['request_id'] ), 'actor' => get_current_user_id(), 'hash' => $hash, 'state' => 'unknown', 'created_at' => time(), 'change_id' => '' );
+			$row = array( self::STR_REQUEST_ID => strtolower( $args[self::STR_REQUEST_ID] ), 'actor' => get_current_user_id(), 'hash' => $hash, 'state' => 'unknown', 'created_at' => time(), 'change_id' => '' );
 			if ( ! add_option( $key, $row, '', false ) ) { return self::error( 'reservation_failed', 'Could not reserve this request. Nothing sent.' ); }
-			$row['change_id'] = EMCP_Tools_Change_Log::record( array( 'domain' => 'wp-mail-smtp', 'action' => 'send-test', 'target' => $row['request_id'], 'summary' => 'WP Mail SMTP test attempt. Inspect its receipt for the outcome.', 'rollback' => array( 'type' => 'irreversible', 'reason' => 'A mail attempt cannot be undone or automatically replayed.' ) ) );
+			$row['change_id'] = EMCP_Tools_Change_Log::record( array( 'domain' => 'wp-mail-smtp', 'action' => 'send-test', 'target' => $row[self::STR_REQUEST_ID], 'summary' => 'WP Mail SMTP test attempt. Inspect its receipt for the outcome.', 'rollback' => array( 'type' => 'irreversible', 'reason' => 'A mail attempt cannot be undone or automatically replayed.' ) ) );
 			if ( '' === $row['change_id'] ) { $row['state'] = 'not_sent'; update_option( $key, $row, false ); return self::error( 'history_failed', 'Nothing sent because the audit record could not be saved.' ); }
 			update_option( $key, $row, false );
 			$intercepted = false;

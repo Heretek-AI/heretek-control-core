@@ -29,7 +29,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Themer_Loop_Block_Map {
 
-	/** Block keys (registered as emcp/{key}) to their element kind. */
+	private const STR_PAGINATION = 'pagination';
+    private const STR_OPTIONSKEY = 'optionsKey';
+    private const STR_MULTISELECT = 'multiselect';
+    private const STR_PAGINATION_2 = 'Pagination';
+    private const STR_NUMBERS_PREV_NEXT = 'numbers_prev_next';
+    private const STR_INNERBLOCKS = 'innerBlocks';
+    /** Block keys (registered as emcp/{key}) to their element kind. */
 	const BLOCKS = array(
 		'loop-grid'     => 'grid',
 		'loop-carousel' => 'carousel',
@@ -320,7 +326,7 @@ class EMCP_Tools_Themer_Loop_Block_Map {
 				'columns' => 'columns', 'columnsTablet' => 'columns_tablet', 'columnsMobile' => 'columns_mobile',
 				'gapX' => 'gap_x', 'gapY' => 'gap_y', 'masonry' => 'masonry', 'equalHeight' => 'equal_height',
 				'firstItemSpan' => 'first_item_span', 'hoverEffect' => 'hover_effect', 'animation' => 'animation',
-				'animationStep' => 'animation_step', 'pagination' => 'pagination', 'pageLimit' => 'page_limit',
+				'animationStep' => 'animation_step', self::STR_PAGINATION => self::STR_PAGINATION, 'pageLimit' => 'page_limit',
 				'shorten' => 'shorten', 'prevLabel' => 'prev_label', 'nextLabel' => 'next_label',
 				'loadMoreLabel' => 'load_more_label', 'ajax' => 'ajax', 'infiniteOffset' => 'infinite_offset',
 			);
@@ -367,25 +373,25 @@ class EMCP_Tools_Themer_Loop_Block_Map {
 		$queried     = array( 'attr' => 'source', 'notIn' => array( 'current', 'manual' ) );
 
 		$controls = array(
-			$c( 'templateId', 'select', __( 'Loop Item', 'emcp-tools' ), array( 'optionsKey' => 'templates', 'panel' => __( 'Loop Item', 'emcp-tools' ) ) ),
-			$c( 'itemTag', 'select', __( 'Item HTML tag', 'emcp-tools' ), array( 'optionsKey' => 'itemTags', 'panel' => __( 'Loop Item', 'emcp-tools' ) ) ),
-			$c( 'source', 'select', __( 'Source', 'emcp-tools' ), array( 'optionsKey' => 'sources', 'panel' => $q ) ),
-			$c( 'postTypes', 'multiselect', __( 'Post types', 'emcp-tools' ), array( 'optionsKey' => 'postTypes', 'panel' => $q, 'when' => array( 'attr' => 'source', 'in' => array( 'posts' ) ) ) ),
-			$c( 'relatedTaxonomy', 'select', __( 'Related by', 'emcp-tools' ), array( 'optionsKey' => 'taxonomies', 'panel' => $q, 'when' => array( 'attr' => 'source', 'in' => array( 'related' ) ) ) ),
+			$c( 'templateId', 'select', __( 'Loop Item', 'emcp-tools' ), array( self::STR_OPTIONSKEY => 'templates', 'panel' => __( 'Loop Item', 'emcp-tools' ) ) ),
+			$c( 'itemTag', 'select', __( 'Item HTML tag', 'emcp-tools' ), array( self::STR_OPTIONSKEY => 'itemTags', 'panel' => __( 'Loop Item', 'emcp-tools' ) ) ),
+			$c( 'source', 'select', __( 'Source', 'emcp-tools' ), array( self::STR_OPTIONSKEY => 'sources', 'panel' => $q ) ),
+			$c( 'postTypes', self::STR_MULTISELECT, __( 'Post types', 'emcp-tools' ), array( self::STR_OPTIONSKEY => 'postTypes', 'panel' => $q, 'when' => array( 'attr' => 'source', 'in' => array( 'posts' ) ) ) ),
+			$c( 'relatedTaxonomy', 'select', __( 'Related by', 'emcp-tools' ), array( self::STR_OPTIONSKEY => 'taxonomies', 'panel' => $q, 'when' => array( 'attr' => 'source', 'in' => array( 'related' ) ) ) ),
 			$c( 'perPage', 'number', __( 'Items per page', 'emcp-tools' ), array_merge( array( 'min' => 1, 'max' => EMCP_Tools_Themer_Loop_Query::MAX_PER_PAGE, 'panel' => $q ), $not_current ) ),
 			$c( 'offset', 'number', __( 'Skip first', 'emcp-tools' ), array( 'min' => 0, 'max' => EMCP_Tools_Themer_Loop_Query::MAX_OFFSET, 'panel' => $q, 'when' => array( 'attr' => 'source', 'notIn' => array( 'current', 'manual' ) ) ) ),
-			$c( 'orderby', 'select', __( 'Order by', 'emcp-tools' ), array_merge( array( 'optionsKey' => 'orderby', 'panel' => $q ), array( 'when' => array( 'attr' => 'source', 'notIn' => array( 'current', 'manual' ) ) ) ) ),
+			$c( 'orderby', 'select', __( 'Order by', 'emcp-tools' ), array_merge( array( self::STR_OPTIONSKEY => 'orderby', 'panel' => $q ), array( 'when' => array( 'attr' => 'source', 'notIn' => array( 'current', 'manual' ) ) ) ) ),
 			$c( 'metaKey', 'text', __( 'Custom field key', 'emcp-tools' ), array( 'panel' => $q, 'when' => array( array( 'attr' => 'orderby', 'in' => array( 'meta_value', 'meta_value_num' ) ), $queried ) ) ),
-			$c( 'order', 'select', __( 'Order', 'emcp-tools' ), array( 'optionsKey' => 'order', 'panel' => $q, 'when' => array( 'attr' => 'source', 'notIn' => array( 'current', 'manual' ) ) ) ),
-			$c( 'terms', 'multiselect', __( 'Include terms', 'emcp-tools' ), array_merge( array( 'optionsKey' => 'terms', 'panel' => $q ), $filtering ) ),
-			$c( 'excludeTerms', 'multiselect', __( 'Exclude terms', 'emcp-tools' ), array_merge( array( 'optionsKey' => 'terms', 'panel' => $q ), $filtering ) ),
-			$c( 'authors', 'multiselect', __( 'Authors', 'emcp-tools' ), array( 'optionsKey' => 'authors', 'panel' => $q, 'when' => array( 'attr' => 'source', 'in' => array( 'posts' ) ) ) ),
+			$c( 'order', 'select', __( 'Order', 'emcp-tools' ), array( self::STR_OPTIONSKEY => 'order', 'panel' => $q, 'when' => array( 'attr' => 'source', 'notIn' => array( 'current', 'manual' ) ) ) ),
+			$c( 'terms', self::STR_MULTISELECT, __( 'Include terms', 'emcp-tools' ), array_merge( array( self::STR_OPTIONSKEY => 'terms', 'panel' => $q ), $filtering ) ),
+			$c( 'excludeTerms', self::STR_MULTISELECT, __( 'Exclude terms', 'emcp-tools' ), array_merge( array( self::STR_OPTIONSKEY => 'terms', 'panel' => $q ), $filtering ) ),
+			$c( 'authors', self::STR_MULTISELECT, __( 'Authors', 'emcp-tools' ), array( self::STR_OPTIONSKEY => 'authors', 'panel' => $q, 'when' => array( 'attr' => 'source', 'in' => array( 'posts' ) ) ) ),
 			$c( 'includeIds', 'text-list', __( 'Include IDs (comma separated)', 'emcp-tools' ), array_merge( array( 'panel' => $q ), $not_current ) ),
 			$c( 'excludeIds', 'text-list', __( 'Exclude IDs (comma separated)', 'emcp-tools' ), array( 'panel' => $q, 'when' => array( 'attr' => 'source', 'notIn' => array( 'current', 'manual' ) ) ) ),
 			$c( 'excludeCurrent', 'toggle', __( 'Exclude current post', 'emcp-tools' ), array_merge( array( 'panel' => $q ), $filtering ) ),
 			$c( 'relatedExcludeCurrent', 'toggle', __( 'Exclude current post', 'emcp-tools' ), array( 'panel' => $q, 'when' => array( 'attr' => 'source', 'in' => array( 'related' ) ) ) ),
 			$c( 'ignoreSticky', 'toggle', __( 'Ignore sticky posts', 'emcp-tools' ), array( 'panel' => $q, 'when' => array( 'attr' => 'source', 'in' => array( 'posts' ) ) ) ),
-			$c( 'date', 'select', __( 'Date range', 'emcp-tools' ), array( 'optionsKey' => 'dates', 'panel' => $q, 'when' => $queried ) ),
+			$c( 'date', 'select', __( 'Date range', 'emcp-tools' ), array( self::STR_OPTIONSKEY => 'dates', 'panel' => $q, 'when' => $queried ) ),
 			$c( 'after', 'text', __( 'After (YYYY-MM-DD)', 'emcp-tools' ), array( 'panel' => $q, 'when' => array( array( 'attr' => 'date', 'in' => array( 'custom' ) ), $queried ) ) ),
 			$c( 'before', 'text', __( 'Before (YYYY-MM-DD)', 'emcp-tools' ), array( 'panel' => $q, 'when' => array( array( 'attr' => 'date', 'in' => array( 'custom' ) ), $queried ) ) ),
 			$c( 'hideOutOfStock', 'toggle', __( 'Hide out of stock', 'emcp-tools' ), array( 'panel' => $q, 'when' => array( 'attr' => 'source', 'in' => array( 'products' ) ) ) ),
@@ -395,7 +401,7 @@ class EMCP_Tools_Themer_Loop_Block_Map {
 
 		if ( 'grid' === self::BLOCKS[ $key ] ) {
 			$l = __( 'Layout', 'emcp-tools' );
-			$p = __( 'Pagination', 'emcp-tools' );
+			$p = __( self::STR_PAGINATION_2, 'emcp-tools' );
 			$controls = array_merge(
 				$controls,
 				array(
@@ -407,17 +413,17 @@ class EMCP_Tools_Themer_Loop_Block_Map {
 					$c( 'masonry', 'toggle', __( 'Masonry', 'emcp-tools' ), array( 'panel' => $l ) ),
 					$c( 'equalHeight', 'toggle', __( 'Equal height', 'emcp-tools' ), array( 'panel' => $l, 'when' => array( 'attr' => 'masonry', 'in' => array( false ) ) ) ),
 					$c( 'firstItemSpan', 'number', __( 'First item spans (columns)', 'emcp-tools' ), array( 'min' => 1, 'max' => 6, 'panel' => $l, 'when' => array( 'attr' => 'masonry', 'in' => array( false ) ) ) ),
-					$c( 'hoverEffect', 'select', __( 'Hover effect', 'emcp-tools' ), array( 'optionsKey' => 'hover', 'panel' => $l ) ),
-					$c( 'animation', 'select', __( 'Entrance animation', 'emcp-tools' ), array( 'optionsKey' => 'animations', 'panel' => $l ) ),
+					$c( 'hoverEffect', 'select', __( 'Hover effect', 'emcp-tools' ), array( self::STR_OPTIONSKEY => 'hover', 'panel' => $l ) ),
+					$c( 'animation', 'select', __( 'Entrance animation', 'emcp-tools' ), array( self::STR_OPTIONSKEY => 'animations', 'panel' => $l ) ),
 					$c( 'animationStep', 'number', __( 'Animation stagger (ms)', 'emcp-tools' ), array( 'min' => 0, 'max' => 1000, 'panel' => $l, 'when' => array( 'attr' => 'animation', 'notIn' => array( 'none' ) ) ) ),
-					$c( 'pagination', 'select', __( 'Pagination', 'emcp-tools' ), array( 'optionsKey' => 'pagination', 'panel' => $p ) ),
-					$c( 'pageLimit', 'number', __( 'Page limit (0 = all)', 'emcp-tools' ), array( 'min' => 0, 'max' => 100, 'panel' => $p, 'when' => array( 'attr' => 'pagination', 'notIn' => array( 'none' ) ) ) ),
-					$c( 'ajax', 'toggle', __( 'Load pages without reloading', 'emcp-tools' ), array( 'panel' => $p, 'when' => array( 'attr' => 'pagination', 'in' => array( 'numbers', 'prev_next', 'numbers_prev_next' ) ) ) ),
-					$c( 'shorten', 'toggle', __( 'Shorten page numbers', 'emcp-tools' ), array( 'panel' => $p, 'when' => array( 'attr' => 'pagination', 'in' => array( 'numbers', 'numbers_prev_next' ) ) ) ),
-					$c( 'prevLabel', 'text', __( 'Previous label', 'emcp-tools' ), array( 'panel' => $p, 'when' => array( 'attr' => 'pagination', 'in' => array( 'prev_next', 'numbers_prev_next' ) ) ) ),
-					$c( 'nextLabel', 'text', __( 'Next label', 'emcp-tools' ), array( 'panel' => $p, 'when' => array( 'attr' => 'pagination', 'in' => array( 'prev_next', 'numbers_prev_next' ) ) ) ),
-					$c( 'loadMoreLabel', 'text', __( 'Load more text', 'emcp-tools' ), array( 'panel' => $p, 'when' => array( 'attr' => 'pagination', 'in' => array( 'load_more' ) ) ) ),
-					$c( 'infiniteOffset', 'number', __( 'Load when this close to the end (px)', 'emcp-tools' ), array( 'min' => 0, 'max' => 2000, 'panel' => $p, 'when' => array( 'attr' => 'pagination', 'in' => array( 'infinite' ) ) ) ),
+					$c( self::STR_PAGINATION, 'select', __( self::STR_PAGINATION_2, 'emcp-tools' ), array( self::STR_OPTIONSKEY => self::STR_PAGINATION, 'panel' => $p ) ),
+					$c( 'pageLimit', 'number', __( 'Page limit (0 = all)', 'emcp-tools' ), array( 'min' => 0, 'max' => 100, 'panel' => $p, 'when' => array( 'attr' => self::STR_PAGINATION, 'notIn' => array( 'none' ) ) ) ),
+					$c( 'ajax', 'toggle', __( 'Load pages without reloading', 'emcp-tools' ), array( 'panel' => $p, 'when' => array( 'attr' => self::STR_PAGINATION, 'in' => array( 'numbers', 'prev_next', self::STR_NUMBERS_PREV_NEXT ) ) ) ),
+					$c( 'shorten', 'toggle', __( 'Shorten page numbers', 'emcp-tools' ), array( 'panel' => $p, 'when' => array( 'attr' => self::STR_PAGINATION, 'in' => array( 'numbers', self::STR_NUMBERS_PREV_NEXT ) ) ) ),
+					$c( 'prevLabel', 'text', __( 'Previous label', 'emcp-tools' ), array( 'panel' => $p, 'when' => array( 'attr' => self::STR_PAGINATION, 'in' => array( 'prev_next', self::STR_NUMBERS_PREV_NEXT ) ) ) ),
+					$c( 'nextLabel', 'text', __( 'Next label', 'emcp-tools' ), array( 'panel' => $p, 'when' => array( 'attr' => self::STR_PAGINATION, 'in' => array( 'prev_next', self::STR_NUMBERS_PREV_NEXT ) ) ) ),
+					$c( 'loadMoreLabel', 'text', __( 'Load more text', 'emcp-tools' ), array( 'panel' => $p, 'when' => array( 'attr' => self::STR_PAGINATION, 'in' => array( 'load_more' ) ) ) ),
+					$c( 'infiniteOffset', 'number', __( 'Load when this close to the end (px)', 'emcp-tools' ), array( 'min' => 0, 'max' => 2000, 'panel' => $p, 'when' => array( 'attr' => self::STR_PAGINATION, 'in' => array( 'infinite' ) ) ) ),
 				)
 			);
 		} else {
@@ -436,23 +442,23 @@ class EMCP_Tools_Themer_Loop_Block_Map {
 					$c( 'gap', 'number', __( 'Gap (px)', 'emcp-tools' ), array( 'min' => 0, 'max' => 120, 'panel' => $l ) ),
 					$c( 'gapTablet', 'number', __( 'Gap (tablet, px)', 'emcp-tools' ), array( 'min' => 0, 'max' => 120, 'panel' => $l ) ),
 					$c( 'gapMobile', 'number', __( 'Gap (mobile, px)', 'emcp-tools' ), array( 'min' => 0, 'max' => 120, 'panel' => $l ) ),
-					$c( 'height', 'select', __( 'Height', 'emcp-tools' ), array( 'optionsKey' => 'heights', 'panel' => $l ) ),
-					$c( 'offsetSides', 'select', __( 'Peek at the sides', 'emcp-tools' ), array( 'optionsKey' => 'offsets', 'panel' => $l ) ),
+					$c( 'height', 'select', __( 'Height', 'emcp-tools' ), array( self::STR_OPTIONSKEY => 'heights', 'panel' => $l ) ),
+					$c( 'offsetSides', 'select', __( 'Peek at the sides', 'emcp-tools' ), array( self::STR_OPTIONSKEY => 'offsets', 'panel' => $l ) ),
 					$c( 'offsetWidth', 'number', __( 'Peek width (px)', 'emcp-tools' ), array( 'min' => 0, 'max' => 400, 'panel' => $l, 'when' => array( 'attr' => 'offsetSides', 'notIn' => array( 'none' ) ) ) ),
 					$c( 'arrows', 'toggle', __( 'Arrows', 'emcp-tools' ), array( 'panel' => $n ) ),
-					$c( 'arrowsPosition', 'select', __( 'Arrows position', 'emcp-tools' ), array( 'optionsKey' => 'arrowPositions', 'panel' => $n, 'when' => array( 'attr' => 'arrows', 'in' => array( true ) ) ) ),
+					$c( 'arrowsPosition', 'select', __( 'Arrows position', 'emcp-tools' ), array( self::STR_OPTIONSKEY => 'arrowPositions', 'panel' => $n, 'when' => array( 'attr' => 'arrows', 'in' => array( true ) ) ) ),
 					$c( 'arrowsHideMobile', 'toggle', __( 'Hide arrows on mobile', 'emcp-tools' ), array( 'panel' => $n, 'when' => array( 'attr' => 'arrows', 'in' => array( true ) ) ) ),
-					$c( 'dots', 'select', __( 'Pagination', 'emcp-tools' ), array( 'optionsKey' => 'dots', 'panel' => $n ) ),
-					$c( 'dotsPosition', 'select', __( 'Pagination position', 'emcp-tools' ), array( 'optionsKey' => 'dotPositions', 'panel' => $n, 'when' => array( 'attr' => 'dots', 'notIn' => array( 'none' ) ) ) ),
+					$c( 'dots', 'select', __( self::STR_PAGINATION_2, 'emcp-tools' ), array( self::STR_OPTIONSKEY => 'dots', 'panel' => $n ) ),
+					$c( 'dotsPosition', 'select', __( 'Pagination position', 'emcp-tools' ), array( self::STR_OPTIONSKEY => 'dotPositions', 'panel' => $n, 'when' => array( 'attr' => 'dots', 'notIn' => array( 'none' ) ) ) ),
 					$c( 'autoplay', 'toggle', __( 'Autoplay', 'emcp-tools' ), array( 'panel' => $b ) ),
 					$c( 'autoplayDelay', 'number', __( 'Autoplay delay (ms)', 'emcp-tools' ), array( 'min' => 500, 'max' => 20000, 'panel' => $b, 'when' => array( 'attr' => 'autoplay', 'in' => array( true ) ) ) ),
 					$c( 'pauseOnHover', 'toggle', __( 'Pause on hover', 'emcp-tools' ), array( 'panel' => $b, 'when' => array( 'attr' => 'autoplay', 'in' => array( true ) ) ) ),
 					$c( 'pauseOnInteraction', 'toggle', __( 'Pause on interaction', 'emcp-tools' ), array( 'panel' => $b, 'when' => array( 'attr' => 'autoplay', 'in' => array( true ) ) ) ),
 					$c( 'loop', 'toggle', __( 'Infinite loop', 'emcp-tools' ), array( 'panel' => $b ) ),
 					$c( 'speed', 'number', __( 'Transition speed (ms)', 'emcp-tools' ), array( 'min' => 100, 'max' => 3000, 'panel' => $b ) ),
-					$c( 'effect', 'select', __( 'Effect', 'emcp-tools' ), array( 'optionsKey' => 'effects', 'panel' => $b ) ),
+					$c( 'effect', 'select', __( 'Effect', 'emcp-tools' ), array( self::STR_OPTIONSKEY => 'effects', 'panel' => $b ) ),
 					$c( 'centered', 'toggle', __( 'Centered slides', 'emcp-tools' ), array( 'panel' => $b, 'when' => array( 'attr' => 'effect', 'in' => array( 'slide' ) ) ) ),
-					$c( 'direction', 'select', __( 'Direction', 'emcp-tools' ), array( 'optionsKey' => 'directions', 'panel' => $b ) ),
+					$c( 'direction', 'select', __( 'Direction', 'emcp-tools' ), array( self::STR_OPTIONSKEY => 'directions', 'panel' => $b ) ),
 					$c( 'keyboard', 'toggle', __( 'Keyboard navigation', 'emcp-tools' ), array( 'panel' => $b ) ),
 					$c( 'mousewheel', 'toggle', __( 'Mouse wheel', 'emcp-tools' ), array( 'panel' => $b ) ),
 				)
@@ -507,8 +513,8 @@ class EMCP_Tools_Themer_Loop_Block_Map {
 					}
 				}
 			}
-			if ( ! empty( $block['innerBlocks'] ) && is_array( $block['innerBlocks'] ) ) {
-				self::walk( $block['innerBlocks'], $out, $depth + 1 );
+			if ( ! empty( $block[self::STR_INNERBLOCKS] ) && is_array( $block[self::STR_INNERBLOCKS] ) ) {
+				self::walk( $block[self::STR_INNERBLOCKS], $out, $depth + 1 );
 			}
 		}
 	}

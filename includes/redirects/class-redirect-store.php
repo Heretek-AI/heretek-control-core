@@ -25,7 +25,20 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Redirect_Store {
 
-	const DB_VERSION         = 2;
+	private const STR_PATH_RULES = 'path_rules';
+    private const STR_SOURCE_QUERY = 'source_query';
+    private const STR_SOURCE_KEY = 'source_key';
+    private const STR_IGNORE_QUERY = 'ignore_query';
+    private const STR_TARGET_POST_ID = 'target_post_id';
+    private const STR_CURRENT_TIME = 'current_time';
+    private const STR_Y_M_D_H_I_S = 'Y-m-d H:i:s';
+    private const STR_SOURCE_PATH = 'source_path';
+    private const STR_STATUS_CODE = 'status_code';
+    private const STR_MATCH_TYPE = 'match_type';
+    private const STR_CREATED_AT = 'created_at';
+    private const STR_UPDATED_AT = 'updated_at';
+    private const STR_SELECT_FROM = 'SELECT * FROM ';
+    const DB_VERSION         = 2;
 	const DB_VERSION_OPTION  = 'emcp_tools_redirects_db_version';
 	const UPGRADE_LOG_OPTION = 'emcp_tools_redirects_upgrade_log';
 	const UPGRADE_FAILED     = 'emcp_tools_redirects_upgrade_failed';
@@ -174,7 +187,7 @@ class EMCP_Tools_Redirect_Store {
 			$steps[] = 'add_key_col';
 		}
 		$steps[] = 'backfill_keys';
-		$steps[] = 'path_rules';
+		$steps[] = self::STR_PATH_RULES;
 		if ( ! empty( $state['has_old_unique'] ) ) {
 			$steps[] = 'drop_old_unique';
 		}
@@ -197,10 +210,10 @@ class EMCP_Tools_Redirect_Store {
 		$cols  = array_map( 'strtolower', (array) $wpdb->get_col( "SHOW COLUMNS FROM {$t}" ) ); // phpcs:ignore WordPress.DB
 		$keys  = array_map( 'strtolower', (array) $wpdb->get_col( "SHOW INDEX FROM {$t}", 2 ) ); // phpcs:ignore WordPress.DB -- column 2 is Key_name.
 		$state = array(
-			'has_query_col'  => in_array( 'source_query', $cols, true ),
-			'has_key_col'    => in_array( 'source_key', $cols, true ),
+			'has_query_col'  => in_array( self::STR_SOURCE_QUERY, $cols, true ),
+			'has_key_col'    => in_array( self::STR_SOURCE_KEY, $cols, true ),
 			'has_old_unique' => in_array( 'source_unique', $keys, true ),
-			'has_key_unique' => in_array( 'source_key', $keys, true ),
+			'has_key_unique' => in_array( self::STR_SOURCE_KEY, $keys, true ),
 		);
 		$changed = 0;
 		foreach ( self::upgrade_plan( $state ) as $step ) {
@@ -216,7 +229,7 @@ class EMCP_Tools_Redirect_Store {
 				case 'backfill_keys':
 					$ok = false !== $wpdb->query( "UPDATE {$t} SET source_key = SHA1( CONCAT( source_path, '?', source_query ) ) WHERE source_key <> SHA1( CONCAT( source_path, '?', source_query ) )" ); // phpcs:ignore WordPress.DB
 					break;
-				case 'path_rules':
+				case self::STR_PATH_RULES:
 					$n       = $wpdb->query( "UPDATE {$t} SET ignore_query = 1 WHERE source_query = '' AND ignore_query <> 1" ); // phpcs:ignore WordPress.DB
 					$ok      = false !== $n;
 					$changed = (int) $n;
@@ -235,7 +248,7 @@ class EMCP_Tools_Redirect_Store {
 			self::UPGRADE_LOG_OPTION,
 			array(
 				'ts'         => time(),
-				'path_rules' => $changed,
+				self::STR_PATH_RULES => $changed,
 			),
 			false
 		);
@@ -406,10 +419,10 @@ class EMCP_Tools_Redirect_Store {
 	 * @return array|null
 	 */
 	public static function pick( ?array $query_row, ?array $path_row ): ?array {
-		if ( $query_row && ! empty( $query_row['enabled'] ) && 0 === (int) $query_row['ignore_query'] ) {
+		if ( $query_row && ! empty( $query_row['enabled'] ) && 0 === (int) $query_row[self::STR_IGNORE_QUERY] ) {
 			return $query_row;
 		}
-		if ( $path_row && ! empty( $path_row['enabled'] ) && 1 === (int) $path_row['ignore_query'] ) {
+		if ( $path_row && ! empty( $path_row['enabled'] ) && 1 === (int) $path_row[self::STR_IGNORE_QUERY] ) {
 			return $path_row;
 		}
 		return null;
@@ -426,7 +439,7 @@ class EMCP_Tools_Redirect_Store {
 	 * @return string
 	 */
 	public static function target_for( array $row, string $target, string $request_query ): string {
-		if ( 1 === (int) $row['ignore_query'] && '' !== $request_query && false === strpos( $target, '?' ) ) {
+		if ( 1 === (int) $row[self::STR_IGNORE_QUERY] && '' !== $request_query && false === strpos( $target, '?' ) ) {
 			return $target . '?' . $request_query;
 		}
 		return $target;
@@ -463,7 +476,7 @@ class EMCP_Tools_Redirect_Store {
 	 * @return string
 	 */
 	public static function resolve_target( array $row ): string {
-		$post_id = (int) ( $row['target_post_id'] ?? 0 );
+		$post_id = (int) ( $row[self::STR_TARGET_POST_ID] ?? 0 );
 		if ( $post_id > 0 ) {
 			$link = function_exists( 'get_permalink' ) ? get_permalink( $post_id ) : '';
 			return is_string( $link ) ? $link : '';
@@ -484,7 +497,7 @@ class EMCP_Tools_Redirect_Store {
 	public static function create( array $data ) {
 		$split        = self::split_source( (string) ( $data['source'] ?? '' ) );
 		$source       = $split['path'];
-		$ignore_query = ! array_key_exists( 'ignore_query', $data ) || ! empty( $data['ignore_query'] );
+		$ignore_query = ! array_key_exists( self::STR_IGNORE_QUERY, $data ) || ! empty( $data[self::STR_IGNORE_QUERY] );
 		$query        = $ignore_query ? '' : $split['query'];
 		if ( ! $ignore_query && '' === $query ) {
 			return self::query_required();
@@ -498,7 +511,7 @@ class EMCP_Tools_Redirect_Store {
 		if ( strlen( $source ) > self::MAX_SOURCE_LEN ) {
 			return new \WP_Error( 'source_too_long', __( 'Source path exceeds 191 characters.', 'emcp-tools' ) );
 		}
-		$post_id = isset( $data['target_post_id'] ) ? absint( $data['target_post_id'] ) : 0;
+		$post_id = isset( $data[self::STR_TARGET_POST_ID] ) ? absint( $data[self::STR_TARGET_POST_ID] ) : 0;
 		$target  = isset( $data['target'] ) ? trim( (string) $data['target'] ) : '';
 		if ( $post_id && '' !== $target ) {
 			return new \WP_Error( 'ambiguous_target', __( 'Provide either target or target_post_id, not both.', 'emcp-tools' ) );
@@ -519,24 +532,24 @@ class EMCP_Tools_Redirect_Store {
 		if ( self::find_by_key( $source, $query ) ) {
 			return new \WP_Error( 'duplicate_source', __( 'A redirect for this source already exists.', 'emcp-tools' ) );
 		}
-		$now = function_exists( 'current_time' ) ? current_time( 'mysql' ) : gmdate( 'Y-m-d H:i:s' );
+		$now = function_exists( self::STR_CURRENT_TIME ) ? current_time( 'mysql' ) : gmdate( self::STR_Y_M_D_H_I_S );
 		global $wpdb;
 		$inserted = $wpdb->insert(
 			self::table(),
 			array(
-				'source_path'    => $source,
-				'source_query'   => $query,
-				'source_key'     => self::key_for( $source, $query ),
+				self::STR_SOURCE_PATH    => $source,
+				self::STR_SOURCE_QUERY   => $query,
+				self::STR_SOURCE_KEY     => self::key_for( $source, $query ),
 				'target'         => $post_id ? '' : $target,
-				'target_post_id' => $post_id ? $post_id : null,
-				'status_code'    => self::clamp_code( $data['status_code'] ?? 301 ),
-				'match_type'     => 'exact',
-				'ignore_query'   => $ignore_query ? 1 : 0,
+				self::STR_TARGET_POST_ID => $post_id ? $post_id : null,
+				self::STR_STATUS_CODE    => self::clamp_code( $data[self::STR_STATUS_CODE] ?? 301 ),
+				self::STR_MATCH_TYPE     => 'exact',
+				self::STR_IGNORE_QUERY   => $ignore_query ? 1 : 0,
 				'enabled'        => ( isset( $data['enabled'] ) && ! $data['enabled'] ) ? 0 : 1,
 				'hits'           => 0,
 				'notes'          => isset( $data['notes'] ) ? (string) $data['notes'] : null,
-				'created_at'     => $now,
-				'updated_at'     => $now,
+				self::STR_CREATED_AT     => $now,
+				self::STR_UPDATED_AT     => $now,
 			),
 			array( '%s', '%s', '%s', '%s', '%d', '%d', '%s', '%d', '%d', '%d', '%s', '%s', '%s' )
 		);
@@ -563,14 +576,14 @@ class EMCP_Tools_Redirect_Store {
 		}
 		$set     = array();
 		$formats = array();
-		if ( array_key_exists( 'source', $data ) || array_key_exists( 'ignore_query', $data ) ) {
+		if ( array_key_exists( 'source', $data ) || array_key_exists( self::STR_IGNORE_QUERY, $data ) ) {
 			$split        = array_key_exists( 'source', $data )
 				? self::split_source( (string) $data['source'] )
 				: array(
-					'path'  => (string) $row['source_path'],
-					'query' => (string) ( $row['source_query'] ?? '' ),
+					'path'  => (string) $row[self::STR_SOURCE_PATH],
+					'query' => (string) ( $row[self::STR_SOURCE_QUERY] ?? '' ),
 				);
-			$ignore_query = array_key_exists( 'ignore_query', $data ) ? ! empty( $data['ignore_query'] ) : 1 === (int) $row['ignore_query'];
+			$ignore_query = array_key_exists( self::STR_IGNORE_QUERY, $data ) ? ! empty( $data[self::STR_IGNORE_QUERY] ) : 1 === (int) $row[self::STR_IGNORE_QUERY];
 			$source       = $split['path'];
 			$query        = $ignore_query ? '' : $split['query'];
 			if ( '/' === $source || strlen( $source ) > self::MAX_SOURCE_LEN || strlen( $query ) > self::MAX_SOURCE_LEN ) {
@@ -583,10 +596,10 @@ class EMCP_Tools_Redirect_Store {
 			if ( $dupe && (int) $dupe['id'] !== $id ) {
 				return new \WP_Error( 'duplicate_source', __( 'Another redirect already uses this source.', 'emcp-tools' ) );
 			}
-			$set['source_path']  = $source;
-			$set['source_query'] = $query;
-			$set['source_key']   = self::key_for( $source, $query );
-			$set['ignore_query'] = $ignore_query ? 1 : 0;
+			$set[self::STR_SOURCE_PATH]  = $source;
+			$set[self::STR_SOURCE_QUERY] = $query;
+			$set[self::STR_SOURCE_KEY]   = self::key_for( $source, $query );
+			$set[self::STR_IGNORE_QUERY] = $ignore_query ? 1 : 0;
 			array_push( $formats, '%s', '%s', '%s', '%d' );
 		}
 		if ( array_key_exists( 'target', $data ) ) {
@@ -598,17 +611,17 @@ class EMCP_Tools_Redirect_Store {
 				return self::invalid_target();
 			}
 			$set['target']         = $new_target;
-			$set['target_post_id'] = null;
+			$set[self::STR_TARGET_POST_ID] = null;
 			$formats[]             = '%s';
 			$formats[]             = '%d';
-		} elseif ( array_key_exists( 'target_post_id', $data ) ) {
-			$set['target_post_id'] = absint( $data['target_post_id'] );
+		} elseif ( array_key_exists( self::STR_TARGET_POST_ID, $data ) ) {
+			$set[self::STR_TARGET_POST_ID] = absint( $data[self::STR_TARGET_POST_ID] );
 			$set['target']         = '';
 			$formats[]             = '%d';
 			$formats[]             = '%s';
 		}
-		if ( array_key_exists( 'status_code', $data ) ) {
-			$set['status_code'] = self::clamp_code( $data['status_code'] );
+		if ( array_key_exists( self::STR_STATUS_CODE, $data ) ) {
+			$set[self::STR_STATUS_CODE] = self::clamp_code( $data[self::STR_STATUS_CODE] );
 			$formats[]          = '%d';
 		}
 		if ( array_key_exists( 'enabled', $data ) ) {
@@ -619,8 +632,8 @@ class EMCP_Tools_Redirect_Store {
 			$set['notes'] = (string) $data['notes'];
 			$formats[]    = '%s';
 		}
-		$effective_source = $set['source_path'] ?? $row['source_path'];
-		$effective_query  = $set['source_query'] ?? (string) ( $row['source_query'] ?? '' );
+		$effective_source = $set[self::STR_SOURCE_PATH] ?? $row[self::STR_SOURCE_PATH];
+		$effective_query  = $set[self::STR_SOURCE_QUERY] ?? (string) ( $row[self::STR_SOURCE_QUERY] ?? '' );
 		$effective_target = array_key_exists( 'target', $set ) ? $set['target'] : $row['target'];
 		if ( '' !== (string) $effective_target && self::rule_loops( (string) $effective_source, $effective_query, (string) $effective_target ) ) {
 			return new \WP_Error( 'redirect_loop', __( 'A redirect cannot point to itself.', 'emcp-tools' ) );
@@ -628,7 +641,7 @@ class EMCP_Tools_Redirect_Store {
 		if ( empty( $set ) ) {
 			return $row;
 		}
-		$set['updated_at'] = function_exists( 'current_time' ) ? current_time( 'mysql' ) : gmdate( 'Y-m-d H:i:s' );
+		$set[self::STR_UPDATED_AT] = function_exists( self::STR_CURRENT_TIME ) ? current_time( 'mysql' ) : gmdate( self::STR_Y_M_D_H_I_S );
 		$formats[]         = '%s';
 		global $wpdb;
 		if ( false === $wpdb->update( self::table(), $set, array( 'id' => $id ), $formats, array( '%d' ) ) ) {
@@ -656,7 +669,7 @@ class EMCP_Tools_Redirect_Store {
 	 */
 	public static function get( int $id ): ?array {
 		global $wpdb;
-		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . self::table() . ' WHERE id = %d', $id ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		$row = $wpdb->get_row( $wpdb->prepare( self::STR_SELECT_FROM . self::table() . ' WHERE id = %d', $id ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 		return $row ? self::cast( $row ) : null;
 	}
 
@@ -668,7 +681,7 @@ class EMCP_Tools_Redirect_Store {
 	 */
 	public static function find_by_source( string $path ): ?array {
 		global $wpdb;
-		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . self::table() . ' WHERE source_path = %s LIMIT 1', $path ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		$row = $wpdb->get_row( $wpdb->prepare( self::STR_SELECT_FROM . self::table() . ' WHERE source_path = %s LIMIT 1', $path ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 		return $row ? self::cast( $row ) : null;
 	}
 
@@ -681,7 +694,7 @@ class EMCP_Tools_Redirect_Store {
 	 */
 	public static function find_by_key( string $path, string $query ): ?array {
 		global $wpdb;
-		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . self::table() . ' WHERE source_key = %s LIMIT 1', self::key_for( $path, $query ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		$row = $wpdb->get_row( $wpdb->prepare( self::STR_SELECT_FROM . self::table() . ' WHERE source_key = %s LIMIT 1', self::key_for( $path, $query ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 		return $row ? self::cast( $row ) : null;
 	}
 
@@ -725,7 +738,7 @@ class EMCP_Tools_Redirect_Store {
 		}
 		$limit  = max( 1, min( 500, (int) ( $filters['limit'] ?? 100 ) ) );
 		$offset = max( 0, (int) ( $filters['offset'] ?? 0 ) );
-		$sql    = 'SELECT * FROM ' . self::table() . ' WHERE ' . implode( ' AND ', $where ) . ' ORDER BY updated_at DESC LIMIT %d OFFSET %d';
+		$sql    = self::STR_SELECT_FROM . self::table() . ' WHERE ' . implode( ' AND ', $where ) . ' ORDER BY updated_at DESC LIMIT %d OFFSET %d';
 		$params[] = $limit;
 		$params[] = $offset;
 		$rows   = $wpdb->get_results( $wpdb->prepare( $sql, $params ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
@@ -767,7 +780,7 @@ class EMCP_Tools_Redirect_Store {
 	 */
 	public static function record_hit( int $id ): void {
 		global $wpdb;
-		$now = function_exists( 'current_time' ) ? current_time( 'mysql' ) : gmdate( 'Y-m-d H:i:s' );
+		$now = function_exists( self::STR_CURRENT_TIME ) ? current_time( 'mysql' ) : gmdate( self::STR_Y_M_D_H_I_S );
 		$wpdb->query( $wpdb->prepare( 'UPDATE ' . self::table() . ' SET hits = hits + 1, last_hit = %s WHERE id = %d', $now, $id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery
 	}
 
@@ -848,10 +861,10 @@ class EMCP_Tools_Redirect_Store {
 	 */
 	private static function cast( array $row ): array {
 		$row['id']             = (int) ( $row['id'] ?? 0 );
-		$row['target_post_id'] = isset( $row['target_post_id'] ) ? (int) $row['target_post_id'] : 0;
-		$row['status_code']    = (int) ( $row['status_code'] ?? 301 );
-		$row['ignore_query']   = (int) ( $row['ignore_query'] ?? 1 );
-		$row['source_query']   = (string) ( $row['source_query'] ?? '' );
+		$row[self::STR_TARGET_POST_ID] = isset( $row[self::STR_TARGET_POST_ID] ) ? (int) $row[self::STR_TARGET_POST_ID] : 0;
+		$row[self::STR_STATUS_CODE]    = (int) ( $row[self::STR_STATUS_CODE] ?? 301 );
+		$row[self::STR_IGNORE_QUERY]   = (int) ( $row[self::STR_IGNORE_QUERY] ?? 1 );
+		$row[self::STR_SOURCE_QUERY]   = (string) ( $row[self::STR_SOURCE_QUERY] ?? '' );
 		$row['enabled']        = (int) ( $row['enabled'] ?? 1 );
 		$row['hits']           = (int) ( $row['hits'] ?? 0 );
 		return $row;
@@ -866,21 +879,21 @@ class EMCP_Tools_Redirect_Store {
 	public static function row_for_write( array $row ): array {
 		return array(
 			'id'             => (int) $row['id'],
-			'source_path'    => (string) ( $row['source_path'] ?? '' ),
-			'source_query'   => (string) ( $row['source_query'] ?? '' ),
-			'source_key'     => self::key_for( (string) ( $row['source_path'] ?? '' ), (string) ( $row['source_query'] ?? '' ) ),
+			self::STR_SOURCE_PATH    => (string) ( $row[self::STR_SOURCE_PATH] ?? '' ),
+			self::STR_SOURCE_QUERY   => (string) ( $row[self::STR_SOURCE_QUERY] ?? '' ),
+			self::STR_SOURCE_KEY     => self::key_for( (string) ( $row[self::STR_SOURCE_PATH] ?? '' ), (string) ( $row[self::STR_SOURCE_QUERY] ?? '' ) ),
 			'target'         => (string) ( $row['target'] ?? '' ),
-			'target_post_id' => ! empty( $row['target_post_id'] ) ? (int) $row['target_post_id'] : null,
-			'status_code'    => self::clamp_code( $row['status_code'] ?? 301 ),
-			'match_type'     => (string) ( $row['match_type'] ?? 'exact' ),
+			self::STR_TARGET_POST_ID => ! empty( $row[self::STR_TARGET_POST_ID] ) ? (int) $row[self::STR_TARGET_POST_ID] : null,
+			self::STR_STATUS_CODE    => self::clamp_code( $row[self::STR_STATUS_CODE] ?? 301 ),
+			self::STR_MATCH_TYPE     => (string) ( $row[self::STR_MATCH_TYPE] ?? 'exact' ),
 			// A row without a query can only be a path rule (a before-image taken on schema 1 may say 0, which then did nothing).
-			'ignore_query'   => '' === (string) ( $row['source_query'] ?? '' ) ? 1 : (int) ( $row['ignore_query'] ?? 1 ),
+			self::STR_IGNORE_QUERY   => '' === (string) ( $row[self::STR_SOURCE_QUERY] ?? '' ) ? 1 : (int) ( $row[self::STR_IGNORE_QUERY] ?? 1 ),
 			'enabled'        => (int) ( $row['enabled'] ?? 1 ),
 			'hits'           => (int) ( $row['hits'] ?? 0 ),
 			'last_hit'       => isset( $row['last_hit'] ) ? $row['last_hit'] : null,
 			'notes'          => isset( $row['notes'] ) ? (string) $row['notes'] : null,
-			'created_at'     => (string) ( $row['created_at'] ?? ( function_exists( 'current_time' ) ? current_time( 'mysql' ) : gmdate( 'Y-m-d H:i:s' ) ) ),
-			'updated_at'     => (string) ( $row['updated_at'] ?? ( function_exists( 'current_time' ) ? current_time( 'mysql' ) : gmdate( 'Y-m-d H:i:s' ) ) ),
+			self::STR_CREATED_AT     => (string) ( $row[self::STR_CREATED_AT] ?? ( function_exists( self::STR_CURRENT_TIME ) ? current_time( 'mysql' ) : gmdate( self::STR_Y_M_D_H_I_S ) ) ),
+			self::STR_UPDATED_AT     => (string) ( $row[self::STR_UPDATED_AT] ?? ( function_exists( self::STR_CURRENT_TIME ) ? current_time( 'mysql' ) : gmdate( self::STR_Y_M_D_H_I_S ) ) ),
 		);
 	}
 

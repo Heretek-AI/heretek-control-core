@@ -11,7 +11,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class EMCP_Tools_Static_Site_Module extends EMCP_Tools_Module {
 
-	const ID              = 'static-site';
+	private const STR_LOCAL_FOLDER = 'local_folder';
+    private const STR_ADDITIONAL_URLS = 'additional_urls';
+    private const STR_EXCLUDE_URLS = 'exclude_urls';
+    private const STR_BATCH_SIZE = 'batch_size';
+    private const STR_ACCEPT_SELF_SIGNED = 'accept_self_signed';
+    private const STR_SERVE_ENABLED = 'serve_enabled';
+    private const STR_SERVE_LOGGED_IN = 'serve_logged_in';
+    private const STR_SERVE_EXCLUDE_URLS = 'serve_exclude_urls';
+    private const STR_SERVER_SOFTWARE = 'SERVER_SOFTWARE';
+    const ID              = 'static-site';
 	const OPTION_SETTINGS = 'emcp_tools_static_settings';
 	const OPTION_DENY     = 'emcp_tools_static_deny_verified';
 	const DB_VERSION      = 1;
@@ -122,17 +131,17 @@ class EMCP_Tools_Static_Site_Module extends EMCP_Tools_Module {
 	public static function defaults(): array {
 		return array(
 			'delivery'           => 'zip',
-			'local_folder'       => 'site',
+			self::STR_LOCAL_FOLDER       => 'site',
 			'url_style'          => 'relative',
 			'base_url'           => '',
 			'include'            => self::INCLUDE_TYPES,
-			'additional_urls'    => '',
-			'exclude_urls'       => '',
-			'batch_size'         => 50,
-			'accept_self_signed' => false,
-			'serve_enabled'      => false,
-			'serve_logged_in'    => false,
-			'serve_exclude_urls' => '',
+			self::STR_ADDITIONAL_URLS    => '',
+			self::STR_EXCLUDE_URLS       => '',
+			self::STR_BATCH_SIZE         => 50,
+			self::STR_ACCEPT_SELF_SIGNED => false,
+			self::STR_SERVE_ENABLED      => false,
+			self::STR_SERVE_LOGGED_IN    => false,
+			self::STR_SERVE_EXCLUDE_URLS => '',
 		);
 	}
 
@@ -153,24 +162,24 @@ class EMCP_Tools_Static_Site_Module extends EMCP_Tools_Module {
 	 */
 	public static function sanitize( array $in, ?string $env = null ): array {
 		$d   = self::defaults();
-		$env = $env ?? ( function_exists( 'wp_get_environment_type' ) ? wp_get_environment_type() : 'production' );
+		$env ?? ( function_exists( 'wp_get_environment_type' ) ? wp_get_environment_type() : 'production' );
 		$out = $d;
 
 		$out['delivery']  = in_array( $in['delivery'] ?? '', array( 'zip', 'local' ), true ) ? $in['delivery'] : $d['delivery'];
-		$folder           = strtolower( trim( (string) preg_replace( '/[^a-z0-9]+/i', '-', (string) ( $in['local_folder'] ?? '' ) ), '-' ) );
-		$out['local_folder'] = ( '' !== $folder && strlen( $folder ) <= 40 && ! str_contains( (string) ( $in['local_folder'] ?? '' ), '.' ) ) ? $folder : $d['local_folder'];
+		$folder           = strtolower( trim( (string) preg_replace( '/[^a-z0-9]+/i', '-', (string) ( $in[self::STR_LOCAL_FOLDER] ?? '' ) ), '-' ) );
+		$out[self::STR_LOCAL_FOLDER] = ( '' !== $folder && strlen( $folder ) <= 40 && ! str_contains( (string) ( $in[self::STR_LOCAL_FOLDER] ?? '' ), '.' ) ) ? $folder : $d[self::STR_LOCAL_FOLDER];
 		$out['url_style'] = in_array( $in['url_style'] ?? '', array( 'relative', 'offline', 'absolute' ), true ) ? $in['url_style'] : $d['url_style'];
 		$base             = (string) ( $in['base_url'] ?? '' );
 		$out['base_url']  = preg_match( '#^https?://[^\s/]+#i', $base ) ? rtrim( esc_url_raw( $base ), '/' ) : '';
 		$include          = array_values( array_intersect( (array) ( $in['include'] ?? $d['include'] ), self::INCLUDE_TYPES ) );
 		$out['include']   = $include;
-		$out['additional_urls']    = self::lines( $in['additional_urls'] ?? '' );
-		$out['exclude_urls']       = self::lines( $in['exclude_urls'] ?? '' );
-		$out['serve_exclude_urls'] = self::lines( $in['serve_exclude_urls'] ?? '' );
-		$out['batch_size']         = max( 10, min( 200, (int) ( $in['batch_size'] ?? $d['batch_size'] ) ) );
-		$out['accept_self_signed'] = ! empty( $in['accept_self_signed'] );
-		$out['serve_enabled']      = ! empty( $in['serve_enabled'] );
-		$out['serve_logged_in']    = ! empty( $in['serve_logged_in'] );
+		$out[self::STR_ADDITIONAL_URLS]    = self::lines( $in[self::STR_ADDITIONAL_URLS] ?? '' );
+		$out[self::STR_EXCLUDE_URLS]       = self::lines( $in[self::STR_EXCLUDE_URLS] ?? '' );
+		$out[self::STR_SERVE_EXCLUDE_URLS] = self::lines( $in[self::STR_SERVE_EXCLUDE_URLS] ?? '' );
+		$out[self::STR_BATCH_SIZE]         = max( 10, min( 200, (int) ( $in[self::STR_BATCH_SIZE] ?? $d[self::STR_BATCH_SIZE] ) ) );
+		$out[self::STR_ACCEPT_SELF_SIGNED] = ! empty( $in[self::STR_ACCEPT_SELF_SIGNED] );
+		$out[self::STR_SERVE_ENABLED]      = ! empty( $in[self::STR_SERVE_ENABLED] );
+		$out[self::STR_SERVE_LOGGED_IN]    = ! empty( $in[self::STR_SERVE_LOGGED_IN] );
 		if ( 'absolute' === $out['url_style'] && '' === $out['base_url'] ) {
 			$out['url_style'] = 'relative';
 		}
@@ -183,7 +192,7 @@ class EMCP_Tools_Static_Site_Module extends EMCP_Tools_Module {
 	 * staging sites, which often report production).
 	 */
 	public static function verify_tls( array $settings ): bool {
-		return empty( $settings['accept_self_signed'] );
+		return empty( $settings[self::STR_ACCEPT_SELF_SIGNED] );
 	}
 
 	/**
@@ -217,7 +226,7 @@ class EMCP_Tools_Static_Site_Module extends EMCP_Tools_Module {
 	}
 
 	public static function save_deny( array $result ): void {
-		$software = isset( $_SERVER['SERVER_SOFTWARE'] ) ? (string) $_SERVER['SERVER_SOFTWARE'] : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- compared, never output.
+		$software = isset( $_SERVER[self::STR_SERVER_SOFTWARE] ) ? (string) $_SERVER[self::STR_SERVER_SOFTWARE] : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- compared, never output.
 		update_option( self::OPTION_DENY, $result + array( 'server' => $software, 'at' => time() ), true );
 	}
 
@@ -228,7 +237,7 @@ class EMCP_Tools_Static_Site_Module extends EMCP_Tools_Module {
 
 	public static function deny_verified(): bool {
 		$v = get_option( self::OPTION_DENY, array() );
-		$software = isset( $_SERVER['SERVER_SOFTWARE'] ) ? (string) $_SERVER['SERVER_SOFTWARE'] : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- compared, never output.
+		$software = isset( $_SERVER[self::STR_SERVER_SOFTWARE] ) ? (string) $_SERVER[self::STR_SERVER_SOFTWARE] : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- compared, never output.
 		return is_array( $v ) && ! empty( $v['passed'] ) && ( $v['server'] ?? '' ) === $software;
 	}
 

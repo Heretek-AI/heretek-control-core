@@ -37,6 +37,8 @@ final class EMCP_Tools_Connection_First_Call {
 				return '' !== (string) ( $record['setup_id'] ?? '' )
 					&& (string) ( $row['setup'] ?? '' ) === (string) $record['setup_id']
 					&& 0 === strpos( $credential, 'cli:' );
+            default:
+                break;
 		}
 		return false;
 	}

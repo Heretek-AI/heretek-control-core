@@ -292,7 +292,9 @@ describe( 'motion styles', () => {
 			'eui-bar-grow',
 			'eui-grow-x',
 		].forEach( ( k ) =>
-			expect( base ).toMatch( new RegExp( `@keyframes ${ k }\\b` ) )
+			expect( base ).toMatch(
+				new RegExp( String.raw`@keyframes ${ k }\b` )
+			)
 		);
 	} );
 } );

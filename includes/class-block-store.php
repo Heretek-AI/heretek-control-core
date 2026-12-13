@@ -12,7 +12,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class EMCP_Tools_Block_Store extends EMCP_Tools_Sandbox_Store {
 
-	const POST_TYPE        = 'emcp_block';
+	private const STR_EMCP_TOOLS_BLOCK_GENERATOR = 'EMCP_Tools_Block_Generator';
+    private const STR_GENERATOR_UNAVAILABLE = 'generator_unavailable';
+    private const STR_THE_BLOCK_GENERATOR_IS_NOT_LOADE = 'The block generator is not loaded.';
+    private const STR_POST_STATUS = 'post_status';
+    private const STR_BLOCK_NOT_FOUND = 'Block not found.';
+    private const STR_POSTS_PER_PAGE = 'posts_per_page';
+    const POST_TYPE        = 'emcp_block';
 	const META_SPEC        = '_emcp_block_spec';
 	const META_BLOCK_NAME  = '_emcp_block_name';
 	const META_CLASS_NAME  = '_emcp_class_name';
@@ -76,8 +82,8 @@ class EMCP_Tools_Block_Store extends EMCP_Tools_Sandbox_Store {
 	}
 
 	public function create( array $spec, string $status = 'publish' ) {
-		if ( ! class_exists( 'EMCP_Tools_Block_Generator' ) ) {
-			return new WP_Error( 'generator_unavailable', __( 'The block generator is not loaded.', 'emcp-tools' ) );
+		if ( ! class_exists( self::STR_EMCP_TOOLS_BLOCK_GENERATOR ) ) {
+			return new WP_Error( self::STR_GENERATOR_UNAVAILABLE, __( self::STR_THE_BLOCK_GENERATOR_IS_NOT_LOADE, 'emcp-tools' ) );
 		}
 
 		$val = EMCP_Tools_Block_Generator::validate( $spec );
@@ -88,7 +94,7 @@ class EMCP_Tools_Block_Store extends EMCP_Tools_Sandbox_Store {
 		$post_id = wp_insert_post(
 			array(
 				'post_type'   => self::POST_TYPE,
-				'post_status' => $status,
+				self::STR_POST_STATUS => $status,
 				'post_title'  => sanitize_text_field( $spec['title'] ),
 			),
 			true
@@ -111,8 +117,8 @@ class EMCP_Tools_Block_Store extends EMCP_Tools_Sandbox_Store {
 	}
 
 	public function update( int $post_id, array $spec ) {
-		if ( ! class_exists( 'EMCP_Tools_Block_Generator' ) ) {
-			return new WP_Error( 'generator_unavailable', __( 'The block generator is not loaded.', 'emcp-tools' ) );
+		if ( ! class_exists( self::STR_EMCP_TOOLS_BLOCK_GENERATOR ) ) {
+			return new WP_Error( self::STR_GENERATOR_UNAVAILABLE, __( self::STR_THE_BLOCK_GENERATOR_IS_NOT_LOADE, 'emcp-tools' ) );
 		}
 
 		$val = EMCP_Tools_Block_Generator::validate( $spec );
@@ -122,7 +128,7 @@ class EMCP_Tools_Block_Store extends EMCP_Tools_Sandbox_Store {
 
 		$post = get_post( $post_id );
 		if ( ! $post || self::POST_TYPE !== $post->post_type ) {
-			return new WP_Error( 'not_found', __( 'Block not found.', 'emcp-tools' ) );
+			return new WP_Error( 'not_found', __( self::STR_BLOCK_NOT_FOUND, 'emcp-tools' ) );
 		}
 
 		wp_update_post(
@@ -146,8 +152,8 @@ class EMCP_Tools_Block_Store extends EMCP_Tools_Sandbox_Store {
 	}
 
 	public function compile( int $post_id, array $spec ) {
-		if ( ! class_exists( 'EMCP_Tools_Block_Generator' ) ) {
-			return new WP_Error( 'generator_unavailable', __( 'The block generator is not loaded.', 'emcp-tools' ) );
+		if ( ! class_exists( self::STR_EMCP_TOOLS_BLOCK_GENERATOR ) ) {
+			return new WP_Error( self::STR_GENERATOR_UNAVAILABLE, __( self::STR_THE_BLOCK_GENERATOR_IS_NOT_LOADE, 'emcp-tools' ) );
 		}
 
 		$this->ensure_sandbox();
@@ -166,7 +172,7 @@ class EMCP_Tools_Block_Store extends EMCP_Tools_Sandbox_Store {
 	public function get( int $post_id ) {
 		$post = get_post( $post_id );
 		if ( ! $post || self::POST_TYPE !== $post->post_type ) {
-			return new WP_Error( 'not_found', __( 'Block not found.', 'emcp-tools' ) );
+			return new WP_Error( 'not_found', __( self::STR_BLOCK_NOT_FOUND, 'emcp-tools' ) );
 		}
 
 		return array(
@@ -182,8 +188,8 @@ class EMCP_Tools_Block_Store extends EMCP_Tools_Sandbox_Store {
 	public function list( array $args = array() ): array {
 		$query_args = array(
 			'post_type'      => self::POST_TYPE,
-			'post_status'    => array( 'publish', 'draft' ),
-			'posts_per_page' => 100,
+			self::STR_POST_STATUS    => array( 'publish', 'draft' ),
+			self::STR_POSTS_PER_PAGE => 100,
 		);
 		$posts = get_posts( $query_args );
 		$list  = array();
@@ -208,7 +214,7 @@ class EMCP_Tools_Block_Store extends EMCP_Tools_Sandbox_Store {
 	public function summary( int $post_id ) {
 		$post = get_post( $post_id );
 		if ( ! $post || self::POST_TYPE !== $post->post_type ) {
-			return new WP_Error( 'not_found', __( 'Block not found.', 'emcp-tools' ) );
+			return new WP_Error( 'not_found', __( self::STR_BLOCK_NOT_FOUND, 'emcp-tools' ) );
 		}
 
 		return array(
@@ -241,8 +247,8 @@ class EMCP_Tools_Block_Store extends EMCP_Tools_Sandbox_Store {
 		$query = new WP_Query(
 			array(
 				'post_type'      => self::POST_TYPE,
-				'post_status'    => $post_status,
-				'posts_per_page' => 200,
+				self::STR_POST_STATUS    => $post_status,
+				self::STR_POSTS_PER_PAGE => 200,
 				'orderby'        => 'modified',
 				'order'          => 'DESC',
 				'no_found_rows'  => true,
@@ -317,7 +323,7 @@ class EMCP_Tools_Block_Store extends EMCP_Tools_Sandbox_Store {
 		wp_update_post(
 			array(
 				'ID'          => $post_id,
-				'post_status' => $status,
+				self::STR_POST_STATUS => $status,
 			)
 		);
 
@@ -341,8 +347,8 @@ class EMCP_Tools_Block_Store extends EMCP_Tools_Sandbox_Store {
 		$posts = get_posts(
 			array(
 				'post_type'      => self::POST_TYPE,
-				'post_status'    => 'publish',
-				'posts_per_page' => 200,
+				self::STR_POST_STATUS    => 'publish',
+				self::STR_POSTS_PER_PAGE => 200,
 			)
 		);
 
@@ -366,7 +372,7 @@ class EMCP_Tools_Block_Store extends EMCP_Tools_Sandbox_Store {
 	public function to_bundle( int $id ) {
 		$post = get_post( $id );
 		if ( ! $post || self::POST_TYPE !== $post->post_type ) {
-			return new WP_Error( 'not_found', 'Block not found.' );
+			return new WP_Error( 'not_found', self::STR_BLOCK_NOT_FOUND );
 		}
 		$spec = (array) get_post_meta( $id, self::META_SPEC, true );
 		$sm   = $this->sync_meta( $id );
@@ -423,8 +429,8 @@ class EMCP_Tools_Block_Store extends EMCP_Tools_Sandbox_Store {
 		$query = new WP_Query(
 			array(
 				'post_type'      => self::POST_TYPE,
-				'post_status'    => 'any',
-				'posts_per_page' => -1,
+				self::STR_POST_STATUS    => 'any',
+				self::STR_POSTS_PER_PAGE => -1,
 				'fields'         => 'ids',
 				'no_found_rows'  => true,
 			)

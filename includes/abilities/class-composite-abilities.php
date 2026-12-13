@@ -20,7 +20,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_Composite_Abilities {
 
-	/**
+	private const STR_DESCRIPTION = 'description';
+    private const STR_PROPERTIES = 'properties';
+    private const STR_WIDGET_TYPE = 'widget_type';
+    /**
 	 * Element count above which build-page warns about possible remote-connector
 	 * timeouts (the caller should split the request or use dry_run first).
 	 */
@@ -112,46 +115,46 @@ class EMCP_Tools_Composite_Abilities {
 			'emcp-tools/build-page',
 			array(
 				'label'               => __( 'Build Page', 'emcp-tools' ),
-				'description'         => __( 'Creates a complete Elementor page from a declarative structure in a single call. Supports nested containers and any widget types. IMPORTANT LAYOUT RULES: (1) For side-by-side columns, use a parent container with flex_direction=row, children are auto-set to content_width=full with equal percentage widths (e.g. 2 children = 50%, 3 = 33.33%). (2) NEVER set flex_wrap or _flex_size in settings, these cause layout overflow. The tool handles layout automatically. (3) Background colors: set background_background=classic and background_color=#hex on containers. (4) Background images: set background_background=classic, background_image={url,id}, background_size=cover. (5) Background overlay: background_overlay_background=classic, background_overlay_color=#hex, background_overlay_opacity={size:0.7,unit:px}. (6) Text alignment: text_align on text/heading widgets. (7) Use search-images and sideload-image tools to get real images before building.', 'emcp-tools' ),
+				self::STR_DESCRIPTION         => __( 'Creates a complete Elementor page from a declarative structure in a single call. Supports nested containers and any widget types. IMPORTANT LAYOUT RULES: (1) For side-by-side columns, use a parent container with flex_direction=row, children are auto-set to content_width=full with equal percentage widths (e.g. 2 children = 50%, 3 = 33.33%). (2) NEVER set flex_wrap or _flex_size in settings, these cause layout overflow. The tool handles layout automatically. (3) Background colors: set background_background=classic and background_color=#hex on containers. (4) Background images: set background_background=classic, background_image={url,id}, background_size=cover. (5) Background overlay: background_overlay_background=classic, background_overlay_color=#hex, background_overlay_opacity={size:0.7,unit:px}. (6) Text alignment: text_align on text/heading widgets. (7) Use search-images and sideload-image tools to get real images before building.', 'emcp-tools' ),
 				'category'            => 'emcp-tools',
 				'execute_callback'    => array( $this, 'execute_build_page' ),
 				'permission_callback' => array( $this, 'check_create_permission' ),
 				'input_schema'        => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'title'         => array(
 							'type'        => 'string',
-							'description' => __( 'Page title.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Page title.', 'emcp-tools' ),
 						),
 						'status'        => array(
 							'type'        => 'string',
 							'enum'        => array( 'draft', 'publish' ),
-							'description' => __( 'Post status. Default: draft.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Post status. Default: draft.', 'emcp-tools' ),
 						),
 						'post_type'     => array(
 							'type'        => 'string',
 							'enum'        => array( 'page', 'post' ),
-							'description' => __( 'Post type. Default: page.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Post type. Default: page.', 'emcp-tools' ),
 						),
 						'page_settings' => array(
 							'type'        => 'object',
-							'description' => __( 'Page-level Elementor settings (background, padding, etc.).', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Page-level Elementor settings (background, padding, etc.).', 'emcp-tools' ),
 						),
 						'dry_run'       => array(
 							'type'        => 'boolean',
-							'description' => __( 'Validate the structure and report the element count + any coercion/skip warnings WITHOUT creating a page. Use to check a large payload before committing (build-page can time out over a remote connector past ~150 elements).', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Validate the structure and report the element count + any coercion/skip warnings WITHOUT creating a page. Use to check a large payload before committing (build-page can time out over a remote connector past ~150 elements).', 'emcp-tools' ),
 						),
 						'structure'     => array(
 							'type'        => 'array',
-							'description' => __( 'Declarative element tree. Each item is type:"container" (with children) or type:"widget" (with widget_type + settings). Shorthand is accepted and coerced: type:"heading" is read as a heading widget, and any node with children is treated as a container, but the response lists these coercions under "warnings", so prefer the explicit shape. Every widget needs a widget_type; a widget with none is skipped and reported.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Declarative element tree. Each item is type:"container" (with children) or type:"widget" (with widget_type + settings). Shorthand is accepted and coerced: type:"heading" is read as a heading widget, and any node with children is treated as a container, but the response lists these coercions under "warnings", so prefer the explicit shape. Every widget needs a widget_type; a widget with none is skipped and reported.', 'emcp-tools' ),
 							'items'       => array(
 								'type'       => 'object',
-								'properties' => array(
+								self::STR_PROPERTIES => array(
 									'type'        => array(
 										'type'        => 'string',
-										'description' => __( 'Preferably "container" or "widget". A widget name (e.g. "heading") is accepted as shorthand and coerced, with a note in "warnings".', 'emcp-tools' ),
+										self::STR_DESCRIPTION => __( 'Preferably "container" or "widget". A widget name (e.g. "heading") is accepted as shorthand and coerced, with a note in "warnings".', 'emcp-tools' ),
 									),
-									'widget_type' => array( 'type' => 'string' ),
+									self::STR_WIDGET_TYPE => array( 'type' => 'string' ),
 									'settings'    => array( 'type' => 'object' ),
 									'children'    => array( 'type' => 'array', 'items' => array( 'type' => 'object' ) ),
 								),
@@ -163,7 +166,7 @@ class EMCP_Tools_Composite_Abilities {
 				),
 				'output_schema'       => array(
 					'type'       => 'object',
-					'properties' => array(
+					self::STR_PROPERTIES => array(
 						'post_id'          => array( 'type' => 'integer' ),
 						'title'            => array( 'type' => 'string' ),
 						'edit_url'         => array( 'type' => 'string' ),
@@ -171,7 +174,7 @@ class EMCP_Tools_Composite_Abilities {
 						'elements_created' => array( 'type' => 'integer' ),
 						'warnings'         => array(
 							'type'        => 'array',
-							'description' => __( 'Non-fatal notes: nodes that were coerced from shorthand or skipped. If present, some elements did not land exactly as written, fix and rebuild or patch with the layout/widget tools.', 'emcp-tools' ),
+							self::STR_DESCRIPTION => __( 'Non-fatal notes: nodes that were coerced from shorthand or skipped. If present, some elements did not land exactly as written, fix and rebuild or patch with the layout/widget tools.', 'emcp-tools' ),
 							'items'       => array( 'type' => 'string' ),
 						),
 					),
@@ -369,11 +372,11 @@ class EMCP_Tools_Composite_Abilities {
 		// A non-container/widget type with no children is a widget shorthand:
 		// the type IS the widget type (e.g. "heading", "button", "image").
 		if ( '' !== $type ) {
-			if ( empty( $item['widget_type'] ) ) {
-				$item['widget_type'] = $type;
+			if ( empty( $item[self::STR_WIDGET_TYPE] ) ) {
+				$item[self::STR_WIDGET_TYPE] = $type;
 				$this->warnings[]    = sprintf( 'Interpreted "type":"%1$s" as a "%1$s" widget, prefer {"type":"widget","widget_type":"%1$s"}.', $type );
 			} else {
-				$this->warnings[] = sprintf( 'Node had type "%1$s" and widget_type "%2$s"; used widget_type "%2$s".', $type, (string) $item['widget_type'] );
+				$this->warnings[] = sprintf( 'Node had type "%1$s" and widget_type "%2$s"; used widget_type "%2$s".', $type, (string) $item[self::STR_WIDGET_TYPE] );
 			}
 			$item['type'] = 'widget';
 		}
@@ -437,7 +440,7 @@ class EMCP_Tools_Composite_Abilities {
 				$elements[] = $container;
 
 			} elseif ( 'widget' === $type ) {
-				$widget_type = $item['widget_type'] ?? '';
+				$widget_type = $item[self::STR_WIDGET_TYPE] ?? '';
 				$settings    = $item['settings'] ?? array();
 
 				if ( empty( $widget_type ) ) {

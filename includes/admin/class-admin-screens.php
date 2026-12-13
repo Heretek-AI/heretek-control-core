@@ -14,7 +14,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class EMCP_Tools_Admin_Screens {
 
-	/** Pro-only tabs and the Pro file that renders them; missing file means locked (spec 8.25). */
+	private const STR_ASSETS_ADMIN_BUILD = 'assets/admin/build/';
+    /** Pro-only tabs and the Pro file that renders them; missing file means locked (spec 8.25). */
 	const LOCKED_TABS = array(
 		'ai-chat'         => 'includes/admin/data/class-admin-ai-chat-data.php',
 		'skills'          => 'includes/admin/rest/class-admin-rest-skills.php',
@@ -280,10 +281,10 @@ final class EMCP_Tools_Admin_Screens {
 			);
 		}
 		return array(
-			'asset'   => EMCP_TOOLS_DIR . 'assets/admin/build/' . $base . '.asset.php',
-			'url'     => EMCP_TOOLS_URL . 'assets/admin/build/' . $base . '.js',
-			'css'     => EMCP_TOOLS_DIR . 'assets/admin/build/' . $base . '.css',
-			'css_url' => EMCP_TOOLS_URL . 'assets/admin/build/' . $base . '.css',
+			'asset'   => EMCP_TOOLS_DIR . self::STR_ASSETS_ADMIN_BUILD . $base . '.asset.php',
+			'url'     => EMCP_TOOLS_URL . self::STR_ASSETS_ADMIN_BUILD . $base . '.js',
+			'css'     => EMCP_TOOLS_DIR . self::STR_ASSETS_ADMIN_BUILD . $base . '.css',
+			'css_url' => EMCP_TOOLS_URL . self::STR_ASSETS_ADMIN_BUILD . $base . '.css',
 		);
 	}
 }

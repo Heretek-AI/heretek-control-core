@@ -24,7 +24,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EMCP_Tools_OAuth_Bearer {
 
-	/**
+	private const STR_HTTP_AUTHORIZATION = 'HTTP_AUTHORIZATION';
+    private const STR_REDIRECT_HTTP_AUTHORIZATION = 'REDIRECT_HTTP_AUTHORIZATION';
+    /**
 	 * The EMCP OAuth client id that authenticated this request ('' when none).
 	 *
 	 * @var string
@@ -83,11 +85,11 @@ class EMCP_Tools_OAuth_Bearer {
 		if ( is_object( $request ) && method_exists( $request, 'get_header' ) ) {
 			$header = (string) $request->get_header( 'authorization' );
 		}
-		if ( '' === $header && isset( $_SERVER['HTTP_AUTHORIZATION'] ) && is_string( $_SERVER['HTTP_AUTHORIZATION'] ) ) {
-			return self::parse_bearer( wp_unslash( $_SERVER['HTTP_AUTHORIZATION'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Strict credential grammar below rejects malformed bytes without altering credentials.
+		if ( '' === $header && isset( $_SERVER[self::STR_HTTP_AUTHORIZATION] ) && is_string( $_SERVER[self::STR_HTTP_AUTHORIZATION] ) ) {
+			return self::parse_bearer( wp_unslash( $_SERVER[self::STR_HTTP_AUTHORIZATION] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Strict credential grammar below rejects malformed bytes without altering credentials.
 		}
-		if ( '' === $header && isset( $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ) && is_string( $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ) ) {
-			return self::parse_bearer( wp_unslash( $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Strict credential grammar below rejects malformed bytes without altering credentials.
+		if ( '' === $header && isset( $_SERVER[self::STR_REDIRECT_HTTP_AUTHORIZATION] ) && is_string( $_SERVER[self::STR_REDIRECT_HTTP_AUTHORIZATION] ) ) {
+			return self::parse_bearer( wp_unslash( $_SERVER[self::STR_REDIRECT_HTTP_AUTHORIZATION] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Strict credential grammar below rejects malformed bytes without altering credentials.
 		}
 		return self::parse_bearer( $header );
 	}
