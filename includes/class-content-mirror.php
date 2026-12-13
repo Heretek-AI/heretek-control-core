@@ -42,6 +42,17 @@ class EMCP_Tools_Content_Mirror {
 	public static function init(): void {
 		add_action( 'save_post', array( __CLASS__, 'on_save_post' ), 40, 2 );
 		add_action( 'before_delete_post', array( __CLASS__, 'on_delete_post' ), 10, 1 );
+		add_action( 'admin_init', array( __CLASS__, 'protect_existing_dir' ) );
+	}
+
+	/**
+	 * Protect an already-existing mirror directory on upgrade without creating an unused one.
+	 */
+	public static function protect_existing_dir(): void {
+		$dir = self::dir();
+		if ( is_dir( $dir ) ) {
+			self::protect_dir( $dir );
+		}
 	}
 
 	/**
@@ -95,8 +106,9 @@ class EMCP_Tools_Content_Mirror {
 	 * @since 3.23.1
 	 *
 	 * @param string $dir Mirror folder.
+	 * @return bool True when all required deny files exist or were written completely.
 	 */
-	public static function protect_dir( string $dir ): void {
+	public static function protect_dir( string $dir ): bool {
 		if ( ! class_exists( 'EMCP_Tools_File_Quarantine' ) && defined( 'EMCP_TOOLS_DIR' ) ) {
 			require_once EMCP_TOOLS_DIR . 'includes/class-file-quarantine.php'; // Its deny rules.
 		}
@@ -107,9 +119,13 @@ class EMCP_Tools_Content_Mirror {
 		);
 		foreach ( $files as $name => $body ) {
 			if ( ! is_file( $dir . '/' . $name ) ) {
-				@file_put_contents( $dir . '/' . $name, $body ); // phpcs:ignore
+				$written = @file_put_contents( $dir . '/' . $name, $body ); // phpcs:ignore
+				if ( false === $written || strlen( $body ) !== $written ) {
+					return false;
+				}
 			}
 		}
+		return true;
 	}
 
 	/**
@@ -152,7 +168,9 @@ class EMCP_Tools_Content_Mirror {
 		if ( ! wp_mkdir_p( $dir ) ) {
 			return new WP_Error( 'mkdir_failed', __( 'Could not create the mirror directory.', 'emcp-tools' ) );
 		}
-		self::protect_dir( $dir );
+		if ( ! self::protect_dir( $dir ) ) {
+			return new WP_Error( 'mirror_protect_failed', __( 'Could not protect the content mirror directory.', 'emcp-tools' ) );
+		}
 		if ( ! is_file( $dir . '/.gitignore' ) ) {
 			// Do NOT ignore json — this dir is meant to be committed. Keep a README hint.
 			@file_put_contents( $dir . '/README.txt', "EMCP content mirror, commit the .json files to version your page designs.\n" ); // phpcs:ignore

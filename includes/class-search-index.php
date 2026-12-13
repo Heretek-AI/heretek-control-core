@@ -152,16 +152,7 @@ class EMCP_Tools_Search_Index {
 		}
 		$rows = (array) $wpdb->get_results( $sql, ARRAY_A );
 
-		// One query for the posts the read check below looks at, not one per row.
-		if ( function_exists( '_prime_post_caches' ) ) {
-			$post_ids = array();
-			foreach ( $rows as $r ) {
-				if ( in_array( (string) ( $r[ self::STR_OBJECT_TYPE ] ?? '' ), array( 'page', 'template' ), true ) ) {
-					$post_ids[] = (int) ( $r['object_id'] ?? 0 );
-				}
-			}
-			_prime_post_caches( array_filter( array_unique( $post_ids ) ), false, false );
-		}
+		self::prime_result_post_caches( $rows );
 
 		$docs = array();
 		foreach ( $rows as $r ) {
@@ -187,6 +178,24 @@ class EMCP_Tools_Search_Index {
 		}
 
 		return EMCP_Tools_Search_Ranker::rank( $docs, $query, $limit );
+	}
+
+	/**
+	 * Prime post caches in one query for page/template search hits.
+	 *
+	 * @param array $rows Raw search index rows.
+	 */
+	private static function prime_result_post_caches( array $rows ): void {
+		if ( ! function_exists( '_prime_post_caches' ) ) {
+			return;
+		}
+		$post_ids = array();
+		foreach ( $rows as $r ) {
+			if ( in_array( (string) ( $r[ self::STR_OBJECT_TYPE ] ?? '' ), array( 'page', 'template' ), true ) ) {
+				$post_ids[] = (int) ( $r['object_id'] ?? 0 );
+			}
+		}
+		_prime_post_caches( array_filter( array_unique( $post_ids ) ), false, false );
 	}
 
 	/**

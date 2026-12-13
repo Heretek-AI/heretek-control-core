@@ -139,6 +139,19 @@ final class PostReadAccessTest extends TestCase {
 		$this->assertSame( 0, $ran );
 	}
 
+	public function test_array_post_id_cannot_bypass_read_or_write_access(): void {
+		$this->readable[1]      = false;
+		$this->editable['post'][1] = false;
+		$ran                    = 0;
+		$read_res               = self::tool( true, $ran )( array( 'post_id' => array( 1 ) ) );
+		$this->assertInstanceOf( \WP_Error::class, $read_res );
+		$this->assertSame( 'cannot_read_post', $read_res->get_error_code() );
+		$write_res              = self::tool( false, $ran )( array( 'arguments' => array( 'post_id' => array( 1 ) ) ) );
+		$this->assertInstanceOf( \WP_Error::class, $write_res );
+		$this->assertSame( 'cannot_edit_post', $write_res->get_error_code() );
+		$this->assertSame( 0, $ran );
+	}
+
 	public function test_a_readable_post_runs(): void {
 		$this->readable[42] = true;
 		$ran                = 0;

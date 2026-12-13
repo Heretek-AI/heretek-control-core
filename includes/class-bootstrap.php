@@ -24,6 +24,7 @@ class EMCP_Tools_Bootstrap {
 	private const STR_REQUEST_URI = 'REQUEST_URI';
     private const STR_ADMIN_NOTICES = 'admin_notices';
     private const STR_REGISTER_POST_TYPE = 'register_post_type';
+	private const REQUEST_SCOPE_PATH = 'includes/class-request-scope.php';
     /**
 	 * Boots the plugin: runs the fallback migration, makes the MCP Adapter
 	 * available, checks dependencies, then loads classes and wires hooks.
@@ -101,7 +102,7 @@ class EMCP_Tools_Bootstrap {
 		if ( function_exists( 'wp_prime_option_caches' ) ) {
 			wp_prime_option_caches( self::PRIMED_OPTIONS );
 		}
-		require_once EMCP_TOOLS_DIR . 'includes/class-request-scope.php'; // The REST gates below.
+		require_once EMCP_TOOLS_DIR . self::REQUEST_SCOPE_PATH; // The REST gates below.
 
 		// Fallback legacy-data migration (the primary snapshot happens in the
 		// legacy guard while the old plugin is still present). Idempotent.
@@ -178,7 +179,7 @@ class EMCP_Tools_Bootstrap {
 	 */
 	public static function needs_mcp_surface(): bool {
 		if ( ! class_exists( 'EMCP_Tools_Request_Scope' ) ) {
-			require_once EMCP_TOOLS_DIR . 'includes/class-request-scope.php';
+			require_once EMCP_TOOLS_DIR . self::REQUEST_SCOPE_PATH;
 		}
 		return is_admin()
 			|| ( defined( 'WP_CLI' ) && WP_CLI )
@@ -195,7 +196,7 @@ class EMCP_Tools_Bootstrap {
 	 */
 	public static function maybe_load_backend(): void {
 		if ( ! class_exists( 'EMCP_Tools_Request_Scope' ) ) {
-			require_once EMCP_TOOLS_DIR . 'includes/class-request-scope.php';
+			require_once EMCP_TOOLS_DIR . self::REQUEST_SCOPE_PATH;
 		}
 		if ( defined( 'REST_REQUEST' ) && REST_REQUEST && ! EMCP_Tools_Request_Scope::route_needs_surface( EMCP_Tools_Request_Scope::current_route() ) ) {
 			return;

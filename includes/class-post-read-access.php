@@ -167,8 +167,8 @@ final class EMCP_Tools_Post_Read_Access {
 			$scopes[] = $input['arguments'];
 		}
 		foreach ( $scopes as $scope ) {
-			// Any scalar: absint() also turns true or "12abc" into an id.
-			if ( isset( $scope[ $key ] ) && is_scalar( $scope[ $key ] ) ) {
+			if ( isset( $scope[ $key ] ) ) {
+				// absint() maps arrays to 1 (non-empty) or 0, so check what the tool will use.
 				$id = absint( $scope[ $key ] );
 				if ( $id > 0 ) {
 					$ids[] = $id;

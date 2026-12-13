@@ -22,7 +22,7 @@ defined( 'ABSPATH' ) || exit;
 final class EMCP_Tools_Request_Scope {
 
 	/** Namespaces (first route segment) that load the backend and tool surface. */
-	const SURFACE_NAMESPACES = array( 'mcp', 'emcp-tools', 'wp-abilities', 'batch' );
+	const SURFACE_NAMESPACES = array( 'mcp', 'emcp-tools', 'emcp', 'wp-abilities', 'batch' );
 
 	/** Namespaces whose requests may be for an MCP server. */
 	const SERVER_NAMESPACES = array( 'mcp' );

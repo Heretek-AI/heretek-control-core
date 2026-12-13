@@ -34,6 +34,7 @@ defined( 'ABSPATH' ) || exit;
 final class EMCP_Tools_FS_Backup_Store {
 
 	private const STR_INDEX_HTML = 'index.html';
+	private const HTACCESS_FILE  = '.htaccess';
     const PREFIX     = 'emcp-fs-backups-';
 	const LEGACY_DIR = 'emcp-fs-backups';
 	const MARKER     = '.emcp-fs-backups';
@@ -99,12 +100,21 @@ final class EMCP_Tools_FS_Backup_Store {
 			delete_option( self::CHECK_OPTION );
 			return;
 		}
-		if ( empty( self::entries() ) ) {
-			self::remove_if_empty( $dir );
+		$removed = self::with_dir_lock(
+			$dir,
+			static function () use ( $dir ): bool {
+				if ( empty( self::entries() ) ) {
+					self::remove_if_empty( $dir );
+					return true;
+				}
+				self::protect( $dir );
+				return false;
+			}
+		);
+		if ( $removed ) {
 			delete_option( self::CHECK_OPTION );
 			return;
 		}
-		self::protect( $dir );
 		self::web_check(); // Weekly: a fresh result is reused.
 	}
 
@@ -147,7 +157,7 @@ final class EMCP_Tools_FS_Backup_Store {
 		if ( null === $code || ( $code >= 300 && $code < 400 ) ) {
 			return 'unknown';
 		}
-		return ( 200 === $code && false !== strpos( $body, $token ) ) ? 'exposed' : 'closed';
+		return ( $code >= 200 && $code < 300 && false !== strpos( $body, $token ) ) ? 'exposed' : 'closed';
 	}
 
 	/**
@@ -170,19 +180,25 @@ final class EMCP_Tools_FS_Backup_Store {
 			return $stored;
 		}
 		$base   = self::folder_url( $dir );
-		$result = array( 'state' => 'closed', 'at' => time(), 'dir' => $dir, 'url' => '' );
+		$result = array( 'state' => 'unknown', 'at' => time(), 'dir' => $dir, 'url' => '' );
 		if ( null !== $base && is_writable( $dir ) ) {
-			$token = bin2hex( random_bytes( 16 ) );
-			$name  = 'emcp-web-check-' . bin2hex( random_bytes( 6 ) ) . self::SUFFIX;
-			@file_put_contents( $dir . '/' . $name, $token ); // phpcs:ignore WordPress.PHP.NoSilencedErrors, WordPress.WP.AlternativeFunctions
+			$token   = bin2hex( random_bytes( 16 ) );
+			$name    = 'emcp-web-check-' . bin2hex( random_bytes( 6 ) ) . self::SUFFIX;
+			$written = @file_put_contents( $dir . '/' . $name, $token ); // phpcs:ignore WordPress.PHP.NoSilencedErrors, WordPress.WP.AlternativeFunctions
 			try {
-				$res = null !== $fetch ? $fetch( $base . '/' . $name ) : self::fetch( $base . '/' . $name );
+				if ( false !== $written && strlen( $token ) === $written ) {
+					$res             = null !== $fetch ? $fetch( $base . '/' . $name ) : self::fetch( $base . '/' . $name );
+					$code            = is_array( $res ) && isset( $res[0] ) ? (int) $res[0] : null;
+					$result['state'] = self::classify( $code, is_array( $res ) ? (string) ( $res[1] ?? '' ) : '', $token );
+				}
 			} finally {
 				@unlink( $dir . '/' . $name ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
 			}
-			$code            = is_array( $res ) && isset( $res[0] ) ? (int) $res[0] : null;
-			$result['state'] = self::classify( $code, is_array( $res ) ? (string) ( $res[1] ?? '' ) : '', $token );
-			$result['url']   = $base . '/';
+			$result['url'] = $base . '/';
+		}
+		// Preserve a prior confirmed exposure when the current probe is inconclusive.
+		if ( 'unknown' === $result['state'] && is_array( $stored ) && ( $stored['dir'] ?? '' ) === $dir && 'exposed' === ( $stored['state'] ?? '' ) ) {
+			return $stored;
 		}
 		update_option( self::CHECK_OPTION, $result, false );
 		return $result;
@@ -260,7 +276,29 @@ final class EMCP_Tools_FS_Backup_Store {
 
 	/** The files protect() writes. */
 	private static function guard_files(): array {
-		return array( self::MARKER, '.htaccess', 'web.config', 'index.php', self::STR_INDEX_HTML );
+		return array( self::MARKER, self::HTACCESS_FILE, 'web.config', 'index.php', self::STR_INDEX_HTML );
+	}
+
+	/**
+	 * Serialize folder creation/copying and empty-folder cleanup using a lock file outside `$dir`.
+	 *
+	 * @param string   $dir Folder.
+	 * @param callable $fn  Callback.
+	 * @return mixed
+	 */
+	private static function with_dir_lock( string $dir, callable $fn ) {
+		$lock = dirname( $dir ) . '/.' . basename( $dir ) . '.lock';
+		$fh   = @fopen( $lock, 'c' ); // phpcs:ignore WordPress.PHP.NoSilencedErrors, WordPress.WP.AlternativeFunctions
+		if ( ! is_resource( $fh ) ) {
+			return $fn();
+		}
+		@flock( $fh, LOCK_EX ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+		try {
+			return $fn();
+		} finally {
+			@flock( $fh, LOCK_UN ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+			@fclose( $fh ); // phpcs:ignore WordPress.PHP.NoSilencedErrors, WordPress.WP.AlternativeFunctions
+		}
 	}
 
 	/**
@@ -319,7 +357,7 @@ final class EMCP_Tools_FS_Backup_Store {
 		}
 		$files = array(
 			self::MARKER  => "EMCP Tools filesystem backups.\n",
-			'.htaccess'   => EMCP_Tools_File_Quarantine::htaccess_rules(),
+			self::HTACCESS_FILE   => EMCP_Tools_File_Quarantine::htaccess_rules(),
 			'web.config'  => EMCP_Tools_File_Quarantine::web_config_rules(),
 			'index.php'   => "<?php\n// Silence is golden.\n",
 			self::STR_INDEX_HTML  => '',
@@ -355,19 +393,25 @@ final class EMCP_Tools_FS_Backup_Store {
 		if ( ! is_file( $abs ) || self::contains( $abs ) ) {
 			return '';
 		}
-		$dir = self::dir();
-		if ( '' === $dir ) {
-			return new WP_Error( 'backup_dir', __( 'Could not create the filesystem backup folder.', 'emcp-tools' ) );
-		}
-		$base = EMCP_Tools_Filesystem_Guard::backup_name( EMCP_Tools_Filesystem_Guard::to_relative( $abs ), gmdate( 'Ymd-His' ) );
-		$dest = $dir . '/' . $base . self::SUFFIX;
-		for ( $n = 2; file_exists( $dest ); $n++ ) {
-			$dest = $dir . '/' . $base . '-' . $n . self::SUFFIX;
-		}
-		if ( ! @copy( $abs, $dest ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors
-			return new WP_Error( 'backup_failed', __( 'Could not back up the file before writing.', 'emcp-tools' ) );
-		}
-		return $dest;
+		$target = self::target_dir();
+		return self::with_dir_lock(
+			$target,
+			static function () use ( $abs ) {
+				$dir = self::dir();
+				if ( '' === $dir ) {
+					return new WP_Error( 'backup_dir', __( 'Could not create the filesystem backup folder.', 'emcp-tools' ) );
+				}
+				$base = EMCP_Tools_Filesystem_Guard::backup_name( EMCP_Tools_Filesystem_Guard::to_relative( $abs ), gmdate( 'Ymd-His' ) );
+				$dest = $dir . '/' . $base . self::SUFFIX;
+				for ( $n = 2; file_exists( $dest ); $n++ ) {
+					$dest = $dir . '/' . $base . '-' . $n . self::SUFFIX;
+				}
+				if ( ! @copy( $abs, $dest ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors
+					return new WP_Error( 'backup_failed', __( 'Could not back up the file before writing.', 'emcp-tools' ) );
+				}
+				return $dest;
+			}
+		);
 	}
 
 	/**

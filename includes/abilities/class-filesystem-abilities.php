@@ -934,10 +934,14 @@ class EMCP_Tools_Filesystem_Abilities {
 		if ( ! class_exists( self::STR_EMCP_TOOLS_CHANGE_LOG ) ) {
 			return;
 		}
-		$rel     = EMCP_Tools_Filesystem_Guard::to_relative( $abs );
-		$rollback = ( '' === $backup )
-			? array( 'type' => 'file-create', 'target_path' => $abs )
-			: array( 'type' => 'file-backup', 'target_path' => $abs, 'backup_path' => (string) $backup );
+		$rel      = EMCP_Tools_Filesystem_Guard::to_relative( $abs );
+		if ( '' === $backup && class_exists( 'EMCP_Tools_FS_Backup_Store' ) && EMCP_Tools_FS_Backup_Store::contains( $abs ) ) {
+			$rollback = array( 'type' => 'none', 'reason' => 'backup_store_unbacked' );
+		} elseif ( '' === $backup ) {
+			$rollback = array( 'type' => 'file-create', 'target_path' => $abs );
+		} else {
+			$rollback = array( 'type' => 'file-backup', 'target_path' => $abs, 'backup_path' => (string) $backup );
+		}
 		$verbs   = array( 'write-file' => 'Wrote', 'edit-file' => 'Edited', 'delete-file' => 'Deleted' );
 		$entry   = array(
 			'domain'   => self::STR_FILESYSTEM,

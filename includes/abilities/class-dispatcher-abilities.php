@@ -201,6 +201,10 @@ class EMCP_Tools_Dispatcher_Abilities {
 			return new \WP_Error( 'tool_unavailable', __( 'Tool is not registered.', 'emcp-tools' ) );
 		}
 
+		if ( empty( $args ) && method_exists( $ability, 'get_input_schema' ) && empty( $ability->get_input_schema() ) ) {
+			$args = null;
+		}
+
 		$perm = $ability->check_permissions( $args );
 		if ( is_wp_error( $perm ) || ! $perm ) {
 			return new \WP_Error( 'forbidden', __( 'You are not allowed to run this tool.', 'emcp-tools' ) );

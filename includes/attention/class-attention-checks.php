@@ -212,7 +212,7 @@ final class EMCP_Tools_Attention_FS_Backups_Exposed extends EMCP_Tools_Attention
 		return 'exposed' === ( self::check()['state'] ?? '' );
 	}
 	public function state(): string {
-		return 'exposed|' . md5( (string) ( self::check()['dir'] ?? '' ) );
+		return 'exposed|' . hash( 'sha256', (string) ( self::check()['dir'] ?? '' ) );
 	}
 	public function item(): array {
 		$rule = EMCP_Tools_FS_Backup_Store::nginx_rule();

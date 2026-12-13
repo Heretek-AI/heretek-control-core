@@ -47,6 +47,7 @@ final class RequestScopeTest extends TestCase {
 			'EMCP MCP server'         => array( '/mcp/emcp-tools-server', true, true ),
 			'another MCP server'      => array( '/mcp/mcp-adapter-default-server', true, true ),
 			'EMCP admin screens'      => array( '/emcp-tools/v1/admin/tools', true, false ),
+			'AI Chat endpoint'        => array( '/emcp/v1/chat', true, false ),
 			'EMCP OAuth'              => array( '/emcp-tools/oauth/v1/token', true, false ),
 			'Abilities API'           => array( '/wp-abilities/v1/abilities', true, false ),
 			'batch requests'          => array( '/batch/v1', true, false ),

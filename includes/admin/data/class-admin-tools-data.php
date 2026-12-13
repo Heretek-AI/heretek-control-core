@@ -198,7 +198,24 @@ final class EMCP_Tools_Admin_Tools_Data {
 	 */
 	public static function passthrough_slugs(): array {
 		self::load_passthrough();
-		return array_keys( EMCP_Tools_MCP_Passthrough::candidates( EMCP_Tools_MCP_Passthrough::CORE_CONTEXT ) );
+		return array_keys( EMCP_Tools_MCP_Passthrough::candidates( self::passthrough_reservations() ) );
+	}
+
+	/**
+	 * Reserved ability names used by EMCP runtime and core MCP context.
+	 *
+	 * @return string[]
+	 */
+	private static function passthrough_reservations(): array {
+		$reserved = EMCP_Tools_MCP_Passthrough::CORE_CONTEXT;
+		if ( function_exists( 'wp_get_abilities' ) ) {
+			foreach ( array_keys( (array) wp_get_abilities() ) as $name ) {
+				if ( 0 === strpos( (string) $name, 'emcp-tools/' ) ) {
+					$reserved[] = (string) $name;
+				}
+			}
+		}
+		return array_values( array_unique( $reserved ) );
 	}
 
 	/**
@@ -210,7 +227,7 @@ final class EMCP_Tools_Admin_Tools_Data {
 	 */
 	private static function passthrough_category( array $disabled ): ?array {
 		self::load_passthrough();
-		$candidates = EMCP_Tools_MCP_Passthrough::candidates( EMCP_Tools_MCP_Passthrough::CORE_CONTEXT );
+		$candidates = EMCP_Tools_MCP_Passthrough::candidates( self::passthrough_reservations() );
 		if ( ! $candidates ) {
 			return null;
 		}
@@ -218,7 +235,12 @@ final class EMCP_Tools_Admin_Tools_Data {
 		$tools   = array();
 		$enabled = array();
 		foreach ( $candidates as $slug => $info ) {
-			$badges    = $info['destructive'] ? array( 'destructive' ) : ( $info['readonly'] ? array( 'read-only' ) : array() );
+			$badges = array();
+			if ( ! empty( $info['destructive'] ) ) {
+				$badges = array( 'destructive' );
+			} elseif ( ! empty( $info['readonly'] ) ) {
+				$badges = array( 'read-only' );
+			}
 			$tools[]   = array(
 				'slug'            => (string) $slug,
 				'name'            => '' !== $info['label'] ? $info['label'] : (string) $slug,
