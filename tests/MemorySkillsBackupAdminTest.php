@@ -49,7 +49,7 @@ final class MemorySkillsBackupAdminTest extends TestCase {
 		$all = EMCP_Tools_Custom_Skills::all();
 		$this->assertArrayHasKey( 'brand-voice', $all );
 
-		$merged = EMCP_Tools_Custom_Skills::filter_skill_sources(
+		$merged = EMCP_Tools_Custom_Skills::merge_into_catalog(
 			array(
 				'bundled-one' => array(
 					'slug'        => 'bundled-one',
