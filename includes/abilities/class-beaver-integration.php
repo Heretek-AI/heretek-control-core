@@ -47,21 +47,12 @@ final class EMCP_Tools_Beaver_Integration extends EMCP_Tools_Builder_Integration
 	}
 
 	public function execute_read( array $input ) {
-		$op = sanitize_key( (string) ( $input['operation'] ?? '' ) );
-		if ( 'get-context' === $op ) {
-			return self::context_payload( self::supported(), self::MIN_VERSION, defined( 'FL_BUILDER_VERSION' ) ? (string) FL_BUILDER_VERSION : null );
-		}
-		if ( 'list-templates' === $op ) {
-			return array( 'templates' => self::list_posts_summary( 'fl-builder-template' ) );
-		}
-		if ( 'get-page' === $op ) {
-			$post_id = (int) ( $input['post_id'] ?? 0 );
-			if ( $post_id <= 0 ) {
-				return new WP_Error( 'invalid_post_id', __( 'A valid post_id is required.', 'emcp-tools' ), array( 'status' => 400 ) );
-			}
-			return array( 'post_id' => $post_id, 'nodes' => EMCP_Tools_Beaver_Document::get_layout( $post_id ) );
-		}
-		return new WP_Error( 'invalid_operation', __( 'Unsupported Beaver Builder read operation.', 'emcp-tools' ), array( 'status' => 400 ) );
+		return self::handle_read(
+			$input,
+			self::context_payload( self::supported(), self::MIN_VERSION, defined( 'FL_BUILDER_VERSION' ) ? (string) FL_BUILDER_VERSION : null ),
+			static fn( int $post_id ): array => array( 'post_id' => $post_id, 'nodes' => EMCP_Tools_Beaver_Document::get_layout( $post_id ) ),
+			array( 'list-templates' => static fn(): array => array( 'templates' => self::list_posts_summary( 'fl-builder-template' ) ) )
+		);
 	}
 
 	public function execute_write( array $input ) {

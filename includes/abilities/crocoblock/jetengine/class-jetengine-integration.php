@@ -10,6 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once dirname( __DIR__, 2 ) . '/class-plugin-integration-base.php';
+require_once dirname( __DIR__ ) . '/shared/class-jet-runtime.php';
 
 final class EMCP_Tools_JetEngine_Integration extends EMCP_Tools_Plugin_Integration_Base {
 
@@ -22,7 +23,7 @@ final class EMCP_Tools_JetEngine_Integration extends EMCP_Tools_Plugin_Integrati
 	}
 
 	public static function available(): bool {
-		return class_exists( 'Jet_Engine' ) || defined( 'JET_ENGINE_VERSION' );
+		return EMCP_Tools_Jet_Runtime::jetengine_available();
 	}
 
 	public function register(): void {
@@ -32,7 +33,7 @@ final class EMCP_Tools_JetEngine_Integration extends EMCP_Tools_Plugin_Integrati
 	public function execute_read( array $input ) {
 		$op = sanitize_key( (string) ( $input['operation'] ?? '' ) );
 		if ( 'get-setup' === $op ) {
-			return self::setup_payload( self::available(), defined( 'JET_ENGINE_VERSION' ) ? (string) JET_ENGINE_VERSION : '' );
+			return self::setup_payload( self::available(), EMCP_Tools_Jet_Runtime::jetengine_version() );
 		}
 		$limit = (int) ( $input['limit'] ?? 50 );
 		if ( 'list-post-types' === $op ) {

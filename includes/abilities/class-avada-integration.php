@@ -47,17 +47,12 @@ final class EMCP_Tools_Avada_Integration extends EMCP_Tools_Builder_Integration_
 	}
 
 	public function execute_read( array $input ) {
-		$op = sanitize_key( (string) ( $input['operation'] ?? '' ) );
-		if ( 'get-context' === $op ) {
-			return self::context_payload( self::supported(), self::MIN_VERSION, defined( 'AVADA_VERSION' ) ? (string) AVADA_VERSION : null );
-		}
-		if ( 'list-templates' === $op ) {
-			return array( 'templates' => self::list_posts_summary( 'fusion_template' ) );
-		}
-		if ( 'get-page' === $op ) {
-			return EMCP_Tools_Avada_Tree::get_page( (int) ( $input['post_id'] ?? 0 ) );
-		}
-		return new WP_Error( 'invalid_operation', __( 'Unsupported Avada read operation.', 'emcp-tools' ), array( 'status' => 400 ) );
+		return self::handle_read(
+			$input,
+			self::context_payload( self::supported(), self::MIN_VERSION, defined( 'AVADA_VERSION' ) ? (string) AVADA_VERSION : null ),
+			static fn( int $post_id ) => EMCP_Tools_Avada_Tree::get_page( $post_id ),
+			array( 'list-templates' => static fn(): array => array( 'templates' => self::list_posts_summary( 'fusion_template' ) ) )
+		);
 	}
 
 	public function execute_write( array $input ) {

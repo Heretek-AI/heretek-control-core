@@ -51,21 +51,12 @@ final class EMCP_Tools_WPBakery_Integration extends EMCP_Tools_Builder_Integrati
 	}
 
 	public function execute_read( array $input ) {
-		$op = sanitize_key( (string) ( $input['operation'] ?? '' ) );
-		if ( 'get-context' === $op ) {
-			return self::context_payload( self::supported(), self::MIN_VERSION, defined( 'WPB_VC_VERSION' ) ? (string) WPB_VC_VERSION : null );
-		}
-		if ( 'list-shortcodes' === $op ) {
-			return array( 'shortcodes' => EMCP_Tools_WPBakery_Native::list_shortcodes() );
-		}
-		if ( 'get-page' === $op ) {
-			$post_id = (int) ( $input['post_id'] ?? 0 );
-			if ( $post_id <= 0 ) {
-				return new WP_Error( 'invalid_post_id', __( 'A valid post_id is required.', 'emcp-tools' ), array( 'status' => 400 ) );
-			}
-			return array( 'post_id' => $post_id, 'content' => EMCP_Tools_WPBakery_Document::get_content( $post_id ) );
-		}
-		return new WP_Error( 'invalid_operation', __( 'Unsupported WPBakery read operation.', 'emcp-tools' ), array( 'status' => 400 ) );
+		return self::handle_read(
+			$input,
+			self::context_payload( self::supported(), self::MIN_VERSION, defined( 'WPB_VC_VERSION' ) ? (string) WPB_VC_VERSION : null ),
+			static fn( int $post_id ): array => array( 'post_id' => $post_id, 'content' => EMCP_Tools_WPBakery_Document::get_content( $post_id ) ),
+			array( 'list-shortcodes' => static fn(): array => array( 'shortcodes' => EMCP_Tools_WPBakery_Native::list_shortcodes() ) )
+		);
 	}
 
 	public function execute_write( array $input ) {

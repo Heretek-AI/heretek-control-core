@@ -47,18 +47,11 @@ final class EMCP_Tools_Thrive_Integration extends EMCP_Tools_Builder_Integration
 	}
 
 	public function execute_read( array $input ) {
-		$op = sanitize_key( (string) ( $input['operation'] ?? '' ) );
-		if ( 'get-context' === $op ) {
-			return self::context_payload( self::supported(), self::MIN_VERSION, defined( 'TVE_VERSION' ) ? (string) TVE_VERSION : null );
-		}
-		if ( 'get-page' === $op ) {
-			$post_id = (int) ( $input['post_id'] ?? 0 );
-			if ( $post_id <= 0 ) {
-				return new WP_Error( 'invalid_post_id', __( 'A valid post_id is required.', 'emcp-tools' ), array( 'status' => 400 ) );
-			}
-			return array( 'post_id' => $post_id, 'html' => EMCP_Tools_Thrive_Content::get_content( $post_id ) );
-		}
-		return new WP_Error( 'invalid_operation', __( 'Unsupported Thrive read operation.', 'emcp-tools' ), array( 'status' => 400 ) );
+		return self::handle_read(
+			$input,
+			self::context_payload( self::supported(), self::MIN_VERSION, defined( 'TVE_VERSION' ) ? (string) TVE_VERSION : null ),
+			static fn( int $post_id ): array => array( 'post_id' => $post_id, 'html' => EMCP_Tools_Thrive_Content::get_content( $post_id ) )
+		);
 	}
 
 	public function execute_write( array $input ) {

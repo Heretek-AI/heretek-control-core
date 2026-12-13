@@ -46,21 +46,11 @@ final class EMCP_Tools_Visual_Composer_Integration extends EMCP_Tools_Builder_In
 	}
 
 	public function execute_read( array $input ) {
-		$op = sanitize_key( (string) ( $input['operation'] ?? '' ) );
-		if ( 'get-context' === $op ) {
-			return self::context_payload( self::supported(), self::MIN_VERSION, defined( 'VCV_VERSION' ) ? (string) VCV_VERSION : null );
-		}
-		if ( 'get-page' === $op ) {
-			$post_id = (int) ( $input['post_id'] ?? 0 );
-			if ( $post_id <= 0 ) {
-				return new WP_Error( 'invalid_post_id', __( 'A valid post_id is required.', 'emcp-tools' ), array( 'status' => 400 ) );
-			}
-			return array(
-				'post_id'  => $post_id,
-				'elements' => self::read_json_meta( $post_id, 'vcv-pageContent' ),
-			);
-		}
-		return new WP_Error( 'invalid_operation', __( 'Unsupported Visual Composer read operation.', 'emcp-tools' ), array( 'status' => 400 ) );
+		return self::handle_read(
+			$input,
+			self::context_payload( self::supported(), self::MIN_VERSION, defined( 'VCV_VERSION' ) ? (string) VCV_VERSION : null ),
+			static fn( int $post_id ): array => array( 'post_id' => $post_id, 'elements' => self::read_json_meta( $post_id, 'vcv-pageContent' ) )
+		);
 	}
 
 	public function execute_write( array $input ) {
