@@ -110,7 +110,7 @@ final class EMCP_Tools_Admin_AI_Chat_Data {
 			update_option( EMCP_Tools_AI_Chat_Settings::OPTION_MODEL, $model );
 		}
 
-		if ( '' !== $endpoint ) {
+		if ( $request->has_param( 'customEndpoint' ) ) {
 			EMCP_Tools_AI_Chat_Settings::set_custom_endpoint( $endpoint );
 		}
 

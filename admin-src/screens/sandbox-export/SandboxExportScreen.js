@@ -48,6 +48,7 @@ export function SandboxExportScreen( { data } ) {
 
 	const buildZip = async ( event ) => {
 		event.preventDefault();
+		setExported( null );
 		setBusy( true );
 		try {
 			const res = await request( API, {
@@ -72,7 +73,7 @@ export function SandboxExportScreen( { data } ) {
 		<div className="eui-screen">
 			<PageHeader
 				title={ __( 'Export as Plugin', 'emcp-tools' ) }
-				subtitle={ __(
+				description={ __(
 					'Package active sandbox widgets, blocks, and PHP snippets into a standalone WordPress plugin ZIP.',
 					'emcp-tools'
 				) }
@@ -89,11 +90,12 @@ export function SandboxExportScreen( { data } ) {
 								'No sandbox items found',
 								'emcp-tools'
 							) }
-							body={ __(
+						>
+							{ __(
 								'Create widgets, blocks, or PHP snippets in the Sandbox first.',
 								'emcp-tools'
 							) }
-						/>
+						</EmptyState>
 					) : (
 						<div className="eui-export-items">
 							{ items.map( ( item ) => (
@@ -154,7 +156,11 @@ export function SandboxExportScreen( { data } ) {
 						<Button
 							type="submit"
 							variant="primary"
-							disabled={ busy || false === data.zipAvailable }
+							disabled={
+								busy ||
+								false === data.zipAvailable ||
+								0 === selectedIds.length
+							}
 						>
 							{ __( 'Build Plugin ZIP', 'emcp-tools' ) }
 						</Button>

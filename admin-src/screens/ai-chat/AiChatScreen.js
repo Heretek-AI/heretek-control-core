@@ -94,7 +94,11 @@ export function AiChatScreen( { data } ) {
 		if ( ! text ) {
 			return;
 		}
-		const nextMessages = [ ...messages, { role: 'user', content: text } ];
+		const previousMessages = messages;
+		const nextMessages = [
+			...previousMessages,
+			{ role: 'user', content: text },
+		];
 		setMessages( nextMessages );
 		setPrompt( '' );
 		setSending( true );
@@ -118,14 +122,16 @@ export function AiChatScreen( { data } ) {
 					res.choices[ 0 ].message &&
 					res.choices[ 0 ].message.content ) ||
 				'';
-			setMessages( ( prev ) => [
-				...prev,
+			setMessages( [
+				...nextMessages,
 				{
 					role: 'assistant',
 					content: reply || __( 'No response.', 'emcp-tools' ),
 				},
 			] );
 		} catch ( e ) {
+			setMessages( previousMessages );
+			setPrompt( text );
 			toast.error( errorMessage( e ) );
 		} finally {
 			setSending( false );
@@ -136,7 +142,7 @@ export function AiChatScreen( { data } ) {
 		<div className="eui-screen">
 			<PageHeader
 				title={ __( 'AI Chat', 'emcp-tools' ) }
-				subtitle={ __(
+				description={ __(
 					'Chat with your WordPress site using your configured LLM provider.',
 					'emcp-tools'
 				) }
@@ -173,11 +179,12 @@ export function AiChatScreen( { data } ) {
 									'Start a conversation',
 									'emcp-tools'
 								) }
-								body={ __(
+							>
+								{ __(
 									'Pick a starter suggestion above or ask a question about your WordPress site.',
 									'emcp-tools'
 								) }
-							/>
+							</EmptyState>
 						) : (
 							messages.map( ( msg, idx ) => (
 								<div
@@ -279,8 +286,7 @@ export function AiChatScreen( { data } ) {
 								</>
 							) }
 						</Field>
-						{ 'custom' === form.provider ||
-						'ollama' === form.provider ? (
+						{ 'custom' === form.provider ? (
 							<Field label={ __( 'Endpoint URL', 'emcp-tools' ) }>
 								{ ( fieldProps ) => (
 									<TextInput

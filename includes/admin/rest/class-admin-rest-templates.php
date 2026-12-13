@@ -100,11 +100,14 @@ final class EMCP_Tools_Admin_REST_Templates extends EMCP_Tools_Admin_REST_Contro
 			return new WP_Error( 'invalid_template', __( 'Template category and slug are required.', 'emcp-tools' ), array( 'status' => 400 ) );
 		}
 
-		$tpl       = EMCP_Tools_Pro_Templates::find_template( $category, $slug );
-		$is_bricks = is_array( $tpl ) && 'bricks' === strtolower( (string) ( $tpl['builder'] ?? '' ) );
+		$tpl = EMCP_Tools_Pro_Templates::find_template( $category, $slug );
+		if ( ! is_array( $tpl ) ) {
+			return new WP_Error( 'template_not_found', __( 'Requested template was not found.', 'emcp-tools' ), array( 'status' => 404 ) );
+		}
+		$is_bricks = 'bricks' === strtolower( (string) ( $tpl['builder'] ?? '' ) );
 
 		if ( $post_id <= 0 && ! $is_bricks ) {
-			$default = is_array( $tpl ) ? (string) ( $tpl['title'] ?? $tpl['name'] ?? $slug ) : $slug;
+			$default = (string) ( $tpl['title'] ?? $tpl['name'] ?? $slug );
 			$post_id = wp_insert_post(
 				array(
 					'post_type'   => 'page',

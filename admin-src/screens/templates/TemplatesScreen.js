@@ -25,14 +25,26 @@ const API = '/emcp-tools/v1/admin/templates';
  * @param {Object} props.data Boot payload from EMCP_Tools_Admin_Templates_Data.
  */
 export function TemplatesScreen( { data } ) {
+	const initialParams =
+		'undefined' !== typeof window
+			? new URLSearchParams( window.location.search )
+			: new URLSearchParams();
 	const [ state, setState ] = useState( data );
-	const [ category, setCategory ] = useState( '' );
-	const [ search, setSearch ] = useState( '' );
+	const [ category, setCategory ] = useState(
+		initialParams.get( 'category' ) || ''
+	);
+	const [ search, setSearch ] = useState(
+		initialParams.get( 'template' ) || ''
+	);
 	const [ page, setPage ] = useState( data.page || 1 );
 	const [ busy, setBusy ] = useState( false );
 	const [ applyTarget, setApplyTarget ] = useState( null );
 	const [ pageTitle, setPageTitle ] = useState( '' );
-	const didMount = useRef( false );
+	const didMount = useRef(
+		Boolean(
+			initialParams.get( 'category' ) || initialParams.get( 'template' )
+		)
+	);
 	const toast = useToast();
 
 	const categories = state.categories || [];
@@ -135,7 +147,7 @@ export function TemplatesScreen( { data } ) {
 		<div className="eui-screen">
 			<PageHeader
 				title={ __( 'Templates', 'emcp-tools' ) }
-				subtitle={ __(
+				description={ __(
 					'Self-hosted Elementor page templates ready to create draft pages or import into your library.',
 					'emcp-tools'
 				) }
@@ -168,13 +180,12 @@ export function TemplatesScreen( { data } ) {
 			</div>
 
 			{ 0 === items.length ? (
-				<EmptyState
-					title={ __( 'No templates match', 'emcp-tools' ) }
-					body={ __(
+				<EmptyState title={ __( 'No templates match', 'emcp-tools' ) }>
+					{ __(
 						'Try clearing the category filter or search query.',
 						'emcp-tools'
 					) }
-				/>
+				</EmptyState>
 			) : (
 				<>
 					<div className="eui-templates-grid">

@@ -45,7 +45,7 @@ final class EMCP_Tools_Plugin_Exporter {
 				array(
 					'post_type'      => $post_type,
 					'post_status'    => array( 'publish', 'draft' ),
-					'posts_per_page' => 200,
+					'posts_per_page' => -1,
 				)
 			);
 			foreach ( (array) $posts as $post ) {
@@ -281,8 +281,13 @@ final class EMCP_Tools_Plugin_Exporter {
 
 		$plugin_name     = sanitize_text_field( (string) ( $options['name'] ?? 'Exported Sandbox Suite' ) );
 		$plugin_slug     = sanitize_key( (string) ( $options['slug'] ?? 'emcp-exported-sandbox' ) );
+		$has_selection   = array_key_exists( 'itemIds', $options );
 		$selected_ids    = array_map( 'intval', (array) ( $options['itemIds'] ?? array() ) );
 		$include_secrets = ! empty( $options['includeSecrets'] );
+
+		if ( $has_selection && empty( $selected_ids ) ) {
+			return new WP_Error( 'no_items_selected', __( 'Select at least one sandbox item to export.', 'emcp-tools' ), array( 'status' => 400 ) );
+		}
 
 		if ( '' === $plugin_name ) {
 			$plugin_name = 'Exported Sandbox Suite';
@@ -295,8 +300,8 @@ final class EMCP_Tools_Plugin_Exporter {
 		$items     = array_values(
 			array_filter(
 				$all_items,
-				static function ( array $item ) use ( $selected_ids ): bool {
-					if ( ! empty( $selected_ids ) ) {
+				static function ( array $item ) use ( $has_selection, $selected_ids ): bool {
+					if ( $has_selection ) {
 						return in_array( (int) $item['id'], $selected_ids, true );
 					}
 					return ! empty( $item['active'] );
@@ -343,7 +348,10 @@ final class EMCP_Tools_Plugin_Exporter {
 			}
 		}
 
-		$zip->close();
+		if ( ! $zip->close() ) {
+			@unlink( $zip_path );
+			return new WP_Error( 'zip_close_failed', __( 'Could not finalize export ZIP archive.', 'emcp-tools' ), array( 'status' => 500 ) );
+		}
 
 		$user_id = function_exists( 'get_current_user_id' ) ? (int) get_current_user_id() : 0;
 		if ( function_exists( 'set_transient' ) ) {

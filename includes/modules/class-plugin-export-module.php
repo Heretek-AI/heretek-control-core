@@ -40,7 +40,7 @@ final class EMCP_Tools_Plugin_Export_Module extends EMCP_Tools_Module {
 
 	public static function is_enabled(): bool {
 		$active = (array) get_option( self::OPTION_ACTIVE, array() );
-		return in_array( 'plugin-export', $active, true ) || ! in_array( 'plugin-export', (array) get_option( 'emcp_tools_disabled_modules', array() ), true );
+		return in_array( 'plugin-export', $active, true );
 	}
 
 	public function register(): void {

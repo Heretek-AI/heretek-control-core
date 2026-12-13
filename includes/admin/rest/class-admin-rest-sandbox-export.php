@@ -43,6 +43,9 @@ final class EMCP_Tools_Admin_REST_Sandbox_Export extends EMCP_Tools_Admin_REST_C
 			array(
 				'script' => 'screen-sandbox-export',
 				'tabs'   => array( 'widgets:export' ),
+				'when'   => static function (): bool {
+					return ! class_exists( 'EMCP_Tools_Plugin_Export_Module' ) || EMCP_Tools_Plugin_Export_Module::is_enabled();
+				},
 				'boot'   => array( 'EMCP_Tools_Admin_Sandbox_Export_Data', 'payload' ),
 			)
 		);

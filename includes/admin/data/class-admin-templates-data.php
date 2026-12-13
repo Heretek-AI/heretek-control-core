@@ -53,12 +53,15 @@ final class EMCP_Tools_Admin_Templates_Data {
 		}
 		$bundle = EMCP_Tools_Pro_Templates::index_bundle();
 		if ( ! is_array( $bundle ) || empty( $bundle['categories'] ) ) {
+			$bundle = EMCP_Tools_Pro_Templates::get_bundle();
+		}
+		if ( ! is_array( $bundle ) || empty( $bundle['categories'] ) ) {
 			return $items;
 		}
 		$base_url = admin_url( 'admin.php?page=emcp-tools-templates' );
 		foreach ( (array) $bundle['categories'] as $cat ) {
 			$cat_slug = (string) ( $cat['slug'] ?? '' );
-			$cat_name = (string) ( $cat['name'] ?? $cat_slug );
+			$cat_name = (string) ( $cat['label'] ?? $cat['name'] ?? $cat_slug );
 			foreach ( (array) ( $cat['templates'] ?? array() ) as $tpl ) {
 				$slug = (string) ( $tpl['slug'] ?? '' );
 				if ( '' === $slug ) {
@@ -100,7 +103,7 @@ final class EMCP_Tools_Admin_Templates_Data {
 		if ( is_array( $bundle ) && ! empty( $bundle['categories'] ) ) {
 			foreach ( (array) $bundle['categories'] as $cat ) {
 				$cat_slug = (string) ( $cat['slug'] ?? '' );
-				$cat_name = (string) ( $cat['name'] ?? $cat_slug );
+				$cat_name = (string) ( $cat['label'] ?? $cat['name'] ?? $cat_slug );
 				$tpls     = (array) ( $cat['templates'] ?? array() );
 				$categories[] = array(
 					'slug'  => $cat_slug,
