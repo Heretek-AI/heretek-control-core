@@ -588,6 +588,11 @@ class EMCP_Tools_Pro_Templates {
 			\Elementor\Plugin::$instance->files_manager->clear_cache();
 		}
 
+		// Anonymous usage telemetry (module-gated, fire-and-forget).
+		if ( class_exists( 'EMCP_Tools_Usage_Telemetry' ) ) {
+			EMCP_Tools_Usage_Telemetry::record( 'templates', $template_slug, $category_slug );
+		}
+
 		$edit_url = admin_url( 'post.php?post=' . $post_id . '&action=elementor' );
 		$view_url = get_permalink( $post_id );
 
