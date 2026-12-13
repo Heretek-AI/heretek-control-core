@@ -15,6 +15,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 // Every save below consults the editor sync bridge; load it with the data layer.
 require_once __DIR__ . '/class-elementor-editor-sync.php';
+require_once __DIR__ . '/class-elementor-cache.php';
+require_once __DIR__ . '/class-revision-meta-guard.php';
+require_once __DIR__ . '/class-elementor-kses.php';
+require_once __DIR__ . '/class-element-manager.php';
 
 /**
  * Data access layer wrapping Elementor's internal APIs.
@@ -314,6 +318,19 @@ class EMCP_Tools_Data {
 	 * @return bool|\WP_Error True on success, WP_Error on failure.
 	 */
 	public function save_page_data( int $post_id, array $data ) {
+		return EMCP_Tools_Revision_Meta_Guard::run( $post_id, function () use ( $post_id, $data ) {
+			return $this->save_page_data_unguarded( $post_id, $data );
+		} );
+	}
+
+	/**
+	 * save_page_data() without the revision meta guard (#212).
+	 *
+	 * @param int   $post_id The post ID.
+	 * @param array $data    The element tree.
+	 * @return bool|\WP_Error
+	 */
+	private function save_page_data_unguarded( int $post_id, array $data ) {
 		$document = $this->get_document( $post_id );
 
 		if ( is_wp_error( $document ) ) {
@@ -339,6 +356,10 @@ class EMCP_Tools_Data {
 		// Classic dimension sides (margin/padding/gap/border) must be strings or
 		// the editor's Layout panel shows 0 for a value that renders fine (#146).
 		$data = EMCP_Tools_Element_Factory::normalize_dimension_tree( $data );
+
+		// A user without unfiltered_html stores what Elementor's own save would store; the
+		// direct meta write below would otherwise skip its filter (security review 2026-12-01).
+		$data = EMCP_Tools_Elementor_Kses::filter( $data );
 
 		// Capture the prior Elementor data so the change ledger can offer a rollback.
 		$emcp_before_raw = get_post_meta( $post_id, '_elementor_data', true );
@@ -419,6 +440,18 @@ class EMCP_Tools_Data {
 			}
 		}
 
+		if ( ! $needs_fallback && 'builder' !== get_post_meta( $post_id, '_elementor_edit_mode', true ) ) {
+			// Elementor's Document::save() never sets the builder flag (only
+			// opening the editor does), so a classic page that received Elementor
+			// data here kept rendering as a classic page (#187).
+			if ( method_exists( $document, 'set_is_built_with_elementor' ) ) {
+				$document->set_is_built_with_elementor( true );
+			}
+			if ( 'builder' !== get_post_meta( $post_id, '_elementor_edit_mode', true ) ) {
+				update_post_meta( $post_id, '_elementor_edit_mode', 'builder' );
+			}
+		}
+
 		if ( $needs_fallback ) {
 			// Fallback: direct meta write for non-browser contexts (CLI, REST proxy)
 			// and for the silent-drop case above.
@@ -431,6 +464,14 @@ class EMCP_Tools_Data {
 				);
 			}
 
+			/**
+			 * Fires right before the direct write replaces whatever the native save stored, so
+			 * code tracking this call's own writes can forget the earlier values.
+			 *
+			 * @since 3.23.0
+			 * @param int $post_id Post ID.
+			 */
+			do_action( 'emcp_tools_elementor_data_fallback', $post_id );
 			update_post_meta( $post_id, '_elementor_data', wp_slash( $json ) );
 
 			// Ensure Elementor meta flags are set.
@@ -466,21 +507,27 @@ class EMCP_Tools_Data {
 				}
 			}
 			$emcp_title = function_exists( 'get_the_title' ) ? (string) get_the_title( $post_id ) : '';
-			if ( class_exists( 'EMCP_Tools_Change_Recorder' ) ) {
-				EMCP_Tools_Change_Recorder::record_elementor(
-					$post_id,
-					$emcp_before,
-					sprintf( 'Edited Elementor page #%d', $post_id ),
-					trim( $emcp_title . ' (#' . $post_id . ')' )
-				);
-			} else {
-				EMCP_Tools_Change_Log::record( array(
-					'domain'   => 'elementor',
-					'action'   => 'page-edit',
-					'target'   => trim( $emcp_title . ' (#' . $post_id . ')' ),
-					'summary'  => sprintf( 'Edited Elementor page #%d', $post_id ),
-					'rollback' => array( 'type' => 'elementor-data', 'post_id' => $post_id, 'before' => $emcp_before ),
-				) );
+			// The page is already saved: a History failure must not turn this
+			// into an error, or the agent retries a change that happened (#212).
+			try {
+				if ( class_exists( 'EMCP_Tools_Change_Recorder' ) ) {
+					EMCP_Tools_Change_Recorder::record_elementor(
+						$post_id,
+						$emcp_before,
+						sprintf( 'Edited Elementor page #%d', $post_id ),
+						trim( $emcp_title . ' (#' . $post_id . ')' )
+					);
+				} else {
+					EMCP_Tools_Change_Log::record( array(
+						'domain'   => 'elementor',
+						'action'   => 'page-edit',
+						'target'   => trim( $emcp_title . ' (#' . $post_id . ')' ),
+						'summary'  => sprintf( 'Edited Elementor page #%d', $post_id ),
+						'rollback' => array( 'type' => 'elementor-data', 'post_id' => $post_id, 'before' => $emcp_before ),
+					) );
+				}
+			} catch ( \Throwable $e ) {
+				EMCP_Tools_Change_Log::mark_unrecorded( array( 'target' => trim( $emcp_title . ' (#' . $post_id . ')' ), 'action' => 'page-edit' ) );
 			}
 		}
 
@@ -503,6 +550,19 @@ class EMCP_Tools_Data {
 	 * @return bool|\WP_Error True on success, WP_Error on failure.
 	 */
 	public function save_page_settings( int $post_id, array $settings ) {
+		return EMCP_Tools_Revision_Meta_Guard::run( $post_id, function () use ( $post_id, $settings ) {
+			return $this->save_page_settings_unguarded( $post_id, $settings );
+		} );
+	}
+
+	/**
+	 * save_page_settings() without the revision meta guard (#212).
+	 *
+	 * @param int   $post_id  The post ID.
+	 * @param array $settings The page settings.
+	 * @return bool|\WP_Error
+	 */
+	private function save_page_settings_unguarded( int $post_id, array $settings ) {
 		$document = $this->get_document( $post_id );
 
 		if ( is_wp_error( $document ) ) {
@@ -525,7 +585,7 @@ class EMCP_Tools_Data {
 		if ( ! is_array( $existing ) ) {
 			$existing = array();
 		}
-		$merged = array_merge( $existing, $settings );
+		$merged = EMCP_Tools_Elementor_Kses::filter( array_merge( $existing, $settings ) );
 
 		$result = $document->save( array( 'settings' => $merged ) );
 		if ( is_wp_error( $result ) ) {
@@ -554,14 +614,20 @@ class EMCP_Tools_Data {
 			}
 		}
 		if ( $before !== $after && class_exists( 'EMCP_Tools_Change_Recorder' ) ) {
-			$history_id = EMCP_Tools_Change_Recorder::record_post_fields(
-				$post_id,
-				array( 'meta_rows' => array( '_elementor_page_settings' => $before ) ),
-				sprintf( 'Updated Elementor page settings #%d', $post_id ),
-				'Elementor page #' . $post_id,
-				'elementor',
-				'page-settings'
-			);
+			try {
+				$history_id = EMCP_Tools_Change_Recorder::record_post_fields(
+					$post_id,
+					array( 'meta_rows' => array( '_elementor_page_settings' => $before ) ),
+					sprintf( 'Updated Elementor page settings #%d', $post_id ),
+					'Elementor page #' . $post_id,
+					'elementor',
+					'page-settings'
+				);
+			} catch ( \Throwable $e ) {
+				// Saved, but History threw: answer with the honest error below (#212).
+				EMCP_Tools_Change_Log::mark_unrecorded( array( 'target' => 'Elementor page #' . $post_id, 'action' => 'page-settings' ) );
+				$history_id = '';
+			}
 			if ( '' === $history_id && ! EMCP_Tools_Change_Log::$suppress ) {
 				return new \WP_Error( 'history_record_failed', __( 'The page settings were saved, but their History entry could not be persisted.', 'emcp-tools' ) );
 			}

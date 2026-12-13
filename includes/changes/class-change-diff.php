@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class EMCP_Tools_Change_Diff {
 
 	const MAX_BYTES = 262144;
-	const TYPES     = array( 'elementor-data', 'post-fields', 'meta-before-image', 'option', 'file-backup', 'file-create' );
+	const TYPES     = array( 'elementor-data', 'elementor-text', 'post-fields', 'meta-before-image', 'option', 'file-backup', 'file-create' );
 	const NOT_SET   = '(not set)';
 
 	/**
@@ -50,6 +50,8 @@ final class EMCP_Tools_Change_Diff {
 		switch ( $rb['type'] ) {
 			case 'elementor-data':
 				return self::json( $rb['before'] ?? array(), self::elementor_now( (int) ( $rb['post_id'] ?? 0 ) ) );
+			case 'elementor-text':
+				return self::json( $rb['before']['elementor_data'] ?? array(), self::elementor_now( (int) ( $rb['post_id'] ?? 0 ) ) );
 			case 'option':
 				return self::options( (array) ( $rb['values'] ?? array() ) );
 			case 'post-fields':
@@ -57,7 +59,11 @@ final class EMCP_Tools_Change_Diff {
 			case 'meta-before-image':
 				return self::meta( (string) ( $rb['object'] ?? 'post' ), (int) ( $rb['id'] ?? 0 ), (array) ( $rb['before'] ?? array() ) );
 			case 'file-backup':
-				return self::files( (string) ( $rb['backup_path'] ?? '' ), (string) ( $rb['target_path'] ?? '' ) );
+				$copy = (string) ( $rb['backup_path'] ?? '' );
+				if ( '' !== $copy && class_exists( 'EMCP_Tools_FS_Backup_Store' ) ) {
+					$copy = EMCP_Tools_FS_Backup_Store::resolve( $copy ) ?: $copy; // The copy may have moved (#196).
+				}
+				return self::files( $copy, (string) ( $rb['target_path'] ?? '' ) );
 			default: // file-create: nothing existed before.
 				return self::files( '', (string) ( $rb['target_path'] ?? '' ) );
 		}

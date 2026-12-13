@@ -21,10 +21,22 @@ final class EMCP_Tools_Pro_Loader {
 
 	/** Pro class files, in load order. Relative to the Pro root. */
 	private const FILES = array(
+		'includes/class-schema-head.php',
 		'includes/flatsome/class-flatsome-native.php',
 		'includes/flatsome/class-flatsome-writer.php',
+		'includes/wpbakery/class-wpbakery-history.php',
+		'includes/uncode/class-uncode-wireframes-import.php',
+		'includes/uncode/class-uncode-store.php',
+		'includes/uncode/class-uncode-receipts.php',
+		'includes/uncode/class-uncode-options.php',
+		'includes/uncode/class-uncode-option-validator.php',
+		'includes/uncode/class-uncode-option-writer.php',
+		'includes/uncode/class-uncode-css-native.php',
+		'includes/uncode/class-uncode-css.php',
+		'includes/uncode/class-uncode-history.php',
 		'includes/abilities/ultimate-member/class-ultimate-member-api.php',
 		'includes/abilities/sitekit/class-sitekit-api.php',
+		'includes/abilities/sitekit/class-sitekit-search-console-api.php',
 		'includes/abilities/ultimate-member/class-ultimate-member-writer.php',
 		'includes/abilities/flamingo/class-flamingo-api.php',
 		'includes/abilities/flamingo/class-flamingo-writer.php',
@@ -91,8 +103,55 @@ final class EMCP_Tools_Pro_Loader {
 		// History undoes from the admin History screen, both outside the MCP surface.
 		'includes/abilities/translatepress/class-translatepress-render-guard.php',
 		'includes/abilities/translatepress/class-translatepress-history.php',
+		// Code Snippets (3.23.0): History undoes from the admin History screen, outside the MCP surface.
+		'includes/abilities/code-snippets/class-code-snippets-api.php',
+		'includes/abilities/code-snippets/class-code-snippets-boundary.php',
+		'includes/abilities/code-snippets/class-code-snippets-writer.php',
+		'includes/abilities/code-snippets/class-code-snippets-history.php',
+		// Crocoblock: History undoes from the admin History screen, outside the MCP surface.
+		'includes/abilities/crocoblock/shared/class-jet-runtime.php',
+		'includes/abilities/crocoblock/shared/class-jet-option-writer.php',
+		'includes/abilities/crocoblock/shared/class-jet-option-history.php',
+		'includes/abilities/crocoblock/shared/class-jet-undo-guard.php',
+		'includes/abilities/crocoblock/shared/class-jet-usage.php',
+		'includes/abilities/crocoblock/shared/class-jet-secrets.php',
+		'includes/abilities/crocoblock/shared/class-jet-index.php',
+		'includes/abilities/crocoblock/shared/class-jet-conditions.php',
+		'includes/abilities/crocoblock/shared/class-jet-plugin-api.php',
+		'includes/abilities/crocoblock/shared/class-jet-dispatcher.php',
+		'includes/abilities/crocoblock/jetengine/class-jetengine-api.php',
+		'includes/abilities/crocoblock/jetengine/class-jetengine-rules.php',
+		'includes/abilities/crocoblock/jetengine/class-jetengine-writer.php',
+		'includes/abilities/crocoblock/jetengine/class-jetengine-history.php',
+		'includes/abilities/crocoblock/jetengine/class-jetengine-data-api.php',
+		'includes/abilities/crocoblock/jetengine/class-jetengine-field-converter.php',
+		'includes/abilities/crocoblock/jetengine/class-jetengine-data-writer.php',
+		'includes/abilities/crocoblock/jetengine/class-jetengine-data-history.php',
+		'includes/abilities/crocoblock/smart-filters/class-smart-filters-writer.php',
+		'includes/abilities/crocoblock/smart-filters/class-smart-filters-history.php',
+		'includes/abilities/crocoblock/search/class-search-writer.php',
+		'includes/abilities/crocoblock/search/class-search-history.php',
+		'includes/abilities/crocoblock/theme-core/class-theme-core-writer.php',
+		'includes/abilities/crocoblock/theme-core/class-theme-core-history.php',
+		'includes/abilities/crocoblock/popup/class-popup-writer.php',
+		'includes/abilities/crocoblock/popup/class-popup-history.php',
+		'includes/abilities/crocoblock/menu/class-menu-writer.php',
+		'includes/abilities/crocoblock/menu/class-menu-history.php',
+		'includes/abilities/crocoblock/woo-builder/class-woo-builder-writer.php',
+		'includes/abilities/crocoblock/woo-builder/class-woo-builder-history.php',
+		'includes/abilities/crocoblock/shared/class-jet-hold.php',
+		'includes/abilities/crocoblock/booking/class-booking-writer.php',
+		'includes/abilities/crocoblock/booking/class-booking-history.php',
+		'includes/abilities/crocoblock/appointments/class-appointments-writer.php',
+		'includes/abilities/crocoblock/appointments/class-appointments-history.php',
+		'includes/abilities/crocoblock/reviews/class-reviews-writer.php',
+		'includes/abilities/crocoblock/reviews/class-reviews-history.php',
 		// TablePress (3.19.0): History undoes from the admin History screen, outside the MCP surface.
 		'includes/abilities/tablepress/class-tablepress-history.php',
+		// Find and replace (3.23.0): the locked restore and History undo run from the admin History screen.
+		'includes/find-replace/class-find-replace-db.php',
+		'includes/find-replace/class-find-replace.php',
+		'includes/find-replace/class-find-replace-history.php',
 		// Tutor LMS (3.19.0): History undoes outside the MCP surface; the lesson guard runs on every save.
 		'includes/abilities/class-captured-json.php',
 		'includes/abilities/tutor/class-tutor-history.php',
@@ -107,6 +166,9 @@ final class EMCP_Tools_Pro_Loader {
 		'includes/abilities/fluentcrm/class-fluentcrm-history.php',
 		// MailPoet (3.19.0): History undoes, redacts on MailPoet's deletes and on privacy erasures, outside the MCP surface.
 		'includes/abilities/mailpoet/class-mailpoet-history.php',
+		// Bricks templates (3.22.0): History undoes an apply outside the Templates screen.
+		'includes/admin/bricks-templates/class-bricks-template-merge.php',
+		'includes/admin/bricks-templates/class-bricks-template-history.php',
 	);
 
 	/**
@@ -120,12 +182,14 @@ final class EMCP_Tools_Pro_Loader {
 	private const MCP_FILES = array(
 		'includes/abilities/ultimate-member/class-ultimate-member-integration.php',
 		'includes/abilities/sitekit/class-sitekit-integration.php',
+		'includes/abilities/sitekit/class-sitekit-search-console.php',
 		'includes/abilities/flamingo/class-flamingo-integration.php',
 		'includes/abilities/fluentsmtp/class-fluentsmtp-api.php',
 		'includes/abilities/fluentsmtp/class-fluentsmtp-integration.php',
 		'includes/class-color-contrast.php',
 		'includes/class-content-extractor.php',
 		'includes/class-seo-meta.php',
+		'includes/class-schema-inspector.php',
 		'includes/class-block-generator.php',
 		'includes/abilities/class-memory-abilities.php',
 		'includes/abilities/class-migrate-abilities.php',
@@ -158,6 +222,12 @@ final class EMCP_Tools_Pro_Loader {
 		'includes/page-text/class-page-text-elementor.php',
 		'includes/page-text/class-page-text-blocks.php',
 		'includes/page-text/class-page-text.php',
+		// Find and replace (3.23.0): matching, capture, scope, plans and the two tools.
+		'includes/find-replace/class-find-replace-matcher.php',
+		'includes/find-replace/class-find-replace-capture.php',
+		'includes/find-replace/class-find-replace-scope.php',
+		'includes/find-replace/class-find-replace-plan.php',
+		'includes/abilities/class-find-replace-abilities.php',
 		'includes/abilities/polylang/class-polylang-api.php',
 		'includes/abilities/polylang/class-polylang-copier.php',
 		'includes/abilities/polylang/class-polylang-integration.php',
@@ -170,6 +240,33 @@ final class EMCP_Tools_Pro_Loader {
 		'includes/abilities/tablepress/class-tablepress-writer.php',
 		'includes/abilities/tablepress/class-tablepress-placer.php',
 		'includes/abilities/tablepress/class-tablepress-integration.php',
+		// Crocoblock: the JetEngine tools.
+		'includes/abilities/crocoblock/jetengine/class-jetengine-integration.php',
+		'includes/abilities/crocoblock/jetengine/class-jetengine-data-integration.php',
+		'includes/abilities/crocoblock/smart-filters/class-smart-filters-api.php',
+		'includes/abilities/crocoblock/smart-filters/class-smart-filters-integration.php',
+		'includes/abilities/crocoblock/search/class-search-api.php',
+		'includes/abilities/crocoblock/search/class-search-integration.php',
+		'includes/abilities/crocoblock/theme-core/class-theme-core-api.php',
+		'includes/abilities/crocoblock/theme-core/class-theme-core-integration.php',
+		'includes/abilities/crocoblock/popup/class-popup-api.php',
+		'includes/abilities/crocoblock/popup/class-popup-integration.php',
+		'includes/abilities/crocoblock/menu/class-menu-api.php',
+		'includes/abilities/crocoblock/menu/class-menu-integration.php',
+		'includes/abilities/crocoblock/woo-builder/class-woo-builder-api.php',
+		'includes/abilities/crocoblock/woo-builder/class-woo-builder-integration.php',
+		'includes/abilities/crocoblock/booking/class-booking-api.php',
+		'includes/abilities/crocoblock/booking/class-booking-integration.php',
+		'includes/abilities/crocoblock/appointments/class-appointments-api.php',
+		'includes/abilities/crocoblock/appointments/class-appointments-integration.php',
+		'includes/abilities/crocoblock/reviews/class-reviews-api.php',
+		'includes/abilities/crocoblock/reviews/class-reviews-integration.php',
+		'includes/abilities/crocoblock/compare-wishlist/class-compare-wishlist-api.php',
+		'includes/abilities/crocoblock/compare-wishlist/class-compare-wishlist-integration.php',
+		'includes/abilities/crocoblock/widgets/class-widgets-api.php',
+		'includes/abilities/crocoblock/widgets/class-widgets-integration.php',
+		// Code Snippets (3.23.0): the tools.
+		'includes/abilities/code-snippets/class-code-snippets-integration.php',
 		// Tutor LMS (3.19.0): the adapter, the writer and the tools.
 		'includes/abilities/tutor/class-tutor-api.php',
 		'includes/abilities/tutor/class-tutor-writer.php',
@@ -183,6 +280,7 @@ final class EMCP_Tools_Pro_Loader {
 		'includes/abilities/tec/class-tec-writer.php',
 		'includes/abilities/tec/class-tec-integration.php',
 		'includes/abilities/amelia/class-amelia-api.php',
+		'includes/abilities/amelia/class-amelia-notification-rules.php',
 		'includes/abilities/amelia/class-amelia-writer.php',
 		'includes/abilities/amelia/class-amelia-integration.php',
 		'includes/abilities/fluentcrm/class-fluentcrm-api.php',
@@ -204,6 +302,7 @@ final class EMCP_Tools_Pro_Loader {
 		'includes/abilities/addons/class-premium-addons-integration.php',
 		'includes/abilities/addons/class-uae-integration.php',
 		'includes/abilities/seo/class-yoast-integration.php',
+		'includes/abilities/seo/class-rankmath-redirects.php',
 		'includes/abilities/seo/class-rankmath-integration.php',
 		'includes/abilities/seo/class-aioseo-integration.php',
 		'includes/abilities/seo/class-seopress-integration.php',
@@ -243,6 +342,11 @@ final class EMCP_Tools_Pro_Loader {
 		'includes/abilities/class-visual-composer-integration.php',
 		'includes/abilities/class-otter-integration.php',
 		'includes/wpbakery/class-wpbakery-document.php',
+		'includes/wpbakery/class-wpbakery-native.php',
+		'includes/wpbakery/class-wpbakery-saver.php',
+		'includes/wpbakery/class-wpbakery-uncode-pack.php',
+		'includes/uncode/class-uncode-wireframes.php',
+		'includes/abilities/class-uncode-integration.php',
 		'includes/abilities/class-wpbakery-integration.php',
 		'includes/kirki/class-kirki-document.php',
 		'includes/abilities/class-kirki-integration.php',
@@ -272,6 +376,9 @@ final class EMCP_Tools_Pro_Loader {
 		'includes/ai-chat/class-ai-chat-relay.php',
 		'includes/ai-chat/class-ai-chat-suggestions.php',
 		'includes/ai-chat/class-ai-chat-controller.php',
+		// Bricks templates (3.22.0): image import and the importer, used by the Templates apply route.
+		'includes/admin/bricks-templates/class-bricks-template-assets.php',
+		'includes/admin/bricks-templates/class-bricks-template-importer.php',
 		// Admin screens served over REST (3.18.0 redesign).
 		'includes/admin/data/class-admin-templates-data.php',
 		'includes/admin/rest/class-admin-rest-templates.php',
@@ -440,16 +547,41 @@ final class EMCP_Tools_Pro_Loader {
 		}
 	}
 
+	public static function rankmath_rows_restored( $table, $rb = array() ): void {
+		if ( 'rank_math_redirections' !== substr( (string) $table, -22 ) || ! class_exists( '\RankMath\Redirections\Cache' ) ) {
+			return;
+		}
+		$ids = array();
+		foreach ( (array) ( $rb['keys'] ?? array() ) as $key ) {
+			if ( isset( $key['id'] ) ) {
+				$ids[] = (int) $key['id'];
+			}
+		}
+		if ( $ids ) {
+			\RankMath\Redirections\Cache::purge( $ids );
+		}
+	}
+
 	public static function wire_runtime_hooks(): void {
+		if ( class_exists( 'EMCP_Tools_Schema_Head' ) ) { EMCP_Tools_Schema_Head::boot(); }
+		if ( class_exists( 'EMCP_Tools_Sitekit_Search_Console_Api' ) ) { EMCP_Tools_Sitekit_Search_Console_Api::boot(); }
 		if ( class_exists( 'EMCP_Tools_Flatsome_Writer' ) ) { EMCP_Tools_Flatsome_Writer::boot(); }
+		if ( class_exists( 'EMCP_Tools_WPBakery_History' ) ) { EMCP_Tools_WPBakery_History::boot(); }
+		if ( class_exists( 'EMCP_Tools_Uncode_Wireframes_Import' ) ) { EMCP_Tools_Uncode_Wireframes_Import::wire(); }
+		if ( class_exists( 'EMCP_Tools_Uncode_Receipts' ) && 'uncode' === get_template() ) { EMCP_Tools_Uncode_Receipts::boot(); }
+		if ( class_exists( 'EMCP_Tools_Uncode_History' ) ) { EMCP_Tools_Uncode_History::boot(); }
 		if ( class_exists( 'EMCP_Tools_Ultimate_Member_Writer' ) ) { EMCP_Tools_Ultimate_Member_Writer::boot(); }
 		if ( class_exists( 'EMCP_Tools_Flamingo_Writer' ) ) { EMCP_Tools_Flamingo_Writer::boot(); }
+		if ( class_exists( 'EMCP_Tools_Bricks_Template_History' ) ) { EMCP_Tools_Bricks_Template_History::boot(); }
 		// AI Chat runtime wiring now lives in EMCP_Tools_AI_Chat_Module::register(),
 		// booted by the modules registry only when the module is active.
 
 		// All in One SEO (3.20.0): AIOSEO keeps query results in memory for the request, so after
 		// History puts aioseo_posts rows back its cache is cleared, or AIOSEO reads the old values.
 		add_action( 'emcp_tools_db_rows_restored', array( __CLASS__, 'aioseo_rows_restored' ) );
+		// Rank Math (3.22.0): after History puts redirect rows back, drop Rank Math's cached
+		// source lookups for them so requests match the restored rows.
+		add_action( 'emcp_tools_db_rows_restored', array( __CLASS__, 'rankmath_rows_restored' ), 10, 2 );
 
 		// FunnelKit History (3.19.0): undo handlers and the import-job cron on every request, since an
 		// undo runs in a later admin or MCP request. History is runtime; the write tool is in the
@@ -467,6 +599,10 @@ final class EMCP_Tools_Pro_Loader {
 		if ( class_exists( 'EMCP_Tools_Polylang_History' ) ) {
 			EMCP_Tools_Polylang_History::boot();
 		}
+		// Find and replace History (3.23.0): undo from the admin History screen and WP-CLI.
+		if ( class_exists( 'EMCP_Tools_Find_Replace_History' ) ) {
+			EMCP_Tools_Find_Replace_History::boot();
+		}
 		if ( class_exists( 'EMCP_Tools_Polylang_Sync_Guard' ) ) {
 			EMCP_Tools_Polylang_Sync_Guard::boot();
 		}
@@ -483,6 +619,46 @@ final class EMCP_Tools_Pro_Loader {
 		// TablePress (3.19.0): table, id and custom CSS undo on every request.
 		if ( class_exists( 'EMCP_Tools_TablePress_History' ) ) {
 			EMCP_Tools_TablePress_History::boot();
+		}
+		if ( class_exists( 'EMCP_Tools_Code_Snippets_History' ) ) {
+			EMCP_Tools_Code_Snippets_History::boot();
+		}
+		// Crocoblock: single-key Jet settings undo on every request.
+		if ( class_exists( 'EMCP_Tools_Jet_Option_History' ) ) {
+			EMCP_Tools_Jet_Option_History::boot();
+		}
+		if ( class_exists( 'EMCP_Tools_JetEngine_History' ) ) {
+			EMCP_Tools_JetEngine_History::boot();
+		}
+		if ( class_exists( 'EMCP_Tools_JetEngine_Data_History' ) ) {
+			EMCP_Tools_JetEngine_Data_History::boot();
+		}
+		if ( class_exists( 'EMCP_Tools_Smart_Filters_History' ) ) {
+			EMCP_Tools_Smart_Filters_History::boot();
+		}
+		if ( class_exists( 'EMCP_Tools_Search_History' ) ) {
+			EMCP_Tools_Search_History::boot();
+		}
+		if ( class_exists( 'EMCP_Tools_Theme_Core_History' ) ) {
+			EMCP_Tools_Theme_Core_History::boot();
+		}
+		if ( class_exists( 'EMCP_Tools_Popup_History' ) ) {
+			EMCP_Tools_Popup_History::boot();
+		}
+		if ( class_exists( 'EMCP_Tools_Menu_History' ) ) {
+			EMCP_Tools_Menu_History::boot();
+		}
+		if ( class_exists( 'EMCP_Tools_Woo_Builder_History' ) ) {
+			EMCP_Tools_Woo_Builder_History::boot();
+		}
+		if ( class_exists( 'EMCP_Tools_Booking_History' ) ) {
+			EMCP_Tools_Booking_History::boot();
+		}
+		if ( class_exists( 'EMCP_Tools_Appointments_History' ) ) {
+			EMCP_Tools_Appointments_History::boot();
+		}
+		if ( class_exists( 'EMCP_Tools_Reviews_History' ) ) {
+			EMCP_Tools_Reviews_History::boot();
 		}
 
 		// Tutor LMS (3.19.0): course, content, quiz and enrolment undo, and the lesson guard (D10),
@@ -617,6 +793,14 @@ final class EMCP_Tools_Pro_Loader {
 			require_once $memory_path;
 			if ( class_exists( 'EMCP_Tools_Memory_Module' ) ) {
 				$registry->register( new EMCP_Tools_Memory_Module() );
+			}
+		}
+
+		$telemetry_path = self::path( 'includes/modules/class-telemetry-module.php' );
+		if ( '' !== $telemetry_path ) {
+			require_once $telemetry_path;
+			if ( class_exists( 'EMCP_Tools_Telemetry_Module' ) ) {
+				$registry->register( new EMCP_Tools_Telemetry_Module() );
 			}
 		}
 

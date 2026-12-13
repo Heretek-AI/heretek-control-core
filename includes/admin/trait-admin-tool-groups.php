@@ -253,7 +253,9 @@ trait EMCP_Tools_Admin_Tool_Groups_Trait {
 	public static function migrate_tool_slugs(): array {
 		return array(
 			'emcp-tools/create-backup',
+			'emcp-tools/get-backup-status',
 			'emcp-tools/list-backups',
+			'emcp-tools/delete-backup',
 			'emcp-tools/migrate-site',
 			'emcp-tools/sync-to-live',
 			'emcp-tools/list-syncable-changes',
@@ -301,6 +303,16 @@ trait EMCP_Tools_Admin_Tool_Groups_Trait {
 		return array( 'emcp-tools/funnelkit-automations-read', 'emcp-tools/funnelkit-automations-write' );
 	}
 
+	/** The Code Snippets integration's conditional dispatcher slugs (3.23.0). */
+	public static function code_snippets_tool_slugs(): array {
+		return array( 'emcp-tools/code-snippets-read', 'emcp-tools/code-snippets-write' );
+	}
+
+	/** The Crocoblock integrations' conditional dispatcher slugs. Later Jet plugins append theirs. */
+	public static function crocoblock_tool_slugs(): array {
+		return array( 'emcp-tools/jetengine-read', 'emcp-tools/jetengine-write', 'emcp-tools/jetengine-data-read', 'emcp-tools/jetengine-data-write', 'emcp-tools/jet-smart-filters-read', 'emcp-tools/jet-smart-filters-write', 'emcp-tools/jet-search-read', 'emcp-tools/jet-search-write', 'emcp-tools/jet-theme-core-read', 'emcp-tools/jet-theme-core-write', 'emcp-tools/jet-popup-read', 'emcp-tools/jet-popup-write', 'emcp-tools/jet-menu-read', 'emcp-tools/jet-menu-write', 'emcp-tools/jet-woo-builder-read', 'emcp-tools/jet-woo-builder-write', 'emcp-tools/jet-booking-read', 'emcp-tools/jet-booking-write', 'emcp-tools/jet-appointments-read', 'emcp-tools/jet-appointments-write', 'emcp-tools/jet-reviews-read', 'emcp-tools/jet-reviews-write', 'emcp-tools/jet-compare-wishlist-read', 'emcp-tools/jet-compare-wishlist-write', 'emcp-tools/jet-widgets-read' );
+	}
+
 	/** The TablePress integration's conditional dispatcher slugs (3.19.0). */
 	public static function tablepress_tool_slugs(): array {
 		return array( 'emcp-tools/tablepress-read', 'emcp-tools/tablepress-write' );
@@ -339,6 +351,11 @@ trait EMCP_Tools_Admin_Tool_Groups_Trait {
 	/** The TranslatePress integration's conditional dispatcher slugs (3.19.0). */
 	public static function translatepress_tool_slugs(): array {
 		return array( 'emcp-tools/translatepress-read', 'emcp-tools/translatepress-write' );
+	}
+
+	/** Find and replace (Pro, 3.23.0): registered only with the licence and Elementor. */
+	public static function find_replace_tool_slugs(): array {
+		return array( 'emcp-tools/find-text', 'emcp-tools/replace-text' );
 	}
 
 	/** The Polylang integration's conditional dispatcher slugs (3.19.0). */
@@ -410,6 +427,8 @@ trait EMCP_Tools_Admin_Tool_Groups_Trait {
 			'emcp-tools/blocksy-blocks-write',
 			'emcp-tools/betheme-read',
 			'emcp-tools/betheme-write',
+			'emcp-tools/uncode-read',
+			'emcp-tools/uncode-write',
 			'emcp-tools/blocksy-extensions-read',
 			'emcp-tools/blocksy-extensions-write',
 			'emcp-tools/blocksy-theme-read',

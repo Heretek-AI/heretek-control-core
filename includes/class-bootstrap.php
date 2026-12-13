@@ -101,7 +101,11 @@ class EMCP_Tools_Bootstrap {
 
 		// Fallback legacy-data migration (the primary snapshot happens in the
 		// legacy guard while the old plugin is still present). Idempotent.
-		EMCP_Tools_Migration::migrate();
+		// Runs on init 0, never on plugins_loaded: option writes fire other
+		// plugins' update hooks, and $wp_rewrite does not exist until after
+		// plugins_loaded, so a hook calling rest_url() there fatals every request
+		// (Lumios Agent Markdown Mirror did, on a customer site).
+		add_action( 'init', array( 'EMCP_Tools_Migration', 'migrate' ), 0 );
 
 		// Boot the MCP Adapter: the official plugin when active, else EMCP's
 		// bundled fallback copy. The banner recommends the official plugin.
@@ -121,9 +125,10 @@ class EMCP_Tools_Bootstrap {
 		self::load_classes();
 
 		// Relocate the sandbox from the legacy uploads/emcp-widgets location to
-		// wp-content/emcp-sandbox once. Runs here (plugins_loaded) so it completes
-		// before the artifact loaders fire on `init`. Idempotent, option-gated.
-		EMCP_Tools_Sandbox_Paths::maybe_migrate();
+		// wp-content/emcp-sandbox once. Runs on init 0 so it completes before the
+		// artifact loaders (init 5 and later) and writes its option only once
+		// $wp_rewrite exists (see the migration note above). Idempotent.
+		add_action( 'init', array( 'EMCP_Tools_Sandbox_Paths', 'maybe_migrate' ), 0 );
 
 		self::wire_hooks();
 
@@ -250,15 +255,19 @@ class EMCP_Tools_Bootstrap {
 		require_once EMCP_TOOLS_DIR . 'includes/cloud/class-marketplace-installs.php';
 		require_once EMCP_TOOLS_DIR . 'includes/cloud/class-settings-sync.php';
 		require_once EMCP_TOOLS_DIR . 'includes/oauth/class-oauth-store.php';
+		require_once EMCP_TOOLS_DIR . 'includes/oauth/class-oauth-events.php';
 		require_once EMCP_TOOLS_DIR . 'includes/oauth/class-oauth-metadata.php';
 		require_once EMCP_TOOLS_DIR . 'includes/oauth/class-oauth-clients.php';
 		require_once EMCP_TOOLS_DIR . 'includes/oauth/class-oauth-authorize.php';
 		require_once EMCP_TOOLS_DIR . 'includes/oauth/class-oauth-token.php';
 		require_once EMCP_TOOLS_DIR . 'includes/oauth/class-oauth-bearer.php';
+		require_once EMCP_TOOLS_DIR . 'includes/oauth/class-oauth-rest-exemption.php';
+		require_once EMCP_TOOLS_DIR . 'includes/oauth/class-oauth-static-discovery.php';
 		require_once EMCP_TOOLS_DIR . 'includes/oauth/class-oauth-server.php';
 		require_once EMCP_TOOLS_DIR . 'includes/class-change-log.php';
 		require_once EMCP_TOOLS_DIR . 'includes/class-lease.php';
 		require_once EMCP_TOOLS_DIR . 'includes/class-query-capture.php';
+		require_once EMCP_TOOLS_DIR . 'includes/class-version-gate.php';
 		require_once EMCP_TOOLS_DIR . 'includes/abilities/redirection/class-redirection-api.php';
 		require_once EMCP_TOOLS_DIR . 'includes/abilities/redirection/class-redirection-writer.php';
 		require_once EMCP_TOOLS_DIR . 'includes/abilities/redirection/class-redirection-integration.php';
@@ -297,6 +306,8 @@ class EMCP_Tools_Bootstrap {
 		require_once EMCP_TOOLS_DIR . 'includes/redirects/class-redirect-handler.php';
 		// Site hardening toggles (harden-site): read on every request, hooks only what is on.
 		require_once EMCP_TOOLS_DIR . 'includes/security/class-site-hardening.php';
+		require_once EMCP_TOOLS_DIR . 'includes/class-snippet-save-guard.php';
+		require_once EMCP_TOOLS_DIR . 'includes/class-fs-backup-store.php';
 		require_once EMCP_TOOLS_DIR . 'includes/class-content-mirror.php';
 		require_once EMCP_TOOLS_DIR . 'includes/class-admin-bar.php';
 		if ( file_exists( EMCP_TOOLS_DIR . 'includes/class-github-updater.php' ) && ! defined( 'EMCP_WPORG_BUILD' ) ) {
@@ -550,6 +561,8 @@ class EMCP_Tools_Bootstrap {
 		require_once EMCP_TOOLS_DIR . 'includes/performance/class-performance-page-audit.php';
 		require_once EMCP_TOOLS_DIR . 'includes/performance/class-performance-analyzer.php';
 		require_once EMCP_TOOLS_DIR . 'includes/abilities/class-performance-abilities.php';
+		require_once EMCP_TOOLS_DIR . 'includes/class-cache-clearer.php';
+		require_once EMCP_TOOLS_DIR . 'includes/abilities/class-cache-abilities.php';
 		require_once EMCP_TOOLS_DIR . 'includes/class-filesystem-guard.php';
 		require_once EMCP_TOOLS_DIR . 'includes/class-file-mover.php';
 		require_once EMCP_TOOLS_DIR . 'includes/class-file-quarantine.php';
@@ -563,7 +576,7 @@ class EMCP_Tools_Bootstrap {
 		require_once EMCP_TOOLS_DIR . 'includes/wpcli/class-wpcli-jobs.php';
 		require_once EMCP_TOOLS_DIR . 'includes/abilities/class-wpcli-abilities.php';
 		require_once EMCP_TOOLS_DIR . 'includes/security/class-security-finding.php';
-		require_once EMCP_TOOLS_DIR . 'includes/security/class-security-malware-audit.php';
+		self::load_malware_audit();
 		require_once EMCP_TOOLS_DIR . 'includes/security/class-security-integrity-audit.php';
 		require_once EMCP_TOOLS_DIR . 'includes/security/class-security-hardening-audit.php';
 		require_once EMCP_TOOLS_DIR . 'includes/security/class-security-software-audit.php';
@@ -596,6 +609,65 @@ class EMCP_Tools_Bootstrap {
 		if ( class_exists( 'EMCP_Tools_Pro_Loader' ) && method_exists( 'EMCP_Tools_Pro_Loader', 'load_mcp_surface' ) ) {
 			EMCP_Tools_Pro_Loader::load_mcp_surface();
 		}
+	}
+
+	/**
+	 * Loads the malware audit, unless a host malware scanner removed or emptied it.
+	 *
+	 * The audit's rules describe webshells and decoder chains, so host scanners
+	 * (Imunify360, maldet, ClamAV) can quarantine, delete or empty this file even
+	 * with its signature tokens split (#100). A plain require_once of a deleted
+	 * file is a fatal error on every wp-admin and REST request (#216). When the
+	 * class is missing, the security scan runs its other checks, reports the malware
+	 * check unavailable, and an admin notice names the file.
+	 */
+	private static function load_malware_audit(): void {
+		if ( ! self::require_malware_audit( EMCP_TOOLS_DIR . 'includes/security/class-security-malware-audit.php' ) ) {
+			add_action( 'admin_notices', array( __CLASS__, 'malware_audit_missing_notice' ) );
+		}
+	}
+
+	/**
+	 * Requires the malware audit file when it is usable and reports whether the class
+	 * is declared. A scanner can also rewrite the file with a placeholder; a parse
+	 * error there is caught, so it costs only the malware check.
+	 *
+	 * @param string $file Absolute path to the file.
+	 * @return bool
+	 */
+	public static function require_malware_audit( string $file ): bool {
+		if ( self::malware_audit_file_usable( $file ) ) {
+			try {
+				require_once $file;
+			} catch ( \Throwable $e ) {
+				unset( $e );
+			}
+		}
+		return class_exists( 'EMCP_Tools_Security_Malware_Audit', false );
+	}
+
+	/**
+	 * Whether the malware audit file is still there with content (not deleted or zeroed).
+	 *
+	 * @param string $file Absolute path to the file.
+	 * @return bool
+	 */
+	public static function malware_audit_file_usable( string $file ): bool {
+		return is_readable( $file ) && filesize( $file ) > 0;
+	}
+
+	/**
+	 * Admin notice: the malware check is off because a host scanner removed the malware audit.
+	 */
+	public static function malware_audit_missing_notice(): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		printf(
+			'<div class="notice notice-warning"><p>%s</p><p><code>%s</code></p></div>',
+			esc_html__( 'EMCP Tools: your host\'s malware scanner removed or emptied the file below. It belongs to EMCP Tools\' own security scanner, which lists malware signatures, so scanners can mistake it for malware. Everything else works, including the other security checks; only the malware check is off. To restore it, add the file to your scanner\'s ignore list (for example Imunify360 > Ignore List) and reinstall the plugin.', 'emcp-tools' ),
+			esc_html( 'wp-content/plugins/' . basename( untrailingslashit( EMCP_TOOLS_DIR ) ) . '/includes/security/class-security-malware-audit.php' )
+		);
 	}
 
 	/**
@@ -665,6 +737,8 @@ class EMCP_Tools_Bootstrap {
 		// Hardening toggles first, so a disabled XML-RPC request stops before other work.
 		// Does nothing when no toggle is on; never runs for WP-CLI or cron.
 		EMCP_Tools_Site_Hardening::init();
+		EMCP_Tools_Snippet_Save_Guard::init();
+		EMCP_Tools_FS_Backup_Store::init();
 		EMCP_Tools_Management_Access::init();
 		EMCP_Tools_Attention::init();
 		// structuredContent must be a JSON object; the adapter assigns a tool's
@@ -677,6 +751,14 @@ class EMCP_Tools_Bootstrap {
 			'mcp_adapter_tool_call_result',
 			array( 'EMCP_Tools_Schema_Compat', 'normalize_result' ),
 			99
+		);
+		// The adapter sends a refused call as its message only; EMCP's tools add the error code
+		// and the data an agent acts on (a version, a History id) to that message.
+		add_filter(
+			'mcp_adapter_tool_call_result',
+			array( 'EMCP_Tools_Schema_Compat', 'describe_error' ),
+			98,
+			3
 		);
 
 		// Invalidate Elementor's rendered-element cache on any _elementor_data
@@ -735,7 +817,10 @@ class EMCP_Tools_Bootstrap {
 		$emcp_modules->register( new EMCP_Tools_Cloud_Module() );
 		EMCP_Tools_Pro_Loader::register_modules( $emcp_modules );
 		do_action( 'emcp_tools_register_modules', $emcp_modules );
-		$emcp_modules->apply_defaults();
+		// Seed module defaults on init 0, never on plugins_loaded: option writes
+		// fire other plugins' update hooks before $wp_rewrite exists (see the
+		// migration note in boot()).
+		add_action( 'init', array( $emcp_modules, 'apply_defaults' ), 0 );
 		add_action( 'init', array( $emcp_modules, 'boot_active' ), 5 );
 		// AI Chat (Pro): REST routes + weekly model-list refresh cron + saved-
 		// conversation CPT. No-op in the free build (classes absent).

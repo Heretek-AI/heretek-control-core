@@ -406,6 +406,27 @@ trait EMCP_Tools_Admin_Settings_Trait {
 		if ( $applied < 67 ) {
 			$add[] = 'emcp-tools/cptui-write';
 		}
+		if ( $applied < 76 ) {
+			// 3.22.1: tools that delete or purge (#199, #197, #196).
+			$add[] = 'emcp-tools/delete-backup';
+			$add[] = 'emcp-tools/delete-code-snippet';
+			$add[] = 'emcp-tools/purge-fs-backups';
+		}
+		if ( $applied < 78 ) {
+			// Crocoblock: every Jet plugin's write tool ships disabled.
+			foreach ( array( 'jetengine', 'jetengine-data', 'jet-smart-filters', 'jet-search', 'jet-theme-core', 'jet-popup', 'jet-menu', 'jet-woo-builder', 'jet-booking', 'jet-appointments', 'jet-reviews', 'jet-compare-wishlist' ) as $jet ) {
+				$add[] = 'emcp-tools/' . $jet . '-write';
+			}
+		}
+		if ( $applied < 77 ) {
+			// 3.23.0: find and replace, Code Snippets writes, Site Kit Search Console reads.
+			$add[] = 'emcp-tools/replace-text';
+			$add[] = 'emcp-tools/code-snippets-write';
+			$add[] = 'emcp-tools/sitekit-search-console-read';
+		}
+		if ( $applied < 75 ) {
+			$add[] = 'emcp-tools/uncode-write';
+		}
 		if ( $applied < 74 ) {
 			foreach (array('create-page','set-page-tree','patch-page','update-page-settings','publish-page','create-pattern','insert-pattern','theme-write') as $operation) { $add[] = 'emcp-tools/flatsome-' . $operation; }
 		}

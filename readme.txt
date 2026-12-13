@@ -3,7 +3,7 @@ Contributors: Heretek-AI, mianshahzadraza
 Tags: mcp, ai, automation, elementor, gutenberg
 Requires at least: 6.9
 Tested up to: 7.1
-Stable tag: 3.21.3
+Stable tag: 3.23.0
 Requires PHP: 8.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -219,6 +219,93 @@ EMCP Tools works on your own site. It contacts the services below only in the si
 2. Connection configuration page with copy-paste configs.
 
 == Changelog ==
+
+= 3.23.0 =
+
+The Crocoblock integration, four more Pro integrations and seven fixes from GitHub issues.
+
+* New (Pro): Crocoblock integration: JetEngine, JetSmartFilters, JetSearch, JetThemeCore, JetPopup, JetMenu, JetWooBuilder, JetBooking, JetAppointmentsBooking, JetReviews and JetCompareWishlist, with undo from History. Write tools ship switched off.
+* Security: Read tools check access to each post, and post lists show only posts the user may read.
+* Security: A tool switched off on the Tools screen no longer runs through WordPress's Abilities REST endpoint.
+* Security: cloud-config-deploy can switch tools off but not switch on tools that ship switched off.
+* Security: The OAuth consent screen shows where the sign-in goes and warns about newly registered apps.
+* Security: validate-php-snippet catches more indirect calls to blocked functions.
+* Security: Elementor writes by users without unfiltered_html are filtered the way Elementor filters them.
+* New (Pro): Find and replace text across Elementor pages, with a dry run, page-by-page writes and undo from History.
+* New (Pro): Code Snippets integration. Agents read snippets and save inactive drafts; activation stays in Code Snippets.
+* New (Pro): Search Console clicks, impressions, CTR and position through Site Kit by Google, with no new sign-in.
+* New (Pro): Amelia email and SMS notification templates: read, edit and undo the subject, content and translations.
+* New (Pro): Usage Telemetry module. Turn it off and no anonymous usage event leaves the site.
+* Fixed: Disconnecting from EMCP Cloud left the site under Account, Connected Sites, where it still counted toward the plan's site limit. Disconnect now removes it there too.
+* Fixed: A host malware scanner that deleted or emptied the security scanner's rule file stopped the plugin from loading. Now only the malware check is switched off, and an admin notice names the file.
+* Fixed: OAuth sign-in on hosts that answer /.well-known/ requests themselves: the Connection screen can write the discovery files.
+* Fixed: OAuth sign-in while a security plugin limits the REST API to logged-in users.
+* Fixed: An AI client could be told its registration worked when it had not been saved. The Connection screen lists recent sign-in events.
+* Fixed: Saving a large Elementor page could run out of memory.
+* Fixed (Pro): The Templates library could run out of memory on hosts with a 128 MB limit. Templates are now stored one by one and loaded only when applied.
+* Fixed (Pro): Undoing one of two applies of the same Bricks template no longer removes classes and variables the other copy still holds.
+* Fixed (Pro): Bricks templates with many photos left some images on the demo site. Image sizes are now made in the background after the apply.
+* New (Pro): 50 Bricks templates in the Templates tab, up from 10.
+* Fixed: Plugin integrations stopped working at the next minor release of their plugin.
+* Improved: validate-php-snippet says how to rewrite what it flags.
+
+= 3.22.2 =
+
+Three fixes, two of them from GitHub issues, and the Black Friday sale notice.
+
+* Fixed: Activating EMCP Tools broke every request on sites where another plugin builds REST URLs while options are saved (seen with Lumios Agent Markdown Mirror and pretty permalinks).
+* Fixed: Updating an active PHP snippet said it was saved as an inactive draft, although it stayed active and the new code ran.
+* Fixed (Pro): Site Kit tools stopped working after Site Kit 1.192.0. Site Kit 1.190.0 or later now works.
+* New: A Black Friday sale notice for free installs, shown until December 1, 2026. Once dismissed it stays gone.
+
+= 3.22.1 =
+
+Fixes and additions from six GitHub issues: snippet code keeps its backslashes, full backups finish on hosts that cut long requests off, code snippets can be edited and deleted, a clear-cache tool, and protected, self-cleaning filesystem backups.
+
+* New: update-code-snippet and delete-code-snippet for Elementor Pro code snippets, both undoable from History.
+* New: clear-cache clears Elementor CSS and the page caches of WP Rocket, LiteSpeed, W3 Total Cache, WP Super Cache, Kinsta and more, with a result per layer. The code tools take clear_cache: true.
+* New (Pro): get-backup-status and delete-backup. Full backups now continue in the background instead of timing out on hosts that cut long requests off.
+* New: Filesystem backups live in a protected folder, end in .bak and are removed after 30 days, with list-fs-backups, purge-fs-backups and a File backups panel in History.
+* Fixed: Backslashes were removed from snippet code, custom fields, ACF values and SEO fields.
+* Fixed: Undoing a deleted post restores its previous status instead of draft.
+* Fixed: Saving an Elementor Pro snippet from code cleared its jQuery option.
+
+= 3.22.0 =
+
+EMCP now builds and styles Uncode sites, Bricks templates join the library, and Pro adds rental structured data and Rank Math redirects. Plus partial edits for large database values and fixes from GitHub issues and a support ticket.
+
+* New in Pro: Uncode. Build pages and Content Blocks from Uncode's own elements and Wireframes sections, and change Uncode theme options (type-checked, CSS rebuilt, undo from History). The new uncode-write tool ships switched off. Needs Uncode and Uncode Core 2.12.8 or later.
+* New in Pro: Bricks templates. Ten Bricks designs join the Templates library next to the Elementor templates, with a Builder switch to show one or the other. Create page makes a draft page that looks like the demo, with its classes, variables, images and fonts; Add to library saves the layout to Bricks templates. Needs Bricks 2.4 or later. Each apply can be undone from History.
+* New: The widget tools follow Elementor's Element Manager. Disabled widgets are marked in list-widgets and get-widget-schema, and the add tools refuse them.
+* New (Pro): VacationRental structured data, schema in the page head for any post type, a duplicate check against markup already on the page, and the new list-page-schema tool.
+* New (Pro): Rank Math redirects (create, update, delete) and robots defaults per post type, each undoable from History.
+* New: update-rows takes find-and-replace edits for a column, so a one-line change in a large value is not sent back whole. Edits check how often the text occurs and can refuse a value that changed since it was read.
+* Fixed (Pro): WPBakery page saves on Uncode sites changed the page and then reported an error. Saves now use the right native step and put the page back exactly if anything fails.
+* Fixed: EMCP Cloud Gateway connections stopped renewing on slow hosts. The previous renewal token now keeps working for the Gateway until its replacement is used. Sites already affected need one reconnect.
+* Fixed: Elementor content added over MCP to a classic page did not show on the front end. Every Elementor save now marks the page as built with Elementor.
+* Fixed: sideload-image named files from links without an extension as .jpg, so PDFs were refused. Files are now named by their real type, and the tool takes filename and timeout inputs.
+* Fixed: get-page-snapshot reported no H1 when the H1 was in an HTML or Text Editor widget. Headings in their markup now count.
+* Changed: The built-in MCP Adapter is updated to 0.7.2.
+* Fixed: An empty Screen Options tab covered the promo bar on EMCP screens when another plugin or theme registered meta boxes everywhere.
+
+= 3.21.5 =
+
+Fixes from user reports: MCP clients that check output schemas, snippet tools on W3 Total Cache with Valkey, global typography, Elementor Pro theme widgets and the collapsing admin menu.
+
+* Fixed: get-element-settings, get-post and other tools sent an empty list where their output schema declares an object, so MCP clients that check the schema rejected the answer.
+* Fixed: PHP snippet tools showed empty values on sites with W3 Total Cache's object cache on Valkey. They now read snippet settings straight from the database.
+* Fixed: update-global-typography added a duplicate global for a system typography id. System ids are now refused with a pointer to the right tool, and custom ids update in place.
+* Fixed: Post Title, Post Excerpt and other Elementor Pro theme widgets added with add-pro-widget or build-page showed placeholder text. They now get the same default dynamic tag the editor gives them.
+* Fixed: The WordPress admin menu collapsed every time an EMCP screen opened. It now follows WordPress's own setting.
+
+= 3.21.4 =
+
+Claude connects on sites where another OAuth plugin owns the shared discovery address, plus three fixes from user reports.
+
+* Fixed: Claude could not connect on sites where another plugin answers the shared OAuth discovery address. EMCP's OAuth issuer is now its own REST address. A client that failed this way needs to be removed and added again.
+* Fixed: Atomic paragraphs, headings and buttons kept no inline HTML. They now keep the inline tags Elementor accepts and remove the rest.
+* Fixed: The query tool refused a SELECT that used the REPLACE() or INSERT() string functions.
+* Fixed: PHP snippet tools returned empty values right after a write on sites with a persistent object cache.
 
 = 3.21.3 =
 

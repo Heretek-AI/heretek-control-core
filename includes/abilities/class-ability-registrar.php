@@ -265,6 +265,10 @@ class EMCP_Tools_Ability_Registrar {
 		if ( class_exists( 'EMCP_Tools_Sitekit_Integration' ) && EMCP_Tools_Sitekit_Api::licensed() && EMCP_Tools_Sitekit_Api::active() ) {
 			$sitekit = new EMCP_Tools_Sitekit_Integration(); $sitekit->register();
 			$this->ability_names = array_merge( $this->ability_names, $sitekit->get_ability_names() );
+			if ( class_exists( 'EMCP_Tools_Sitekit_Search_Console' ) ) {
+				$search_console = new EMCP_Tools_Sitekit_Search_Console(); $search_console->register();
+				$this->ability_names = array_merge( $this->ability_names, $search_console->get_ability_names() );
+			}
 		}
 		if ( class_exists( 'EMCP_Tools_Ultimate_Member_Integration' ) && EMCP_Tools_Ultimate_Member_Api::licensed() && EMCP_Tools_Ultimate_Member_Api::active() ) {
 			$um = new EMCP_Tools_Ultimate_Member_Integration(); $um->register();
@@ -341,6 +345,13 @@ class EMCP_Tools_Ability_Registrar {
 			$this->ability_names = array_merge( $this->ability_names, $funnelkit_automations->get_ability_names() );
 		}
 
+		// Find and replace (Pro, 3.23.0): find-text and replace-text, with the licence and Elementor.
+		if ( class_exists( 'EMCP_Tools_Find_Replace_Abilities' ) && EMCP_Tools_Find_Replace_Abilities::available() ) {
+			$find_replace = new EMCP_Tools_Find_Replace_Abilities();
+			$find_replace->register();
+			$this->ability_names = array_merge( $this->ability_names, $find_replace->get_ability_names() );
+		}
+
 		// Polylang (3.19.0): languages, linked translations and page text, while Polylang is active.
 		if ( class_exists( 'EMCP_Tools_Polylang_Integration' ) && EMCP_Tools_Polylang_Integration::polylang_active() ) {
 			$polylang = new EMCP_Tools_Polylang_Integration();
@@ -360,6 +371,73 @@ class EMCP_Tools_Ability_Registrar {
 			$tablepress = new EMCP_Tools_TablePress_Integration();
 			$tablepress->register();
 			$this->ability_names = array_merge( $this->ability_names, $tablepress->get_ability_names() );
+		}
+
+		// Code Snippets (3.23.0): read snippets and write inactive drafts, while Code Snippets 4.1.1+ is active.
+		if ( class_exists( 'EMCP_Tools_Code_Snippets_Integration' ) && EMCP_Tools_Code_Snippets_Integration::available() ) {
+			$code_snippets = new EMCP_Tools_Code_Snippets_Integration();
+			$code_snippets->register();
+			$this->ability_names = array_merge( $this->ability_names, $code_snippets->get_ability_names() );
+		}
+
+		// Crocoblock JetEngine: structure tools, while JetEngine 3.9.2+ (3.x) is active.
+		if ( class_exists( 'EMCP_Tools_JetEngine_Integration' ) && EMCP_Tools_JetEngine_Integration::available() ) {
+			$jetengine = new EMCP_Tools_JetEngine_Integration();
+			$jetengine->register();
+			$this->ability_names = array_merge( $this->ability_names, $jetengine->get_ability_names() );
+		}
+
+		if ( class_exists( 'EMCP_Tools_JetEngine_Data_Integration' ) && EMCP_Tools_JetEngine_Data_Integration::available() ) {
+			$jetengine_data = new EMCP_Tools_JetEngine_Data_Integration();
+			$jetengine_data->register();
+			$this->ability_names = array_merge( $this->ability_names, $jetengine_data->get_ability_names() );
+		}
+		if ( class_exists( 'EMCP_Tools_Smart_Filters_Integration' ) && EMCP_Tools_Smart_Filters_Integration::available() ) {
+			$smart_filters = new EMCP_Tools_Smart_Filters_Integration();
+			$smart_filters->register();
+			$this->ability_names = array_merge( $this->ability_names, $smart_filters->get_ability_names() );
+		}
+		if ( class_exists( 'EMCP_Tools_Search_Integration' ) && EMCP_Tools_Search_Integration::available() ) {
+			$jet_search = new EMCP_Tools_Search_Integration();
+			$jet_search->register();
+			$this->ability_names = array_merge( $this->ability_names, $jet_search->get_ability_names() );
+		}
+		if ( class_exists( 'EMCP_Tools_Theme_Core_Integration' ) && EMCP_Tools_Theme_Core_Integration::available() ) {
+			$jet_theme_core = new EMCP_Tools_Theme_Core_Integration();
+			$jet_theme_core->register();
+			$this->ability_names = array_merge( $this->ability_names, $jet_theme_core->get_ability_names() );
+		}
+		if ( class_exists( 'EMCP_Tools_Popup_Integration' ) && EMCP_Tools_Popup_Integration::available() ) {
+			$jet_popup = new EMCP_Tools_Popup_Integration();
+			$jet_popup->register();
+			$this->ability_names = array_merge( $this->ability_names, $jet_popup->get_ability_names() );
+		}
+		if ( class_exists( 'EMCP_Tools_Menu_Integration' ) && EMCP_Tools_Menu_Integration::available() ) {
+			$jet_menu = new EMCP_Tools_Menu_Integration();
+			$jet_menu->register();
+			$this->ability_names = array_merge( $this->ability_names, $jet_menu->get_ability_names() );
+		}
+		if ( class_exists( 'EMCP_Tools_Woo_Builder_Integration' ) && EMCP_Tools_Woo_Builder_Integration::available() ) {
+			$jet_woo_builder = new EMCP_Tools_Woo_Builder_Integration();
+			$jet_woo_builder->register();
+			$this->ability_names = array_merge( $this->ability_names, $jet_woo_builder->get_ability_names() );
+		}
+		if ( class_exists( 'EMCP_Tools_Booking_Integration' ) && EMCP_Tools_Booking_Integration::available() ) {
+			$jet_booking = new EMCP_Tools_Booking_Integration();
+			$jet_booking->register();
+			$this->ability_names = array_merge( $this->ability_names, $jet_booking->get_ability_names() );
+		}
+		if ( class_exists( 'EMCP_Tools_Appointments_Integration' ) && EMCP_Tools_Appointments_Integration::available() ) {
+			$jet_appointments = new EMCP_Tools_Appointments_Integration();
+			$jet_appointments->register();
+			$this->ability_names = array_merge( $this->ability_names, $jet_appointments->get_ability_names() );
+		}
+		foreach ( array( 'EMCP_Tools_Reviews_Integration', 'EMCP_Tools_Compare_Wishlist_Integration', 'EMCP_Tools_Widgets_Integration' ) as $jet_class ) {
+			if ( class_exists( $jet_class ) && $jet_class::available() ) {
+				$jet_tool = new $jet_class();
+				$jet_tool->register();
+				$this->ability_names = array_merge( $this->ability_names, $jet_tool->get_ability_names() );
+			}
 		}
 
 		// Tutor LMS (3.19.0): build courses and manage enrolments, while Tutor LMS is active.
@@ -592,6 +670,10 @@ class EMCP_Tools_Ability_Registrar {
 		if ( class_exists( 'EMCP_Tools_BeTheme_Integration' ) ) {
 			$theme_integrations[] = new EMCP_Tools_BeTheme_Integration();
 		}
+		// Uncode (Pro): theme options and Wireframes; pages are built with the WPBakery tools.
+		if ( class_exists( 'EMCP_Tools_Uncode_Integration' ) ) {
+			$theme_integrations[] = new EMCP_Tools_Uncode_Integration();
+		}
 		// Blocksy blocks register independently above; theme and Companion have separate tools.
 		if ( class_exists( 'EMCP_Tools_Blocksy_Theme_Integration' ) ) {
 			$theme_integrations[] = new EMCP_Tools_Blocksy_Theme_Integration();
@@ -660,6 +742,11 @@ class EMCP_Tools_Ability_Registrar {
 		$performance->register();
 		$this->ability_names = array_merge( $this->ability_names, $performance->get_ability_names() );
 
+		// Clear cache (#201).
+		$cache = new EMCP_Tools_Cache_Abilities();
+		$cache->register();
+		$this->ability_names = array_merge( $this->ability_names, $cache->get_ability_names() );
+
 		// Filesystem abilities (writes disabled-by-default).
 		$filesystem = new EMCP_Tools_Filesystem_Abilities();
 		$filesystem->register();
@@ -675,7 +762,9 @@ class EMCP_Tools_Ability_Registrar {
 		$wpcli->register();
 		$this->ability_names = array_merge( $this->ability_names, $wpcli->get_ability_names() );
 
-		// Security & Malware Scanner (read-only).
+		// Security & Malware Scanner (read-only). Registered even when a host malware scanner
+		// removed the malware audit (#216): the scanner then runs its other checks and reports
+		// the malware check unavailable (EMCP_Tools_Security_Scanner::malware_available()).
 		$security = new EMCP_Tools_Security_Abilities();
 		$security->register();
 		$this->ability_names = array_merge( $this->ability_names, $security->get_ability_names() );
