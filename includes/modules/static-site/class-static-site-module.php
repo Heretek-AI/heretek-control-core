@@ -153,7 +153,7 @@ class EMCP_Tools_Static_Site_Module extends EMCP_Tools_Module {
 	 */
 	public static function sanitize( array $in, ?string $env = null ): array {
 		$d   = self::defaults();
-		$env = $env ?? ( function_exists( 'wp_get_environment_type' ) ? wp_get_environment_type() : 'production' );
+		$env ?? ( function_exists( 'wp_get_environment_type' ) ? wp_get_environment_type() : 'production' );
 		$out = $d;
 
 		$out['delivery']  = in_array( $in['delivery'] ?? '', array( 'zip', 'local' ), true ) ? $in['delivery'] : $d['delivery'];

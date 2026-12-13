@@ -221,7 +221,7 @@ abstract class EMCP_Tools_Themer_Element_Loop_Base extends EMCP_Tools_Themer_Ele
 			$page   = 1;
 			$result = array( 'posts' => array(), 'found' => 0, 'max_pages' => 0, 'page' => 1 );
 		} elseif ( $use_main_shortcut ) {
-			$result = self::main_query_result( $q );
+			$result = self::main_query_result();
 		} elseif ( null !== $reused ) {
 			$result = $reused;
 		} else {
@@ -389,21 +389,21 @@ abstract class EMCP_Tools_Themer_Element_Loop_Base extends EMCP_Tools_Themer_Ele
 	}
 
 	/**
-	 * The main query's own posts for page 1 of source current (never iterated).
-	 *
-	 * @param array $q Sanitized settings.
-	 * @return array{posts:array,found:int,max_pages:int,page:int,query:object}
-	 */
-	private static function main_query_result( array $q ): array {
-		$main = $GLOBALS['wp_query'];
-		return array(
+     * The main query's own posts for page 1 of source current (never iterated).
+     *
+     * @return array{posts:array,found:int,max_pages:int,page:int,query:object}
+     */
+    private static function main_query_result(): array
+    {
+        $main = $GLOBALS['wp_query'];
+        return array(
 			'posts'     => (array) $main->posts,
 			'found'     => (int) $main->found_posts,
 			'max_pages' => (int) $main->max_num_pages,
 			'page'      => 1,
 			'query'     => $main,
 		);
-	}
+    }
 
 	/** @return bool Whether we are already inside an item render. */
 	private static function in_loop_render(): bool {

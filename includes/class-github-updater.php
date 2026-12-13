@@ -98,15 +98,6 @@ class EMCP_Tools_GitHub_Updater {
 	}
 
 	/**
-	 * Whether this is an external premium build. Unlocked fork updates via GitHub.
-	 *
-	 * @return bool
-	 */
-	private function is_premium_build(): bool {
-		return false;
-	}
-
-	/**
 	 * Inject an update entry into the plugin-update transient when GitHub's latest
 	 * release is newer than the installed version; otherwise record a no_update
 	 * entry so WordPress shows the plugin as up to date.

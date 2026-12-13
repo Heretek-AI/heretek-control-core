@@ -395,7 +395,7 @@ class EMCP_Tools_Query_Abilities {
 
 	public function execute_get_container_schema( $input ) {
 		// Get a temporary container element to introspect its controls.
-		$document = \Elementor\Plugin::$instance->documents->get_current();
+		\Elementor\Plugin::$instance->documents->get_current();
 
 		// Create a temporary container element to get its controls.
 		$element_type = \Elementor\Plugin::$instance->elements_manager->get_element_types( 'container' );

@@ -310,7 +310,6 @@ class EMCP_Tools_Kadence_Blocks_Catalog {
 	 * @return string
 	 */
 	public static function doc_url( string $name ): string {
-		$slug = ( 0 === strpos( $name, 'kadence/' ) ) ? substr( $name, 8 ) : $name;
 		return 'https://www.kadencewp.com/kadence-blocks/';
 	}
 }

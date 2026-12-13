@@ -214,7 +214,7 @@ class EMCP_Tools_Find_Replace {
 			$results = array();
 			foreach ( $batch as $page_entry ) {
 				$post_id = (int) $page_entry['post_id'];
-				$result  = self::write_page( $post_id, (string) $plan['find'], (string) $plan['replace'], (string) $plan['scope'] );
+				$result  = self::write_page( $post_id, (string) $plan['find'], (string) $plan['replace'] );
 				$results[] = $result;
 
 				// Mark done in the record only for completed or definitively skipped pages (keep busy pages pending).
@@ -260,7 +260,7 @@ class EMCP_Tools_Find_Replace {
 	 *
 	 * @return array {post_id, status, occurrences?, history_id?, reason?}
 	 */
-	private static function write_page( int $post_id, string $find, string $replace, string $scope ): array {
+	private static function write_page( int $post_id, string $find, string $replace ): array {
 		$lease = new EMCP_Tools_Lease();
 		$owner = 'fr-' . getmypid() . '-' . wp_generate_password( 8, false );
 		$name  = 'elementor-post-' . $post_id;

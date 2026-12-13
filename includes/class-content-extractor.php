@@ -97,7 +97,7 @@ final class EMCP_Tools_Content_Extractor {
 			$own_bg = self::resolve_bg( $settings );
 			$bg_for_children = ( null !== $own_bg ) ? $own_bg : $ancestor_bg;
 
-			self::collect_widget( $id, $type, $el_type, $settings, $site_host, $ancestor_bg, $out );
+			self::collect_widget( $id, $type, $settings, $site_host, $ancestor_bg, $out );
 
 			// Recurse into children (containers / sections / columns / atomic).
 			if ( ! empty( $el['elements'] ) && is_array( $el['elements'] ) ) {
@@ -107,17 +107,16 @@ final class EMCP_Tools_Content_Extractor {
 	}
 
 	/**
-	 * Collects content from a single element by widget type.
-	 *
-	 * @param string      $id          Element id.
-	 * @param string      $type        widgetType.
-	 * @param string      $el_type     elType.
-	 * @param array       $settings    Element settings.
-	 * @param string      $site_host   Site host.
-	 * @param string|null $ancestor_bg Nearest ancestor background hex.
-	 * @param array       $out         Accumulator (by reference).
-	 */
-	private static function collect_widget( string $id, string $type, string $el_type, array $settings, string $site_host, ?string $ancestor_bg, array &$out ): void {
+     * Collects content from a single element by widget type.
+     *
+     * @param string      $id          Element id.
+     * @param string      $type        widgetType.
+     * @param array       $settings    Element settings.
+     * @param string      $site_host   Site host.
+     * @param string|null $ancestor_bg Nearest ancestor background hex.
+     * @param array       $out         Accumulator (by reference).
+     */
+    private static function collect_widget( string $id, string $type, array $settings, string $site_host, ?string $ancestor_bg, array &$out ): void {
 		switch ( $type ) {
 			case 'heading':
 				$text  = self::scalar( $settings['title'] ?? '' );

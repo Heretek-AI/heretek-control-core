@@ -258,18 +258,4 @@ class EMCP_Tools_Performance_Page_Audit {
 			$acc[ $u ] = true;
 		}
 	}
-
-	private function normalize_headers( $headers ): array {
-		$out = array();
-		if ( is_object( $headers ) && method_exists( $headers, 'getAll' ) ) {
-			$headers = $headers->getAll();
-		}
-		if ( ! is_array( $headers ) ) {
-			return $out;
-		}
-		foreach ( $headers as $k => $v ) {
-			$out[ strtolower( (string) $k ) ] = is_array( $v ) ? implode( ', ', $v ) : (string) $v;
-		}
-		return $out;
-	}
 }

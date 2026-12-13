@@ -464,22 +464,21 @@ class EMCP_Tools_Nav_Menu_Abilities {
 	}
 
 	// -------------------------------------------------------------------
-	// Read operations
-	// -------------------------------------------------------------------
-
-	/**
-	 * @since 3.3.0
-	 * @param array $args Unused.
-	 * @return array|\WP_Error
-	 */
-	private function op_list_menus( array $args ) {
-		$menus = wp_get_nav_menus();
-		if ( is_wp_error( $menus ) ) {
+    // Read operations
+    // -------------------------------------------------------------------
+    /**
+     * @since 3.3.0
+     * @return array|\WP_Error
+     */
+    private function op_list_menus()
+    {
+        $menus = wp_get_nav_menus();
+        if ( is_wp_error( $menus ) ) {
 			return $menus;
 		}
-		$locations = get_nav_menu_locations();
-		$rows      = array();
-		foreach ( $menus as $menu ) {
+        $locations = get_nav_menu_locations();
+        $rows      = array();
+        foreach ( $menus as $menu ) {
 			$rows[] = array(
 				'id'        => (int) $menu->term_id,
 				'name'      => (string) $menu->name,
@@ -488,8 +487,8 @@ class EMCP_Tools_Nav_Menu_Abilities {
 				'locations' => $this->locations_for_menu( (int) $menu->term_id, $locations ),
 			);
 		}
-		return array( 'menus' => $rows );
-	}
+        return array( 'menus' => $rows );
+    }
 
 	/**
 	 * @since 3.3.0
@@ -518,15 +517,15 @@ class EMCP_Tools_Nav_Menu_Abilities {
 	}
 
 	/**
-	 * @since 3.3.0
-	 * @param array $args Unused.
-	 * @return array
-	 */
-	private function op_list_locations( array $args ) {
-		$registered = get_registered_nav_menus();
-		$assigned   = get_nav_menu_locations();
-		$rows       = array();
-		foreach ( (array) $registered as $slug => $label ) {
+     * @since 3.3.0
+     * @return array
+     */
+    private function op_list_locations()
+    {
+        $registered = get_registered_nav_menus();
+        $assigned   = get_nav_menu_locations();
+        $rows       = array();
+        foreach ( (array) $registered as $slug => $label ) {
 			$menu_id   = isset( $assigned[ $slug ] ) ? (int) $assigned[ $slug ] : 0;
 			$menu_name = null;
 			if ( $menu_id ) {
@@ -542,8 +541,8 @@ class EMCP_Tools_Nav_Menu_Abilities {
 				'menu_name'   => $menu_name,
 			);
 		}
-		return array( 'locations' => $rows );
-	}
+        return array( 'locations' => $rows );
+    }
 
 	/**
 	 * @since 3.3.0
