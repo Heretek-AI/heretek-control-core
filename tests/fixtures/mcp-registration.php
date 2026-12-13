@@ -14,9 +14,22 @@ function get_option( $key, $default = false ) {
 	if ( 'emcp_tools_dispatcher_mode' === $key && 'compact' === $scenario ) {
 		return '1';
 	}
+	if ( 'emcp_tools_mcp_passthrough' === $key && 0 === strpos( $scenario, 'passthrough' ) ) {
+		return '1';
+	}
+	if ( 'emcp_tools_disabled_tools' === $key && 'passthrough-disabled' === $scenario ) {
+		return array( 'fluent-cart/list-orders' );
+	}
 	return $default;
 }
 function __( $text, $domain = '' ) { return $text; }
+function wp_unslash( $v ) { return $v; }
+function rest_get_url_prefix() { return 'wp-json'; }
+if ( in_array( $scenario, array( 'other-route', 'mcp-route' ), true ) ) {
+	define( 'REST_REQUEST', true );
+	$_SERVER['REQUEST_URI'] = 'other-route' === $scenario ? '/wp-json/wp/v2/types?_fields=name' : '/wp-json/mcp/emcp-tools-server';
+}
+require dirname( __DIR__, 2 ) . '/includes/class-request-scope.php';
 function wp_get_ability( $name ) {
 	global $lookups, $initialized, $plugin, $names;
 	++$lookups;
@@ -26,6 +39,21 @@ function wp_get_ability( $name ) {
 		$property->setValue( $plugin, $names );
 	}
 	return null;
+}
+function wp_get_abilities() {
+	$make = static function ( string $name, array $meta ) {
+		return new class( $name, $meta ) {
+			public function __construct( private string $name, private array $meta ) {}
+			public function get_name() { return $this->name; }
+			public function get_meta() { return $this->meta; }
+		};
+	};
+	return array(
+		$make( 'emcp-tools/list-pages', array( 'mcp' => array( 'public' => true ) ) ),
+		$make( 'fluent-cart/list-orders', array( 'mcp' => array( 'public' => true ) ) ),
+		$make( 'fluent-cart/get-order', array( 'mcp' => array( 'public' => true ) ) ),
+		$make( 'other/private', array() ),
+	);
 }
 class EMCP_Tools_Site_Context {
 	public static function server_instructions() { return 'Fixture'; }

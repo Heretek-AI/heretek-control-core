@@ -14,6 +14,10 @@
  * Copies older than the retention setting (30 days by default) or beyond an
  * optional size cap are removed daily.
  *
+ * Only a write creates the folder (dir()); reads use existing_dir(), and the
+ * daily job removes the folder once no copies are left. A file already inside
+ * the folder is never copied again, so Delete File can remove a copy.
+ *
  * History stores each copy's absolute path. resolve() finds a copy that moved
  * here from the old folder by its file name, so existing undo and diff keep
  * working.
@@ -30,17 +34,23 @@ defined( 'ABSPATH' ) || exit;
 final class EMCP_Tools_FS_Backup_Store {
 
 	private const STR_INDEX_HTML = 'index.html';
+	private const HTACCESS_FILE  = '.htaccess';
     const PREFIX     = 'emcp-fs-backups-';
 	const LEGACY_DIR = 'emcp-fs-backups';
 	const MARKER     = '.emcp-fs-backups';
 	const SUFFIX     = '.bak';
 	const OPTION     = 'emcp_tools_fs_backup_retention';
 	const CRON       = 'emcp_tools_fs_backup_prune';
-	const DEFAULTS   = array( 'days' => 30, 'max_mb' => 0 );
-	const MAX_LIST   = 2000;
+	const DEFAULTS     = array( 'days' => 30, 'max_mb' => 0 );
+	const MAX_LIST     = 2000;
+	const CHECK_OPTION = 'emcp_tools_fs_backup_web_check';
+	const CHECK_TTL    = WEEK_IN_SECONDS;
 
 	/** @var string|null Folder override (tests). */
 	private static $dir_override = null;
+
+	/** @var string|null URL override (tests). */
+	private static $url_override = null;
 
 	/**
 	 * Use a folder instead of the real one (tests), null to stop.
@@ -49,6 +59,15 @@ final class EMCP_Tools_FS_Backup_Store {
 	 */
 	public static function use_dir( ?string $dir ): void {
 		self::$dir_override = $dir;
+	}
+
+	/**
+	 * Use a base URL instead of the real one (tests), null to stop.
+	 *
+	 * @param string|null $url URL.
+	 */
+	public static function use_url( ?string $url ): void {
+		self::$url_override = $url;
 	}
 
 	/** Daily retention sweep and the move from the old folder. */
@@ -64,11 +83,148 @@ final class EMCP_Tools_FS_Backup_Store {
 		}
 	}
 
-	/** The daily job: move old copies over, then apply retention. */
+	/**
+	 * The daily job: move old copies over, apply retention, then tidy up.
+	 *
+	 * Only a write creates the folder. This job puts back a removed deny file
+	 * while copies are kept, and removes the folder once nothing but its own
+	 * files is left: host scanners quarantined deny files that came back
+	 * every day on sites that never used the file tools.
+	 */
 	public static function daily(): void {
 		self::migrate_legacy();
 		$r = self::retention();
 		self::prune( (int) $r['days'], (int) $r['max_mb'] );
+		$dir = self::existing_dir();
+		if ( '' === $dir ) {
+			delete_option( self::CHECK_OPTION );
+			return;
+		}
+		$removed = self::with_dir_lock(
+			$dir,
+			static function () use ( $dir ): bool {
+				if ( empty( self::entries() ) ) {
+					self::remove_if_empty( $dir );
+					return true;
+				}
+				self::protect( $dir );
+				return false;
+			}
+		);
+		if ( $removed ) {
+			delete_option( self::CHECK_OPTION );
+			return;
+		}
+		self::web_check(); // Weekly: a fresh result is reused.
+	}
+
+	// ---- Web check -----------------------------------------------------
+
+	/**
+	 * The folder's URL, null when it is not under wp-content.
+	 *
+	 * @param string $dir Folder.
+	 */
+	public static function folder_url( string $dir ): ?string {
+		if ( null !== self::$url_override ) {
+			return self::$url_override;
+		}
+		$content = rtrim( wp_normalize_path( WP_CONTENT_DIR ), '/' );
+		$dir     = rtrim( wp_normalize_path( $dir ), '/' );
+		if ( 0 !== stripos( $dir . '/', $content . '/' ) ) {
+			return null;
+		}
+		// content_url() takes the scheme of the current request, so cron run from
+		// WP-CLI would probe http:// on an https site: use the stored scheme.
+		$scheme = (string) wp_parse_url( (string) get_option( 'siteurl' ), PHP_URL_SCHEME );
+		$base   = rtrim( content_url(), '/' );
+		if ( 'https' === $scheme || 'http' === $scheme ) {
+			$base = set_url_scheme( $base, $scheme );
+		}
+		return $base . substr( $dir, strlen( $content ) );
+	}
+
+	/**
+	 * Pure: what a test fetch of a file in the folder means.
+	 *
+	 * @param int|null $code  HTTP status, null on a transport failure. A
+	 *                        redirect that was not followed proves nothing.
+	 * @param string   $body  Response body.
+	 * @param string   $token The file's content.
+	 * @return string closed, exposed or unknown.
+	 */
+	public static function classify( ?int $code, string $body, string $token ): string {
+		if ( null === $code || ( $code >= 300 && $code < 400 ) ) {
+			return 'unknown';
+		}
+		return ( $code >= 200 && $code < 300 && false !== strpos( $body, $token ) ) ? 'exposed' : 'closed';
+	}
+
+	/**
+	 * Fetch a test file from the folder over HTTP, once a week or on demand,
+	 * while copies are kept (GHSA-c2mj-7378-vwp3). The test file ends in .bak
+	 * like the copies, and is removed right after. Never creates the folder.
+	 *
+	 * @param bool          $force Check now.
+	 * @param callable|null $fetch fn( string $url ): ?array{0: int, 1: string} (tests).
+	 * @return array{state: string, at: int, dir?: string, url: string}
+	 */
+	public static function web_check( bool $force = false, ?callable $fetch = null ): array {
+		$dir = self::existing_dir();
+		if ( '' === $dir || empty( self::entries() ) ) {
+			delete_option( self::CHECK_OPTION );
+			return array( 'state' => 'none', 'at' => time(), 'url' => '' );
+		}
+		$stored = get_option( self::CHECK_OPTION, array() );
+		if ( ! $force && is_array( $stored ) && ( $stored['dir'] ?? '' ) === $dir && (int) ( $stored['at'] ?? 0 ) > time() - self::CHECK_TTL ) {
+			return $stored;
+		}
+		$base   = self::folder_url( $dir );
+		$result = array( 'state' => 'unknown', 'at' => time(), 'dir' => $dir, 'url' => '' );
+		if ( null !== $base && is_writable( $dir ) ) {
+			$token   = bin2hex( random_bytes( 16 ) );
+			$name    = 'emcp-web-check-' . bin2hex( random_bytes( 6 ) ) . self::SUFFIX;
+			$written = @file_put_contents( $dir . '/' . $name, $token ); // phpcs:ignore WordPress.PHP.NoSilencedErrors, WordPress.WP.AlternativeFunctions
+			try {
+				if ( false !== $written && strlen( $token ) === $written ) {
+					$res             = null !== $fetch ? $fetch( $base . '/' . $name ) : self::fetch( $base . '/' . $name );
+					$code            = is_array( $res ) && isset( $res[0] ) ? (int) $res[0] : null;
+					$result['state'] = self::classify( $code, is_array( $res ) ? (string) ( $res[1] ?? '' ) : '', $token );
+				}
+			} finally {
+				@unlink( $dir . '/' . $name ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+			}
+			$result['url'] = $base . '/';
+		}
+		// Preserve a prior confirmed exposure when the current probe is inconclusive.
+		if ( 'unknown' === $result['state'] && is_array( $stored ) && ( $stored['dir'] ?? '' ) === $dir && 'exposed' === ( $stored['state'] ?? '' ) ) {
+			return $stored;
+		}
+		update_option( self::CHECK_OPTION, $result, false );
+		return $result;
+	}
+
+	/**
+	 * GET a URL on this site. Reading our own test file: nothing from the
+	 * response is trusted. Follows the site's own http-to-https or www redirects.
+	 *
+	 * @param string $url URL.
+	 * @return array{0: int, 1: string}|null
+	 */
+	private static function fetch( string $url ): ?array {
+		$res = wp_remote_get( $url, array( 'timeout' => 10, 'redirection' => 3, 'sslverify' => false ) );
+		if ( is_wp_error( $res ) ) {
+			return null;
+		}
+		return array( (int) wp_remote_retrieve_response_code( $res ), (string) wp_remote_retrieve_body( $res ) );
+	}
+
+	/** The nginx rule that closes the folder, '' when there is no folder. */
+	public static function nginx_rule(): string {
+		$dir  = self::existing_dir();
+		$url  = '' === $dir ? null : self::folder_url( $dir );
+		$path = null === $url ? '' : (string) wp_parse_url( $url, PHP_URL_PATH );
+		return '' === $path ? '' : 'location ^~ ' . rtrim( $path, '/' ) . '/ { deny all; }';
 	}
 
 	// ---- Location ------------------------------------------------------
@@ -83,11 +239,25 @@ final class EMCP_Tools_FS_Backup_Store {
 	}
 
 	/**
-	 * The folder, created and protected on first use. '' when it cannot be made.
+	 * The folder, created and protected. Only a write calls this. '' when it cannot be made.
 	 */
 	public static function dir(): string {
+		$dir = self::target_dir();
+		return self::protect( $dir ) ? $dir : '';
+	}
+
+	/**
+	 * The folder if it exists, never creating it. '' when there is none.
+	 */
+	public static function existing_dir(): string {
+		$dir = self::target_dir();
+		return is_dir( $dir ) ? $dir : '';
+	}
+
+	/** Where the folder is or would be. */
+	private static function target_dir(): string {
 		if ( null !== self::$dir_override ) {
-			return self::protect( self::$dir_override ) ? self::$dir_override : '';
+			return self::$dir_override;
 		}
 		$content   = rtrim( wp_normalize_path( WP_CONTENT_DIR ), '/' );
 		$multisite = function_exists( 'is_multisite' ) && is_multisite() && function_exists( 'get_current_blog_id' );
@@ -97,12 +267,80 @@ final class EMCP_Tools_FS_Backup_Store {
 			// After a salt change on single-site, adopt the folder that carries our marker.
 			foreach ( (array) glob( $content . '/' . self::PREFIX . '*', GLOB_ONLYDIR ) as $found ) {
 				if ( is_file( $found . '/' . self::MARKER ) ) {
-					$dir = wp_normalize_path( $found );
-					break;
+					return wp_normalize_path( $found );
 				}
 			}
 		}
-		return self::protect( $dir ) ? $dir : '';
+		return $dir;
+	}
+
+	/** The files protect() writes. */
+	private static function guard_files(): array {
+		return array( self::MARKER, self::HTACCESS_FILE, 'web.config', 'index.php', self::STR_INDEX_HTML );
+	}
+
+	/**
+	 * Serialize folder creation/copying and empty-folder cleanup using a lock file outside `$dir`.
+	 *
+	 * @param string   $dir Folder.
+	 * @param callable $fn  Callback.
+	 * @return mixed
+	 */
+	private static function with_dir_lock( string $dir, callable $fn ) {
+		$lock = dirname( $dir ) . '/.' . basename( $dir ) . '.lock';
+		$fh   = @fopen( $lock, 'c' ); // phpcs:ignore WordPress.PHP.NoSilencedErrors, WordPress.WP.AlternativeFunctions
+		if ( ! is_resource( $fh ) ) {
+			return $fn();
+		}
+		@flock( $fh, LOCK_EX ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+		try {
+			return $fn();
+		} finally {
+			@flock( $fh, LOCK_UN ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+			@fclose( $fh ); // phpcs:ignore WordPress.PHP.NoSilencedErrors, WordPress.WP.AlternativeFunctions
+		}
+	}
+
+	/**
+	 * Remove the folder when only its own files are left.
+	 *
+	 * @param string $dir Folder.
+	 */
+	private static function remove_if_empty( string $dir ): void {
+		$left = array_diff( (array) scandir( $dir ), array_merge( array( '.', '..' ), self::guard_files() ) );
+		if ( ! empty( $left ) ) {
+			return;
+		}
+		foreach ( self::guard_files() as $guard ) {
+			if ( is_file( $dir . '/' . $guard ) ) {
+				@unlink( $dir . '/' . $guard ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+			}
+		}
+		@rmdir( $dir ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+	}
+
+	/**
+	 * Whether a file sits inside the backup folder.
+	 *
+	 * @param string $abs Absolute path.
+	 */
+	public static function contains( string $abs ): bool {
+		$dir = self::existing_dir();
+		if ( '' === $dir ) {
+			return false;
+		}
+		$real_dir  = realpath( $dir );
+		$real_file = realpath( $abs );
+		if ( false === $real_dir || false === $real_file ) {
+			return false;
+		}
+		$real_dir  = rtrim( wp_normalize_path( $real_dir ), '/' ) . '/';
+		$real_file = wp_normalize_path( $real_file );
+		if ( '\\' === DIRECTORY_SEPARATOR ) { // Windows paths ignore case.
+			$real_dir  = strtolower( $real_dir );
+			$real_file = strtolower( $real_file );
+		}
+		return 0 === strpos( $real_file, $real_dir );
 	}
 
 	/**
@@ -119,7 +357,7 @@ final class EMCP_Tools_FS_Backup_Store {
 		}
 		$files = array(
 			self::MARKER  => "EMCP Tools filesystem backups.\n",
-			'.htaccess'   => EMCP_Tools_File_Quarantine::htaccess_rules(),
+			self::HTACCESS_FILE   => EMCP_Tools_File_Quarantine::htaccess_rules(),
 			'web.config'  => EMCP_Tools_File_Quarantine::web_config_rules(),
 			'index.php'   => "<?php\n// Silence is golden.\n",
 			self::STR_INDEX_HTML  => '',
@@ -150,22 +388,30 @@ final class EMCP_Tools_FS_Backup_Store {
 	 * @return string|WP_Error Path of the copy.
 	 */
 	public static function store( string $abs ) {
-		if ( ! is_file( $abs ) ) {
+		// A file inside the folder (a copy, a deny file) is never copied again,
+		// so delete-file can remove a copy (GHSA-c2mj-7378-vwp3).
+		if ( ! is_file( $abs ) || self::contains( $abs ) ) {
 			return '';
 		}
-		$dir = self::dir();
-		if ( '' === $dir ) {
-			return new WP_Error( 'backup_dir', __( 'Could not create the filesystem backup folder.', 'emcp-tools' ) );
-		}
-		$base = EMCP_Tools_Filesystem_Guard::backup_name( EMCP_Tools_Filesystem_Guard::to_relative( $abs ), gmdate( 'Ymd-His' ) );
-		$dest = $dir . '/' . $base . self::SUFFIX;
-		for ( $n = 2; file_exists( $dest ); $n++ ) {
-			$dest = $dir . '/' . $base . '-' . $n . self::SUFFIX;
-		}
-		if ( ! @copy( $abs, $dest ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors
-			return new WP_Error( 'backup_failed', __( 'Could not back up the file before writing.', 'emcp-tools' ) );
-		}
-		return $dest;
+		$target = self::target_dir();
+		return self::with_dir_lock(
+			$target,
+			static function () use ( $abs ) {
+				$dir = self::dir();
+				if ( '' === $dir ) {
+					return new WP_Error( 'backup_dir', __( 'Could not create the filesystem backup folder.', 'emcp-tools' ) );
+				}
+				$base = EMCP_Tools_Filesystem_Guard::backup_name( EMCP_Tools_Filesystem_Guard::to_relative( $abs ), gmdate( 'Ymd-His' ) );
+				$dest = $dir . '/' . $base . self::SUFFIX;
+				for ( $n = 2; file_exists( $dest ); $n++ ) {
+					$dest = $dir . '/' . $base . '-' . $n . self::SUFFIX;
+				}
+				if ( ! @copy( $abs, $dest ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors
+					return new WP_Error( 'backup_failed', __( 'Could not back up the file before writing.', 'emcp-tools' ) );
+				}
+				return $dest;
+			}
+		);
 	}
 
 	/**
@@ -185,7 +431,7 @@ final class EMCP_Tools_FS_Backup_Store {
 		if ( ! self::is_copy_name( $name ) ) {
 			return '';
 		}
-		$dir = self::dir();
+		$dir = self::existing_dir();
 		foreach ( array( $name, $name . self::SUFFIX ) as $candidate ) {
 			if ( '' !== $dir && is_file( $dir . '/' . $candidate ) ) {
 				return $dir . '/' . $candidate;
@@ -213,8 +459,15 @@ final class EMCP_Tools_FS_Backup_Store {
 		if ( '' === $old || ! is_dir( $old ) ) {
 			return 0;
 		}
-		$dir = self::dir();
-		if ( '' === $dir ) {
+		$has_copies = false;
+		foreach ( (array) scandir( $old ) as $name ) {
+			if ( is_string( $name ) && self::is_copy_name( $name ) && is_file( $old . '/' . $name ) ) {
+				$has_copies = true;
+				break;
+			}
+		}
+		$dir = $has_copies ? self::dir() : ''; // No copies: nothing to create a folder for.
+		if ( $has_copies && '' === $dir ) {
 			return 0;
 		}
 		$moved = 0;
@@ -258,7 +511,7 @@ final class EMCP_Tools_FS_Backup_Store {
 	 * @return array<int, array{name: string, size: int, time: int}>
 	 */
 	public static function entries(): array {
-		$dir = self::dir();
+		$dir = self::existing_dir();
 		if ( '' === $dir ) {
 			return array();
 		}
@@ -333,7 +586,7 @@ final class EMCP_Tools_FS_Backup_Store {
 	 * @return array{removed: string[], bytes_freed: int}
 	 */
 	public static function delete( array $names ): array {
-		$dir     = self::dir();
+		$dir     = self::existing_dir();
 		$removed = array();
 		$bytes   = 0;
 		foreach ( array_unique( $names ) as $name ) {

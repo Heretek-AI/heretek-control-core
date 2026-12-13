@@ -378,6 +378,27 @@ class EMCP_Tools_Media_Library_Abilities {
 	}
 
 	/**
+	 * Collect attachment image size URLs and dimensions.
+	 *
+	 * @param int   $id   Attachment ID.
+	 * @param array $meta Attachment metadata.
+	 * @return array<string,array{url:string,width:int,height:int}>
+	 */
+	private function collect_attachment_sizes( int $id, array $meta ): array {
+		$sizes = array();
+		if ( empty( $meta['sizes'] ) || ! is_array( $meta['sizes'] ) ) {
+			return $sizes;
+		}
+		foreach ( array_keys( $meta['sizes'] ) as $size ) {
+			$src = wp_get_attachment_image_src( $id, $size );
+			if ( is_array( $src ) ) {
+				$sizes[ $size ] = array( 'url' => (string) $src[0], 'width' => (int) $src[1], 'height' => (int) $src[2] );
+			}
+		}
+		return $sizes;
+	}
+
+	/**
 	 * @param array $input
 	 * @return array|\WP_Error
 	 */
@@ -387,26 +408,19 @@ class EMCP_Tools_Media_Library_Abilities {
 			return $post;
 		}
 		$id   = (int) $post->ID;
+		// An attachment of a private or draft post is only for those who may read it.
+		if ( class_exists( 'EMCP_Tools_Post_Read_Access' ) && false === EMCP_Tools_Post_Read_Access::can_read( $id ) ) {
+			return new \WP_Error( 'cannot_read_post', __( 'You are not allowed to read this attachment.', 'emcp-tools' ), array( 'status' => 403 ) );
+		}
 		$meta = wp_get_attachment_metadata( $id );
 		$meta = is_array( $meta ) ? $meta : array();
 
-		$sizes = array();
-		if ( ! empty( $meta['sizes'] ) && is_array( $meta['sizes'] ) ) {
-			foreach ( array_keys( $meta['sizes'] ) as $size ) {
-				$src = wp_get_attachment_image_src( $id, $size );
-				if ( is_array( $src ) ) {
-					$sizes[ $size ] = array( 'url' => (string) $src[0], 'width' => (int) $src[1], 'height' => (int) $src[2] );
-				}
-			}
-		}
+		$sizes = $this->collect_attachment_sizes( $id, $meta );
 
 		$author_id  = (int) ( $post->post_author ?? 0 );
 		$author_obj = $author_id && function_exists( 'get_userdata' ) ? get_userdata( $author_id ) : null;
 
-		$filesize = 0;
-		if ( isset( $meta['filesize'] ) ) {
-			$filesize = (int) $meta['filesize'];
-		}
+		$filesize = isset( $meta['filesize'] ) ? (int) $meta['filesize'] : 0;
 
 		return array(
 			'id'          => $id,

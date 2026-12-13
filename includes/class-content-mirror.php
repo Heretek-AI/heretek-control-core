@@ -42,6 +42,17 @@ class EMCP_Tools_Content_Mirror {
 	public static function init(): void {
 		add_action( 'save_post', array( __CLASS__, 'on_save_post' ), 40, 2 );
 		add_action( 'before_delete_post', array( __CLASS__, 'on_delete_post' ), 10, 1 );
+		add_action( 'admin_init', array( __CLASS__, 'protect_existing_dir' ) );
+	}
+
+	/**
+	 * Protect an already-existing mirror directory on upgrade without creating an unused one.
+	 */
+	public static function protect_existing_dir(): void {
+		$dir = self::dir();
+		if ( is_dir( $dir ) ) {
+			self::protect_dir( $dir );
+		}
 	}
 
 	/**
@@ -88,6 +99,36 @@ class EMCP_Tools_Content_Mirror {
 	}
 
 	/**
+	 * Keeps web servers that read these files from serving the mirror: it can hold
+	 * private and draft pages (security report GHSA-8rqg). nginx ignores both files,
+	 * so the folder stays reachable there by its predictable path.
+	 *
+	 * @since 3.23.1
+	 *
+	 * @param string $dir Mirror folder.
+	 * @return bool True when all required deny files exist or were written completely.
+	 */
+	public static function protect_dir( string $dir ): bool {
+		if ( ! class_exists( 'EMCP_Tools_File_Quarantine' ) && defined( 'EMCP_TOOLS_DIR' ) ) {
+			require_once EMCP_TOOLS_DIR . 'includes/class-file-quarantine.php'; // Its deny rules.
+		}
+		$files = array(
+			'.htaccess'  => EMCP_Tools_File_Quarantine::htaccess_rules(),
+			'web.config' => EMCP_Tools_File_Quarantine::web_config_rules(),
+			'index.php'  => "<?php\n// Silence is golden.\n",
+		);
+		foreach ( $files as $name => $body ) {
+			if ( ! is_file( $dir . '/' . $name ) ) {
+				$written = @file_put_contents( $dir . '/' . $name, $body ); // phpcs:ignore
+				if ( false === $written || strlen( $body ) !== $written ) {
+					return false;
+				}
+			}
+		}
+		return true;
+	}
+
+	/**
 	 * Export one post to the mirror.
 	 *
 	 * @param int $post_id Post ID.
@@ -126,6 +167,9 @@ class EMCP_Tools_Content_Mirror {
 		$dir = self::dir();
 		if ( ! wp_mkdir_p( $dir ) ) {
 			return new WP_Error( 'mkdir_failed', __( 'Could not create the mirror directory.', 'emcp-tools' ) );
+		}
+		if ( ! self::protect_dir( $dir ) ) {
+			return new WP_Error( 'mirror_protect_failed', __( 'Could not protect the content mirror directory.', 'emcp-tools' ) );
 		}
 		if ( ! is_file( $dir . '/.gitignore' ) ) {
 			// Do NOT ignore json — this dir is meant to be committed. Keep a README hint.
