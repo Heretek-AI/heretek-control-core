@@ -213,6 +213,11 @@ class EMCP_Tools_Themer_Abilities {
 		if ( ! $post || self::POST_TYPE !== $post->post_type ) {
 			return array( 'error' => __( self::STR_TEMPLATE_NOT_FOUND, 'emcp-tools' ) );
 		}
+		// The template's content is only for those who may edit it (security report
+		// GHSA-749h follow-up): it is keyed on template_id, which the read check skips.
+		if ( true !== EMCP_Tools_Post_Read_Access::can_read( $id ) ) {
+			return array( 'error' => __( 'You are not allowed to read this template.', 'emcp-tools' ) );
+		}
 		$type = (string) get_post_meta( $id, self::STR_EMCP_THEMER_TYPE, true );
 		$out  = array(
 			self::STR_TEMPLATE_ID => $id,
@@ -512,6 +517,11 @@ class EMCP_Tools_Themer_Abilities {
 		if ( ! $post || self::POST_TYPE !== $post->post_type ) {
 			return array( 'error' => __( self::STR_TEMPLATE_NOT_FOUND, 'emcp-tools' ) );
 		}
+		// The template's content is only for those who may edit it (security report
+		// GHSA-749h follow-up): it is keyed on template_id, which the read check skips.
+		if ( true !== EMCP_Tools_Post_Read_Access::can_read( $id ) ) {
+			return array( 'error' => __( 'You are not allowed to read this template.', 'emcp-tools' ) );
+		}
 		$data = array( 'ID' => $id );
 		if ( isset( $input['title'] ) ) {
 			$data['post_title'] = sanitize_text_field( (string) $input['title'] );
@@ -535,6 +545,11 @@ class EMCP_Tools_Themer_Abilities {
 		$post = $id ? get_post( $id ) : null;
 		if ( ! $post || self::POST_TYPE !== $post->post_type ) {
 			return array( 'error' => __( self::STR_TEMPLATE_NOT_FOUND, 'emcp-tools' ) );
+		}
+		// The template's content is only for those who may edit it (security report
+		// GHSA-749h follow-up): it is keyed on template_id, which the read check skips.
+		if ( true !== EMCP_Tools_Post_Read_Access::can_read( $id ) ) {
+			return array( 'error' => __( 'You are not allowed to read this template.', 'emcp-tools' ) );
 		}
 		if ( EMCP_Tools_Themer_CPT::is_part( EMCP_Tools_Themer_CPT::template_type( $id ) ) ) {
 			return array(
@@ -592,6 +607,11 @@ class EMCP_Tools_Themer_Abilities {
 		$post = $id ? get_post( $id ) : null;
 		if ( ! $post || self::POST_TYPE !== $post->post_type ) {
 			return array( 'error' => __( self::STR_TEMPLATE_NOT_FOUND, 'emcp-tools' ) );
+		}
+		// The template's content is only for those who may edit it (security report
+		// GHSA-749h follow-up): it is keyed on template_id, which the read check skips.
+		if ( true !== EMCP_Tools_Post_Read_Access::can_read( $id ) ) {
+			return array( 'error' => __( 'You are not allowed to read this template.', 'emcp-tools' ) );
 		}
 		$force = ! empty( $input['force'] );
 		$res   = wp_delete_post( $id, $force );

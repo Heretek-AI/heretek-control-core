@@ -31,6 +31,7 @@ final class EMCP_Tools_Admin_REST_Tools extends EMCP_Tools_Admin_REST_Controller
 						self::STR_DISPATCHER_MODE => array( 'type' => 'boolean' ),
 						self::STR_THEMER_PHP      => array( 'type' => 'boolean' ),
 						self::STR_AUTO_ENABLE_NEW_TOOLS => array( 'type' => 'boolean' ),
+						'mcp_passthrough'               => array( 'type' => 'boolean' ),
 					),
 				),
 			)
@@ -76,7 +77,7 @@ final class EMCP_Tools_Admin_REST_Tools extends EMCP_Tools_Admin_REST_Controller
 			(array) get_option( EMCP_Tools_Admin::OPTION_DISABLED_TOOLS, array() ),
 			$slugs( $request->get_param( 'enable' ) ),
 			$slugs( $request->get_param( 'disable' ) ),
-			$admin->get_all_tool_slugs(),
+			array_merge( $admin->get_all_tool_slugs(), EMCP_Tools_Admin_Tools_Data::passthrough_slugs() ),
 			$data->enableable_slugs()
 		);
 		update_option( EMCP_Tools_Admin::OPTION_DISABLED_TOOLS, $result['disabled'] );
@@ -86,6 +87,9 @@ final class EMCP_Tools_Admin_REST_Tools extends EMCP_Tools_Admin_REST_Controller
 		}
 		if ( null !== $request->get_param( self::STR_AUTO_ENABLE_NEW_TOOLS ) ) {
 			update_option( EMCP_Tools_Admin::OPTION_AUTO_ENABLE_NEW_TOOLS, rest_sanitize_boolean( $request->get_param( self::STR_AUTO_ENABLE_NEW_TOOLS ) ) ? '1' : '0' );
+		}
+		if ( null !== $request->get_param( 'mcp_passthrough' ) ) {
+			update_option( 'emcp_tools_mcp_passthrough', rest_sanitize_boolean( $request->get_param( 'mcp_passthrough' ) ) ? '1' : '0' );
 		}
 		if ( null !== $request->get_param( self::STR_THEMER_PHP ) &&class_exists( 'EMCP_Tools_Themer_Module' ) && EMCP_Tools_Themer_Module::is_enabled() ) {
 			update_option( 'emcp_tools_themer_php_enabled', rest_sanitize_boolean( $request->get_param( self::STR_THEMER_PHP ) ) ? '1' : '0' );

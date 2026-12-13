@@ -430,6 +430,25 @@ class EMCP_Tools_Content_Abilities {
 	}
 
 	/**
+	 * Refuses a create/update `terms` map the user may not apply (GHSA-qqvq).
+	 *
+	 * @param array $input Tool input.
+	 * @return \WP_Error|null
+	 */
+	private function authorize_input_terms( array $input ): ?\WP_Error {
+		if ( ! isset( $input['terms'] ) || ! is_array( $input['terms'] ) ) {
+			return null;
+		}
+		foreach ( $input['terms'] as $taxonomy => $terms ) {
+			$denied = EMCP_Tools_Post_Authorization::authorize_terms( sanitize_key( (string) $taxonomy ), array_values( (array) $terms ), true );
+			if ( $denied ) {
+				return $denied;
+			}
+		}
+		return null;
+	}
+
+	/**
 	 * Apply terms / meta / featured image to a post after create/update.
 	 *
 	 * @param int   $post_id
@@ -585,6 +604,10 @@ class EMCP_Tools_Content_Abilities {
 			if ( is_wp_error( $guard ) ) {
 				return $guard;
 			}
+		}
+		$terms_guard = $this->authorize_input_terms( $input );
+		if ( $terms_guard ) {
+			return $terms_guard;
 		}
 
 		$author = absint( $input['author'] ?? 0 );
@@ -855,6 +878,10 @@ class EMCP_Tools_Content_Abilities {
 			if ( is_wp_error( $guard ) ) {
 				return $guard;
 			}
+		}
+		$terms_guard = $this->authorize_input_terms( $input );
+		if ( $terms_guard ) {
+			return $terms_guard;
 		}
 
 		$postarr = array( 'ID' => $post_id );
@@ -1279,6 +1306,11 @@ class EMCP_Tools_Content_Abilities {
 				}
 			}
 			$terms = $resolved;
+		}
+
+		$denied = EMCP_Tools_Post_Authorization::authorize_terms( $taxonomy, $terms, 'remove' !== $mode && $create_missing );
+		if ( $denied ) {
+			return $denied;
 		}
 
 		if ( 'remove' === $mode ) {
