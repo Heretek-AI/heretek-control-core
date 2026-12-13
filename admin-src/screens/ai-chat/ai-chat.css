@@ -6,6 +6,7 @@
 }
 
 @media (max-width: 960px) {
+
 	.eui-chat-layout {
 		grid-template-columns: 1fr;
 	}
@@ -29,7 +30,7 @@
 }
 
 .eui-chat-bubble--user {
-	background: var(--eui-surface, #ffffff);
+	background: var(--eui-surface, #fff);
 	border-color: var(--eui-border-strong, #d4d4d8);
 }
 

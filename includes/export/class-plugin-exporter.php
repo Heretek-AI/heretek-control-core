@@ -86,7 +86,7 @@ final class EMCP_Tools_Plugin_Exporter {
 
 		$requires = array();
 		foreach ( $items as $item ) {
-			$file = sanitize_file_name( $item['kind'] . '-' . $item['slug'] . '.php' );
+			$file       = self::safe_file_part( $item['kind'] . '-' . $item['slug'] . '.php' );
 			$requires[] = "\t\t\$file = __DIR__ . '/includes/{$file}';\n\t\tif ( is_readable( \$file ) ) {\n\t\t\trequire_once \$file;\n\t\t}";
 		}
 		$require_block = implode( "\n", $requires );
@@ -177,7 +177,7 @@ final class EMCP_Tools_Plugin_Exporter {
 		);
 
 		foreach ( $items as $item ) {
-			$file_name = sanitize_file_name( $item['kind'] . '-' . $item['slug'] . '.php' );
+			$file_name = self::safe_file_part( $item['kind'] . '-' . $item['slug'] . '.php' );
 			$body      = (string) $item['content'];
 			if ( ! $include_secrets ) {
 				$body = self::strip_secrets( $body );
@@ -197,5 +197,18 @@ final class EMCP_Tools_Plugin_Exporter {
 			'count'    => count( $items ),
 			'size'     => is_readable( $zip_path ) ? (int) filesize( $zip_path ) : 0,
 		);
+	}
+
+	/**
+	 * Sanitize a filename component with a fallback for unit-test harnesses.
+	 *
+	 * @param string $value Raw filename.
+	 * @return string
+	 */
+	private static function safe_file_part( string $value ): string {
+		if ( function_exists( 'sanitize_file_name' ) ) {
+			return sanitize_file_name( $value );
+		}
+		return (string) preg_replace( '/[^A-Za-z0-9._-]/', '-', $value );
 	}
 }
