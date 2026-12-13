@@ -14,22 +14,14 @@ const RISK = {
  * side by side, each with its operations count; expanding shows each tool's
  * description, slug and operations, and the integration's note.
  *
- * @param {Object}                              props            Props.
- * @param {Object}                              props.category   Category from the payload.
- * @param {Object}                              props.values     Form values.
- * @param {(slug: string, on: boolean) => void} props.onToggle   Switch handler.
- * @param {boolean}                             props.open       Expanded.
- * @param {(open: boolean) => void}             props.onOpen     Expand handler.
- * @param {string}                              props.upgradeUrl Upgrade link for a Pro-locked row.
+ * @param {Object}                              props          Props.
+ * @param {Object}                              props.category Category from the payload.
+ * @param {Object}                              props.values   Form values.
+ * @param {(slug: string, on: boolean) => void} props.onToggle Switch handler.
+ * @param {boolean}                             props.open     Expanded.
+ * @param {(open: boolean) => void}             props.onOpen   Expand handler.
  */
-export function IntegrationRow( {
-	category,
-	values,
-	onToggle,
-	open,
-	onOpen,
-	upgradeUrl,
-} ) {
+export function IntegrationRow( { category, values, onToggle, open, onOpen } ) {
 	const [ opsOpen, setOpsOpen ] = useState( [] );
 	const slots = slotsOf( category );
 	const requirements = [
@@ -136,15 +128,10 @@ export function IntegrationRow( {
 					) ) }
 				</div>
 				{ category.proLocked ? (
-					<a
-						className="eui-tools__upgrade eui-int__upgrade"
-						href={ upgradeUrl }
-						target="_blank"
-						rel="noopener noreferrer"
-					>
+					<span className="eui-tools__upgrade eui-int__upgrade">
 						<Icon name="lock" />{ ' ' }
-						{ __( 'Requires EMCP Pro, Upgrade', 'emcp-tools' ) }
-					</a>
+						{ __( 'Pro feature', 'emcp-tools' ) }
+					</span>
 				) : (
 					<div className="eui-int__slots">
 						{ slot( slots.read, __( 'Read', 'emcp-tools' ) ) }

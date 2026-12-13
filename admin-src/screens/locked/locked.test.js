@@ -14,7 +14,7 @@ const data = {
 	compare_url: 'https://emcptools.com/pricing',
 };
 
-it( 'shows the Pro feature with upgrade and compare links', async () => {
+it( 'shows the Pro feature summary without external upgrade links', async () => {
 	const { container } = render( <LockedScreen data={ data } /> );
 	expect( screen.getByRole( 'heading', { level: 1 } ) ).toHaveTextContent(
 		'AI Chat'
@@ -22,10 +22,7 @@ it( 'shows the Pro feature with upgrade and compare links', async () => {
 	expect( screen.getByText( 'Pro' ) ).toHaveClass( 'eui-badge--tier-pro' );
 	expect( screen.getAllByRole( 'listitem' ) ).toHaveLength( 3 );
 	expect(
-		screen.getByRole( 'link', { name: 'Upgrade to Pro' } )
-	).toHaveAttribute( 'href', data.upgrade_url );
-	expect(
-		screen.getByRole( 'link', { name: /Compare plans/ } )
-	).toHaveAttribute( 'target', '_blank' );
+		screen.queryByRole( 'link', { name: /Upgrade to Pro|Compare plans/ } )
+	).not.toBeInTheDocument();
 	expect( await axe( container ) ).toHaveNoViolations();
 } );

@@ -1,27 +1,27 @@
 /**
- * AI Chat Floating Action Button & Panel — Heretek AI (Blood & Steel Theme)
+ * AI Chat Floating Action Button & Panel — Heretek Control Core
  */
 .emcp-ai-chat-fab {
 	position: fixed;
 	bottom: 24px;
 	right: 24px;
-	width: 52px;
-	height: 52px;
+	width: 48px;
+	height: 48px;
 	border-radius: 50%;
-	background: #dc2626;
-	color: #fff;
+	background: #ef5350;
+	color: #14151a;
 	display: flex;
 	align-items: center;
 	justify-content: center;
 	cursor: pointer;
-	box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5), 0 0 16px rgba(220, 38, 38, 0.45);
+	border: 1px solid #f87171;
+	box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
 	z-index: 999999;
-	transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), background 0.2s, box-shadow 0.2s;
+	transition: transform 0.15s ease, background-color 0.15s ease;
 }
 .emcp-ai-chat-fab:hover {
-	transform: scale(1.06);
-	background: #b91c1c;
-	box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6), 0 0 24px rgba(220, 38, 38, 0.8);
+	transform: scale(1.04);
+	background: #f87171;
 }
 @media (prefers-reduced-motion: reduce) {
 	.emcp-ai-chat-fab {
@@ -30,16 +30,14 @@
 }
 .emcp-ai-chat-panel {
 	position: fixed;
-	bottom: 86px;
+	bottom: 84px;
 	right: 24px;
 	width: 380px;
 	height: 520px;
-	background: rgba(14, 14, 18, 0.96);
-	backdrop-filter: blur(12px);
-	-webkit-backdrop-filter: blur(12px);
-	border: 1px solid rgba(220, 38, 38, 0.35);
+	background: #14151a;
+	border: 1px solid #252730;
 	border-radius: 12px;
-	box-shadow: 0 12px 40px rgba(0, 0, 0, 0.8), 0 0 24px rgba(220, 38, 38, 0.15);
+	box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
 	display: none;
 	flex-direction: column;
 	z-index: 999999;
@@ -50,16 +48,15 @@
 	display: flex;
 }
 .emcp-ai-chat-header {
-	background: linear-gradient(90deg, #7f1d1d 0%, #dc2626 100%);
-	color: #fff;
+	background: #1b1d24;
+	color: #f4f4f5;
 	padding: 12px 16px;
-	font-weight: 700;
-	font-family: "Cinzel", system-ui, sans-serif;
-	letter-spacing: 0.02em;
+	font-weight: 600;
+	font-size: 14px;
 	display: flex;
 	justify-content: space-between;
 	align-items: center;
-	border-bottom: 1px solid rgba(220, 38, 38, 0.4);
+	border-bottom: 1px solid #252730;
 }
 .emcp-ai-chat-messages {
 	flex: 1;
@@ -68,7 +65,7 @@
 	display: flex;
 	flex-direction: column;
 	gap: 12px;
-	background: #0a0a0d;
+	background: #0c0d10;
 }
 .emcp-msg {
 	padding: 8px 12px;
@@ -79,35 +76,45 @@
 }
 .emcp-msg-user {
 	align-self: flex-end;
-	background: rgba(220, 38, 38, 0.18);
-	border: 1px solid rgba(220, 38, 38, 0.4);
-	color: #fecaca;
+	background: #261619;
+	border: 1px solid #4a2328;
+	color: #f4f4f5;
 }
 .emcp-msg-assistant {
 	align-self: flex-start;
-	background: #14141a;
-	border: 1px solid #22222c;
-	color: #f4f4f5;
+	background: #14151a;
+	border: 1px solid #252730;
+	color: #e4e4e7;
 }
 .emcp-ai-chat-input-row {
 	display: flex;
 	padding: 10px;
-	border-top: 1px solid #202028;
-	background: #111116;
+	border-top: 1px solid #252730;
+	background: #14151a;
 	gap: 8px;
 }
 .emcp-ai-chat-input {
 	flex: 1;
-	border: 1px solid #2a2a38;
-	border-radius: 6px;
+	background: #1b1d24;
+	border: 1px solid #323542;
+	color: #f4f4f5;
+	border-radius: 8px;
 	padding: 8px 10px;
 	font-size: 13px;
-	background: #171720;
-	color: #f4f4f5;
-	transition: border-color 0.2s, box-shadow 0.2s;
+	outline: none;
 }
 .emcp-ai-chat-input:focus {
-	border-color: #dc2626;
-	outline: none;
-	box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.3);
+	border-color: #ef5350;
+}
+.emcp-ai-chat-send {
+	background: #ef5350;
+	color: #14151a;
+	border: none;
+	border-radius: 8px;
+	padding: 0 14px;
+	font-weight: 600;
+	cursor: pointer;
+}
+.emcp-ai-chat-send:hover {
+	background: #f87171;
 }

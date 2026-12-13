@@ -233,15 +233,10 @@ export function ToolsScreen( { data: initialData } ) {
 						<span className="eui-tools__group-count">{ `${ on } / ${ total }` }</span>
 					</button>
 					{ category.proLocked ? (
-						<a
-							className="eui-tools__upgrade"
-							href={ data.upgradeUrl }
-							target="_blank"
-							rel="noopener noreferrer"
-						>
+						<span className="eui-tools__upgrade">
 							<Icon name="lock" />{ ' ' }
-							{ __( 'Requires EMCP Pro, Upgrade', 'emcp-tools' ) }
-						</a>
+							{ __( 'Pro feature', 'emcp-tools' ) }
+						</span>
 					) : (
 						<div className="eui-tools__group-actions">
 							<Button
@@ -572,7 +567,6 @@ export function ToolsScreen( { data: initialData } ) {
 											onOpen={ ( o ) =>
 												setRowOpen( category.id, o )
 											}
-											upgradeUrl={ data.upgradeUrl }
 										/>
 									) ) }
 								</div>

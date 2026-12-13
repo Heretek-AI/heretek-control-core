@@ -39,7 +39,7 @@ describe( 'design tokens', () => {
 	} );
 
 	it( 'uses the accessible muted grey', () => {
-		expect( COLORS.muted ).toBe( '#646b78' );
+		expect( COLORS.muted ).toBe( '#9499a6' );
 	} );
 
 	it.each( CONTRAST_PAIRS )( '%s on %s meets %s:1 (%s)', ( fg, bg, min ) => {

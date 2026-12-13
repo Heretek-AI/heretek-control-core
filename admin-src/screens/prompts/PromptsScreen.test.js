@@ -253,7 +253,7 @@ describe( 'PromptsScreen', () => {
 		).toBeInTheDocument();
 	} );
 
-	it( 'free builds show the samples and the upgrade call to action, no sync', () => {
+	it( 'free builds show the samples without an upgrade banner or sync', () => {
 		mount( {
 			...data,
 			source: 'free',
@@ -268,21 +268,8 @@ describe( 'PromptsScreen', () => {
 		expect(
 			screen.queryByRole( 'button', { name: 'Sync library' } )
 		).not.toBeInTheDocument();
-		const banner = screen.getByRole( 'region', {
-			name: 'Get 100+ premium prompts with EMCP Pro',
-		} );
-		expect( banner ).toHaveTextContent( 'You are using 1 free sample' );
 		expect(
-			within( banner ).getByRole( 'link', { name: /Upgrade to Pro/ } )
-		).toHaveAttribute( 'href', data.upgradeUrl );
-	} );
-
-	it( 'licensed builds show no upgrade banner', () => {
-		mount( data );
-		expect(
-			screen.queryByRole( 'region', {
-				name: 'Get 100+ premium prompts with EMCP Pro',
-			} )
+			screen.queryByRole( 'link', { name: /Upgrade to Pro/ } )
 		).not.toBeInTheDocument();
 	} );
 

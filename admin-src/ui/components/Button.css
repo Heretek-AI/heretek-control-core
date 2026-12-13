@@ -70,7 +70,7 @@
 
 .eui-btn--ghost-inverse {
 	background: transparent;
-	color: var(--emcp-surface);
+	color: var(--emcp-ink);
 }
 
 .eui-btn:disabled {

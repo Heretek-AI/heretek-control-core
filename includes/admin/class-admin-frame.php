@@ -149,8 +149,8 @@ final class EMCP_Tools_Admin_Frame {
 		// where a nested complementary landmark is an accessibility error.
 		$html  = '<div class="eui-frame__sidebar" id="emcp-frame-sidebar">';
 		$html .= '<div class="eui-frame-brand"><img class="eui-frame-brand__logo" src="' . esc_url( EMCP_TOOLS_URL . 'assets/img/icon-sm.png' ) . '" alt="" width="32" height="32">'
-			. '<span class="eui-frame-brand__text"><span class="eui-frame-brand__name">' . esc_html__( 'Heretek Core', 'emcp-tools' ) . '</span>'
-			. '<span class="eui-frame-brand__version eui-mono">v' . esc_html( $version ) . ' · ' . esc_html__( 'Pro Unlocked', 'emcp-tools' ) . '</span></span></div>';
+			. '<span class="eui-frame-brand__text"><span class="eui-frame-brand__name">' . esc_html__( 'Heretek Control Core', 'emcp-tools' ) . '</span>'
+			. '<span class="eui-frame-brand__version eui-mono">v' . esc_html( $version ) . '</span></span></div>';
 		$html .= '<button type="button" class="eui-frame-search" data-emcp-palette-open>' . EMCP_Tools_Admin_Icons::svg( 'search', 16 )
 			. '<span class="eui-frame-search__label">' . esc_html__( 'Search...', 'emcp-tools' ) . '</span>'
 			. '<kbd class="eui-frame-search__kbd">' . esc_html__( 'Ctrl K', 'emcp-tools' ) . '</kbd></button>';
@@ -265,13 +265,6 @@ final class EMCP_Tools_Admin_Frame {
 				$label = __( 'Cloud connected', 'emcp-tools' );
 			}
 			$html .= '<a class="eui-frame-status is-' . $tone . '" href="' . esc_url( EMCP_Tools_Admin_Nav::url( 'connection' ) . '&section=cloud' ) . '"><span class="eui-frame-status__dot" aria-hidden="true"></span>' . esc_html( $label ) . '</a>';
-		}
-		if ( isset( $links['help'] ) ) {
-			$help  = __( 'Get help (opens in a new tab)', 'emcp-tools' );
-			$html .= self::STR_A_CLASS_EUI_FRAME_ICONLINK_HREF . esc_url( $links['help']['url'] ) . '" target="_blank" rel="noopener noreferrer" aria-label="' . esc_attr( $help ) . '" title="' . esc_attr__( 'Get help', 'emcp-tools' ) . '">' . EMCP_Tools_Admin_Icons::svg( 'life-buoy', 18 ) . '</a>';
-		}
-		if ( isset( $links['affiliate'] ) ) {
-			$html .= self::STR_A_CLASS_EUI_FRAME_ICONLINK_HREF . esc_url( $links['affiliate']['url'] ) . self::STR_ARIA_LABEL . esc_attr__( 'Affiliate', 'emcp-tools' ) . '" title="' . esc_attr__( 'Affiliate', 'emcp-tools' ) . '">' . EMCP_Tools_Admin_Icons::svg( 'dollar-sign', 18 ) . '</a>';
 		}
 		// The sidebar's static New badge moved here as a dot.
 		$changelog = __( 'Changelog: new release', 'emcp-tools' );

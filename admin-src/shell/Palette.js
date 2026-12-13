@@ -85,7 +85,7 @@ export function Palette( { open, onClose, data, navigate } ) {
 	return (
 		<Dialog
 			open={ open }
-			title={ __( 'Search EMCP Tools', 'emcp-tools' ) }
+			title={ __( 'Search Heretek Control Core', 'emcp-tools' ) }
 			onClose={ onClose }
 			size="md"
 		>

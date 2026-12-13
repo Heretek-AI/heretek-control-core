@@ -563,18 +563,7 @@ class EMCP_Tools_Admin {
 	 * @return string[] Optional 'account' and 'upgrade' URLs.
 	 */
 	private function nav_links(): array {
-		if ( ! function_exists( self::STR_EMCP_TOOLS_FS ) ) {
-			return array();
-		}
-		$fs    = emcp_tools_fs();
-		$links = array();
-		if ( method_exists( $fs, 'is_registered' ) && method_exists( $fs, 'get_account_url' ) && $fs->is_registered() ) {
-			$links['account'] = (string) $fs->get_account_url();
-		}
-		if ( ! $fs->can_use_premium_code() ) {
-			$links['upgrade'] = function_exists( 'emcp_tools_upgrade_url' ) ? emcp_tools_upgrade_url() : 'https://emcptools.com/pricing';
-		}
-		return $links;
+		return array();
 	}
 
 	/**
@@ -826,22 +815,6 @@ class EMCP_Tools_Admin {
 		$screen = EMCP_Tools_Admin_Screens::screen_for_tab( $this->get_active_tab(), null, EMCP_Tools_Admin_Screens::current_view() );
 		if ( null !== $screen ) {
 			$this->enqueue_screen( $screen );
-		}
-
-		if ( file_exists( EMCP_TOOLS_DIR . 'assets/css/heretek-theme.css' ) ) {
-			$theme_deps = array( self::STR_EMCP_ADMIN_SHELL );
-			if ( null !== $screen ) {
-				$screen_handle = 'emcp-admin-screen-' . $screen;
-				if ( wp_style_is( $screen_handle, 'registered' ) || wp_style_is( $screen_handle, 'enqueued' ) ) {
-					$theme_deps[] = $screen_handle;
-				}
-			}
-			wp_enqueue_style(
-				'heretek-control-theme',
-				EMCP_TOOLS_URL . 'assets/css/heretek-theme.css',
-				$theme_deps,
-				EMCP_TOOLS_VERSION
-			);
 		}
 	}
 
