@@ -1,7 +1,7 @@
 {
   "name": "emcp-tools-admin",
   "version": "1.0.0",
-  "description": "Build tooling for the EMCP Tools admin screens.",
+  "description": "Build tooling for the Heretek Control Core admin screens.",
   "scripts": {
     "build": "wp-scripts build && node admin-build/build-pro.mjs && node admin-build/generate-php-icons.mjs",
     "start": "wp-scripts start",
@@ -14,13 +14,13 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/msrbuilds/elementor-mcp.git"
+    "url": "git+https://github.com/Heretek-AI/heretek-control-core.git"
   },
   "license": "GPL-2.0-or-later",
   "bugs": {
-    "url": "https://github.com/msrbuilds/elementor-mcp/issues"
+    "url": "https://github.com/Heretek-AI/heretek-control-core/issues"
   },
-  "homepage": "https://github.com/msrbuilds/elementor-mcp#readme",
+  "homepage": "https://github.com/Heretek-AI/heretek-control-core#readme",
   "private": true,
   "overrides": {
     "css-what": "^8.1.0",
