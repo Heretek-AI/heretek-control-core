@@ -101,6 +101,14 @@ class EMCP_Tools_OAuth_Clients {
 			$result['redirect_uris'],
 			get_current_user_id()
 		);
+		if ( is_wp_error( $client ) ) {
+			self::log_register( 'failed' );
+			return new WP_REST_Response(
+				array( 'error' => 'server_error', 'error_description' => 'The registration could not be saved. Try again.' ),
+				500
+			);
+		}
+		self::log_register( 'ok', (string) $client['client_id'] );
 
 		return new WP_REST_Response(
 			array(
@@ -165,6 +173,18 @@ class EMCP_Tools_OAuth_Clients {
 	 *
 	 * @return bool True when the caller is over budget.
 	 */
+	/**
+	 * Registration is public: a signed-out request goes to the visitor event list, so a burst of
+	 * registrations never pushes the housekeeping and removal events out of the main one.
+	 */
+	private static function log_register( string $result, string $client_id = '' ): void {
+		if ( function_exists( 'is_user_logged_in' ) && is_user_logged_in() ) {
+			EMCP_Tools_OAuth_Events::add( 'register', $result, $client_id );
+			return;
+		}
+		EMCP_Tools_OAuth_Events::add_untrusted( 'register', $result, $client_id );
+	}
+
 	public static function register_rate_limited(): bool {
 		$ip = self::client_ip();
 		/** Allow a deployment to tune or disable the throttle. */

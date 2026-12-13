@@ -139,9 +139,9 @@ class EMCP_Tools_OAuth_Store {
 	 * @param string   $name          Human-readable client name.
 	 * @param string[] $redirect_uris Registered redirect URIs.
 	 * @param int      $user_id       Authorizing user id (audit).
-	 * @return array{client_id:string,client_name:string,redirect_uris:string[]}
+	 * @return array{client_id:string,client_name:string,redirect_uris:string[]}|WP_Error WP_Error `client_not_saved` when the row was not stored.
 	 */
-	public static function create_client( string $name, array $redirect_uris, int $user_id = 0 ): array {
+	public static function create_client( string $name, array $redirect_uris, int $user_id = 0 ) {
 		global $wpdb;
 		$uris = array_values( array_unique( array_filter( array_map( 'strval', $redirect_uris ) ) ) );
 
@@ -158,7 +158,7 @@ class EMCP_Tools_OAuth_Store {
 
 		$client_id = EMCP_Tools_OAuth_Util::generate_client_id();
 
-		$wpdb->insert(
+		$saved = $wpdb->insert(
 			self::clients_table(),
 			array(
 				'client_id'     => $client_id,
@@ -169,6 +169,11 @@ class EMCP_Tools_OAuth_Store {
 			),
 			array( '%s', '%s', '%s', '%d', '%d' )
 		);
+		// Never hand out an id the table does not hold (#209): the app would
+		// cache it and every later sign-in would fail as an unknown app.
+		if ( false === $saved || null === self::get_client( $client_id ) ) {
+			return new WP_Error( 'client_not_saved', 'The client registration could not be saved.' );
+		}
 
 		return array(
 			'client_id'     => $client_id,
@@ -355,6 +360,7 @@ class EMCP_Tools_OAuth_Store {
 			'client_id'     => (string) $row['client_id'],
 			'client_name'   => (string) $row['client_name'],
 			'redirect_uris' => is_array( $uris ) ? $uris : array(),
+			'created_at'    => (int) ( $row['created_at'] ?? 0 ),
 		);
 	}
 
@@ -521,8 +527,65 @@ class EMCP_Tools_OAuth_Store {
 	}
 
 	/**
+	 * Retire a refresh token until its successor is first used (ticket 155).
+	 *
+	 * The Gateway can give up on a slow token response after WordPress has
+	 * already rotated, so it never sees the successor and presents the retired
+	 * token again, often much later than any short grace. The retired row keeps
+	 * working until the successor is used (then retired_predecessors are dropped)
+	 * or until $ttl runs out. `refresh_of` on a refresh row names its successor;
+	 * refresh rows never use it otherwise, and revoke_token() of the successor
+	 * removes the retired row with it.
+	 *
+	 * @param int $id           Retired refresh token row id.
+	 * @param int $successor_id The refresh token row issued in its place.
+	 * @param int $ttl          Longest the retired token may stay usable.
+	 * @return bool Whether the update ran.
+	 */
+	public static function retire_refresh_until_successor_used( int $id, int $successor_id, int $ttl ): bool {
+		global $wpdb;
+		$until  = time() + max( 0, $ttl );
+		$result = $wpdb->query(
+			$wpdb->prepare(
+				'UPDATE %i SET refresh_of = %d, expires_at = LEAST(expires_at, %d) WHERE id = %d AND token_type = %s', self::tokens_table(),
+				$successor_id,
+				$until,
+				$id,
+				'refresh'
+			)
+		);
+		return false !== $result;
+	}
+
+	/**
+	 * Remove a successor refresh token that was never used (leaving its access
+	 * tokens to expire on their own TTL so in-flight requests are not broken).
+	 *
+	 * @param int $successor_id Refresh token row id.
+	 */
+	public static function drop_unused_successor( int $successor_id ): void {
+		global $wpdb;
+		$table = self::tokens_table();
+		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE id = %d AND token_type = %s', $table, $successor_id, 'refresh' ) );
+	}
+
+	/**
+	 * Remove the retired refresh tokens a successor replaced, now that the
+	 * successor has been used. Their access tokens live out their own TTL.
+	 *
+	 * @param int $id The refresh token row being used.
+	 * @return bool Whether the delete ran.
+	 */
+	public static function drop_retired_predecessors( int $id ): bool {
+		global $wpdb;
+		$res = $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE refresh_of = %d AND token_type = %s', self::tokens_table(), $id, 'refresh' ) );
+		return false !== $res;
+	}
+
+	/**
 	 * Move the expiry of a client's live refresh tokens. Tokens at or below
-	 * $floor are skipped: that is where rotate_out_refresh() parks retired ones.
+	 * $floor are skipped: that is where rotate_out_refresh() parks retired ones,
+	 * and so are tokens waiting for a successor's first use (refresh_of set).
 	 *
 	 * @param string $client_id  Client id.
 	 * @param string $scope      Token scope.
@@ -534,7 +597,7 @@ class EMCP_Tools_OAuth_Store {
 		global $wpdb;
 		$result = $wpdb->query(
 			$wpdb->prepare(
-				'UPDATE %i SET expires_at = %d WHERE client_id = %s AND token_type = %s AND scopes = %s AND expires_at > %d', self::tokens_table(),
+				'UPDATE %i SET expires_at = %d WHERE client_id = %s AND token_type = %s AND scopes = %s AND expires_at > %d AND refresh_of IS NULL', self::tokens_table(),
 				$expires_at,
 				$client_id,
 				'refresh',
@@ -800,7 +863,11 @@ class EMCP_Tools_OAuth_Store {
 		if ( false === self::revoke_client_locked( $client_id ) ) {
 			return false;
 		}
-		return (bool) $wpdb->delete( self::clients_table(), array( 'client_id' => $client_id ), array( '%s' ) );
+		$deleted = (bool) $wpdb->delete( self::clients_table(), array( 'client_id' => $client_id ), array( '%s' ) );
+		if ( $deleted && class_exists( 'EMCP_Tools_OAuth_Events' ) ) {
+			EMCP_Tools_OAuth_Events::add( 'delete', 'deleted', $client_id );
+		}
+		return $deleted;
 	}
 
 	/**
@@ -830,7 +897,16 @@ class EMCP_Tools_OAuth_Store {
 		// authorize page on a loop and could never reconnect. An authorized
 		// client is now kept forever; only the admin (Connected apps) or the
 		// gateway teardown removes it.
-		$wpdb->query(
+		$doomed = $wpdb->get_results(
+			$wpdb->prepare(
+				'SELECT c.client_id FROM %i c LEFT JOIN %i t ON t.client_id = c.client_id WHERE t.id IS NULL AND c.authorized_at = 0 AND c.created_at < %d LIMIT 200',
+				$clients,
+				$tokens,
+				$now - self::ORPHAN_CLIENT_GRACE
+			),
+			ARRAY_A
+		);
+		$deleted = $wpdb->query(
 			$wpdb->prepare(
 				"DELETE c FROM %i c
 				 LEFT JOIN %i t ON t.client_id = c.client_id
@@ -840,6 +916,11 @@ class EMCP_Tools_OAuth_Store {
 				$now - self::ORPHAN_CLIENT_GRACE
 			) // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		);
+		if ( false !== $deleted && (int) $deleted > 0 && class_exists( 'EMCP_Tools_OAuth_Events' ) ) {
+			foreach ( (array) $doomed as $row ) {
+				EMCP_Tools_OAuth_Events::add( 'gc', 'deleted', (string) ( $row['client_id'] ?? '' ) );
+			}
+		}
 	}
 
 	/**

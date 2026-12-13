@@ -22,11 +22,33 @@ if ( ! defined( 'ABSPATH' ) ) {
 class EMCP_Tools_Pro_Templates {
 
 	/**
-	 * Transient key for the cached bundle.
+	 * Transient key for the cached bundle (legacy whole-bundle cache).
 	 *
 	 * @var string
 	 */
 	const CACHE_KEY = 'emcp_tools_pro_templates_bundle';
+
+	/**
+	 * Per-template store manifest key (version 2).
+	 *
+	 * The manifest holds fetched_at plus an index (categories and
+	 * templates without heavy fields). Each template's full entry
+	 * lives in ITEM_KEY rows named by content hash, so listing and
+	 * reading one template never decode the whole library.
+	 */
+	const STORE_KEY = 'emcp_tools_pro_templates_store_v2';
+
+	/** Legacy chunk rows from 3.20 to 3.22 (migrated on first read). */
+	const CHUNK_KEY = 'emcp_tools_pro_templates_chunks';
+
+	/** Heavy fields kept out of the index. */
+	const HEAVY = array( 'data', 'page_settings', 'classes', 'variables', 'theme_style', 'assets' );
+
+	/** Per-template row prefix. */
+	const ITEM_KEY = 'emcp_tools_pro_templates_item_';
+
+	/** Slice size for item rows (bytes of ASCII JSON). */
+	const SLICE = 524288;
 
 	/**
 	 * Transient TTL in seconds. 24 hours.
@@ -72,12 +94,234 @@ class EMCP_Tools_Pro_Templates {
 			}
 		}
 
+		$index = self::index_bundle();
+		if ( null !== $index ) {
+			return $index;
+		}
+
 		$cached = get_transient( self::CACHE_KEY );
 		if ( is_array( $cached ) && ! empty( $cached['categories'] ) ) {
 			return $cached;
 		}
 
 		return null;
+	}
+
+	/**
+	 * The stored index (manifest) bundle, or null when no store exists.
+	 *
+	 * Index templates carry no heavy fields; find_template() reads
+	 * the full entry on demand.
+	 */
+	public static function index_bundle() {
+		$manifest = get_transient( self::STORE_KEY );
+		if ( is_array( $manifest ) && isset( $manifest['index'] ) && is_array( $manifest['index'] ) ) {
+			return $manifest['index'];
+		}
+
+		// Migrate a legacy chunked store on first read.
+		if ( self::migrate_legacy_chunks() ) {
+			$manifest = get_transient( self::STORE_KEY );
+			if ( is_array( $manifest ) && isset( $manifest['index'] ) && is_array( $manifest['index'] ) ) {
+				return $manifest['index'];
+			}
+		}
+
+		return null;
+	}
+
+	/** Migrate 3.20 to 3.22 chunk rows into the per-template store. */
+	private static function migrate_legacy_chunks(): bool {
+		$chunks = get_transient( self::CHUNK_KEY );
+		if ( ! is_array( $chunks ) || ! $chunks ) {
+			return false;
+		}
+		$json = implode( '', array_map( 'strval', $chunks ) );
+		$bundle = json_decode( $json, true );
+		if ( ! is_array( $bundle ) || ! isset( $bundle['categories'] ) ) {
+			return false;
+		}
+		$ok = self::ingest( $bundle, false );
+		if ( $ok ) {
+			delete_transient( self::CHUNK_KEY );
+		}
+		return $ok;
+	}
+
+	/**
+	 * Store a decoded bundle in the per-template store.
+	 *
+	 * Rows are named by content hash; the manifest write is the
+	 * switch. Rows only the old manifest named are deleted after
+	 * it. A failed save removes what it wrote and leaves the
+	 * previous library readable.
+	 *
+	 * @param array $bundle    Decoded bundle.
+	 * @param bool  $rewrite_all Rewrite every row (manual Sync heal).
+	 * @return bool
+	 */
+	private static function ingest( array $bundle, bool $rewrite_all = false ): bool {
+		$old = get_transient( self::STORE_KEY );
+		$old_items = is_array( $old ) && isset( $old['items'] ) && is_array( $old['items'] ) ? $old['items'] : array();
+
+		$old_keys = array();
+		foreach ( $old_items as $keys ) {
+			foreach ( (array) $keys as $k ) {
+				$old_keys[ (string) $k ] = true;
+			}
+		}
+
+		$index = array(
+			'fetched_at' => isset( $bundle['fetched_at'] ) ? (int) $bundle['fetched_at'] : time(),
+			'categories' => array(),
+		);
+		$items      = array();
+		$written    = array();
+		$by_cat_tpl = array();
+
+		foreach ( (array) ( $bundle['categories'] ?? array() ) as $category ) {
+			if ( ! is_array( $category ) ) {
+				continue;
+			}
+			$cat_slug = isset( $category['slug'] ) ? (string) $category['slug'] : '';
+			$cat_out  = array(
+				'slug'      => $cat_slug,
+				'label'     => isset( $category['label'] ) ? (string) $category['label'] : '',
+				'templates' => array(),
+			);
+			foreach ( (array) ( $category['templates'] ?? array() ) as $template ) {
+				if ( ! is_array( $template ) ) {
+					continue;
+				}
+				$light = $template;
+				foreach ( self::HEAVY as $field ) {
+					unset( $light[ $field ] );
+				}
+				$cat_out['templates'][] = $light;
+
+				$json = wp_json_encode( $template );
+				if ( ! is_string( $json ) || '' === $json ) {
+					continue;
+				}
+				$hash     = md5( $json );
+				$tpl_slug = isset( $template['slug'] ) ? (string) $template['slug'] : '';
+				if ( '' !== $cat_slug && '' !== $tpl_slug ) {
+					$by_cat_tpl[ $cat_slug ][ $tpl_slug ] = $hash;
+				}
+				$base   = self::ITEM_KEY . $hash . '_';
+				$keys   = array();
+				$slices = str_split( $json, self::SLICE );
+				foreach ( $slices as $i => $slice ) {
+					$key = $base . $i;
+					$keys[] = $key;
+					$unchanged = ! $rewrite_all && isset( $old_items[ $hash ] ) && in_array( $key, (array) $old_items[ $hash ], true );
+					if ( ! $unchanged ) {
+						if ( ! set_transient( $key, $slice, self::CACHE_TTL ) ) {
+							foreach ( $written as $k ) {
+								if ( ! isset( $old_keys[ $k ] ) ) {
+									delete_transient( $k );
+								}
+							}
+							return false;
+						}
+						$written[] = $key;
+						if ( function_exists( 'wp_cache_delete' ) ) {
+							wp_cache_delete( $key, 'transient' );
+						}
+					}
+				}
+				$items[ $hash ] = $keys;
+			}
+			$index['categories'][] = $cat_out;
+		}
+
+		$manifest = array(
+			'version'    => 2,
+			'fetched_at' => $index['fetched_at'],
+			'index'      => $index,
+			'items'      => $items,
+			'lookup'     => $by_cat_tpl,
+		);
+		if ( ! set_transient( self::STORE_KEY, $manifest, self::CACHE_TTL ) ) {
+			foreach ( $written as $k ) {
+				if ( ! isset( $old_keys[ $k ] ) ) {
+					delete_transient( $k );
+				}
+			}
+			return false;
+		}
+
+		// Delete rows only the old manifest named.
+		foreach ( $old_items as $hash => $keys ) {
+			if ( isset( $items[ $hash ] ) ) {
+				continue;
+			}
+			foreach ( (array) $keys as $key ) {
+				delete_transient( (string) $key );
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * Read one full template entry from the per-template store.
+	 *
+	 * @param string $category_slug Category slug.
+	 * @param string $template_slug Template slug.
+	 * @return array|null Full entry (heavy fields included), or null.
+	 */
+	public static function read_template( string $category_slug, string $template_slug ): ?array {
+		$manifest = get_transient( self::STORE_KEY );
+		if ( ! is_array( $manifest ) || ! isset( $manifest['items'] ) || ! is_array( $manifest['items'] ) ) {
+			return null;
+		}
+		$direct_hash = $manifest['lookup'][ $category_slug ][ $template_slug ] ?? null;
+		if ( is_string( $direct_hash ) && isset( $manifest['items'][ $direct_hash ] ) ) {
+			$json = '';
+			foreach ( (array) $manifest['items'][ $direct_hash ] as $key ) {
+				$part = get_transient( (string) $key );
+				if ( ! is_string( $part ) ) {
+					return null;
+				}
+				$json .= $part;
+			}
+			$template = json_decode( $json, true );
+			return is_array( $template ) ? $template : null;
+		}
+		if ( ! self::template_in_category( $manifest, $category_slug, $template_slug ) ) {
+			return null;
+		}
+		foreach ( $manifest['items'] as $hash => $keys ) {
+			$json = '';
+			foreach ( (array) $keys as $key ) {
+				$part = get_transient( (string) $key );
+				if ( ! is_string( $part ) ) {
+					continue 2;
+				}
+				$json .= $part;
+			}
+			$template = json_decode( $json, true );
+			if ( is_array( $template ) && ( $template['slug'] ?? '' ) === $template_slug ) {
+				return $template;
+			}
+		}
+		return null;
+	}
+
+	/** Whether the index lists a template under a category. */
+	private static function template_in_category( array $manifest, string $category, string $slug ): bool {
+		foreach ( (array) ( $manifest['index']['categories'] ?? array() ) as $cat ) {
+			if ( ( $cat['slug'] ?? '' ) !== $category ) {
+				continue;
+			}
+			foreach ( (array) ( $cat['templates'] ?? array() ) as $tpl ) {
+				if ( ( $tpl['slug'] ?? '' ) === $slug ) {
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -118,6 +362,10 @@ class EMCP_Tools_Pro_Templates {
 		}
 
 		if ( ! $force_refresh ) {
+			$index = self::index_bundle();
+			if ( null !== $index ) {
+				return $index;
+			}
 			$cached = get_transient( self::CACHE_KEY );
 			if ( is_array( $cached ) ) {
 				return $cached;
@@ -138,6 +386,12 @@ class EMCP_Tools_Pro_Templates {
 	 * @return array|null
 	 */
 	public static function find_template( string $category_slug, string $template_slug ): ?array {
+		// Per-template store first: one template's rows only.
+		$stored = self::read_template( $category_slug, $template_slug );
+		if ( null !== $stored ) {
+			return $stored;
+		}
+
 		$bundle = self::get_bundle();
 		if ( is_wp_error( $bundle ) || ! is_array( $bundle ) ) {
 			return null;
@@ -224,7 +478,15 @@ class EMCP_Tools_Pro_Templates {
 		}
 
 		$bundle['fetched_at'] = time();
-		set_transient( self::CACHE_KEY, $bundle, self::CACHE_TTL );
+
+		// Store per template (manual Sync rewrites every row so a
+		// damaged row heals); keep the legacy whole-bundle cache
+		// only as a fallback when the store cannot be written.
+		if ( ! self::ingest( $bundle, true ) ) {
+			set_transient( self::CACHE_KEY, $bundle, self::CACHE_TTL );
+		} else {
+			delete_transient( self::CACHE_KEY );
+		}
 
 		return $bundle;
 	}
@@ -293,6 +555,26 @@ class EMCP_Tools_Pro_Templates {
 			return new WP_Error( 'template_not_found', __( 'Template not found in the cached bundle. Try clicking Sync Library first.', 'emcp-tools' ) );
 		}
 
+		// Bricks entries go to the Bricks importer, never Elementor data.
+		if ( 'bricks' === (string) ( $template['builder'] ?? '' ) ) {
+			if ( ! class_exists( 'EMCP_Tools_Bricks_Template_Importer' ) ) {
+				return new WP_Error( 'template_not_found', __( 'Bricks template support is unavailable in this build.', 'emcp-tools' ) );
+			}
+			$result = EMCP_Tools_Bricks_Template_Importer::apply( $template, 'page' );
+			if ( is_wp_error( $result ) ) {
+				return $result;
+			}
+			if ( class_exists( 'EMCP_Tools_Usage_Telemetry' ) ) {
+				EMCP_Tools_Usage_Telemetry::record( 'templates', $template_slug, $category_slug );
+			}
+			return array(
+				'post_id'  => $result['post_id'],
+				'edit_url' => $result['edit_url'],
+				'view_url' => $result['view_url'],
+				'action'   => 'created',
+			);
+		}
+
 		$elementor_data = $template['data'];
 
 		if ( $target_post_id > 0 ) {
@@ -339,6 +621,11 @@ class EMCP_Tools_Pro_Templates {
 		// Trigger Elementor's CSS regeneration if available.
 		if ( class_exists( '\Elementor\Plugin' ) && isset( \Elementor\Plugin::$instance->files_manager ) ) {
 			\Elementor\Plugin::$instance->files_manager->clear_cache();
+		}
+
+		// Anonymous usage telemetry (module-gated, fire-and-forget).
+		if ( class_exists( 'EMCP_Tools_Usage_Telemetry' ) ) {
+			EMCP_Tools_Usage_Telemetry::record( 'templates', $template_slug, $category_slug );
 		}
 
 		$edit_url = admin_url( 'post.php?post=' . $post_id . '&action=elementor' );

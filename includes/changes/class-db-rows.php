@@ -117,6 +117,54 @@ class EMCP_Tools_DB_Rows {
 		return $wpdb->update( $table, $data, $where );
 	}
 
+	/**
+	 * Update with byte-exact BINARY comparison for guarded text columns.
+	 *
+	 * @param string   $table       Table name.
+	 * @param array    $data        Columns to set.
+	 * @param array    $where       Where columns => values.
+	 * @param string[] $binary_cols Columns in $where to compare with BINARY.
+	 * @return int|false
+	 */
+	public function update_binary_guard( string $table, array $data, array $where, array $binary_cols ) {
+		global $wpdb;
+		if ( ! $binary_cols || ! method_exists( $wpdb, 'prepare' ) ) {
+			return $wpdb->update( $table, $data, $where );
+		}
+		$set_parts   = array();
+		$set_values  = array();
+		foreach ( $data as $col => $val ) {
+			$col_id = '`' . str_replace( '`', '``', (string) $col ) . '`';
+			if ( null === $val ) {
+				$set_parts[] = "{$col_id} = NULL";
+			} else {
+				$set_parts[]  = "{$col_id} = %s";
+				$set_values[] = (string) $val;
+			}
+		}
+		if ( ! $set_parts ) {
+			return 0;
+		}
+		$where_parts  = array();
+		$where_values = array();
+		foreach ( $where as $col => $val ) {
+			$col_id = '`' . str_replace( '`', '``', (string) $col ) . '`';
+			if ( null === $val ) {
+				$where_parts[] = "{$col_id} IS NULL";
+			} elseif ( in_array( $col, $binary_cols, true ) ) {
+				$where_parts[]  = "BINARY {$col_id} = %s";
+				$where_values[] = (string) $val;
+			} else {
+				$where_parts[]  = "{$col_id} = %s";
+				$where_values[] = (string) $val;
+			}
+		}
+		$tbl = '`' . str_replace( '`', '``', $table ) . '`';
+		$sql = "UPDATE {$tbl} SET " . implode( ', ', $set_parts ) . ' WHERE ' . implode( ' AND ', $where_parts );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared
+		return $wpdb->query( $wpdb->prepare( $sql, array_merge( $set_values, $where_values ) ) );
+	}
+
 	/** @return int|false */
 	public function delete( string $table, array $where ) {
 		global $wpdb;

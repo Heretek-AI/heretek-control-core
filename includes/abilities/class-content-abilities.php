@@ -417,7 +417,7 @@ class EMCP_Tools_Content_Abilities {
 		}
 		if ( isset( $input['meta'] ) && is_array( $input['meta'] ) ) {
 			foreach ( $input['meta'] as $key => $value ) {
-				update_post_meta( $post_id, sanitize_key( $key ), $value );
+				update_post_meta( $post_id, sanitize_key( $key ), wp_slash( $value ) );
 			}
 		}
 		if ( array_key_exists( 'featured_image', $input ) ) {
@@ -743,8 +743,11 @@ class EMCP_Tools_Content_Abilities {
 			'permalink'      => (string) get_permalink( $post_id ),
 			'edit_link'      => admin_url( 'post.php?post=' . $post_id . '&action=edit' ),
 			'author'         => array( 'id' => $author_id, 'name' => $author_obj ? (string) $author_obj->display_name : '' ),
-			'terms'          => $terms,
-			'meta'           => $meta,
+			// The output schema declares both as objects. json_encode writes an
+			// empty PHP array as [] (and a list-like one as a list), which MCP
+			// clients reject, so both always go out as JSON objects (#185).
+			'terms'          => (object) $terms,
+			'meta'           => (object) $meta,
 			'featured_image' => $featured,
 			'is_elementor'   => 'builder' === get_post_meta( $post_id, '_elementor_edit_mode', true ),
 		);
@@ -1128,7 +1131,7 @@ class EMCP_Tools_Content_Abilities {
 			$args['tax_query'] = $tax_query; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
 		}
 
-		$query = new \WP_Query( $args );
+		$query = new \WP_Query( EMCP_Tools_Post_Read_Access::restrict( $args ) );
 		$rows  = array();
 		foreach ( $query->posts as $p ) {
 			$rows[] = array(

@@ -23,6 +23,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/class-post-read-access.php';
+
 /**
  * Schema normalization + ability registration.
  *
@@ -67,7 +69,8 @@ class EMCP_Tools_Schema_Compat {
 
 		if ( isset( $args['execute_callback'] ) && is_callable( $args['execute_callback'] ) ) {
 			$readonly = ! empty( $args['meta']['annotations']['readonly'] );
-			$args['execute_callback'] = self::wrap_execute_callback( $args['execute_callback'], $name, $readonly );
+			$output   = ( isset( $args['output_schema'] ) && is_array( $args['output_schema'] ) ) ? $args['output_schema'] : null;
+			$args['execute_callback'] = self::wrap_execute_callback( $args['execute_callback'], $name, $readonly, $output );
 		}
 
 		return wp_register_ability( $name, $args );
@@ -141,12 +144,39 @@ class EMCP_Tools_Schema_Compat {
 	 *
 	 * @param callable $callback The ability's execute callback.
 	 * @param string   $name     Ability name (e.g. emcp-tools/delete-media).
-	 * @param bool     $readonly Whether the ability is read-only (no write veto).
+	 * @param bool       $readonly      Whether the ability is read-only (no write veto).
+	 * @param array|null $output_schema The ability's output schema, used to keep empty maps JSON objects (#184).
 	 * @return callable
 	 */
-	protected static function wrap_execute_callback( callable $callback, string $name = '', bool $readonly = false ): callable {
-		return static function () use ( $callback, $name, $readonly ) {
+	/**
+	 * Whether a tool is on the Tools screen's disabled list.
+	 *
+	 * @param string $name Ability name.
+	 */
+	public static function is_disabled( string $name ): bool {
+		if ( ! function_exists( 'get_option' ) ) {
+			return false;
+		}
+		$disabled = get_option( 'emcp_tools_disabled_tools', array() );
+		return is_array( $disabled ) && in_array( $name, $disabled, true );
+	}
+
+	protected static function wrap_execute_callback( callable $callback, string $name = '', bool $readonly = false, ?array $output_schema = null ): callable {
+		return static function () use ( $callback, $name, $readonly, $output_schema ) {
 			$call_args = func_get_args();
+			// A tool switched off on the Tools screen runs by no route: not the MCP server,
+			// not call-tool, not the core Abilities REST endpoint (security report 2026-12-02).
+			if ( '' !== $name && self::is_disabled( $name ) ) {
+				return new WP_Error( 'tool_disabled', __( 'This tool is switched off. An administrator can turn it on under EMCP Tools, Tools.', 'emcp-tools' ), array( 'status' => 403 ) );
+			}
+			// A read tool given a post id reads only posts the user may read (security
+			// report 2026-12-02, finding 2).
+			if ( $readonly && isset( $call_args[0] ) ) {
+				$denied = EMCP_Tools_Post_Read_Access::refusal( $call_args[0] );
+				if ( $denied ) {
+					return $denied;
+				}
+			}
 			if ( ! $readonly && function_exists( 'apply_filters' ) ) {
 				$input = ( isset( $call_args[0] ) && is_array( $call_args[0] ) ) ? $call_args[0] : array();
 				/**
@@ -165,11 +195,67 @@ class EMCP_Tools_Schema_Compat {
 			}
 			++self::$depth;
 			try {
-				return self::normalize_result( $callback( ...$call_args ) );
+				$result = self::normalize_result( $callback( ...$call_args ) );
+				return null === $output_schema ? $result : self::coerce_empty_objects( $result, $output_schema );
 			} finally {
 				--self::$depth;
 			}
 		};
+	}
+
+	/**
+	 * Turns empty PHP arrays into empty objects wherever the output schema declares a JSON object.
+	 *
+	 * PHP has one empty array for both `[]` and `{}`, and json_encode() writes it as `[]`. The
+	 * adapter sends a tool result as `structuredContent`, and clients that check it against the
+	 * declared output schema (Claude Code does) reject `"settings": []` with "data/settings must
+	 * be object", while WordPress's own output check accepts it because rest_is_object() takes
+	 * any array (#184: get-element-settings on a widget saved with no settings).
+	 *
+	 * Only an empty array at a position whose schema type is `object` (and not also `array`)
+	 * changes; non-empty values are walked through `properties`, `additionalProperties` and
+	 * `items` and otherwise left as they are. WP_Error and objects pass through untouched.
+	 *
+	 * @since 3.21.5
+	 *
+	 * @param mixed $value  The value (a tool result or part of it).
+	 * @param array $schema The JSON Schema for that value.
+	 * @return mixed
+	 */
+	public static function coerce_empty_objects( $value, array $schema ) {
+		if ( ! is_array( $value ) ) {
+			return $value;
+		}
+
+		$types      = isset( $schema['type'] ) ? (array) $schema['type'] : array();
+		$is_object  = in_array( 'object', $types, true );
+		$is_array   = in_array( 'array', $types, true );
+		$has_object = $is_object || ( empty( $types ) && ( isset( $schema['properties'] ) || isset( $schema['additionalProperties'] ) ) );
+
+		if ( array() === $value ) {
+			return ( $is_object && ! $is_array ) ? new stdClass() : $value;
+		}
+
+		if ( $has_object && ! array_is_list( $value ) ) {
+			$properties = ( isset( $schema['properties'] ) && is_array( $schema['properties'] ) ) ? $schema['properties'] : array();
+			$additional = ( isset( $schema['additionalProperties'] ) && is_array( $schema['additionalProperties'] ) ) ? $schema['additionalProperties'] : null;
+			foreach ( $value as $key => $item ) {
+				if ( isset( $properties[ $key ] ) && is_array( $properties[ $key ] ) ) {
+					$value[ $key ] = self::coerce_empty_objects( $item, $properties[ $key ] );
+				} elseif ( null !== $additional ) {
+					$value[ $key ] = self::coerce_empty_objects( $item, $additional );
+				}
+			}
+			return $value;
+		}
+
+		if ( ( $is_array || empty( $types ) ) && array_is_list( $value ) && isset( $schema['items'] ) && is_array( $schema['items'] ) && ! array_is_list( $schema['items'] ) ) {
+			foreach ( $value as $index => $item ) {
+				$value[ $index ] = self::coerce_empty_objects( $item, $schema['items'] );
+			}
+		}
+
+		return $value;
 	}
 
 	/** @var int How many EMCP tool callbacks are running (nested calls count). */
@@ -184,6 +270,84 @@ class EMCP_Tools_Schema_Compat {
 	 */
 	public static function executing(): bool {
 		return self::$depth > 0;
+	}
+
+	/**
+	 * Over MCP a refused call reaches the agent as text only: the adapter keeps a WP_Error's
+	 * message and drops its code and data. For EMCP's own tools, add the code and the small data
+	 * an agent acts on (a version to retry with, a History id to undo) to the message. Only
+	 * allowlisted keys with short values are shown.
+	 *
+	 * @since 3.24.0
+	 *
+	 * @param mixed  $result    The tool result.
+	 * @param mixed  $args      The tool arguments (unused).
+	 * @param string $tool_name The MCP tool name.
+	 * @return mixed
+	 */
+	public static function describe_error( $result, $args = array(), $tool_name = '' ) {
+		if ( ! is_wp_error( $result ) || 0 !== strpos( (string) $tool_name, 'emcp-tools' ) ) {
+			return $result;
+		}
+		$code    = (string) $result->get_error_code();
+		$message = (string) $result->get_error_message();
+		if ( '' === $code || false !== strpos( $message, '(error code: ' ) ) {
+			return $result;
+		}
+		$suffix  = ' (error code: ' . $code . ')';
+		$details = self::error_details( $result->get_error_data() );
+		if ( $details ) {
+			$json = (string) wp_json_encode( $details, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
+			if ( strlen( $json ) <= 600 ) {
+				$suffix .= ' ' . $json;
+			}
+		}
+		$out = new WP_Error( $code, $message . $suffix, $result->get_error_data() );
+		foreach ( method_exists( $result, 'get_error_codes' ) ? $result->get_error_codes() : array() as $other ) {
+			if ( $other !== $code ) {
+				foreach ( $result->get_error_messages( $other ) as $m ) {
+					$out->add( $other, $m );
+				}
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Error data keys an agent may see: versions, ids and the names of missing or unknown fields.
+	 * An allowlist, so plugin error text, emails, captured output and row images stay out
+	 * (security review 2026-12-01).
+	 */
+	private static function shown_error_key( string $key ): bool {
+		return in_array( $key, array( 'version', 'current_version', 'expected_version', 'history_id', 'change_id', 'id', 'ids', 'missing', 'unknown', 'fields', 'field', 'tables', 'operation', 'retry_after', 'remaining', 'limit' ), true )
+			|| (bool) preg_match( '/^[a-z][a-z0-9_]*_ids?$/', $key );
+	}
+
+	/** Error data safe and short enough to show an agent: scalars and short lists of scalars. */
+	private static function error_details( $data ): array {
+		if ( ! is_array( $data ) ) {
+			return array();
+		}
+		$out = array();
+		foreach ( $data as $key => $value ) {
+			if ( ! is_string( $key ) || ! self::shown_error_key( $key ) ) {
+				continue;
+			}
+			if ( is_bool( $value ) || is_int( $value ) || is_float( $value ) || ( is_string( $value ) && strlen( $value ) <= 200 ) ) {
+				$out[ $key ] = $value;
+			} elseif ( is_array( $value ) && array_is_list( $value ) && count( $value ) <= 20 ) {
+				$short = array_filter(
+					$value,
+					static function ( $v ) {
+						return is_int( $v ) || is_float( $v ) || is_bool( $v ) || ( is_string( $v ) && strlen( $v ) <= 100 );
+					}
+				);
+				if ( count( $short ) === count( $value ) ) {
+					$out[ $key ] = $value;
+				}
+			}
+		}
+		return $out;
 	}
 
 	/**

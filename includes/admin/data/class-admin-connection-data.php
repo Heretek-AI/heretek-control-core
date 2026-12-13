@@ -207,7 +207,17 @@ final class EMCP_Tools_Admin_Connection_Data {
 			'serverEnabled' => '1' === (string) get_option( 'emcp_tools_server_enabled', '1' ),
 			'toolsEnabled'  => $this->admin->get_enabled_tool_count(),
 			'toolsTotal'    => $this->admin->get_total_tool_count(),
+			'jetengineMcp'  => self::jetengine_mcp_on(),
 		);
+	}
+
+	/** JetEngine 3.9+ runs its own MCP server while this setting is on (EMCP never changes it). */
+	public static function jetengine_mcp_on(): bool {
+		if ( ! function_exists( 'jet_engine' ) ) {
+			return false;
+		}
+		$misc = get_option( 'jet-engine-misc-settings', array() );
+		return is_array( $misc ) && filter_var( $misc['enable_mcp_server'] ?? false, FILTER_VALIDATE_BOOLEAN );
 	}
 
 	public function oauth(): array {
@@ -243,6 +253,30 @@ final class EMCP_Tools_Admin_Connection_Data {
 			$ok = null !== EMCP_Tools_OAuth_Store::get_client( substr( $expect, 6 ) );
 		}
 		return $ok ? true : new WP_Error( 'emcp_setup_expect', __( 'That credential cannot be used for this setup.', 'emcp-tools' ), array( 'status' => 400 ) );
+	}
+
+	/**
+	 * Recent OAuth registration events (#209), newest first, for display.
+	 *
+	 * @return array<int,array{when:string,stage:string,result:string,client:string,agent:string}>
+	 */
+	public static function oauth_events(): array {
+		if ( ! class_exists( 'EMCP_Tools_OAuth_Events' ) ) {
+			return array();
+		}
+		return array_map(
+			static function ( array $e ): array {
+				return array(
+					'when'   => wp_date( 'Y-m-d H:i', (int) ( $e['time'] ?? 0 ) ),
+					'stage'  => (string) ( $e['stage'] ?? '' ),
+					'result' => (string) ( $e['result'] ?? '' ),
+					'client' => (string) ( $e['client'] ?? '' ),
+					'agent'  => (string) ( $e['agent'] ?? '' ),
+					'count'  => max( 1, (int) ( $e['count'] ?? 1 ) ),
+				);
+			},
+			EMCP_Tools_OAuth_Events::recent()
+		);
 	}
 
 	/** The screen payload. */
@@ -287,6 +321,7 @@ final class EMCP_Tools_Admin_Connection_Data {
 			'status'          => $this->status(),
 			'oauth'           => $this->oauth(),
 			'apps'            => $this->apps(),
+			'oauthEvents'     => self::oauth_events(),
 			'advanced'        => $this->advanced(),
 			'services'        => $this->services(),
 			'cloud'           => $this->cloud(),

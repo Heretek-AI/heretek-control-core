@@ -85,15 +85,31 @@ if ( ! class_exists( 'WP_Error' ) ) {
 	class WP_Error {
 		private $code;
 		private $message;
-		public function __construct( $code = '', $message = '' ) {
+		private $data;
+		public function __construct( $code = '', $message = '', $data = '' ) {
 			$this->code    = $code;
 			$this->message = $message;
+			$this->data    = $data;
 		}
 		public function get_error_code() {
 			return $this->code;
 		}
 		public function get_error_message() {
 			return $this->message;
+		}
+		public function get_error_data( $code = '' ) {
+			if ( '' === $code ) {
+				return $this->data;
+			}
+			if ( $code === $this->code && is_array( $this->data ) ) {
+				return $this->data;
+			}
+			return null;
+		}
+		public function add_data( $data, $code = '' ) {
+			if ( '' === $code || $code === $this->code ) {
+				$this->data = $data;
+			}
 		}
 	}
 }
@@ -137,7 +153,69 @@ function esc_url_raw( $value ): string {
 
 if ( ! function_exists( 'apply_filters' ) ) {
 	function apply_filters( $hook, $value = null ) {
-		return $value; // Pass-through: no registered filters in the public harness.
+		$args = func_get_args();
+		array_shift( $args );
+		// Run registered filters in priority order, like core.
+		global $emcp_test_filters;
+		if ( ! empty( $emcp_test_filters[ $hook ] ) ) {
+			$callbacks = $emcp_test_filters[ $hook ];
+			usort(
+				$callbacks,
+				static function ( $a, $b ) {
+					return $a['priority'] <=> $b['priority'];
+				}
+			);
+			foreach ( $callbacks as $entry ) {
+				$take  = max( 1, (int) $entry['accepted_args'] );
+				$call  = array_slice( $args, 0, $take );
+				$value = call_user_func_array( $entry['callback'], $call );
+				$args[0] = $value;
+			}
+		}
+		return $value;
+	}
+}
+
+if ( ! function_exists( 'add_filter' ) ) {
+	function add_filter( $hook, $callback, $priority = 10, $accepted_args = 1 ) {
+		global $emcp_test_filters;
+		if ( ! is_array( $emcp_test_filters ) ) {
+			$emcp_test_filters = array();
+		}
+		$emcp_test_filters[ $hook ][] = array(
+			'callback'      => $callback,
+			'priority'      => (int) $priority,
+			'accepted_args' => (int) $accepted_args,
+		);
+		return true;
+	}
+}
+
+if ( ! function_exists( 'remove_filter' ) ) {
+	function remove_filter( $hook, $callback, $priority = 10 ) {
+		global $emcp_test_filters;
+		if ( empty( $emcp_test_filters[ $hook ] ) ) {
+			return false;
+		}
+		foreach ( $emcp_test_filters[ $hook ] as $i => $entry ) {
+			if ( $entry['callback'] === $callback && (int) $entry['priority'] === (int) $priority ) {
+				unset( $emcp_test_filters[ $hook ][ $i ] );
+				return true;
+			}
+		}
+		return false;
+	}
+}
+
+if ( ! function_exists( 'add_action' ) ) {
+	function add_action( $hook, $callback, $priority = 10, $accepted_args = 1 ) {
+		return add_filter( $hook, $callback, $priority, $accepted_args );
+	}
+}
+
+if ( ! function_exists( 'do_action' ) ) {
+	function do_action( $hook, ...$args ) {
+		apply_filters( $hook, null, ...$args );
 	}
 }
 
@@ -153,6 +231,45 @@ if ( ! function_exists( 'rest_url' ) ) {
 
 if ( ! function_exists( 'wp_cache_delete' ) ) {
 	function wp_cache_delete( $key, $group = '' ) {
+		return true;
+	}
+}
+
+if ( ! function_exists( 'get_transient' ) ) {
+	function get_transient( $transient ) {
+		global $emcp_test_transients;
+		if ( ! is_array( $emcp_test_transients ) || ! array_key_exists( $transient, $emcp_test_transients ) ) {
+			return false;
+		}
+		$entry = $emcp_test_transients[ $transient ];
+		if ( isset( $entry['expires'] ) && $entry['expires'] > 0 && $entry['expires'] <= time() ) {
+			unset( $emcp_test_transients[ $transient ] );
+			return false;
+		}
+		return $entry['value'];
+	}
+}
+
+if ( ! function_exists( 'set_transient' ) ) {
+	function set_transient( $transient, $value, $expiration = 0 ) {
+		global $emcp_test_transients;
+		if ( ! is_array( $emcp_test_transients ) ) {
+			$emcp_test_transients = array();
+		}
+		$emcp_test_transients[ $transient ] = array(
+			'value'   => $value,
+			'expires' => $expiration > 0 ? time() + (int) $expiration : 0,
+		);
+		return true;
+	}
+}
+
+if ( ! function_exists( 'delete_transient' ) ) {
+	function delete_transient( $transient ) {
+		global $emcp_test_transients;
+		if ( is_array( $emcp_test_transients ) ) {
+			unset( $emcp_test_transients[ $transient ] );
+		}
 		return true;
 	}
 }
@@ -621,7 +738,20 @@ function get_field_object( $name, $target = false, $format = true, $load_value =
 	return $objects[ $name ] ?? false;
 }
 
+if ( ! function_exists( 'wp_slash' ) ) {
+	function wp_slash( $value ) {
+		return is_array( $value ) ? array_map( 'wp_slash', $value ) : ( is_string( $value ) ? addslashes( $value ) : $value );
+	}
+}
+if ( ! function_exists( 'wp_unslash' ) ) {
+	function wp_unslash( $value ) {
+		return is_array( $value ) ? array_map( 'wp_unslash', $value ) : ( is_string( $value ) ? stripslashes( $value ) : $value );
+	}
+}
+
+// Like ACF: values are stored through update_metadata(), which unslashes.
 function update_field( $key, $value, $target = false ): bool {
+	$value                                                          = wp_unslash( $value );
 	$GLOBALS['emcp_test']['update_field_calls'][]                    = array( $key, $value, $target );
 	$GLOBALS['emcp_test']['values'][ (string) $target ][ $key ] = $value;
 	return true;
@@ -840,5 +970,7 @@ require_once EMCP_TOOLS_DIR . 'includes/abilities/forms/class-cf7-integration.ph
 require_once EMCP_TOOLS_DIR . 'includes/abilities/class-acf-abilities.php';
 require_once EMCP_TOOLS_DIR . 'includes/abilities/class-metabox-abilities.php';
 require_once EMCP_TOOLS_DIR . 'includes/class-package-guard.php';
+require_once EMCP_TOOLS_DIR . 'includes/class-version-gate.php';
+require_once EMCP_TOOLS_DIR . 'includes/class-frontend-page-fetcher.php';
 require_once EMCP_TOOLS_DIR . 'includes/redirects/class-redirect-store.php';
 require_once EMCP_TOOLS_DIR . 'includes/abilities/class-redirect-abilities.php';
