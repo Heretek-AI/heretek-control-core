@@ -1,0 +1,21 @@
+# Repo-local Lefthook overrides for Heretek-AI/heretek-control-core.
+# Merged automatically on top of fleet-managed lefthook.yml.
+
+pre-commit:
+  commands:
+    wp-stylelint:
+      glob: "admin-src/**/*.css"
+      run: |
+        if [ -x node_modules/.bin/wp-scripts ]; then
+          node_modules/.bin/wp-scripts lint-style {staged_files}
+        else
+          echo "wp-stylelint skipped: run npm ci to enable local CSS linting"
+        fi
+    wp-eslint:
+      glob: "admin-src/**/*.js"
+      run: |
+        if [ -x node_modules/.bin/wp-scripts ]; then
+          node_modules/.bin/wp-scripts lint-js {staged_files}
+        else
+          echo "wp-eslint skipped: run npm ci to enable local JS linting"
+        fi
