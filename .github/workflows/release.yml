@@ -42,13 +42,16 @@ jobs:
 
       - name: Calculate & Bump Version
         id: bump
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+          INPUT_DRY_RUN: ${{ github.event.inputs.dry_run }}
         run: |
           VERSION_FLAG=""
-          if [ -n "${{ github.event.inputs.version }}" ]; then
-            VERSION_FLAG="--version=${{ github.event.inputs.version }}"
+          if [ -n "$INPUT_VERSION" ]; then
+            VERSION_FLAG="--version=$INPUT_VERSION"
           fi
 
-          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
+          if [ "$INPUT_DRY_RUN" = "true" ]; then
             node bin/release.mjs --bump $VERSION_FLAG --dry-run
             NEW_VER=$(node bin/release.mjs $VERSION_FLAG --next)
           else
