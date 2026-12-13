@@ -18,13 +18,23 @@ const dir = path.join( root, 'node_modules/lucide-static/icons' );
 
 const rows = names.map( ( name ) => {
 	const svg = readFileSync( path.join( dir, `${ name }.svg` ), 'utf8' );
-	const inner = svg
-		.replace( /<!--[\s\S]*?-->/g, '' )
+	let inner = svg;
+	let prev;
+	do {
+		prev = inner;
+		inner = inner.replace( /<!--[\s\S]*?-->/g, '' );
+	} while ( inner !== prev );
+	inner = inner
 		.replace( /^[\s\S]*?<svg[^>]*>/, '' )
 		.replace( /<\/svg>\s*$/, '' )
 		.replace( /\s+/g, ' ' )
 		.trim();
-	if ( ! inner || /<script|\son[a-z]+=|javascript:/i.test( inner ) ) {
+	if (
+		! inner ||
+		inner.includes( '<!--' ) ||
+		inner.includes( '-->' ) ||
+		/<script|\son[a-z]+=|javascript:/i.test( inner )
+	) {
 		throw new Error(
 			`Unexpected markup in lucide-static icon "${ name }"`
 		);

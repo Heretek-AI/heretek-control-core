@@ -1,0 +1,20 @@
+name: PHP & WordPress CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions: {}
+
+jobs:
+  php-ci:
+    uses: Heretek-AI/.github/.github/workflows/php-ci.yml@8242411a400f7b7983fc4e2628667e12ecee0968 # main
+    with:
+      php_version: "8.3"
+      composer_install: true
+      run_phpstan: true
+      phpstan_blocking: false
+      run_phpcs: true
+      phpcs_blocking: false
+      run_js_checks: true

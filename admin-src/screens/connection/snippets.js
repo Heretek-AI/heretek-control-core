@@ -421,7 +421,10 @@ function splitCommand( line ) {
  * @return {string} Safe argument.
  */
 function shellArg( arg ) {
-	return /[\s"]/.test( arg ) ? '"' + arg.replace( /"/g, '\\"' ) + '"' : arg;
+	const s = String( arg );
+	return /[\s"\\]/.test( s )
+		? '"' + s.replace( /\\/g, '\\\\' ).replace( /"/g, '\\"' ) + '"'
+		: s;
 }
 
 export function cliSteps( client, cli ) {
