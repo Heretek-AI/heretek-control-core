@@ -7,8 +7,8 @@ import { request } from './api';
  * path change always refetches, and only the newest request may update state,
  * so a slow response can never overwrite a newer one.
  *
- * @param {string} path    REST path of the resource.
- * @param {*}      initial Boot data, or undefined to fetch on mount.
+ * @param {string}  path    REST path of the resource.
+ * @param {unknown} initial Boot data, or undefined to fetch on mount.
  * @return {Object} { data, loading, error, refresh, mutate, setData }
  */
 export function useResource( path, initial ) {

@@ -13,8 +13,8 @@ import { isEqual } from '../utils/isEqual';
  * overwritten on the server. While dirty, a beforeunload guard is registered
  * and `document.documentElement.dataset.emcpDirty` is '1' for the frame.
  *
- * @param {Object}   initial Server values.
- * @param {Function} save    ( diff, values ) => fresh values (or nothing to keep `values`).
+ * @param {Object}                                                 initial Server values.
+ * @param {(diff: Object, values: Object) => Promise<Object|void>} save    ( diff, values ) => fresh values (or nothing to keep `values`).
  * @return {Object} Form state and actions.
  */
 export function useSettingsForm( initial, save ) {

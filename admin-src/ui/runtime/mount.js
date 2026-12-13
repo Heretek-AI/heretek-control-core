@@ -39,8 +39,8 @@ function Ready( { onReady, children } ) {
  * #emcp-screen[data-screen="{id}"] > [data-emcp-root] + [data-emcp-fallback].
  * Returns false when the container is missing or belongs to another screen.
  *
- * @param {string}   id              Screen id.
- * @param {Function} ScreenComponent Component receiving { boot, data }.
+ * @param {string}                                id              Screen id.
+ * @param {import('react').ComponentType<Object>} ScreenComponent Component receiving { boot, data }.
  * @return {boolean} Whether the screen was mounted.
  */
 export function mountScreen( id, ScreenComponent ) {

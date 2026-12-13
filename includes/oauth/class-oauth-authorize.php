@@ -71,13 +71,11 @@ class EMCP_Tools_OAuth_Authorize {
 	public static function maybe_serve( $wp = null ): void {
 		$uri  = isset( $_SERVER[self::STR_REQUEST_URI] ) && is_string( $_SERVER[self::STR_REQUEST_URI] ) ? esc_url_raw( wp_unslash( $_SERVER[self::STR_REQUEST_URI] ) ) : '';
 		$path = (string) wp_parse_url( $uri, PHP_URL_PATH );
-		if (class_exists( 'EMCP_Tools_OAuth_Metadata' )) {
-            $path = EMCP_Tools_OAuth_Metadata::normalize_request_path( $path );
-        } elseif ('/' === $path) {
-            $path = $path;
-        } else {
-            $path = rtrim( $path, '/' );
-        }
+		if ( class_exists( 'EMCP_Tools_OAuth_Metadata' ) ) {
+			$path = EMCP_Tools_OAuth_Metadata::normalize_request_path( $path );
+		} elseif ( '/' !== $path ) {
+			$path = rtrim( $path, '/' );
+		}
 		if ( self::PATH !== $path ) {
 			return;
 		}

@@ -22,11 +22,11 @@ const easeOut = ( t ) => 1 - Math.pow( 1 - t, 3 );
  * A number that counts to its value: from zero on mount, from the previous
  * value on change. Non-numeric values and reduced motion render as given.
  *
- * @param {Object}        props
- * @param {number|string} props.value       What to show.
- * @param {number}        [props.duration]  Milliseconds.
- * @param {Function}      [props.format]    ( number ) => display text.
- * @param {string}        [props.className]
+ * @param {Object}                    props
+ * @param {number|string}             props.value       What to show.
+ * @param {number}                    [props.duration]  Milliseconds.
+ * @param {(value: number) => string} [props.format]    ( number ) => display text.
+ * @param {string}                    [props.className]
  */
 export function AnimatedNumber( { value, duration = 700, format, className } ) {
 	const numeric = 'number' === typeof value && Number.isFinite( value );
