@@ -225,7 +225,7 @@ export function FirstCallStep( {
 					{ test.message }
 				</Notice>
 			) }
-			{ test && test.discovery_files && (
+			{ test?.discovery_files && (
 				<div className="eui-conn__discovery-files">
 					{ ! test.discovery_files.written && (
 						<>

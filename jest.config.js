@@ -7,7 +7,7 @@ module.exports = {
 	preset: '@wordpress/jest-preset-default',
 	rootDir: __dirname,
 	roots: [ '<rootDir>/admin-src', '<rootDir>/admin-build' ].concat(
-		require( 'fs' ).existsSync( __dirname + '/pro/admin-src' )
+		require( 'node:fs' ).existsSync( __dirname + '/pro/admin-src' )
 			? [ '<rootDir>/pro/admin-src' ]
 			: []
 	),

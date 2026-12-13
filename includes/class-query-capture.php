@@ -79,7 +79,7 @@ final class EMCP_Tools_Query_Capture {
 				}
 				return $sql;
 			}
-			if ( ! preg_match( '/^\s*(INSERT|REPLACE|UPDATE|DELETE)\s+(?:(?:LOW_PRIORITY|DELAYED|HIGH_PRIORITY|IGNORE|INTO|FROM)\s+)*`?([A-Za-z0-9_]+)`?/i', $sql, $m ) ) {
+			if ( ! preg_match( '/^\s*(INSERT|REPLACE|UPDATE|DELETE)\s+(?:(?:LOW_PRIORITY|DELAYED|HIGH_PRIORITY|IGNORE|INTO|FROM)\s+)*`?(\w+)`?/i', $sql, $m ) ) {
 				return $sql;
 			}
 			$c = $classify( $m[2] );
@@ -206,7 +206,7 @@ final class EMCP_Tools_Query_Capture {
 				$val = isset( $m[3] ) && '' !== $m[3] ? $lits[ (int) $m[3] ] : (int) $m[2];
 				// WPFluent quotes integer bindings (`ID` = '42'): a literal that is exactly a canonical
 				// integer is that integer; anything else ('42abc', '042', ' 42') stays a string and is refused.
-				if ( is_string( $val ) && 1 === preg_match( '/^[1-9][0-9]{0,18}$/', $val ) ) {
+				if ( is_string( $val ) && 1 === preg_match( '/^[1-9]\d{0,18}$/', $val ) ) {
 					$val = (int) $val;
 				}
 				$col = strtolower( $m[1] );
@@ -214,7 +214,7 @@ final class EMCP_Tools_Query_Capture {
 					return null;
 				}
 				$out[ $col ] = array( $val );
-			} elseif ( preg_match( '/^`?([A-Za-z_]+)`?\s+IN\s*\(\s*(\d+(?:\s*,\s*\d+)*)\s*\)$/i', $part, $m ) ) {
+			} elseif ( preg_match( '/^`?([a-z_]+)`?\s+IN\s*\(\s*(\d+(?:\s*,\s*\d+)*)\s*\)$/i', $part, $m ) ) {
 				$col = strtolower( $m[1] );
 				if ( isset( $out[ $col ] ) ) {
 					return null;

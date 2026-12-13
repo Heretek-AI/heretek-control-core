@@ -60,7 +60,7 @@ export function SandboxList( { data: initial, config } ) {
 	// letting that URL change trigger another request.
 	const apply = ( res ) => {
 		setData( res );
-		const clamped = res && res.query ? Number( res.query.page ) || 1 : null;
+		const clamped = res?.query ? Number( res.query.page ) || 1 : null;
 		if ( clamped && clamped !== current.current.page ) {
 			skipLoad.current = true;
 			setPage( String( clamped ) );

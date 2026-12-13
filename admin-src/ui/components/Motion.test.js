@@ -3,8 +3,8 @@ import { AnimatedNumber } from './Motion';
 import { Segmented, Tabs } from './Choice';
 import { BarChart, HBarList } from './Charts';
 
-const fs = require( 'fs' );
-const path = require( 'path' );
+const fs = require( 'node:fs' );
+const path = require( 'node:path' );
 
 const css = ( rel ) => fs.readFileSync( path.join( __dirname, rel ), 'utf8' );
 

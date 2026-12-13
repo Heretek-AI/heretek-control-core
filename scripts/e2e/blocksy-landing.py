@@ -9,6 +9,8 @@ def invoke(name, args):
     assert not r.get('isError'), r
     return r.get('structuredContent') or json.loads(r['content'][0]['text'])
 
+DIV_CLOSE = '</div>'
+
 def block(name, attrs, html):
     return '<!-- wp:' + name + ' ' + json.dumps(attrs, separators=(',', ':')) + ' -->' + html + '<!-- /wp:' + name + ' -->\n'
 def p(text):
@@ -19,16 +21,16 @@ def group(content, color='#f2eee5', ink='#232d28', anchor=None):
     attrs = {'style': {'color': {'background': color, 'text': ink}, 'spacing': {'padding': {'top': '48px', 'right': '24px', 'bottom': '48px', 'left': '24px'}}}, 'layout': {'type': 'constrained'}}
     if anchor: attrs['anchor'] = anchor
     ident = f' id="{anchor}"' if anchor else ''
-    return block('group', attrs, f'<div{ident} class="wp-block-group has-text-color has-background" style="color:{ink};background-color:{color};padding-top:48px;padding-right:24px;padding-bottom:48px;padding-left:24px">' + content + '</div>')
+    return block('group', attrs, f'<div{ident} class="wp-block-group has-text-color has-background" style="color:{ink};background-color:{color};padding-top:48px;padding-right:24px;padding-bottom:48px;padding-left:24px">' + content + DIV_CLOSE)
 def cols(items):
-    inner = ''.join(block('column', {}, '<div class="wp-block-column">' + x + '</div>') for x in items)
-    return block('columns', {}, '<div class="wp-block-columns">' + inner + '</div>')
+    inner = ''.join(block('column', {}, '<div class="wp-block-column">' + x + DIV_CLOSE) for x in items)
+    return block('columns', {}, '<div class="wp-block-columns">' + inner + DIV_CLOSE)
 def photo(id, filename, alt):
     url = 'https://elementor-mcp.test/wp-content/uploads/2026/09/' + filename
     return block('image', {'id': id, 'sizeSlug': 'full', 'linkDestination': 'none'}, f'<figure class="wp-block-image size-full"><img src="{url}" alt="{alt}" class="wp-image-{id}"/></figure>')
 def button(text, href):
-    inner = block('button', {}, f'<div class="wp-block-button"><a class="wp-block-button__link wp-element-button" href="{href}">{text}</a></div>')
-    return block('buttons', {}, '<div class="wp-block-buttons">' + inner + '</div>')
+    inner = block('button', {}, f'<div class="wp-block-button"><a class="wp-block-button__link wp-element-button" href="{href}">{text}</a>{DIV_CLOSE}')
+    return block('buttons', {}, '<div class="wp-block-buttons">' + inner + DIV_CLOSE)
 
 if __name__ == '__main__':
     schema = invoke('get-block-schema', {'name': 'blocksy/content-block'})

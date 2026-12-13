@@ -9,6 +9,22 @@ import contextlib
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 
+def _read_responses(stdout, responses):
+    for line in stdout:
+        with contextlib.suppress(json.JSONDecodeError):
+            responses.put(json.loads(line))
+
+
+def _receive_response(responses, identity):
+    while True:
+        item = responses.get(timeout=90)
+        if item.get('id') != identity:
+            continue
+        if 'error' in item:
+            raise RuntimeError(item['error'])
+        return item['result']
+
+
 def rpc_tool(name, arguments=None):
     if name.startswith('emcp-tools-oxygen-'):
         arguments = {'name': name.replace('emcp-tools-', 'emcp-tools/', 1), 'arguments': arguments or {}}
@@ -19,30 +35,19 @@ def rpc_tool(name, arguments=None):
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
                             encoding='utf-8', errors='replace', cwd=ROOT)
     responses = queue.Queue()
-    def read():
-        for line in proc.stdout:
-            with contextlib.suppress(json.JSONDecodeError):
-                responses.put(json.loads(line))
-    threading.Thread(target=read, daemon=True).start()
+    threading.Thread(target=_read_responses, args=(proc.stdout, responses), daemon=True).start()
     def send(value):
         proc.stdin.write(json.dumps(value, separators=(',', ':')) + '\n')
         proc.stdin.flush()
-    def receive(identity):
-        while True:
-            item = responses.get(timeout=90)
-            if item.get('id') == identity:
-                if 'error' in item:
-                    raise RuntimeError(item['error'])
-                return item['result']
     try:
         send({'jsonrpc': '2.0', 'id': 1, 'method': 'initialize', 'params': {
             'protocolVersion': '2024-11-05', 'capabilities': {},
             'clientInfo': {'name': 'emcp-oxygen-verification', 'version': '1.0'}}})
-        receive(1)
+        _receive_response(responses, 1)
         send({'jsonrpc': '2.0', 'method': 'notifications/initialized'})
         send({'jsonrpc': '2.0', 'id': 2, 'method': 'tools/list' if name == 'list' else 'tools/call', 'params': {} if name == 'list' else {
             'name': name, 'arguments': arguments or {}}})
-        return receive(2)
+        return _receive_response(responses, 2)
     finally:
         proc.terminate()
         proc.wait(timeout=10)

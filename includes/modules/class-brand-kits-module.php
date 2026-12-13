@@ -48,18 +48,8 @@ class EMCP_Tools_Brand_Kits_Module extends EMCP_Tools_Module {
 		return 'palette';
 	}
 
-	public function default_active(): bool {
-		return true;
-	}
-
 	/** The dedicated Brand Kits admin tab is the config surface. */
 	public function settings_url(): string {
-		return admin_url( 'admin.php?page=' . EMCP_Tools_Admin::PAGE_SLUG . '-brand-kits' );
+		return $this->admin_tab_url( 'brand-kits' );
 	}
-
-	/** No overlay settings; the feature lives on its admin tab. */
-	public function render_settings(): void {}
-
-	/** Tab-only feature — the admin class gates the tab; nothing to wire here. */
-	public function register(): void {}
 }

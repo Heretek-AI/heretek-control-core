@@ -3,8 +3,8 @@
  * `.wp-core-ui select` (0,1,1), and draws its own blue focus ring, so our
  * single-class rules lose. These rules must outrank core.
  */
-const fs = require( 'fs' );
-const path = require( 'path' );
+const fs = require( 'node:fs' );
+const path = require( 'node:path' );
 
 const form = fs.readFileSync( path.join( __dirname, 'Form.css' ), 'utf8' );
 const layout = fs.readFileSync( path.join( __dirname, 'Layout.css' ), 'utf8' );

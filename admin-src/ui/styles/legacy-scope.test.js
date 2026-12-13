@@ -2,8 +2,8 @@
  * Review finding 4: the base resets must not reach legacy views, which the
  * frame renders inside .emcp-app > .emcp-legacy until each screen is ported.
  */
-import fs from 'fs';
-import path from 'path';
+import fs from 'node:fs';
+import path from 'node:path';
 
 const css = fs
 	.readFileSync( path.join( __dirname, 'base.css' ), 'utf8' )

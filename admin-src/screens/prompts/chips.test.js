@@ -2,8 +2,8 @@ import { render } from '@testing-library/react';
 import { useRef } from '@wordpress/element';
 import { useWheelScroll } from './useWheelScroll';
 
-const fs = require( 'fs' );
-const path = require( 'path' );
+const fs = require( 'node:fs' );
+const path = require( 'node:path' );
 
 function Row( { onReady } ) {
 	const ref = useRef();

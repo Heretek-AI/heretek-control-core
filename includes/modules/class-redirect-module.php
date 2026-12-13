@@ -56,14 +56,9 @@ class EMCP_Tools_Redirect_Module extends EMCP_Tools_Module {
 		return 'shuffle';
 	}
 
-	/** On by default — a safety feature; disabling it is an explicit opt-out. */
-	public function default_active(): bool {
-		return true;
-	}
-
 	/** The dedicated Redirects admin tab is this module's config surface. */
 	public function settings_url(): string {
-		return admin_url( 'admin.php?page=' . EMCP_Tools_Admin::PAGE_SLUG . '-redirects' );
+		return $this->admin_tab_url( 'redirects' );
 	}
 
 	/**
@@ -73,8 +68,7 @@ class EMCP_Tools_Redirect_Module extends EMCP_Tools_Module {
 	 * @return bool
 	 */
 	public static function is_enabled(): bool {
-		$active = (array) get_option( EMCP_Tools_Module::OPTION_ACTIVE, array() );
-		return in_array( self::ID, $active, true );
+		return self::is_module_enabled( self::ID );
 	}
 
 	/**
@@ -89,7 +83,4 @@ class EMCP_Tools_Redirect_Module extends EMCP_Tools_Module {
 			EMCP_Tools_Redirect_Handler::init();
 		}
 	}
-
-	/** No inline knobs — the card links to the Redirects tab via settings_url(). */
-	public function render_settings(): void {}
 }

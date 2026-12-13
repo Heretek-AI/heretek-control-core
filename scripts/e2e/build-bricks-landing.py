@@ -47,13 +47,15 @@ def row(parent,gap=20,extra=None):
 def grid(parent,columns=3,gap=24):
     return block(parent,{'_display':'grid','_gridTemplateColumns':f'repeat({columns},minmax(0,1fr))','_gridGap':f'{gap}px','_gridTemplateColumns:tablet_portrait':'repeat(2,minmax(0,1fr))','_gridTemplateColumns:mobile_portrait':'minmax(0,1fr)'})
 
+WORKSPACE_ANCHOR = '#workspace'
+
 nav=section('Navigation',padding=23,anchor='top')
 navrow=row(nav,extra={'_justifyContent':'space-between'})
 brand=text(navrow,'forma<span style="color:#C94725">.</span>',28,INK,700,{'_width':'auto','link':{'type':'external','url':'#top'}})
 links=row(navrow,26,{'_width':'auto','_display:mobile_portrait':'none'})
-for label,target in [('Workspace','#workspace'),('Features','#features'),('Pricing','#pricing')]:
+for label,target in [('Workspace',WORKSPACE_ANCHOR),('Features','#features'),('Pricing','#pricing')]:
     text(links,label,14,INK,500,{'_width':'auto','link':{'type':'external','url':target}})
-button(navrow,'Explore Forma ↗','#workspace',False)
+button(navrow,'Explore Forma ↗',WORKSPACE_ANCHOR,False)
 
 hero=section('Hero',padding=62)
 hero_grid=grid(hero,2,64)
@@ -65,7 +67,7 @@ heading(copy,'A little less busy.<br>A lot more done.','h1',70,extra={'_typograp
 text(copy,'Give your ideas, projects, and people a place to come together. A calmer workspace for teams who care about what they create.',18,extra={'_widthMax':'470px'})
 actions=row(copy,12)
 button(actions,'Find your flow ↗','#pricing')
-button(actions,'Take a look inside','#workspace',False)
+button(actions,'Take a look inside',WORKSPACE_ANCHOR,False)
 text(copy,'One shared space. Fewer tabs. Room to think.',13)
 
 scene=block(hero_grid,{'_background':{'color':{'hex':'#E3E8D9'}},'_padding':space(26),'_padding:mobile_portrait':space(16),'_border':border('#D8DFCE',24),'_rowGap':'18px','_widthMin':'0','_cssId':'workspace'},'Native product preview')

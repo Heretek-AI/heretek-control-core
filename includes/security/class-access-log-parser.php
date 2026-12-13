@@ -69,7 +69,7 @@ class EMCP_Tools_Access_Log_Parser {
 		if ( preg_match( '/\.(php\d?|phtml|phar|bz2|xz|zst|zip|7z|tar|lz4|br)$/i', $name ) ) {
 			return false;
 		}
-		return 1 === preg_match( '/access[A-Za-z0-9_.-]*?[._]log(?:[._-][A-Za-z0-9._-]*)?$/i', $name );
+		return 1 === preg_match( '/access[\w.-]*?[._]log(?:[._-][a-z0-9._-]*)?$/i', $name );
 	}
 
 	/**

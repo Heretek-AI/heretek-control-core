@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 		<?php endif; ?>
 	<?php endif; ?>
 	<?php if ( '1' === ( $_GET['saved'] ?? '' ) ) : ?>
-		<div class="notice notice-success inline" role="status"><p><?php esc_html_e( 'Management access saved.', 'emcp-tools' ); ?></p></div>
+		<output class="notice notice-success inline"><p><?php esc_html_e( 'Management access saved.', 'emcp-tools' ); ?></p></output>
 	<?php endif; ?>
 	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 		<input type="hidden" name="action" value="<?php echo esc_attr( EMCP_Tools_Management_Access_Admin::ACTION ); ?>">

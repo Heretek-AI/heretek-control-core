@@ -3,8 +3,8 @@
  * attribute always hides, scrollbars are ours, and sidebar links draw our
  * focus ring instead of core's.
  */
-import fs from 'fs';
-import path from 'path';
+import fs from 'node:fs';
+import path from 'node:path';
 
 const root = path.join( __dirname, '../../..' );
 function cssFiles( dir ) {

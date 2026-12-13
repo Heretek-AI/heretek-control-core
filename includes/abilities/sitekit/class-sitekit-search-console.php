@@ -212,7 +212,7 @@ class EMCP_Tools_Sitekit_Search_Console {
 
 				$out = array();
 				$i   = 0;
-				foreach ( $validated as $index => $report ) {
+				foreach ( $validated as $report ) {
 					++$i;
 					$key       = 'r' . $i;
 					$rows      = $results[ $key ] ?? null;

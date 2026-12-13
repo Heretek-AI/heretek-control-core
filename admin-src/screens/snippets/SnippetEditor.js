@@ -30,7 +30,7 @@ const SEVERITY = () => ( {
  * @param {string}      [props.only]     Show only this severity.
  */
 export function Findings( { validation, summary, only } ) {
-	const findings = ( ( validation && validation.findings ) || [] ).filter(
+	const findings = ( validation?.findings || [] ).filter(
 		( f ) => ! only || f.severity === only
 	);
 	if ( ! summary && ! findings.length ) {
@@ -105,7 +105,7 @@ export function SnippetEditor( { open, item, codeEditor, onClose, onSave } ) {
 	const [ loadedFor, setLoadedFor ] = useState( null );
 	const area = useRef();
 	const editor = useRef( null );
-	const id = item && item.id ? item.id : 0;
+	const id = item?.id ? item.id : 0;
 
 	useEffect( () => {
 		if ( ! open ) {
@@ -184,8 +184,8 @@ export function SnippetEditor( { open, item, codeEditor, onClose, onSave } ) {
 		} catch ( e ) {
 			setFailure( {
 				message: errorMessage( e ),
-				validation: e && e.data ? e.data.validation : null,
-				summary: e && e.data ? e.data.summary : null,
+				validation: e?.data ? e.data.validation : null,
+				summary: e?.data ? e.data.summary : null,
 			} );
 		} finally {
 			setSaving( false );

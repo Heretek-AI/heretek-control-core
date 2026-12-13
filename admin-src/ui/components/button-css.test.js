@@ -5,8 +5,8 @@
  * clicked primary link button turned blue on blue. These rules must outrank
  * core.
  */
-const fs = require( 'fs' );
-const path = require( 'path' );
+const fs = require( 'node:fs' );
+const path = require( 'node:path' );
 
 const css = fs.readFileSync( path.join( __dirname, 'Button.css' ), 'utf8' );
 

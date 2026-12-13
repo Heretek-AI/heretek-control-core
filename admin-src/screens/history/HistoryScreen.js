@@ -431,7 +431,7 @@ export function HistoryScreen( { data } ) {
 						label={ __( 'Loading difference', 'emcp-tools' ) }
 					/>
 				) }
-				{ diff && diff.data && <DiffView diff={ diff.data } /> }
+				{ diff?.data && <DiffView diff={ diff.data } /> }
 			</Drawer>
 			<Drawer
 				open={ files }

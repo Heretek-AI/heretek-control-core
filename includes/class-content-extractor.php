@@ -94,7 +94,6 @@ final class EMCP_Tools_Content_Extractor {
 			}
 			$id       = isset( $el['id'] ) ? (string) $el['id'] : '';
 			$type     = isset( $el['widgetType'] ) ? (string) $el['widgetType'] : '';
-			$el_type  = isset( $el['elType'] ) ? (string) $el['elType'] : '';
 			$settings = isset( $el['settings'] ) && is_array( $el['settings'] ) ? $el['settings'] : array();
 
 			// Resolve this element's own background, if any (containers mostly).

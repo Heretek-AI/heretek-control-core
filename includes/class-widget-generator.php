@@ -220,7 +220,7 @@ class EMCP_Tools_Widget_Generator {
 			return $valid;
 		}
 
-		$class_name  = preg_replace( '/[^A-Za-z0-9_]/', '', $class_name );
+		$class_name  = preg_replace( '/\W/', '', $class_name );
 		$widget_name = sanitize_key( $widget_name );
 
 		$title    = self::php_str( sanitize_text_field( (string) $spec['meta']['title'] ) );

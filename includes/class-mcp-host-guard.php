@@ -42,7 +42,7 @@ class EMCP_Tools_MCP_Host_Guard {
 	 * @return bool True when the hosts match (or the request host is empty).
 	 */
 	public static function host_matches( string $request_host, string $home_host ): bool {
-		if ( '' !== $request_host && ! preg_match( '/\A(?:[a-z0-9.-]+|\[[a-f0-9:]+\])(?::[0-9]{1,5})?\z/i', $request_host ) ) {
+		if ( '' !== $request_host && ! preg_match( '/\A(?:[a-z0-9.-]+|\[[a-f0-9:]+\])(?::\d{1,5})?\z/i', $request_host ) ) {
 			return false;
 		}
 		$req = self::norm( $request_host );

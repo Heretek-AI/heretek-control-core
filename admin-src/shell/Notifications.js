@@ -41,7 +41,7 @@ const LEVEL_ICONS = {
 	info: 'info',
 };
 
-const LEVELS = [ 'info', 'success', 'warning', 'danger', 'promo' ];
+const LEVELS = new Set( [ 'info', 'success', 'warning', 'danger', 'promo' ] );
 
 /**
  * The icon for a notice: its own when the set has one, else one for its level.
@@ -50,7 +50,7 @@ const LEVELS = [ 'info', 'success', 'warning', 'danger', 'promo' ];
  * @return {string} Icon name.
  */
 export function iconFor( n ) {
-	const own = n && n.icon ? DASHICONS[ n.icon ] || n.icon : '';
+	const own = n?.icon ? DASHICONS[ n.icon ] || n.icon : '';
 	if ( own && ICONS[ own ] ) {
 		return own;
 	}
@@ -59,7 +59,7 @@ export function iconFor( n ) {
 
 function levelOf( n ) {
 	const level = 'error' === n.level ? 'danger' : n.level;
-	return LEVELS.includes( level ) ? level : 'info';
+	return LEVELS.has( level ) ? level : 'info';
 }
 
 function dateOf( value ) {

@@ -175,7 +175,7 @@ class EMCP_Tools_Bricks_Template_Assets {
 		}
 		// Refuse obvious script carriers; full sanitization happens
 		// through the site's SVG handling when the module is on.
-		if ( preg_match( '#<\s*script\b#i', $content ) || preg_match( '#on[a-zA-Z]+\s*=#i', $content ) ) {
+		if ( preg_match( '#<\s*script\b#i', $content ) || preg_match( '#on[a-z]+\s*=#i', $content ) ) {
 			return null;
 		}
 		if ( false === strpos( $content, '<svg' ) ) {

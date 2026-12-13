@@ -137,7 +137,7 @@ class EMCP_Tools_Upgrade_Notice {
 		);
 		?>
 
-		<div class="emcp-sale" data-emcp-nonce="<?php echo esc_attr( $nonce ); ?>" data-emcp-banner="bfcm" data-emcp-end="<?php echo esc_attr( (string) EMCP_Tools_Sale::END ); ?>" role="region" aria-label="<?php esc_attr_e( 'EMCP Black Friday sale', 'emcp-tools' ); ?>">
+		<section class="emcp-sale" data-emcp-nonce="<?php echo esc_attr( $nonce ); ?>" data-emcp-banner="bfcm" data-emcp-end="<?php echo esc_attr( (string) EMCP_Tools_Sale::END ); ?>" aria-label="<?php esc_attr_e( 'EMCP Black Friday sale', 'emcp-tools' ); ?>">
 
 			<svg class="emcp-sale__grid emcp-sale__grid--l" viewBox="0 0 120 56" aria-hidden="true" preserveAspectRatio="xMinYMid slice">
 				<rect x="0" y="0" width="14" height="14" /><rect x="28" y="0" width="14" height="14" class="b1" />
@@ -213,7 +213,7 @@ class EMCP_Tools_Upgrade_Notice {
 				</a>
 				</div>
 			</div>
-		</div>
+		</section>
 
 		<?php
 	}

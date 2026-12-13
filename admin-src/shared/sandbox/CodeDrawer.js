@@ -52,13 +52,12 @@ export function CodeDrawer( { open, type, id, title, onClose, below } ) {
 	}, [ open, type, id ] );
 
 	const detail = state.detail;
-	const current =
-		detail && detail.tabs
-			? detail.tabs.find( ( t ) => t.id === tab ) || detail.tabs[ 0 ]
-			: null;
+	const current = detail?.tabs
+		? detail.tabs.find( ( t ) => t.id === tab ) || detail.tabs[ 0 ]
+		: null;
 	const heading =
 		title ||
-		( detail && detail.row ? detail.row.title : '' ) ||
+		( detail?.row ? detail.row.title : '' ) ||
 		__( 'Code', 'emcp-tools' );
 
 	return (

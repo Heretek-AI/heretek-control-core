@@ -96,10 +96,13 @@
 	--emcp-card-pad: 0px;
 	--emcp-card-media: clamp(180px, 32%, 320px);
 }
+/* Grid cards read as cards by default (subtle border + hover lift). */
 .emcp-dyn-archive-loop--grid {
 	display: grid;
 	grid-template-columns: repeat(var(--emcp-cols, 3), minmax(0, 1fr));
 	gap: var(--emcp-card-gap);
+	--emcp-card-border-width: 1px;
+	--emcp-card-pad: 18px;
 }
 .emcp-dyn-archive-loop--list {
 	display: flex;
@@ -117,11 +120,6 @@
 	border-radius: var(--emcp-card-radius);
 	overflow: hidden;
 	transition: box-shadow 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
-}
-/* Grid cards read as cards by default (subtle border + hover lift). */
-.emcp-dyn-archive-loop--grid {
-	--emcp-card-border-width: 1px;
-	--emcp-card-pad: 18px;
 }
 .emcp-dyn-archive-loop--grid .emcp-dyn-card:hover {
 	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
@@ -156,6 +154,7 @@
 	width: 100%;
 	height: 100%;
 	object-fit: cover;
+	transition: transform 0.3s ease;
 }
 .emcp-dyn-archive-loop--grid .emcp-dyn-card-media img {
 	aspect-ratio: 16 / 10;
@@ -166,9 +165,6 @@
 }
 .emcp-dyn-card:hover .emcp-dyn-card-media img {
 	transform: scale(1.03);
-}
-.emcp-dyn-card-media img {
-	transition: transform 0.3s ease;
 }
 
 /* Body */

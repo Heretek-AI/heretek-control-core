@@ -3,6 +3,7 @@
 	font-size: 14px;
 	line-height: 1.45;
 	color: var(--emcp-ink);
+	scrollbar-color: var(--emcp-scrollbar) transparent;
 }
 
 /* The resets below skip .emcp-legacy: legacy views render inside the frame
@@ -22,10 +23,6 @@
 
 /* Thin scrollbars in the accent tint. scrollbar-color inherits;
    scrollbar-width does not, so it is set on every element. */
-:where(.emcp-app, .eui-portal) {
-	scrollbar-color: var(--emcp-scrollbar) transparent;
-}
-
 :where(.emcp-app, .eui-portal) :where(*:not(.emcp-legacy, .emcp-legacy *)) {
 	scrollbar-width: thin;
 }

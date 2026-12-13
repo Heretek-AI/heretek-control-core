@@ -28,7 +28,7 @@ export function errorMessage( err ) {
 		);
 	}
 	return (
-		( err && err.message ) ||
+		err?.message ||
 		__( 'Something went wrong. Please try again.', 'emcp-tools' )
 	);
 }
