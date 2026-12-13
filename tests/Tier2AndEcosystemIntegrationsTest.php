@@ -33,6 +33,17 @@ require_once EMCP_TOOLS_DIR . 'includes/abilities/mailpoet/class-mailpoet-integr
 require_once EMCP_TOOLS_DIR . 'includes/abilities/crocoblock/jetengine/class-jetengine-integration.php';
 require_once EMCP_TOOLS_DIR . 'includes/abilities/crocoblock/jetengine/class-jetengine-data-integration.php';
 require_once EMCP_TOOLS_DIR . 'includes/abilities/crocoblock/smart-filters/class-smart-filters-integration.php';
+require_once EMCP_TOOLS_DIR . 'includes/page-text/class-page-text-history.php';
+require_once EMCP_TOOLS_DIR . 'includes/page-text/class-page-text-writer.php';
+require_once EMCP_TOOLS_DIR . 'includes/abilities/polylang/class-polylang-history.php';
+require_once EMCP_TOOLS_DIR . 'includes/abilities/polylang/class-polylang-sync-guard.php';
+require_once EMCP_TOOLS_DIR . 'includes/abilities/translatepress/class-translatepress-history.php';
+require_once EMCP_TOOLS_DIR . 'includes/abilities/translatepress/class-translatepress-render-guard.php';
+require_once EMCP_TOOLS_DIR . 'includes/abilities/funnelkit/class-funnelkit-history.php';
+require_once EMCP_TOOLS_DIR . 'includes/abilities/flamingo/class-flamingo-writer.php';
+require_once EMCP_TOOLS_DIR . 'includes/abilities/ultimate-member/class-ultimate-member-writer.php';
+require_once EMCP_TOOLS_DIR . 'includes/flatsome/class-flatsome-writer.php';
+require_once EMCP_TOOLS_DIR . 'includes/wpbakery/class-wpbakery-history.php';
 
 /**
  * Tier 2 Builders, Core Plugins, and Ecosystem Suites tests.
