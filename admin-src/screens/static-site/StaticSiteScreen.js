@@ -263,7 +263,7 @@ export function StaticSiteScreen( { data } ) {
 	};
 
 	useEffect( () => {
-		refresh( true );
+		void refresh( true );
 		return () => driver.current && driver.current.stop();
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [] );
