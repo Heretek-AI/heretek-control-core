@@ -55,7 +55,7 @@ final class EMCP_Tools_Admin_Marketplace_Data {
 	 * @return array{rows: array, categories: array, error: string}
 	 */
 	private function fetch( array $remote ): array {
-		$key    = 'emcp_tools_mk_' . md5( (string) wp_json_encode( $remote ) );
+		$key    = 'emcp_tools_mk_' . hash( 'sha256', (string) wp_json_encode( $remote ) );
 		$cached = get_transient( $key );
 		if ( is_array( $cached ) ) {
 			return $cached;

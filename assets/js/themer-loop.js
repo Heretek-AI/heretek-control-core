@@ -928,7 +928,7 @@
 				if ( ! endReached( st, data ) ) {
 					restartInfinite( st );
 				}
-			} );
+			} ).catch( function () {} );
 		} );
 	}
 
@@ -948,7 +948,7 @@
 				if ( data && s && st.infIo && ! st.dead ) {
 					st.infIo.observe( s );
 				}
-			} );
+			} ).catch( function () {} );
 		}, AUTO_RETRY_DELAY );
 	}
 
@@ -1008,7 +1008,7 @@
 		} ).catch( function ( err ) {
 			done();
 			if ( st.dead ) {
-				return false;
+				return;
 			}
 			if ( 'infinite' === trigger ) {
 				// Never navigate on a failure the visitor did not click for.
@@ -1018,16 +1018,16 @@
 				if ( isRetryable( err && err.status ) && ! st.autoRetried ) {
 					st.autoRetried = true;
 					autoRetry( st, page, mode );
-					return false;
+					return;
 				}
 				showRetry( st );
 				warnOnce( 'infinite', 'EMCP Loop Grid: could not load more posts; showing a retry button.' );
-				return false;
+				return;
 			}
 			if ( 'retry' === trigger ) {
 				// The visitor asked to retry: keep the message and the button
 				// in place and leave the link as the way out.
-				return false;
+				return;
 			}
 			var url = pageUrl( el, page );
 			if ( url ) {
@@ -1035,7 +1035,6 @@
 			} else {
 				warnOnce( 'fallback-url', 'EMCP Loop Grid: could not load the page, and its reload URL is not on the origin of this page, so nothing happened.' );
 			}
-			return false;
 		} );
 	}
 
@@ -1144,7 +1143,7 @@
 					el.scrollIntoView( { block: 'start' } );
 				}
 				focusElement( el );
-			} );
+			} ).catch( function () {} );
 		} );
 	}
 
@@ -1159,7 +1158,7 @@
 		var btn = own( el, '.emcp-loop__more > .emcp-loop__more-btn' );
 		if ( btn ) {
 			listen( st, btn, 'click', function () {
-				loadPage( st, nextPage( el ), 'append', 'more' );
+				void loadPage( st, nextPage( el ), 'append', 'more' );
 			} );
 		}
 		var sentinel = own( el, '.emcp-loop__sentinel' );
@@ -1190,7 +1189,7 @@
 					st.infIo.unobserve( s );
 					st.infIo.observe( s );
 				}
-			} );
+			} ).catch( function () {} );
 		}, { rootMargin: '0px 0px ' + offset + 'px 0px' } );
 		st.observers.push( st.infIo );
 		sentinel.hidden = false;

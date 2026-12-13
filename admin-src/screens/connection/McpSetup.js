@@ -104,7 +104,7 @@ export function McpSetup( { data } ) {
 		if ( client && methodOk && 0 === editing ) {
 			setSetup( null );
 			setConfirmed( false );
-			openSetup( carriedExpect() );
+			void openSetup( carriedExpect() );
 		}
 	}, [ clientId, method, editing ] ); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -335,7 +335,9 @@ export function McpSetup( { data } ) {
 												...c,
 												password: '',
 											} ) );
-											openSetup( v ? 'app:' + v : '' );
+											void openSetup(
+												v ? 'app:' + v : ''
+											);
 										} }
 										options={ [
 											{
@@ -582,7 +584,7 @@ export function McpSetup( { data } ) {
 							conn={ conn }
 							onRestart={ () => {
 								setConfirmed( false );
-								openSetup( carriedExpect() );
+								void openSetup( carriedExpect() );
 							} }
 						/>
 					) }

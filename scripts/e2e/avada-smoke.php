@@ -5,7 +5,7 @@ if (PHP_SAPI !== 'cli') {
 }
 $_SERVER['HTTP_HOST'] = 'msrplugins.test';
 $_SERVER['REQUEST_SCHEME'] = 'https';
-require dirname(__DIR__, 5) . '/wp-load.php';
+require_once dirname(__DIR__, 5) . '/wp-load.php';
 if (wp_parse_url(home_url(), PHP_URL_HOST) !== 'msrplugins.test') {
     exit('Wrong site');
 }

@@ -3,7 +3,7 @@
 if (PHP_SAPI !== 'cli') { exit; }
 $site=($argv[1]??'dev')==='test'?'elementor-mcp':'msrplugins';
 $_SERVER['HTTP_HOST']=$site.'.test'; $_SERVER['REQUEST_SCHEME']='https';
-require 'F:/laragon/www/'.$site.'/wp-load.php';
+require_once 'F:/laragon/www/'.$site.'/wp-load.php';
 EMCP_Tools_Bootstrap::load_mcp_surface();
 $admins=get_users(array('role'=>'administrator','number'=>1,'fields'=>'ID')); wp_set_current_user((int)$admins[0]);
 $type=$argv[2]??'';

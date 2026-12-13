@@ -532,8 +532,8 @@ JS;
 		if ( ! $post || EMCP_Tools_Themer_CPT::POST_TYPE !== $post->post_type ) {
 			return new WP_Error( 'invalid_themer_template', __( 'The target is not an EMCP Themer template.', 'emcp-tools' ) );
 		}
-		$prev_php_id = (int) get_post_meta( $themer_id, '_emcp_themer_php_template', true );
-		if ( $new_php_id !== $prev_php_id && ! EMCP_Tools_Themer_PHP_Store::can_edit() ) {
+		$current_prev_id = (int) get_post_meta( $themer_id, '_emcp_themer_php_template', true );
+		if ( $new_php_id !== $current_prev_id && ! EMCP_Tools_Themer_PHP_Store::can_edit() ) {
 			return new WP_Error( 'cannot_attach_php_template', __( 'You do not have permission to attach PHP templates.', 'emcp-tools' ) );
 		}
 		if ( $new_php_id > 0 ) {
@@ -548,8 +548,8 @@ JS;
 			delete_post_meta( $themer_id, '_emcp_themer_php_template' );
 		}
 		// Reconcile after the meta write so reference_count() reflects the new state.
-		if ( $prev_php_id > 0 && $prev_php_id !== $new_php_id ) {
-			EMCP_Tools_Themer_PHP_Store::sync_reference( $prev_php_id );
+		if ( $current_prev_id > 0 && $current_prev_id !== $new_php_id ) {
+			EMCP_Tools_Themer_PHP_Store::sync_reference( $current_prev_id );
 		}
 		if ( $new_php_id > 0 ) {
 			EMCP_Tools_Themer_PHP_Store::sync_reference( $new_php_id );

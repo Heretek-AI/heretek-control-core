@@ -192,7 +192,7 @@ class EMCP_Tools_OAuth_Clients {
 		if ( $max <= 0 ) {
 			return false;
 		}
-		$key = 'emcp_dcr_' . md5( $ip );
+		$key = 'emcp_dcr_' . hash( 'sha256', $ip );
 		$n   = (int) get_transient( $key );
 		if ( $n >= $max ) {
 			return true;

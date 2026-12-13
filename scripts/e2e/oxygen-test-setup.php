@@ -3,7 +3,7 @@
 if (PHP_SAPI!=='cli') { exit; }
 $site=($argv[1]??'')==='test'?'elementor-mcp':'msrplugins';
 $_SERVER['HTTP_HOST']=$site.'.test'; $_SERVER['REQUEST_SCHEME']='https';
-require 'F:/laragon/www/'.$site.'/wp-load.php';
+require_once 'F:/laragon/www/'.$site.'/wp-load.php';
 EMCP_Tools_Bootstrap::load_mcp_surface();
 require_once EMCP_TOOLS_DIR.'includes/admin/class-admin.php';
 (new EMCP_Tools_Admin())->maybe_apply_default_disabled_tools();

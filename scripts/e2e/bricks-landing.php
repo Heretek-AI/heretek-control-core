@@ -2,7 +2,7 @@
 /** Local landing-page build/inspection through registered EMCP abilities. */
 if ( PHP_SAPI !== 'cli' ) { exit; }
 $_SERVER['REQUEST_SCHEME'] = 'https'; $_SERVER['HTTP_HOST'] = 'msrplugins.test';
-require dirname( __DIR__, 5 ) . '/wp-load.php';
+require_once dirname( __DIR__, 5 ) . '/wp-load.php';
 EMCP_Tools_Bootstrap::load_mcp_surface();
 if ( get_template() !== 'bricks' || wp_parse_url( home_url(), PHP_URL_HOST ) !== 'msrplugins.test' ) { exit( "Local Bricks site required.\n" ); }
 $admin = get_users( array( 'role' => 'administrator', 'number' => 1 ) )[0];

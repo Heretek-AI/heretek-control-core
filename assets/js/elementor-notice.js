@@ -11,6 +11,6 @@
 			credentials: 'same-origin',
 			headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
 			body: body.toString(),
-		} );
+		} ).catch( function () {} );
 	} );
 } )();

@@ -3,7 +3,7 @@
 if ( PHP_SAPI !== 'cli' ) { exit; }
 $_SERVER['REQUEST_SCHEME'] = 'https';
 $_SERVER['HTTP_HOST'] = 'elementor-mcp.test';
-if ( ! defined( 'ABSPATH' ) ) { require dirname( __DIR__, 6 ) . '/elementor-mcp/wp-load.php'; }
+if ( ! defined( 'ABSPATH' ) ) { require_once dirname( __DIR__, 6 ) . '/elementor-mcp/wp-load.php'; }
 if ( ! in_array( wp_parse_url( home_url(), PHP_URL_HOST ), array( 'elementor-mcp.test', 'localhost' ), true ) ) { exit( "Local test site required.\n" ); }
 EMCP_Tools_Bootstrap::load_mcp_surface();
 if ( ! EMCP_Tools_Bricks_Integration::supported() ) { exit( "Supported Bricks theme required.\n" ); }
@@ -86,7 +86,8 @@ try {
 	// installs at startup when the persisted CSS mode is External Files.
 	if ( ! class_exists( '\Bricks\Assets_Files', false ) ) {
 		require_once BRICKS_PATH . 'includes/assets/files.php';
-		new \Bricks\Assets_Files();
+		$bricks_assets = new \Bricks\Assets_Files();
+		unset( $bricks_assets );
 	}
 	$state = bricks_run( 'update-element', array( 'post_id' => $id, 'expected_hash' => $state['content_hash'], 'element_id' => 'hdg001', 'settings' => array( '_typography' => array( 'font-size' => '51px' ) ) ) );
 	$css_file = \Bricks\Assets::$css_dir . '/post-' . $id . '.min.css';

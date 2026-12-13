@@ -372,7 +372,7 @@ class EMCP_Tools_Change_Recorder {
 		foreach ( $names as $n ) {
 			$snap[ (string) $n ] = maybe_serialize( get_option( (string) $n, null ) );
 		}
-		return sha1( (string) wp_json_encode( $snap ) );
+		return hash( 'sha256', (string) wp_json_encode( $snap ) );
 	}
 
 	/**
@@ -611,7 +611,7 @@ class EMCP_Tools_Change_Recorder {
 	 */
 	public static function hash_elementor( int $post_id ): string {
 		$raw = get_post_meta( $post_id, '_elementor_data', true );
-		return sha1( is_string( $raw ) ? $raw : (string) wp_json_encode( $raw ) );
+		return hash( 'sha256', is_string( $raw ) ? $raw : (string) wp_json_encode( $raw ) );
 	}
 
 	/**
@@ -626,7 +626,7 @@ class EMCP_Tools_Change_Recorder {
 		if ( ! $p ) {
 			return '';
 		}
-		return sha1( (string) wp_json_encode( array(
+		return hash( 'sha256', (string) wp_json_encode( array(
 			(string) ( $p->post_title ?? '' ),
 			(string) ( $p->post_content ?? '' ),
 			(string) ( $p->post_status ?? '' ),
@@ -721,7 +721,7 @@ class EMCP_Tools_Change_Recorder {
 	 * @return string
 	 */
 	public static function hash_option( string $name ): string {
-		return sha1( maybe_serialize( get_option( $name, null ) ) );
+		return hash( 'sha256', maybe_serialize( get_option( $name, null ) ) );
 	}
 
 	/**
@@ -739,6 +739,6 @@ class EMCP_Tools_Change_Recorder {
 			$k          = (string) $k;
 			$snap[ $k ] = 'term' === $object ? get_term_meta( $id, $k, true ) : get_post_meta( $id, $k, true );
 		}
-		return sha1( (string) wp_json_encode( $snap ) );
+		return hash( 'sha256', (string) wp_json_encode( $snap ) );
 	}
 }

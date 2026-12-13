@@ -16,7 +16,7 @@ final class EMCP_Tools_Wp_Mail_Smtp_Api {
 	private static function fresh_options() {
 		wp_cache_delete( 'alloptions', 'options' ); wp_cache_delete( 'notoptions', 'options' ); wp_cache_delete( WPMailSMTP\Options::META_KEY, 'options' );
 		// Qualified native cache seam. Reload observers without rewriting options or credentials.
-		static $reader;
+		static $reader = null;
 		if ( ! $reader ) { $reader = new class() extends WPMailSMTP\Options {
 			public function refresh(): void { foreach ( static::$update_observers as $observer ) { $observer->populate_options(); } }
 		}; }

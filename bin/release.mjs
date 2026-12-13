@@ -109,7 +109,13 @@ export function updateVersionFiles(rootDir = ROOT_DIR, newVersion, dryRun = fals
   ].filter((f) => fs.existsSync(f));
 
   for (const pluginFile of pluginFiles) {
-    let content = fs.readFileSync(pluginFile, 'utf8');
+    let content;
+    try {
+      content = fs.readFileSync(pluginFile, 'utf8');
+    } catch (err) {
+      if (err && err.code === 'ENOENT') continue;
+      throw err;
+    }
     let changed = false;
 
     // Update constant define( 'EMCP_TOOLS_VERSION', 'X.Y.Z' );
@@ -132,7 +138,12 @@ export function updateVersionFiles(rootDir = ROOT_DIR, newVersion, dryRun = fals
 
     if (changed) {
       if (!dryRun) {
-        fs.writeFileSync(pluginFile, content, 'utf8');
+        const fd = fs.openSync(pluginFile, fs.constants.O_WRONLY | fs.constants.O_TRUNC | (fs.constants.O_NOFOLLOW || 0));
+        try {
+          fs.writeFileSync(fd, content, 'utf8');
+        } finally {
+          fs.closeSync(fd);
+        }
       }
       filesUpdated.push(pluginFile);
     }
@@ -140,17 +151,26 @@ export function updateVersionFiles(rootDir = ROOT_DIR, newVersion, dryRun = fals
 
   // 2. Update readme.txt
   const readmeFile = path.join(rootDir, 'readme.txt');
-  if (fs.existsSync(readmeFile)) {
-    let content = fs.readFileSync(readmeFile, 'utf8');
-
+  let readmeContent = null;
+  try {
+    readmeContent = fs.readFileSync(readmeFile, 'utf8');
+  } catch (err) {
+    if (!err || err.code !== 'ENOENT') throw err;
+  }
+  if (readmeContent !== null) {
     // Update Stable tag: X.Y.Z
-    content = content.replace(
+    readmeContent = readmeContent.replace(
       /(Stable tag:\s*)([0-9A-Za-z.-]+)/,
       `$1${newVersion}`
     );
 
     if (!dryRun) {
-      fs.writeFileSync(readmeFile, content, 'utf8');
+      const fd = fs.openSync(readmeFile, fs.constants.O_WRONLY | fs.constants.O_TRUNC | (fs.constants.O_NOFOLLOW || 0));
+      try {
+        fs.writeFileSync(fd, readmeContent, 'utf8');
+      } finally {
+        fs.closeSync(fd);
+      }
     }
     filesUpdated.push(readmeFile);
   }

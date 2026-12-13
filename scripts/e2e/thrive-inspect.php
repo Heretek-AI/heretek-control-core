@@ -2,7 +2,7 @@
 // Read-only installed contract and permission probes; no test content on dev.
 if(PHP_SAPI!=='cli') { exit; }
 $_SERVER['HTTP_HOST']='msrplugins.test'; $_SERVER['REQUEST_SCHEME']='https';
-require dirname(__DIR__,5).'/wp-load.php';
+require_once dirname(__DIR__,5).'/wp-load.php';
 EMCP_Tools_Bootstrap::load_mcp_surface();
 $admins=get_users(array('role'=>'administrator','number'=>1,'fields'=>'ID')); wp_set_current_user((int)$admins[0]);
 add_filter('pre_option_emcp_tools_page_builder',static fn()=>'thrive');

@@ -568,7 +568,7 @@ class EMCP_Tools_Ads_Read_Operations {
 	 * @return string|\WP_Error
 	 */
 	public static function authenticate_exoclick( string $api_token ) {
-		$cache_key = 'emcp_exoclick_bearer_' . md5( $api_token );
+		$cache_key = 'emcp_exoclick_bearer_' . hash( 'sha256', $api_token );
 		$cached    = function_exists( 'get_transient' ) ? get_transient( $cache_key ) : false;
 		if ( ! empty( $cached ) && is_string( $cached ) ) {
 			return $cached;

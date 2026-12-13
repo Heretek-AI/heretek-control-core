@@ -184,7 +184,7 @@ class EMCP_Tools_OAuth_Authorize {
 		}
 
 		$client_id    = (string) ( $p['client_id'] ?? '' );
-		$redirect_uri = (string) ( $p['redirect_uri'] ?? '' );
+		$raw_redirect = (string) ( $p['redirect_uri'] ?? '' );
 		$client       = self::lookup_client( $client_id );
 		if ( null === $client ) {
 			EMCP_Tools_OAuth_Events::add_untrusted( 'authorize', 'unknown_client', $client_id );
@@ -193,10 +193,11 @@ class EMCP_Tools_OAuth_Authorize {
 				self::stale_client_hint( $client_id )
 			);
 		}
-		if ( ! self::redirect_registered( $client, $redirect_uri ) ) {
+		$redirect_uri = self::resolve_redirect_uri( $client, $raw_redirect );
+		if ( null === $redirect_uri ) {
 			self::error_page(
 				__( 'The return address this app asked for does not match the one it registered.', 'emcp-tools' ),
-				self::redirect_mismatch_hint( $client, $redirect_uri )
+				self::redirect_mismatch_hint( $client, $raw_redirect )
 			);
 		}
 
@@ -287,12 +288,46 @@ class EMCP_Tools_OAuth_Authorize {
 	 * @return bool
 	 */
 	public static function redirect_registered( array $client, string $redirect_uri ): bool {
+		return null !== self::resolve_redirect_uri( $client, $redirect_uri );
+	}
+
+	/**
+	 * Resolve a candidate redirect URI against the client's registered URIs,
+	 * returning a canonical URI constructed from registered/validated parts.
+	 *
+	 * @param array  $client       Client with a `redirect_uris` array.
+	 * @param string $redirect_uri Candidate.
+	 * @return string|null
+	 */
+	public static function resolve_redirect_uri( array $client, string $redirect_uri ): ?string {
 		foreach ( (array) ( $client['redirect_uris'] ?? array() ) as $registered ) {
-			if ( is_string( $registered ) && EMCP_Tools_OAuth_Util::redirect_uri_matches( $registered, $redirect_uri ) ) {
-				return true;
+			if ( ! is_string( $registered ) || ! EMCP_Tools_OAuth_Util::redirect_uri_matches( $registered, $redirect_uri ) ) {
+				continue;
 			}
+			if ( hash_equals( $registered, $redirect_uri ) ) {
+				return $registered;
+			}
+			$r = wp_parse_url( $registered );
+			$g = wp_parse_url( $redirect_uri );
+			if ( ! is_array( $r ) || ! is_array( $g ) ) {
+				return null;
+			}
+			$g_host = strtolower( (string) ( $g['host'] ?? '' ) );
+			if ( 'localhost' === $g_host ) {
+				$host = 'localhost';
+			} elseif ( '127.0.0.1' === $g_host ) {
+				$host = '127.0.0.1';
+			} elseif ( '[::1]' === $g_host || '::1' === trim( $g_host, '[]' ) ) {
+				$host = '[::1]';
+			} else {
+				return null;
+			}
+			$port  = isset( $g['port'] ) ? ':' . (int) $g['port'] : '';
+			$path  = (string) ( $r['path'] ?? '' );
+			$query = isset( $r['query'] ) && '' !== $r['query'] ? '?' . $r['query'] : '';
+			return 'http://' . $host . $port . $path . $query;
 		}
-		return false;
+		return null;
 	}
 
 	/**

@@ -24,7 +24,7 @@ export function driveBuild( {
 	wait = sleep,
 } ) {
 	let stopped = false;
-	( async () => {
+	void ( async () => {
 		let failures = 0;
 		let delay = 0;
 		while ( ! stopped ) {

@@ -857,7 +857,7 @@ class EMCP_Update_Runtime {
 	private static function boot( $s ) {
 		define( 'EMCP_UPDATE_INTERNAL', true ); define( 'WP_INSTALLING', true ); define( 'DISABLE_WP_CRON', true );
 		global $wpdb, $table_prefix, $wp_version, $wp_db_version, $wp_local_package, $wp_query, $wp_the_query, $wp_rewrite, $wp, $wp_widget_factory, $wp_roles, $wp_locale, $wp_locale_switcher;
-		require $s['root'] . 'wp-load.php';
+		require_once $s['root'] . 'wp-load.php';
 	}
 
 	private static function restore( &$s ) {

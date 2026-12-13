@@ -2,7 +2,7 @@
 // Temporarily enable only block-pack writes on the designated local test site.
 if(PHP_SAPI!=='cli') { exit; }
 $_SERVER['HTTP_HOST']='elementor-mcp.test'; $_SERVER['REQUEST_SCHEME']='https';
-require 'F:/laragon/www/elementor-mcp/wp-load.php';
+require_once 'F:/laragon/www/elementor-mcp/wp-load.php';
 if(wp_parse_url(home_url(),PHP_URL_HOST)!=='elementor-mcp.test') { exit(1); }
 $option='emcp_tools_disabled_tools'; $snapshot='emcp_block_pack_test_disabled_snapshot';
 if(($argv[1]??'')==='restore') {

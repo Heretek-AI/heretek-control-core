@@ -66,7 +66,7 @@ export function DashboardScreen( { data } ) {
 
 	const onRange = ( days ) => {
 		setRange( days );
-		load( days );
+		void load( days );
 	};
 
 	// Same confirm and conflict handling as History (spec 8.1).

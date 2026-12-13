@@ -83,3 +83,15 @@ Stable tag: 3.14.5
   // Clean up
   fs.rmSync(tmpDir, { recursive: true, force: true });
 });
+
+test('updateVersionFiles: succeeds when readme.txt is absent', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'emcp-release-noreadme-'));
+  const mockPhp = `<?php\n/*\n * Version: 1.0.0\n */\ndefine( 'EMCP_TOOLS_VERSION', '1.0.0' );\n`;
+  fs.writeFileSync(path.join(tmpDir, 'heretek-control-core.php'), mockPhp, 'utf8');
+
+  const { filesUpdated } = updateVersionFiles(tmpDir, '1.0.1', false);
+  assert.equal(filesUpdated.length, 1);
+  assert.match(fs.readFileSync(path.join(tmpDir, 'heretek-control-core.php'), 'utf8'), /1\.0\.1/);
+
+  fs.rmSync(tmpDir, { recursive: true, force: true });
+});

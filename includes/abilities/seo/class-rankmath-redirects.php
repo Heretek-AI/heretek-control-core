@@ -67,7 +67,7 @@ trait EMCP_Tools_RankMath_Redirects_Trait {
 		if ( ! preg_match( '#^https?://#i', $path ) ) {
 			$path = '/' . ltrim( $path, '/' );
 		}
-		return rtrim( $path, '/' ) . ( '/' === trim( $path, '/' ) ? '' : '' );
+		return rtrim( $path, '/' );
 	}
 
 	/**
@@ -591,7 +591,7 @@ trait EMCP_Tools_RankMath_Redirects_Trait {
 					'option'     => 'rank-math-options-titles',
 					'before'     => $before,
 					'had_before' => true,
-					'after_hash' => md5( wp_json_encode( $after ) ),
+					'after_hash' => hash( 'sha256', (string) wp_json_encode( $after ) ),
 				);
 				EMCP_Tools_Change_Log::record( array(
 					'domain'   => 'seo',

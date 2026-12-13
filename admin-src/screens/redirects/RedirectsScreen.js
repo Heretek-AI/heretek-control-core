@@ -174,7 +174,7 @@ export function RedirectsScreen( { data } ) {
 
 	const goTo = ( p ) => {
 		setPage( String( p ) );
-		load( { search, page: p } );
+		void load( { search, page: p } );
 	};
 
 	const columns = [
@@ -354,7 +354,7 @@ export function RedirectsScreen( { data } ) {
 						onChange={ ( v ) => {
 							setSearch( v );
 							setPage( '1' );
-							load( { search: v, page: 1 } );
+							void load( { search: v, page: 1 } );
 						} }
 					/>
 				}
