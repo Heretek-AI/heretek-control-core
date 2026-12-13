@@ -125,8 +125,12 @@ final class EMCP_Tools_Remote_Source {
 			);
 		}
 
-		$code = (int) wp_remote_retrieve_response_code( $response );
-		$body = (string) wp_remote_retrieve_body( $response );
+		$code = function_exists( 'wp_remote_retrieve_response_code' )
+			? (int) wp_remote_retrieve_response_code( $response )
+			: (int) ( is_array( $response ) ? ( $response['response']['code'] ?? 0 ) : 0 );
+		$body = function_exists( 'wp_remote_retrieve_body' )
+			? (string) wp_remote_retrieve_body( $response )
+			: (string) ( is_array( $response ) ? ( $response['body'] ?? '' ) : '' );
 		if ( $code < 200 || $code >= 300 ) {
 			return new WP_Error(
 				'remote_http_error',
