@@ -15,6 +15,7 @@ jobs:
     with:
       php_version: "8.3"
       composer_install: true
+      phpunit_config: "tests/phpunit.xml"
       run_phpstan: true
       phpstan_blocking: false
       run_phpcs: true
