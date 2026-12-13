@@ -9,117 +9,42 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/class-builder-integration-base.php';
 require_once dirname( __DIR__ ) . '/bricks/class-bricks-tree.php';
 
 /**
  * Registers Bricks read/write MCP abilities and catalog metadata.
  */
-final class EMCP_Tools_Bricks_Integration {
+final class EMCP_Tools_Bricks_Integration extends EMCP_Tools_Builder_Integration_Base {
 
 	const MIN_VERSION = '1.9.0';
 
-	/**
-	 * Whether Bricks is active and meets the minimum version floor.
-	 */
+	protected static function builder_slug(): string {
+		return 'bricks';
+	}
+
+	protected static function builder_label(): string {
+		return __( 'Bricks Builder', 'emcp-tools' );
+	}
+
 	public static function supported(): bool {
 		return defined( 'BRICKS_VERSION' ) && version_compare( (string) BRICKS_VERSION, self::MIN_VERSION, '>=' );
 	}
 
-	/**
-	 * Registered ability names.
-	 *
-	 * @return string[]
-	 */
-	public function get_ability_names(): array {
-		return array(
-			'emcp-tools/bricks-read',
-			'emcp-tools/bricks-write',
-		);
-	}
-
-	/**
-	 * Admin catalog category definition.
-	 *
-	 * @return array<string, array<string, mixed>>
-	 */
 	public static function admin_categories(): array {
-		return array(
-			'bricks' => array(
-				'platform' => 'bricks',
-				'label'    => __( 'Bricks Builder', 'emcp-tools' ),
-				'pro'      => true,
-				'tools'    => array(
-					'emcp-tools/bricks-read'  => array(
-						'label'       => __( 'Bricks Read', 'emcp-tools' ),
-						'description' => __( 'Inspect Bricks version, page element trees, templates, and global elements.', 'emcp-tools' ),
-						'badges'      => array( 'pro', 'read-only' ),
-					),
-					'emcp-tools/bricks-write' => array(
-						'label'       => __( 'Bricks Write', 'emcp-tools' ),
-						'description' => __( 'Update Bricks page element trees (content, header, footer).', 'emcp-tools' ),
-						'badges'      => array( 'pro', 'writes' ),
-					),
-				),
-			),
+		return self::build_categories(
+			__( 'Inspect Bricks version, page element trees, templates, and global elements.', 'emcp-tools' ),
+			__( 'Update Bricks page element trees (content, header, footer).', 'emcp-tools' )
 		);
-	}
-
-	public function check_read_permission(): bool {
-		return current_user_can( 'edit_posts' );
-	}
-
-	public function check_write_permission(): bool {
-		return current_user_can( 'edit_posts' );
 	}
 
 	public function register(): void {
-		emcp_tools_register_ability(
-			'emcp-tools/bricks-read',
+		$this->register_tools(
+			array( 'get-context', 'get-page', 'list-templates', 'list-global-elements' ),
+			array( 'update-page' ),
 			array(
-				'label'               => __( 'Bricks Read', 'emcp-tools' ),
-				'description'         => __( 'Read Bricks Builder context, page element trees, and global elements.', 'emcp-tools' ),
-				'category'            => 'emcp-tools',
-				'input_schema'        => array(
-					'type'       => 'object',
-					'properties' => array(
-						'operation' => array(
-							'type' => 'string',
-							'enum' => array( 'get-context', 'get-page', 'list-templates', 'list-global-elements' ),
-						),
-						'post_id'   => array( 'type' => 'integer' ),
-						'area'      => array( 'type' => 'string', 'enum' => array( 'content', 'header', 'footer' ) ),
-					),
-					'required'   => array( 'operation' ),
-				),
-				'output_schema'       => array( 'type' => 'object' ),
-				'meta'                => array( 'annotations' => array( 'readonly' => true ) ),
-				'permission_callback' => array( $this, 'check_read_permission' ),
-				'execute_callback'    => array( $this, 'execute_read' ),
-			)
-		);
-
-		emcp_tools_register_ability(
-			'emcp-tools/bricks-write',
-			array(
-				'label'               => __( 'Bricks Write', 'emcp-tools' ),
-				'description'         => __( 'Update Bricks Builder element trees on a page or template.', 'emcp-tools' ),
-				'category'            => 'emcp-tools',
-				'input_schema'        => array(
-					'type'       => 'object',
-					'properties' => array(
-						'operation' => array(
-							'type' => 'string',
-							'enum' => array( 'update-page' ),
-						),
-						'post_id'   => array( 'type' => 'integer' ),
-						'area'      => array( 'type' => 'string', 'enum' => array( 'content', 'header', 'footer' ) ),
-						'elements'  => array( 'type' => 'array' ),
-					),
-					'required'   => array( 'operation', 'post_id', 'elements' ),
-				),
-				'output_schema'       => array( 'type' => 'object' ),
-				'permission_callback' => array( $this, 'check_write_permission' ),
-				'execute_callback'    => array( $this, 'execute_write' ),
+				'area'     => array( 'type' => 'string', 'enum' => array( 'content', 'header', 'footer' ) ),
+				'elements' => array( 'type' => 'array' ),
 			)
 		);
 	}
@@ -140,21 +65,10 @@ final class EMCP_Tools_Bricks_Integration {
 			);
 		}
 		if ( 'list-global-elements' === $op ) {
-			return array(
-				'elements' => (array) get_option( EMCP_Tools_Bricks_Tree::OPTION_GLOBAL, array() ),
-			);
+			return array( 'elements' => (array) get_option( EMCP_Tools_Bricks_Tree::OPTION_GLOBAL, array() ) );
 		}
 		if ( 'list-templates' === $op ) {
-			$posts = function_exists( 'get_posts' )
-				? get_posts( array( 'post_type' => 'bricks_template', 'post_status' => 'any', 'posts_per_page' => 100 ) )
-				: array();
-			$rows  = array();
-			foreach ( (array) $posts as $p ) {
-				if ( is_object( $p ) ) {
-					$rows[] = array( 'id' => (int) $p->ID, 'title' => (string) $p->post_title, 'status' => (string) $p->post_status );
-				}
-			}
-			return array( 'templates' => $rows );
+			return array( 'templates' => self::list_posts_summary( 'bricks_template' ) );
 		}
 		if ( 'get-page' === $op ) {
 			$post_id = (int) ( $input['post_id'] ?? 0 );
@@ -178,26 +92,17 @@ final class EMCP_Tools_Bricks_Integration {
 	 * @return array<string, mixed>|WP_Error
 	 */
 	public function execute_write( array $input ) {
-		$op      = sanitize_key( (string) ( $input['operation'] ?? '' ) );
-		$post_id = (int) ( $input['post_id'] ?? 0 );
+		$op = sanitize_key( (string) ( $input['operation'] ?? '' ) );
 		if ( 'update-page' !== $op ) {
 			return new WP_Error( 'invalid_operation', __( 'Unsupported Bricks write operation.', 'emcp-tools' ), array( 'status' => 400 ) );
 		}
-		if ( $post_id <= 0 ) {
-			return new WP_Error( 'invalid_post_id', __( 'A valid post_id is required.', 'emcp-tools' ), array( 'status' => 400 ) );
-		}
-		if ( function_exists( 'current_user_can' ) && ! current_user_can( 'edit_post', $post_id ) ) {
-			return new WP_Error( 'forbidden', __( 'You do not have permission to edit this post.', 'emcp-tools' ), array( 'status' => 403 ) );
+		$post_id = (int) ( $input['post_id'] ?? 0 );
+		$perm    = self::require_edit_post( $post_id );
+		if ( is_wp_error( $perm ) ) {
+			return $perm;
 		}
 		$area  = sanitize_key( (string) ( $input['area'] ?? 'content' ) );
 		$saved = EMCP_Tools_Bricks_Tree::save_elements( $post_id, (array) ( $input['elements'] ?? array() ), $area );
-		if ( is_wp_error( $saved ) ) {
-			return $saved;
-		}
-		return array(
-			'post_id'  => $post_id,
-			'area'     => $area,
-			'elements' => $saved,
-		);
+		return is_wp_error( $saved ) ? $saved : array( 'post_id' => $post_id, 'area' => $area, 'elements' => $saved );
 	}
 }
