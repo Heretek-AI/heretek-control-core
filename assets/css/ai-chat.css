@@ -106,7 +106,8 @@
 .emcp-ai-chat-input:focus {
 	border-color: #ef5350;
 }
-.emcp-ai-chat-send {
+.wp-core-ui .button-primary.emcp-ai-chat-send,
+.emcp-ai-chat-panel .emcp-ai-chat-send {
 	background: #ef5350;
 	color: #14151a;
 	border: none;
@@ -115,6 +116,10 @@
 	font-weight: 600;
 	cursor: pointer;
 }
-.emcp-ai-chat-send:hover {
+.wp-core-ui .button-primary.emcp-ai-chat-send:hover,
+.wp-core-ui .button-primary.emcp-ai-chat-send:focus,
+.emcp-ai-chat-panel .emcp-ai-chat-send:hover,
+.emcp-ai-chat-panel .emcp-ai-chat-send:focus {
 	background: #f87171;
+	color: #14151a;
 }
