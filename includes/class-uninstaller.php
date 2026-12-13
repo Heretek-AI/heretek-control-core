@@ -137,7 +137,7 @@ class EMCP_Tools_Uninstaller {
 				require_once $emcp_memory_sz;
 			}
 		}
-		if ( class_exists( 'EMCP_Tools_Memory_Summarizer' ) ) {
+		if ( class_exists( 'EMCP_Tools_Memory_Summarizer' ) && method_exists( 'EMCP_Tools_Memory_Summarizer', 'unschedule' ) ) {
 			( new EMCP_Tools_Memory_Summarizer() )->unschedule();
 		}
 
@@ -152,7 +152,7 @@ class EMCP_Tools_Uninstaller {
 				require_once $emcp_store;
 			}
 		}
-		if ( class_exists( 'EMCP_Tools_AI_Chat_Store' ) ) {
+		if ( class_exists( 'EMCP_Tools_AI_Chat_Store' ) && method_exists( 'EMCP_Tools_AI_Chat_Store', 'uninstall_cleanup' ) ) {
 			EMCP_Tools_AI_Chat_Store::uninstall_cleanup();
 		}
 		// Cloud Safe Updates: finished job folders hold snapshots and database credentials.

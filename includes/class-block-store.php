@@ -56,7 +56,9 @@ class EMCP_Tools_Block_Store extends EMCP_Tools_Sandbox_Store {
 	}
 
 	public static function init(): void {
-		add_action( 'init', array( __CLASS__, 'register_post_type' ), 5 );
+		if ( function_exists( 'add_action' ) ) {
+			add_action( 'init', array( __CLASS__, 'register_post_type' ), 5 );
+		}
 	}
 
 	public static function register_post_type(): void {
