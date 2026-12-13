@@ -9,10 +9,10 @@ Heretek Control Core supports Elementor, Gutenberg, and 11 additional WordPress 
 
 ## Tier 1 Builders
 
-- **Bricks**: Read/write Bricks element trees, global classes, and templates.
-- **Breakdance**: Inspect and update Breakdance document trees and design presets.
+- **Bricks**: Read Bricks context, page element trees, templates, and global elements (`get-context`, `get-page`, `list-templates`, `list-global-elements`), and update page element trees (`update-page` for content, header, or footer).
+- **Breakdance**: Inspect Breakdance context, page trees, and templates (`get-context`, `get-page`, `list-templates`), and update page element trees (`update-page`).
 - **Divi 5**: Read and mutate Divi 5 block-serialized layouts and module attributes.
-- **Oxygen 6**: Inspect and update Oxygen component trees, selectors, and templates.
+- **Oxygen 6**: Inspect Oxygen context, page trees, responsive classes, design tokens, templates, components, and conditions (`get-context`, `get-page`, `get-classes`, `get-design-tokens`, `list-templates`, `list-components`, `get-conditions`), and update page trees, global classes, and template conditions (`update-page`, `update-classes`, `update-conditions`).
 
 ## Tier 2 Builders
 

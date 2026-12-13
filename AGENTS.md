@@ -27,8 +27,7 @@ Heretek Control Core is an unlocked, self-hosted WordPress Model Context Protoco
 - `includes/admin/catalog/`: Modular tool catalog split by domain (`class-catalog-registry.php`, `catalog-elementor.php`, `catalog-wordpress.php`, `catalog-site-ops.php`, `catalog-integrations.php`).
 - `includes/admin/rest/`: WordPress REST API controllers backing the React admin screens (`project-memory`, `skills`, `migrate`, `chat`, `templates`, `sandbox`, `brand-kits`, `prompts`, etc.).
 - `includes/modules/`: Feature modules wired by `EMCP_Tools_Pro_Loader` (including `class-gsap-module.php`, `class-project-memory.php`, `class-backup-migrate.php`, `class-sandbox-exporter.php`, and integration modules).
-- `includes/abilities/`: WordPress Abilities API registrations grouped by capability area (`class-gsap-abilities.php`, `class-skill-abilities.php`, etc.).
-- `includes/integrations/`: Shared integration base classes (`EMCP_Tools_Builder_Integration_Base`, `EMCP_Tools_Plugin_Integration_Base`) and Tier 1 / Tier 2 page builder and ecosystem plugin adapters.
+- `includes/abilities/`: WordPress Abilities API registrations, shared integration base classes (`EMCP_Tools_Builder_Integration_Base`, `EMCP_Tools_Plugin_Integration_Base`), `EMCP_Tools_Ability_Registrar`, and Tier 1 / Tier 2 page builder and ecosystem plugin adapters.
 - `includes/gsap/`: GSAP 3.12.7 frontend enqueueing, presets, and animation storage (`assets/vendor/gsap/` ships `gsap.min.js`, `ScrollTrigger.min.js`, `Flip.min.js`, and `TextPlugin.min.js`).
 - `includes/remote/`: Widget Data Layer (`EMCP_Tools_Widget_Query`, `EMCP_Tools_Shortcode_Registry`, remote JSON data fetchers).
 - `admin-src/`: React admin application source (compiled into `assets/admin/` via `npm run build`).

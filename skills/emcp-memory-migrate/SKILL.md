@@ -12,8 +12,8 @@ description: "Managing persistent Project Memory, Backup & Migrate snapshots, an
 
 ## Backup & Migrate
 
-- Create snapshots before major structural edits, plugin configuration updates, or bulk content migrations.
-- Export and restore configuration bundles cleanly through the Backup & Migrate endpoints.
+- Create and list snapshots or run migration and search-replace tasks via MCP (`create-backup`, `list-backups`, `migrate-site`, `sync-to-live`, `url-search-replace`) before major structural edits or bulk content migrations.
+- Restoring a backup is an admin-only workflow in WordPress Admin (the restore REST endpoint requires an admin cookie session and rejects bearer tokens); direct users to the Backup & Migrate admin screen when a restore is needed.
 
 ## Widget Data Layer
 

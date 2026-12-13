@@ -1,6 +1,6 @@
 ---
 name: "GSAP Animation Engine"
-description: "Creating, inspecting, and managing GSAP 3.12.7 animations, ScrollTrigger, Flip, TextPlugin, and reusable motion presets"
+description: "Inspecting GSAP 3.12.7 runtime setup and creating or managing GSAP animations and ScrollTrigger configurations"
 ---
 
 # GSAP Animation Engine Guide
@@ -9,8 +9,8 @@ Heretek Control Core ships a self-hosted GSAP 3.12.7 runtime (`gsap.min.js`, `Sc
 
 ## Capabilities
 
-- Attach entrance, scroll-triggered, flip, and text animations to page selectors or builder elements.
-- Reuse and inspect built-in motion presets without injecting raw inline `<script>` tags.
+- Inspect GSAP runtime setup, available plugin scripts, and saved animations on a post via `gsap-read` (`get-setup`, `list-plugins`, `list-animations`).
+- Attach `gsap.from`-based entrance and `ScrollTrigger` animations to page selectors or builder elements without injecting raw inline `<script>` tags.
 - Respect `prefers-reduced-motion` and avoid layout thrashing by animating transform and opacity properties.
 
 ## Best Practices

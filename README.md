@@ -6,7 +6,7 @@ Self-hosted, unlocked WordPress Model Context Protocol (MCP) server plugin for A
 
 - WordPress 6.9 or newer (tested up to 7.1)
 - PHP 8.1 or newer
-- Node.js 20+ (only required when rebuilding the React admin UI from source)
+- Node.js 22+ (see `.nvmrc`; `@wordpress/scripts` requires `^22.22.2 || ^24.15.0 || >=26.0.0`, only needed when rebuilding the React admin UI from source)
 
 ## Key Capabilities
 
@@ -59,7 +59,7 @@ Example Streamable HTTP MCP client configuration:
 {
   "mcpServers": {
     "wordpress": {
-      "url": "https://your-site.example/wp-json/emcp/v1/mcp",
+      "url": "https://your-site.example/wp-json/mcp/emcp-tools-server",
       "headers": {
         "Authorization": "Basic <base64(username:application_password)>"
       }
@@ -94,8 +94,8 @@ See [AGENTS.md](AGENTS.md) for architecture conventions, coding invariants, and 
 
 ## Security
 
-- Every ability and REST route enforces WordPress capability checks (`current_user_can`) and REST authentication.
-- JSON payloads are slashed with `wp_slash()` before database writes, SVG uploads are sanitized via `enshrined/svg-sanitize`, and destructive actions record snapshots in Change History.
+- Protected abilities and admin REST routes enforce WordPress capability checks (`current_user_can`) and REST authentication (public OAuth discovery metadata routes deliberately remain unauthenticated).
+- JSON writers are expected to slash payloads with `wp_slash()` before database writes, SVG uploads are sanitized via `enshrined/svg-sanitize`, and supported destructive actions record snapshots in Change History.
 - Report security vulnerabilities via GitHub Security Advisories on this repository.
 
 ## License

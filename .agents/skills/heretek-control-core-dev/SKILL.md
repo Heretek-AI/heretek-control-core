@@ -10,13 +10,14 @@ Use this skill when adding integrations, abilities, REST endpoints, or React adm
 ## 1. Adding a Page Builder or Plugin Integration
 
 1. **Choose the shared base class**:
-   - Page builders extend `EMCP_Tools_Builder_Integration_Base` (`includes/integrations/`).
-   - WordPress plugin and ecosystem integrations extend `EMCP_Tools_Plugin_Integration_Base` (`includes/integrations/`).
+   - Page builders extend `EMCP_Tools_Builder_Integration_Base` (`includes/abilities/class-builder-integration-base.php`).
+   - WordPress plugin and ecosystem integrations extend `EMCP_Tools_Plugin_Integration_Base` (`includes/abilities/class-plugin-integration-base.php`).
    - Keep concrete adapters focused on detection, version floor checks, and plugin-specific read/write operations so SonarCloud duplication stays at or below 3%.
 2. **Expose `boot()`**:
    - Every module wired inside `EMCP_Tools_Pro_Loader::wire_runtime_hooks()` must expose a public `boot()` method that attaches its WordPress hooks (for example `wp_abilities_api_init`).
-3. **Register in the modular tool catalog**:
-   - Add tool metadata in the appropriate domain file under `includes/admin/catalog/` (`catalog-elementor.php`, `catalog-wordpress.php`, `catalog-site-ops.php`, or `catalog-integrations.php`).
+3. **Register the ability and catalog metadata**:
+   - Load the integration class and register it inside `EMCP_Tools_Ability_Registrar` (`includes/abilities/class-ability-registrar.php`) so the tools are exposed to MCP.
+   - Add tool metadata in the appropriate domain file under `includes/admin/catalog/` (`catalog-elementor.php`, `catalog-wordpress.php`, `catalog-site-ops.php`, or `catalog-integrations.php`) so the admin Tool Catalog displays it.
 4. **Preserve WordPress data integrity**:
    - Apply `wp_slash()` to JSON payloads before calling `wp_update_post()` or `update_post_meta()`.
    - Record change history with `EMCP_Tools_Change_Log::record( array $entry )` using a single associative array argument.

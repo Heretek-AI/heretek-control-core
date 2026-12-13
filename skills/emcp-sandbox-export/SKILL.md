@@ -13,5 +13,5 @@ description: "Authoring custom Sandbox widgets, using self-hosted Brand Kits, Pr
 
 ## Sandbox & Export as Plugin
 
-1. Prototype custom Elementor or WordPress widgets inside the Sandbox environment with full preview and validation.
+1. Prototype custom Elementor widgets inside the Sandbox environment and dry-run schema/generator checks using `validate_widget_spec`. Visual widget preview is a manual step in the Elementor editor (the sandbox REST preview endpoint only covers blocks).
 2. Use **Export as Plugin** to package validated Sandbox widgets into a clean, standalone installable WordPress plugin ZIP that runs independently of Heretek Control Core.

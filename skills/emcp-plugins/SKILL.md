@@ -20,4 +20,4 @@ Control supported WordPress plugins through the standardized read/write dispatch
 
 1. Always run a read action first to inspect plugin detection, active version, and existing IDs before mutating data.
 2. Prefer targeted updates over full overwrites so existing settings and metadata are preserved.
-3. Verify changes with a follow-up read call and use Change History rollback if an unexpected state occurs.
+3. Verify changes with a follow-up read call. Before relying on Change History rollback, check whether the recorded entry is reversible (some operations, such as Polylang `link-translations`, are recorded as `not_reversible`) and preserve a separate recovery path when needed.
