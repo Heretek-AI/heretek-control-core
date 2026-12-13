@@ -12,6 +12,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/catalog-elementor.php';
+require_once __DIR__ . '/catalog-wordpress.php';
+require_once __DIR__ . '/catalog-site-ops.php';
+require_once __DIR__ . '/catalog-integrations.php';
+
 /**
  * Central registry for admin tool catalog metadata.
  */
@@ -25,13 +30,12 @@ final class EMCP_Tools_Catalog_Registry {
 	 * @return array<string, array>
 	 */
 	public static function get_all( ?string $spectra_notice = null, ?callable $avail = null ): array {
-		$dir   = __DIR__ . '/';
 		$avail = $avail ?? static fn( string $method ): bool => false;
 		$tools = array_merge(
-			include $dir . 'catalog-elementor.php', // phpcs:ignore WordPressVIPMinimum.Files.IncludingFile.UsingVariable
-			include $dir . 'catalog-wordpress.php', // phpcs:ignore WordPressVIPMinimum.Files.IncludingFile.UsingVariable
-			include $dir . 'catalog-site-ops.php', // phpcs:ignore WordPressVIPMinimum.Files.IncludingFile.UsingVariable
-			include $dir . 'catalog-integrations.php' // phpcs:ignore WordPressVIPMinimum.Files.IncludingFile.UsingVariable
+			emcp_tools_catalog_elementor(),
+			emcp_tools_catalog_wordpress(),
+			emcp_tools_catalog_site_ops(),
+			emcp_tools_catalog_integrations( $avail, $spectra_notice ?? '' )
 		);
 
 	// Atomic elements (Elementor 4.0+). The underlying abilities are only
