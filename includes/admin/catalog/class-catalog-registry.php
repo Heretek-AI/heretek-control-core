@@ -20,16 +20,18 @@ final class EMCP_Tools_Catalog_Registry {
 	/**
 	 * Load and merge all domain catalogs plus conditional runtime sections.
 	 *
-	 * @param string|null $spectra_notice Optional notice for Spectra discovery.
+	 * @param string|null   $spectra_notice Optional notice for Spectra discovery.
+	 * @param callable|null $avail          Optional availability callback for integration checks.
 	 * @return array<string, array>
 	 */
-	public static function get_all( ?string $spectra_notice = null ): array {
+	public static function get_all( ?string $spectra_notice = null, ?callable $avail = null ): array {
 		$dir   = __DIR__ . '/';
+		$avail = $avail ?? static fn( string $method ): bool => false;
 		$tools = array_merge(
-			require $dir . 'catalog-elementor.php',
-			require $dir . 'catalog-wordpress.php',
-			require $dir . 'catalog-site-ops.php',
-			require $dir . 'catalog-integrations.php'
+			include $dir . 'catalog-elementor.php', // phpcs:ignore WordPressVIPMinimum.Files.IncludingFile.UsingVariable
+			include $dir . 'catalog-wordpress.php', // phpcs:ignore WordPressVIPMinimum.Files.IncludingFile.UsingVariable
+			include $dir . 'catalog-site-ops.php', // phpcs:ignore WordPressVIPMinimum.Files.IncludingFile.UsingVariable
+			include $dir . 'catalog-integrations.php' // phpcs:ignore WordPressVIPMinimum.Files.IncludingFile.UsingVariable
 		);
 
 	// Atomic elements (Elementor 4.0+). The underlying abilities are only
@@ -690,10 +692,12 @@ final class EMCP_Tools_Catalog_Registry {
 		foreach(array('read','write') as $mode) { $entries['emcp-tools/'.$id.'-'.$mode]=array('label'=>$spec[1].' '.ucfirst($mode),'description'=>$id==='blocksy-theme'?__('Native theme layout settings and read-only design configuration.','emcp-tools'):__('Native Pro templates, hooks and popups. Create disabled drafts, edit content and explicitly publish.','emcp-tools'),'operations'=>$spec[$mode==='read'?3:4],'badges'=>$mode==='read'?array('read-only','pro'):array('pro'),'available'=>class_exists($spec[2]) && (new $spec[2]())->is_available(),'requires'=>array('name'=>$id==='blocksy-theme'?'Blocksy':'Blocksy Companion Pro','kind'=>$id==='blocksy-theme'?'theme':'plugin')); }
 		$tools[$id]=array('platform'=>$spec[0],'group'=>'other','label'=>$spec[1],'pro'=>true,'tools'=>$entries);
 	}
-	$tools=array_merge($tools,EMCP_Tools_Block_Pack_Integration::admin_categories());
-	$tools['spectra_discovery']['notice']=$spectra_notice ?? '';
+	if ( class_exists( 'EMCP_Tools_Block_Pack_Integration' ) ) {
+		$tools = array_merge( $tools, EMCP_Tools_Block_Pack_Integration::admin_categories() );
+	}
+	if ( isset( $tools['spectra_discovery'] ) ) {
+		$tools['spectra_discovery']['notice'] = $spectra_notice ?? '';
+	}
 	return $tools;
-
-		return $tools;
 	}
 }

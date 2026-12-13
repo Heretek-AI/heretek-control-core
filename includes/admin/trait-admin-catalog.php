@@ -28,6 +28,9 @@ trait EMCP_Tools_Admin_Catalog_Trait {
 	 * @return array<string, array> Grouped tools.
 	 */
 	private function get_tool_catalog(): array {
-		return EMCP_Tools_Catalog_Registry::get_all( self::spectra_file_generation_notice() );
+		return EMCP_Tools_Catalog_Registry::get_all(
+			self::spectra_file_generation_notice(),
+			static fn( string $method ): bool => method_exists( self::class, $method ) ? (bool) self::$method() : false
+		);
 	}
 }
