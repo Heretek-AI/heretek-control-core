@@ -1,410 +1,297 @@
 {
-    "fetched_at": 1788365371,
-    "categories": [
+  "fetched_at": 1765620000,
+  "categories": [
+    {
+      "slug": "hero-sections",
+      "label": "Hero Sections",
+      "templates": [
         {
-            "slug": "landing-pages",
-            "label": "High-Converting Landing Pages",
-            "templates": [
+          "slug": "hero-saas-split",
+          "title": "SaaS Product Hero",
+          "description": "Clean centered hero section with headline, subheadline, and primary call-to-action button.",
+          "data": [
+            {
+              "id": "hc_hero_sec_1",
+              "elType": "container",
+              "settings": {
+                "content_width": "boxed",
+                "padding": { "unit": "px", "top": "80", "right": "24", "bottom": "80", "left": "24", "isLinked": false }
+              },
+              "elements": [
                 {
-                    "id": "landing-pages-1",
-                    "title": "High-Converting Landing Pages V1",
-                    "category": "landing-pages",
-                    "thumbnail": "",
-                    "description": "Clean, responsive Elementor design for High-Converting Landing Pages.",
-                    "content": [
-                        {
-                            "id": "sec1",
-                            "elType": "section",
-                            "settings": [],
-                            "elements": []
-                        }
-                    ]
+                  "id": "hc_hero_h1",
+                  "elType": "widget",
+                  "widgetType": "heading",
+                  "settings": {
+                    "title": "Ship faster with structured automation",
+                    "header_size": "h1",
+                    "align": "center"
+                  }
                 },
                 {
-                    "id": "landing-pages-2",
-                    "title": "High-Converting Landing Pages V2",
-                    "category": "landing-pages",
-                    "thumbnail": "",
-                    "description": "Clean, responsive Elementor design for High-Converting Landing Pages.",
-                    "content": [
-                        {
-                            "id": "sec1",
-                            "elType": "section",
-                            "settings": [],
-                            "elements": []
-                        }
-                    ]
+                  "id": "hc_hero_p1",
+                  "elType": "widget",
+                  "widgetType": "text-editor",
+                  "settings": {
+                    "editor": "<p style=\"text-align:center;\">Connect your workflows, manage content safely, and inspect every change from one place.</p>"
+                  }
                 },
                 {
-                    "id": "landing-pages-3",
-                    "title": "High-Converting Landing Pages V3",
-                    "category": "landing-pages",
-                    "thumbnail": "",
-                    "description": "Clean, responsive Elementor design for High-Converting Landing Pages.",
-                    "content": [
-                        {
-                            "id": "sec1",
-                            "elType": "section",
-                            "settings": [],
-                            "elements": []
-                        }
-                    ]
-                },
-                {
-                    "id": "landing-pages-4",
-                    "title": "High-Converting Landing Pages V4",
-                    "category": "landing-pages",
-                    "thumbnail": "",
-                    "description": "Clean, responsive Elementor design for High-Converting Landing Pages.",
-                    "content": [
-                        {
-                            "id": "sec1",
-                            "elType": "section",
-                            "settings": [],
-                            "elements": []
-                        }
-                    ]
-                },
-                {
-                    "id": "landing-pages-5",
-                    "title": "High-Converting Landing Pages V5",
-                    "category": "landing-pages",
-                    "thumbnail": "",
-                    "description": "Clean, responsive Elementor design for High-Converting Landing Pages.",
-                    "content": [
-                        {
-                            "id": "sec1",
-                            "elType": "section",
-                            "settings": [],
-                            "elements": []
-                        }
-                    ]
+                  "id": "hc_hero_btn1",
+                  "elType": "widget",
+                  "widgetType": "button",
+                  "settings": {
+                    "text": "Get Started",
+                    "align": "center"
+                  }
                 }
-            ]
-        },
-        {
-            "slug": "homepages",
-            "label": "Modern Agency Homepages",
-            "templates": [
-                {
-                    "id": "homepages-1",
-                    "title": "Modern Agency Homepages V1",
-                    "category": "homepages",
-                    "thumbnail": "",
-                    "description": "Clean, responsive Elementor design for Modern Agency Homepages.",
-                    "content": [
-                        {
-                            "id": "sec1",
-                            "elType": "section",
-                            "settings": [],
-                            "elements": []
-                        }
-                    ]
-                },
-                {
-                    "id": "homepages-2",
-                    "title": "Modern Agency Homepages V2",
-                    "category": "homepages",
-                    "thumbnail": "",
-                    "description": "Clean, responsive Elementor design for Modern Agency Homepages.",
-                    "content": [
-                        {
-                            "id": "sec1",
-                            "elType": "section",
-                            "settings": [],
-                            "elements": []
-                        }
-                    ]
-                },
-                {
-                    "id": "homepages-3",
-                    "title": "Modern Agency Homepages V3",
-                    "category": "homepages",
-                    "thumbnail": "",
-                    "description": "Clean, responsive Elementor design for Modern Agency Homepages.",
-                    "content": [
-                        {
-                            "id": "sec1",
-                            "elType": "section",
-                            "settings": [],
-                            "elements": []
-                        }
-                    ]
-                },
-                {
-                    "id": "homepages-4",
-                    "title": "Modern Agency Homepages V4",
-                    "category": "homepages",
-                    "thumbnail": "",
-                    "description": "Clean, responsive Elementor design for Modern Agency Homepages.",
-                    "content": [
-                        {
-                            "id": "sec1",
-                            "elType": "section",
-                            "settings": [],
-                            "elements": []
-                        }
-                    ]
-                },
-                {
-                    "id": "homepages-5",
-                    "title": "Modern Agency Homepages V5",
-                    "category": "homepages",
-                    "thumbnail": "",
-                    "description": "Clean, responsive Elementor design for Modern Agency Homepages.",
-                    "content": [
-                        {
-                            "id": "sec1",
-                            "elType": "section",
-                            "settings": [],
-                            "elements": []
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "slug": "services",
-            "label": "Service & Solution Pages",
-            "templates": [
-                {
-                    "id": "services-1",
-                    "title": "Service & Solution Pages V1",
-                    "category": "services",
-                    "thumbnail": "",
-                    "description": "Clean, responsive Elementor design for Service & Solution Pages.",
-                    "content": [
-                        {
-                            "id": "sec1",
-                            "elType": "section",
-                            "settings": [],
-                            "elements": []
-                        }
-                    ]
-                },
-                {
-                    "id": "services-2",
-                    "title": "Service & Solution Pages V2",
-                    "category": "services",
-                    "thumbnail": "",
-                    "description": "Clean, responsive Elementor design for Service & Solution Pages.",
-                    "content": [
-                        {
-                            "id": "sec1",
-                            "elType": "section",
-                            "settings": [],
-                            "elements": []
-                        }
-                    ]
-                },
-                {
-                    "id": "services-3",
-                    "title": "Service & Solution Pages V3",
-                    "category": "services",
-                    "thumbnail": "",
-                    "description": "Clean, responsive Elementor design for Service & Solution Pages.",
-                    "content": [
-                        {
-                            "id": "sec1",
-                            "elType": "section",
-                            "settings": [],
-                            "elements": []
-                        }
-                    ]
-                },
-                {
-                    "id": "services-4",
-                    "title": "Service & Solution Pages V4",
-                    "category": "services",
-                    "thumbnail": "",
-                    "description": "Clean, responsive Elementor design for Service & Solution Pages.",
-                    "content": [
-                        {
-                            "id": "sec1",
-                            "elType": "section",
-                            "settings": [],
-                            "elements": []
-                        }
-                    ]
-                },
-                {
-                    "id": "services-5",
-                    "title": "Service & Solution Pages V5",
-                    "category": "services",
-                    "thumbnail": "",
-                    "description": "Clean, responsive Elementor design for Service & Solution Pages.",
-                    "content": [
-                        {
-                            "id": "sec1",
-                            "elType": "section",
-                            "settings": [],
-                            "elements": []
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "slug": "headers",
-            "label": "Dynamic Headers",
-            "templates": [
-                {
-                    "id": "headers-1",
-                    "title": "Dynamic Headers V1",
-                    "category": "headers",
-                    "thumbnail": "",
-                    "description": "Clean, responsive Elementor design for Dynamic Headers.",
-                    "content": [
-                        {
-                            "id": "sec1",
-                            "elType": "section",
-                            "settings": [],
-                            "elements": []
-                        }
-                    ]
-                },
-                {
-                    "id": "headers-2",
-                    "title": "Dynamic Headers V2",
-                    "category": "headers",
-                    "thumbnail": "",
-                    "description": "Clean, responsive Elementor design for Dynamic Headers.",
-                    "content": [
-                        {
-                            "id": "sec1",
-                            "elType": "section",
-                            "settings": [],
-                            "elements": []
-                        }
-                    ]
-                },
-                {
-                    "id": "headers-3",
-                    "title": "Dynamic Headers V3",
-                    "category": "headers",
-                    "thumbnail": "",
-                    "description": "Clean, responsive Elementor design for Dynamic Headers.",
-                    "content": [
-                        {
-                            "id": "sec1",
-                            "elType": "section",
-                            "settings": [],
-                            "elements": []
-                        }
-                    ]
-                },
-                {
-                    "id": "headers-4",
-                    "title": "Dynamic Headers V4",
-                    "category": "headers",
-                    "thumbnail": "",
-                    "description": "Clean, responsive Elementor design for Dynamic Headers.",
-                    "content": [
-                        {
-                            "id": "sec1",
-                            "elType": "section",
-                            "settings": [],
-                            "elements": []
-                        }
-                    ]
-                },
-                {
-                    "id": "headers-5",
-                    "title": "Dynamic Headers V5",
-                    "category": "headers",
-                    "thumbnail": "",
-                    "description": "Clean, responsive Elementor design for Dynamic Headers.",
-                    "content": [
-                        {
-                            "id": "sec1",
-                            "elType": "section",
-                            "settings": [],
-                            "elements": []
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "slug": "footers",
-            "label": "Conversion Footers",
-            "templates": [
-                {
-                    "id": "footers-1",
-                    "title": "Conversion Footers V1",
-                    "category": "footers",
-                    "thumbnail": "",
-                    "description": "Clean, responsive Elementor design for Conversion Footers.",
-                    "content": [
-                        {
-                            "id": "sec1",
-                            "elType": "section",
-                            "settings": [],
-                            "elements": []
-                        }
-                    ]
-                },
-                {
-                    "id": "footers-2",
-                    "title": "Conversion Footers V2",
-                    "category": "footers",
-                    "thumbnail": "",
-                    "description": "Clean, responsive Elementor design for Conversion Footers.",
-                    "content": [
-                        {
-                            "id": "sec1",
-                            "elType": "section",
-                            "settings": [],
-                            "elements": []
-                        }
-                    ]
-                },
-                {
-                    "id": "footers-3",
-                    "title": "Conversion Footers V3",
-                    "category": "footers",
-                    "thumbnail": "",
-                    "description": "Clean, responsive Elementor design for Conversion Footers.",
-                    "content": [
-                        {
-                            "id": "sec1",
-                            "elType": "section",
-                            "settings": [],
-                            "elements": []
-                        }
-                    ]
-                },
-                {
-                    "id": "footers-4",
-                    "title": "Conversion Footers V4",
-                    "category": "footers",
-                    "thumbnail": "",
-                    "description": "Clean, responsive Elementor design for Conversion Footers.",
-                    "content": [
-                        {
-                            "id": "sec1",
-                            "elType": "section",
-                            "settings": [],
-                            "elements": []
-                        }
-                    ]
-                },
-                {
-                    "id": "footers-5",
-                    "title": "Conversion Footers V5",
-                    "category": "footers",
-                    "thumbnail": "",
-                    "description": "Clean, responsive Elementor design for Conversion Footers.",
-                    "content": [
-                        {
-                            "id": "sec1",
-                            "elType": "section",
-                            "settings": [],
-                            "elements": []
-                        }
-                    ]
-                }
-            ]
+              ]
+            }
+          ]
         }
-    ]
+      ]
+    },
+    {
+      "slug": "landing-pages",
+      "label": "Landing Pages",
+      "templates": [
+        {
+          "slug": "landing-agency-clean",
+          "title": "Modern Studio Landing",
+          "description": "Full-page agency layout with hero, capabilities overview, and contact callout.",
+          "data": [
+            {
+              "id": "hc_ag_hero",
+              "elType": "container",
+              "settings": {
+                "content_width": "boxed",
+                "padding": { "unit": "px", "top": "72", "right": "24", "bottom": "56", "left": "24", "isLinked": false }
+              },
+              "elements": [
+                {
+                  "id": "hc_ag_h1",
+                  "elType": "widget",
+                  "widgetType": "heading",
+                  "settings": {
+                    "title": "Digital systems built to last",
+                    "header_size": "h1"
+                  }
+                },
+                {
+                  "id": "hc_ag_intro",
+                  "elType": "widget",
+                  "widgetType": "text-editor",
+                  "settings": {
+                    "editor": "<p>We design, engineer, and maintain fast WordPress experiences with predictable architecture.</p>"
+                  }
+                },
+                {
+                  "id": "hc_ag_cta",
+                  "elType": "widget",
+                  "widgetType": "button",
+                  "settings": {
+                    "text": "Start a Project"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "hc_ag_cols",
+              "elType": "container",
+              "settings": {
+                "content_width": "boxed",
+                "flex_direction": "row",
+                "flex_gap": { "column": "24", "row": "24", "unit": "px" }
+              },
+              "elements": [
+                {
+                  "id": "hc_ag_c1",
+                  "elType": "container",
+                  "settings": { "content_width": "full" },
+                  "elements": [
+                    {
+                      "id": "hc_ag_c1_h",
+                      "elType": "widget",
+                      "widgetType": "heading",
+                      "settings": { "title": "Architecture", "header_size": "h3" }
+                    },
+                    {
+                      "id": "hc_ag_c1_p",
+                      "elType": "widget",
+                      "widgetType": "text-editor",
+                      "settings": { "editor": "<p>Clean component hierarchies and reusable design tokens.</p>" }
+                    }
+                  ]
+                },
+                {
+                  "id": "hc_ag_c2",
+                  "elType": "container",
+                  "settings": { "content_width": "full" },
+                  "elements": [
+                    {
+                      "id": "hc_ag_c2_h",
+                      "elType": "widget",
+                      "widgetType": "heading",
+                      "settings": { "title": "Performance", "header_size": "h3" }
+                    },
+                    {
+                      "id": "hc_ag_c2_p",
+                      "elType": "widget",
+                      "widgetType": "text-editor",
+                      "settings": { "editor": "<p>Lean assets, minimal DOM depth, and verified Core Web Vitals.</p>" }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "slug": "landing-product-launch",
+          "title": "Product Launch Page",
+          "description": "Focused single-product launch page with value proposition and feature highlights.",
+          "data": [
+            {
+              "id": "hc_pl_sec",
+              "elType": "container",
+              "settings": {
+                "content_width": "boxed",
+                "padding": { "unit": "px", "top": "72", "right": "24", "bottom": "72", "left": "24", "isLinked": false }
+              },
+              "elements": [
+                {
+                  "id": "hc_pl_h1",
+                  "elType": "widget",
+                  "widgetType": "heading",
+                  "settings": { "title": "Introducing v2.0", "header_size": "h1", "align": "center" }
+                },
+                {
+                  "id": "hc_pl_p",
+                  "elType": "widget",
+                  "widgetType": "text-editor",
+                  "settings": { "editor": "<p style=\"text-align:center;\">Everything your team needs in one streamlined release.</p>" }
+                },
+                {
+                  "id": "hc_pl_btn",
+                  "elType": "widget",
+                  "widgetType": "button",
+                  "settings": { "text": "Explore Release", "align": "center" }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "services",
+      "label": "Services & Pricing",
+      "templates": [
+        {
+          "slug": "services-three-column",
+          "title": "Three-Column Services Grid",
+          "description": "Balanced three-column service breakdown for agencies, consultants, and SaaS teams.",
+          "data": [
+            {
+              "id": "hc_srv_wrap",
+              "elType": "container",
+              "settings": {
+                "content_width": "boxed",
+                "padding": { "unit": "px", "top": "64", "right": "24", "bottom": "64", "left": "24", "isLinked": false }
+              },
+              "elements": [
+                {
+                  "id": "hc_srv_title",
+                  "elType": "widget",
+                  "widgetType": "heading",
+                  "settings": { "title": "Core Services", "header_size": "h2", "align": "center" }
+                },
+                {
+                  "id": "hc_srv_row",
+                  "elType": "container",
+                  "settings": {
+                    "content_width": "full",
+                    "flex_direction": "row",
+                    "flex_gap": { "column": "24", "row": "24", "unit": "px" }
+                  },
+                  "elements": [
+                    {
+                      "id": "hc_srv_1",
+                      "elType": "container",
+                      "settings": { "content_width": "full" },
+                      "elements": [
+                        { "id": "hc_srv_1_h", "elType": "widget", "widgetType": "heading", "settings": { "title": "Strategy", "header_size": "h3" } },
+                        { "id": "hc_srv_1_p", "elType": "widget", "widgetType": "text-editor", "settings": { "editor": "<p>Clear technical roadmaps aligned to measurable outcomes.</p>" } }
+                      ]
+                    },
+                    {
+                      "id": "hc_srv_2",
+                      "elType": "container",
+                      "settings": { "content_width": "full" },
+                      "elements": [
+                        { "id": "hc_srv_2_h", "elType": "widget", "widgetType": "heading", "settings": { "title": "Implementation", "header_size": "h3" } },
+                        { "id": "hc_srv_2_p", "elType": "widget", "widgetType": "text-editor", "settings": { "editor": "<p>Modular builds backed by automated tests and clean code.</p>" } }
+                      ]
+                    },
+                    {
+                      "id": "hc_srv_3",
+                      "elType": "container",
+                      "settings": { "content_width": "full" },
+                      "elements": [
+                        { "id": "hc_srv_3_h", "elType": "widget", "widgetType": "heading", "settings": { "title": "Operations", "header_size": "h3" } },
+                        { "id": "hc_srv_3_p", "elType": "widget", "widgetType": "text-editor", "settings": { "editor": "<p>Ongoing monitoring, security hardening, and zero-downtime updates.</p>" } }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "contact",
+      "label": "Contact & About",
+      "templates": [
+        {
+          "slug": "contact-split-info",
+          "title": "Split Contact Section",
+          "description": "Two-column contact header with direct inquiry details and response expectations.",
+          "data": [
+            {
+              "id": "hc_cnt_wrap",
+              "elType": "container",
+              "settings": {
+                "content_width": "boxed",
+                "flex_direction": "row",
+                "flex_gap": { "column": "32", "row": "32", "unit": "px" },
+                "padding": { "unit": "px", "top": "64", "right": "24", "bottom": "64", "left": "24", "isLinked": false }
+              },
+              "elements": [
+                {
+                  "id": "hc_cnt_left",
+                  "elType": "container",
+                  "settings": { "content_width": "full" },
+                  "elements": [
+                    { "id": "hc_cnt_h", "elType": "widget", "widgetType": "heading", "settings": { "title": "Get in touch", "header_size": "h2" } },
+                    { "id": "hc_cnt_p", "elType": "widget", "widgetType": "text-editor", "settings": { "editor": "<p>Share your project goals and timeline and our team will reply within one business day.</p>" } }
+                  ]
+                },
+                {
+                  "id": "hc_cnt_right",
+                  "elType": "container",
+                  "settings": { "content_width": "full" },
+                  "elements": [
+                    { "id": "hc_cnt_d", "elType": "widget", "widgetType": "text-editor", "settings": { "editor": "<p><strong>Office Hours</strong><br>Monday to Friday, 9:00 to 17:00</p>" } },
+                    { "id": "hc_cnt_b", "elType": "widget", "widgetType": "button", "settings": { "text": "Send a Message" } }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
 }
