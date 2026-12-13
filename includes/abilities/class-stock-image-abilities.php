@@ -405,12 +405,13 @@ class EMCP_Tools_Stock_Image_Abilities {
 		$ext_to_mime = array();
 		$mime_to_ext = array();
 		foreach ( wp_get_mime_types() as $exts => $mime ) {
-			$list = explode( '|', $exts );
+			$mime_key = strtolower( (string) $mime );
+			$list     = array_map( 'strtolower', explode( '|', $exts ) );
 			foreach ( $list as $ext ) {
-				$ext_to_mime[ $ext ] = $mime;
+				$ext_to_mime[ $ext ] = $mime_key;
 			}
-			if ( ! isset( $mime_to_ext[ $mime ] ) ) {
-				$mime_to_ext[ $mime ] = $list[0];
+			if ( ! isset( $mime_to_ext[ $mime_key ] ) ) {
+				$mime_to_ext[ $mime_key ] = $list[0];
 			}
 		}
 
@@ -426,8 +427,9 @@ class EMCP_Tools_Stock_Image_Abilities {
 				$name = trim( '' !== ( $m[2] ?? '' ) ? $m[2] : $m[1], " \t\"" );
 			}
 		}
+		$url_path = (string) wp_parse_url( $url, PHP_URL_PATH );
 		if ( '' === $name ) {
-			$name = (string) wp_parse_url( $url, PHP_URL_PATH );
+			$name = $url_path;
 		}
 		$name = basename( str_replace( '\\', '/', $name ) );
 
@@ -438,7 +440,12 @@ class EMCP_Tools_Stock_Image_Abilities {
 			$ext  = strtolower( $m[2] );
 		}
 		if ( '' === $ext || ! isset( $ext_to_mime[ $ext ] ) ) {
-			$ext = '' !== $ctype_ext ? $ctype_ext : 'jpg';
+			$url_base = basename( str_replace( '\\', '/', $url_path ) );
+			if ( preg_match( '/\.(\w+)$/', $url_base, $um ) && isset( $ext_to_mime[ strtolower( $um[1] ) ] ) ) {
+				$ext = strtolower( $um[1] );
+			} else {
+				$ext = ( '' !== $ctype_ext && 'application/octet-stream' !== $ctype ) ? $ctype_ext : 'jpg';
+			}
 		}
 
 		$stem = sanitize_file_name( $stem );

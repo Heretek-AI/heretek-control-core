@@ -634,11 +634,11 @@ class EMCP_Tools_Page_Snapshot {
 	 * @return array<int,array{tag:string,text:string}>
 	 */
 	private static function markup_headings( string $markup ): array {
-		$markup = (string) preg_replace( '#<(script|style)\b[^>]*>.*?</\1\s*>|<!--.*?-->#is', '', $markup );
+		$markup = (string) preg_replace( '#<(script|style|textarea)\b[^>]*>.*?</\1\s*>|<!--.*?-->#is', '', $markup );
 		$out    = array();
-		if ( preg_match_all( '#<h([1-6])\b[^>]*>(.*?)</h\1\s*>#is', $markup, $m, PREG_SET_ORDER ) ) {
+		if ( preg_match_all( '#<h([1-6])\b(?:"[^"]*"|\'[^\']*\'|[^>"\'])*>(.*?)</h\1\s*>#is', $markup, $m, PREG_SET_ORDER ) ) {
 			foreach ( $m as $h ) {
-				$text = trim( (string) preg_replace( '/\s+/', ' ', html_entity_decode( (string) preg_replace( '/<[^>]*>/', '', $h[2] ), ENT_QUOTES ) ) );
+				$text = trim( (string) preg_replace( '/\s+/', ' ', html_entity_decode( (string) preg_replace( '/<(?:"[^"]*"|\'[^\']*\'|[^>"\'])*>/', '', $h[2] ), ENT_QUOTES ) ) );
 				if ( '' !== $text ) {
 					$out[] = array( 'tag' => 'h' . $h[1], 'text' => self::snippet( $text, 120 ) );
 				}

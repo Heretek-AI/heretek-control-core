@@ -29,9 +29,10 @@ class EMCP_Tools_Pro_Usage {
 		$templates = 0;
 		$prompts   = 0;
 		foreach ( $counts as $k => $c ) {
-			if ( 0 === strpos( $k, 'template:' ) ) {
+			$k = (string) $k;
+			if ( 0 === strpos( $k, 'template:' ) || 0 === strpos( $k, 'templates|' ) ) {
 				$templates += (int) $c;
-			} elseif ( 0 === strpos( $k, 'prompt:' ) ) {
+			} elseif ( 0 === strpos( $k, 'prompt:' ) || 0 === strpos( $k, 'prompts|' ) ) {
 				$prompts += (int) $c;
 			}
 		}

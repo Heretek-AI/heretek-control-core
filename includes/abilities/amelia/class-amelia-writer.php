@@ -128,8 +128,9 @@ class EMCP_Tools_Amelia_Writer {
 		}
 
 		// WhatsApp, custom and linked notifications are refused.
-		$type = (string) ( $row['type'] ?? '' );
-		if ( in_array( $type, array( 'whatsapp', 'custom' ), true ) || ! empty( $row['linked'] ) ) {
+		$type        = (string) ( $row['type'] ?? '' );
+		$custom_name = trim( (string) ( $row['customName'] ?? '' ) );
+		if ( in_array( $type, array( 'whatsapp', 'custom' ), true ) || '' !== $custom_name || ! empty( $row['linked'] ) ) {
 			return new WP_Error(
 				'notification_not_editable',
 				__( 'WhatsApp, custom and linked notifications cannot be edited here.', 'emcp-tools' )
@@ -192,12 +193,13 @@ class EMCP_Tools_Amelia_Writer {
 		$log_mark = EMCP_Tools_Amelia_Api::receipt_mark( $id );
 
 		$rb = array(
-			'type'       => self::TYPE,
-			'id'         => $id,
-			'before'     => $before,
-			'columns'    => $changed,
-			'log_mark'   => $log_mark,
-			'privileged' => $privileged,
+			'type'          => self::TYPE,
+			'id'            => $id,
+			'before'        => $before,
+			'columns'       => $changed,
+			'log_mark'      => $log_mark,
+			'privileged'    => $privileged,
+			'transactional' => true,
 		);
 		$rb['after_hash'] = self::hash_columns( $merged, $changed );
 
@@ -212,6 +214,9 @@ class EMCP_Tools_Amelia_Writer {
 			),
 			'rollback' => $rb,
 		) );
+		if ( '' === $history_id && ! EMCP_Tools_Change_Log::$suppress ) {
+			return new WP_Error( 'history_record_failed', __( 'Could not record notification update in History.', 'emcp-tools' ) );
+		}
 
 		return array(
 			'notification' => self::present( $after ),
@@ -264,8 +269,7 @@ class EMCP_Tools_Amelia_Writer {
 			);
 		}
 
-		$result = EMCP_Tools_Change_Log::transaction(
-			static function () use ( $id, $before, $columns, $force, $rb ) {
+		$tx_fn = static function () use ( $id, $before, $columns, $force, $rb ) {
 				try {
 					$row = EMCP_Tools_Amelia_Api::lock_notification( $id );
 				} catch ( Throwable $e ) {
@@ -302,8 +306,8 @@ class EMCP_Tools_Amelia_Writer {
 					return $write;
 				}
 				return true;
-			}
-		);
+			};
+		$result = EMCP_Tools_Change_Log::in_transaction() ? $tx_fn() : EMCP_Tools_Change_Log::transaction( $tx_fn );
 
 		return is_wp_error( $result ) ? $result : true;
 	}

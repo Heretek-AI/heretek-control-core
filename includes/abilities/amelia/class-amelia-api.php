@@ -214,7 +214,9 @@ class EMCP_Tools_Amelia_Api {
 				throw new InvalidArgumentException( 'Refusing to write notification column: ' . $key );
 			}
 			if ( 'translations' === $key ) {
-				$data[ $key ] = wp_json_encode( $value );
+				$data[ $key ] = is_array( $value ) && class_exists( 'EMCP_Tools_Amelia_Notification_Rules' )
+					? EMCP_Tools_Amelia_Notification_Rules::encode_translations( $value )
+					: wp_json_encode( $value );
 			} else {
 				$data[ $key ] = $value;
 			}

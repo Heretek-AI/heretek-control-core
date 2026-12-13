@@ -56,7 +56,14 @@ class EMCP_Tools_Code_Snippets_Api {
 	 * undo is refused in file mode.
 	 */
 	public static function file_mode(): bool {
-		// Flag file in the snippets directory.
+		if ( class_exists( '\Code_Snippets\Snippet_Files' ) && method_exists( '\Code_Snippets\Snippet_Files', 'is_active' ) ) {
+			if ( \Code_Snippets\Snippet_Files::is_active() ) {
+				return true;
+			}
+		}
+		if ( defined( 'WP_CONTENT_DIR' ) && is_file( rtrim( WP_CONTENT_DIR, '/' ) . '/code-snippets/flat-files-enabled.flag' ) ) {
+			return true;
+		}
 		$uploads = function_exists( 'wp_upload_dir' ) ? wp_upload_dir() : null;
 		if ( $uploads && ! empty( $uploads['basedir'] ) ) {
 			$dir = rtrim( (string) $uploads['basedir'], '/' ) . '/snippets';
@@ -64,25 +71,35 @@ class EMCP_Tools_Code_Snippets_Api {
 				return true;
 			}
 		}
-		// A file-mode listener registered in this process is a strong signal.
-		if ( function_exists( 'wp_upload_dir' ) ) {
-			foreach ( array( 'code_snippets_file_loaded', 'code_snippets_mode_files' ) as $hook ) {
-				// Presence of listeners means file mode was bootstrapped.
-				$GLOBALS['__code_snippets_file_mode_hooks'] = $hook;
-				break;
-			}
+		if ( function_exists( 'has_action' ) && ( has_action( 'code_snippets_file_loaded' ) || has_action( 'code_snippets_mode_files' ) ) ) {
+			return true;
 		}
-		// Option: Code Snippets stores its mode in code-snippets settings.
-		$settings = get_option( 'code_snippets_settings', array() );
+		$settings = function_exists( 'get_option' ) ? get_option( 'code_snippets_settings', array() ) : array();
 		if ( is_array( $settings ) && ! empty( $settings['use_files'] ) ) {
 			return true;
 		}
 		return false;
 	}
 
+	/** Whether a snippet is natively locked by Code Snippets. */
+	public static function is_locked( int $id ): bool {
+		if ( function_exists( '\Code_Snippets\is_snippet_locked' ) ) {
+			return (bool) \Code_Snippets\is_snippet_locked( $id );
+		}
+		if ( function_exists( 'get_option' ) ) {
+			$locked = get_option( 'code_snippets_locked', array() );
+			if ( is_array( $locked ) && ( in_array( $id, $locked, true ) || isset( $locked[ $id ] ) ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	/** Drop Code Snippets' in-memory snippet cache. */
 	public static function clean_cache(): void {
-		if ( function_exists( 'clean_snippets_cache' ) ) {
+		if ( function_exists( '\Code_Snippets\clean_snippets_cache' ) ) {
+			\Code_Snippets\clean_snippets_cache( self::table() );
+		} elseif ( function_exists( 'clean_snippets_cache' ) ) {
 			clean_snippets_cache();
 		}
 	}
@@ -106,6 +123,9 @@ class EMCP_Tools_Code_Snippets_Api {
 			$wpdb->prepare( "SELECT * FROM " . self::table() . " WHERE id = %d", $id ),
 			ARRAY_A
 		);
+		if ( ! empty( $wpdb->last_error ) ) {
+			return new WP_Error( 'code_snippets_db_error', (string) $wpdb->last_error );
+		}
 		return is_array( $row ) ? $row : null;
 	}
 
@@ -124,7 +144,7 @@ class EMCP_Tools_Code_Snippets_Api {
 	}
 
 	/** List snippet rows (id, name, code summary fields; code only on request). */
-	public static function list_rows( bool $with_code = false ): array {
+	public static function list_rows( bool $with_code = false ) {
 		self::clean_cache();
 		global $wpdb;
 		if ( ! isset( $wpdb ) ) {
@@ -133,7 +153,10 @@ class EMCP_Tools_Code_Snippets_Api {
 		$cols = $with_code ? '*' : 'id, name, scope, tags, active, priority, modified';
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		$rows = $wpdb->get_results( "SELECT {$cols} FROM " . self::table() . " ORDER BY id ASC", ARRAY_A );
-		return is_array( $rows ) ? $rows : array();
+		if ( ! empty( $wpdb->last_error ) || ! is_array( $rows ) ) {
+			return new WP_Error( 'code_snippets_db_error', ! empty( $wpdb->last_error ) ? (string) $wpdb->last_error : __( 'Could not read Code Snippets table.', 'emcp-tools' ) );
+		}
+		return $rows;
 	}
 
 	/**
@@ -145,11 +168,13 @@ class EMCP_Tools_Code_Snippets_Api {
 	 * @param string $code Code as sent.
 	 * @return string Code as Code Snippets would store it.
 	 */
-	public static function code_would_change_to( string $code ): string {
+	public static function code_would_change_to( string $code, string $scope = 'global' ): string {
+		if ( function_exists( '\Code_Snippets\normalize_snippet_code' ) ) {
+			$type = in_array( $scope, array( 'site-css', 'admin-css' ), true ) ? 'css' : ( in_array( $scope, array( 'site-js', 'site-head-js', 'site-footer-js' ), true ) ? 'js' : 'php' );
+			return (string) \Code_Snippets\normalize_snippet_code( $code, $type );
+		}
 		$out  = $code;
-		$nl   = chr( 10 );
-		$cr   = chr( 13 );
-		$lead = '/^[' . $cr . '?' . $nl . ']/';
+		$lead = '/^(?:\r\n|\r|\n)/';
 
 		// Leading line break after the opener region.
 		$out = preg_replace( $lead, '', $out );
@@ -160,8 +185,8 @@ class EMCP_Tools_Code_Snippets_Api {
 			$out = preg_replace( $lead, '', $out );
 		}
 
-		// PHP opener and closer.
-		$out = preg_replace( '/^\s*<\?php\s*/', '', $out, 1 );
+		// PHP opener (including short open tag) and closer.
+		$out = preg_replace( '/^\s*<\?(?:php)?\s*/i', '', $out, 1 );
 		$out = preg_replace( '/\s*\?>' . '\s*$/', '', $out, 1 );
 
 		// <style> / <script> wrappers (scope html/css/js).
@@ -174,19 +199,21 @@ class EMCP_Tools_Code_Snippets_Api {
 	}
 
 	/** Whether storing $code would change it. */
-	public static function code_would_change( string $code ): bool {
-		return self::code_would_change_to( $code ) !== $code;
+	public static function code_would_change( string $code, string $scope = 'global' ): bool {
+		return self::code_would_change_to( $code, $scope ) !== $code;
 	}
 
 	/** Present one row in the read shape (exact code included). */
 	public static function present( array $row ): array {
+		$active_val = isset( $row['active'] ) ? (int) $row['active'] : 0;
 		return array(
 			'id'       => (int) ( $row['id'] ?? 0 ),
 			'name'     => isset( $row['name'] ) ? (string) $row['name'] : '',
 			'code'     => isset( $row['code'] ) ? (string) $row['code'] : '',
 			'scope'    => isset( $row['scope'] ) ? (string) $row['scope'] : 'global',
 			'tags'     => isset( $row['tags'] ) ? (string) $row['tags'] : '',
-			'active'   => ! empty( $row['active'] ),
+			'active'   => 1 === $active_val,
+			'trashed'  => -1 === $active_val,
 			'priority' => isset( $row['priority'] ) ? (int) $row['priority'] : 10,
 			'modified' => isset( $row['modified'] ) ? (string) $row['modified'] : '',
 		);

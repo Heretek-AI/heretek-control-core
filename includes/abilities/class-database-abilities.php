@@ -352,15 +352,38 @@ class EMCP_Tools_Database_Abilities {
 				'run'   => static function () use ( $rows, $table, $data, $where, $edits, &$edited ) {
 					$pk      = $rows->primary_key( $table );
 					$matched = $rows->select( $table, $where, EMCP_Tools_DB_Change::CAP + 1, true );
+					if ( count( $matched ) > EMCP_Tools_DB_Change::CAP ) {
+						return new \WP_Error( 'too_many_rows', sprintf( __( 'More than %d rows matched; narrow your where filter.', 'emcp-tools' ), EMCP_Tools_DB_Change::CAP ), array( 'status' => 400 ) );
+					}
 					if ( empty( $pk ) && count( $matched ) > 1 ) {
 						return new \WP_Error( 'no_primary_key', __( 'Edits on a table without a primary key need a where that matches one row.', 'emcp-tools' ) );
+					}
+					// Canonicalize column casing against actual row keys.
+					$canon_data  = $data;
+					$canon_edits = $edits;
+					if ( ! empty( $matched[0] ) && is_array( $matched[0] ) ) {
+						$col_map = array();
+						foreach ( array_keys( $matched[0] ) as $actual_col ) {
+							$col_map[ strtolower( (string) $actual_col ) ] = (string) $actual_col;
+						}
+						$remap = static function ( array $arr ) use ( $col_map ): array {
+							$out = array();
+							foreach ( $arr as $k => $v ) {
+								$lk = strtolower( (string) $k );
+								$out[ $col_map[ $lk ] ?? $k ] = $v;
+							}
+							return $out;
+						};
+						$canon_data             = $remap( $data );
+						$canon_edits['columns'] = $remap( $edits['columns'] );
+						$canon_edits['md5']     = $remap( $edits['md5'] );
 					}
 					// Work out every row's new values before writing any of them.
 					$plan = array();
 					foreach ( $matched as $row ) {
 						$key = empty( $pk ) ? $where : array_intersect_key( $row, array_flip( $pk ) );
-						$set = $data;
-						foreach ( $edits['columns'] as $col => $list ) {
+						$set = $canon_data;
+						foreach ( $canon_edits['columns'] as $col => $list ) {
 							$value = $row[ $col ] ?? null;
 							if ( ! is_string( $value ) ) {
 								/* translators: %s: column name. */
@@ -370,7 +393,7 @@ class EMCP_Tools_Database_Abilities {
 								/* translators: %s: column name. */
 								return new \WP_Error( 'serialized_value', sprintf( __( 'Column %s holds PHP-serialized data; a text edit would break its stored lengths. Send the whole new value in data instead.', 'emcp-tools' ), $col ), array( 'status' => 400, 'key' => $key ) );
 							}
-							if ( isset( $edits['md5'][ $col ] ) && md5( $value ) !== $edits['md5'][ $col ] ) {
+							if ( isset( $canon_edits['md5'][ $col ] ) && md5( $value ) !== $canon_edits['md5'][ $col ] ) {
 								/* translators: %s: column name. */
 								return new \WP_Error( 'value_changed', sprintf( __( 'Column %s changed since it was read (its MD5 no longer matches if_md5); nothing was written.', 'emcp-tools' ), $col ), array( 'status' => 409, 'key' => $key, 'md5' => md5( $value ) ) );
 							}
@@ -393,25 +416,29 @@ class EMCP_Tools_Database_Abilities {
 						}
 						$same = true;
 						foreach ( $set as $col => $val ) {
-							if ( (string) ( $row[ $col ] ?? '' ) !== (string) $val || ! array_key_exists( $col, $row ) ) {
+							$cur = $row[ $col ] ?? null;
+							if ( ! array_key_exists( $col, $row ) || ( null === $cur ) !== ( null === $val ) || ( null !== $val && (string) $cur !== (string) $val ) ) {
 								$same = false;
 							}
 						}
 						if ( ! $same ) {
-							// Compare and swap: the write also matches the values the edits were
-							// computed from, so a save in between is never overwritten (where
-							// History has no transaction, nothing else locks the row).
-							$plan[] = array( $set, $key + array_intersect_key( $row, $edits['columns'] ) );
+							$plan[] = array( $set, $key + array_intersect_key( $row, $canon_edits['columns'] ) );
 						}
 					}
-					$affected = 0;
+					if ( count( $plan ) > 1 && class_exists( 'EMCP_Tools_Change_Log' ) && ! EMCP_Tools_Change_Log::in_transaction() ) {
+						return new \WP_Error( 'transaction_required', __( 'Multi-row edits require a database transaction; nothing was written.', 'emcp-tools' ), array( 'status' => 409 ) );
+					}
+					$binary_cols = array_keys( $canon_edits['columns'] );
+					$affected    = 0;
 					foreach ( $plan as [ $set, $guard ] ) {
-						$n = $rows->update( $table, $set, $guard );
+						$n = method_exists( $rows, 'update_binary_guard' )
+							? $rows->update_binary_guard( $table, $set, $guard, $binary_cols )
+							: $rows->update( $table, $set, $guard );
 						if ( false === $n ) {
 							return false;
 						}
 						if ( 0 === (int) $n ) {
-							return new \WP_Error( 'value_changed', __( 'A row changed after the edits read it, so it was not written. Read it again and retry.', 'emcp-tools' ), array( 'status' => 409, 'key' => array_diff_key( $guard, $edits['columns'] ) ) );
+							return new \WP_Error( 'value_changed', __( 'A row changed after the edits read it, so it was not written. Read it again and retry.', 'emcp-tools' ), array( 'status' => 409, 'key' => array_diff_key( $guard, $canon_edits['columns'] ) ) );
 						}
 						$affected += (int) $n;
 					}

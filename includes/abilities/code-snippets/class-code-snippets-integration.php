@@ -118,12 +118,22 @@ class EMCP_Tools_Code_Snippets_Integration {
 		);
 	}
 
+	private static function required_cap(): string {
+		if ( function_exists( '\Code_Snippets\code_snippets' ) ) {
+			$plugin = \Code_Snippets\code_snippets();
+			if ( is_object( $plugin ) && method_exists( $plugin, 'get_cap' ) ) {
+				return (string) $plugin->get_cap();
+			}
+		}
+		return ( function_exists( 'is_multisite' ) && is_multisite() ) ? 'manage_network_snippets' : 'manage_options';
+	}
+
 	public function can_read(): bool {
-		return current_user_can( 'manage_options' );
+		return current_user_can( self::required_cap() );
 	}
 
 	public function can_write(): bool {
-		return current_user_can( 'manage_options' );
+		return current_user_can( self::required_cap() );
 	}
 
 	/** @param array $args Operation envelope. @return array|WP_Error */
@@ -138,6 +148,9 @@ class EMCP_Tools_Code_Snippets_Integration {
 		switch ( $op ) {
 			case 'get-setup':
 				$rows = EMCP_Tools_Code_Snippets_Api::list_rows( false );
+				if ( is_wp_error( $rows ) ) {
+					return $rows;
+				}
 				return array(
 					'active'         => EMCP_Tools_Code_Snippets_Api::active(),
 					'version'        => EMCP_Tools_Code_Snippets_Api::version(),
@@ -145,11 +158,14 @@ class EMCP_Tools_Code_Snippets_Integration {
 					'supported'      => EMCP_Tools_Code_Snippets_Api::supported(),
 					'file_mode'      => EMCP_Tools_Code_Snippets_Api::file_mode(),
 					'count'          => count( $rows ),
-					'active_count'   => count( array_filter( $rows, static function ( $r ) { return ! empty( $r['active'] ); } ) ),
+					'active_count'   => count( array_filter( $rows, static function ( $r ) { return 1 === (int) ( $r['active'] ?? 0 ); } ) ),
 				);
 
 			case 'list-snippets':
 				$rows = EMCP_Tools_Code_Snippets_Api::list_rows( false );
+				if ( is_wp_error( $rows ) ) {
+					return $rows;
+				}
 				return array(
 					'snippets' => array_map(
 						static function ( $row ) {
@@ -157,7 +173,8 @@ class EMCP_Tools_Code_Snippets_Integration {
 								'id'       => (int) ( $row['id'] ?? 0 ),
 								'name'     => isset( $row['name'] ) ? (string) $row['name'] : '',
 								'scope'    => isset( $row['scope'] ) ? (string) $row['scope'] : '',
-								'active'   => ! empty( $row['active'] ),
+								'active'   => 1 === (int) ( $row['active'] ?? 0 ),
+								'trashed'  => -1 === (int) ( $row['active'] ?? 0 ),
 								'priority' => isset( $row['priority'] ) ? (int) $row['priority'] : 10,
 							);
 						},
@@ -172,6 +189,9 @@ class EMCP_Tools_Code_Snippets_Integration {
 					return new WP_Error( 'snippet_id_required', __( 'Pass the snippet id.', 'emcp-tools' ) );
 				}
 				$row = EMCP_Tools_Code_Snippets_Api::get_row( $id );
+				if ( is_wp_error( $row ) ) {
+					return $row;
+				}
 				if ( null === $row ) {
 					return new WP_Error( 'snippet_not_found', __( 'No such snippet.', 'emcp-tools' ) );
 				}

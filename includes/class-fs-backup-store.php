@@ -88,10 +88,12 @@ final class EMCP_Tools_FS_Backup_Store {
 		if ( null !== self::$dir_override ) {
 			return self::protect( self::$dir_override ) ? self::$dir_override : '';
 		}
-		$content = rtrim( wp_normalize_path( WP_CONTENT_DIR ), '/' );
-		$dir     = $content . '/' . self::folder_name( (string) wp_salt( 'auth' ) );
-		if ( ! is_dir( $dir ) ) {
-			// After a salt change, adopt the folder that carries our marker.
+		$content   = rtrim( wp_normalize_path( WP_CONTENT_DIR ), '/' );
+		$multisite = function_exists( 'is_multisite' ) && is_multisite() && function_exists( 'get_current_blog_id' );
+		$salt_key  = $multisite ? ( (string) wp_salt( 'auth' ) . ':blog:' . (int) get_current_blog_id() ) : (string) wp_salt( 'auth' );
+		$dir       = $content . '/' . self::folder_name( $salt_key );
+		if ( ! $multisite && ! is_dir( $dir ) ) {
+			// After a salt change on single-site, adopt the folder that carries our marker.
 			foreach ( (array) glob( $content . '/' . self::PREFIX . '*', GLOB_ONLYDIR ) as $found ) {
 				if ( is_file( $found . '/' . self::MARKER ) ) {
 					$dir = wp_normalize_path( $found );
@@ -219,11 +221,22 @@ final class EMCP_Tools_FS_Backup_Store {
 			if ( ! is_string( $name ) || ! self::is_copy_name( $name ) || ! is_file( $old . '/' . $name ) ) {
 				continue;
 			}
+			$src  = $old . '/' . $name;
 			$dest = $dir . '/' . $name . self::SUFFIX;
-			if ( file_exists( $dest ) || @rename( $old . '/' . $name, $dest ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors
-				if ( file_exists( $old . '/' . $name ) && file_exists( $dest ) ) {
-					@unlink( $old . '/' . $name ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+			if ( file_exists( $dest ) ) {
+				$src_hash  = @hash_file( 'sha256', $src ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+				$dest_hash = @hash_file( 'sha256', $dest ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+				if ( is_string( $src_hash ) && is_string( $dest_hash ) && hash_equals( $dest_hash, $src_hash ) ) {
+					if ( @unlink( $src ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors
+						++$moved;
+					}
+					continue;
 				}
+				for ( $n = 2; file_exists( $dest ); $n++ ) {
+					$dest = $dir . '/' . $name . '-' . $n . self::SUFFIX;
+				}
+			}
+			if ( @rename( $src, $dest ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors
 				++$moved;
 			}
 		}
@@ -347,7 +360,11 @@ final class EMCP_Tools_FS_Backup_Store {
 		$drop = self::to_prune( self::entries(), $days, $max_mb, time() );
 		// Automatic retention never removes a copy an undo still needs; those go
 		// when History's own retention drops the entry, or by an explicit purge.
-		$used = array_flip( array_column( self::history_using( $drop ), 'file' ) );
+		$complete = true;
+		$used     = array_flip( array_column( self::history_using( $drop, $complete ), 'file' ) );
+		if ( ! $complete ) {
+			return array( 'removed' => array(), 'bytes_freed' => 0 );
+		}
 		$drop = array_values(
 			array_filter(
 				$drop,
@@ -384,10 +401,12 @@ final class EMCP_Tools_FS_Backup_Store {
 	/**
 	 * History entries whose undo needs these copies.
 	 *
-	 * @param string[] $names Copy names.
+	 * @param string[]  $names    Copy names.
+	 * @param bool|null $complete Set to true when History was scanned to completion, false if truncated.
 	 * @return array<int, array{id: string, summary: string, file: string}>
 	 */
-	public static function history_using( array $names ): array {
+	public static function history_using( array $names, ?bool &$complete = null ): array {
+		$complete = true;
 		if ( empty( $names ) || ! class_exists( 'EMCP_Tools_Change_Log' ) ) {
 			return array();
 		}
@@ -399,10 +418,15 @@ final class EMCP_Tools_FS_Backup_Store {
 				$want[ substr( $n, 0, -strlen( self::SUFFIX ) ) ] = true;
 			}
 		}
-		$out    = array();
-		$cursor = null;
-		for ( $page = 0; $page < 20; $page++ ) {
+		$out     = array();
+		$cursor  = null;
+		$visited = array();
+		while ( true ) {
 			$q = EMCP_Tools_Change_Log::query( array( 'domain' => 'filesystem', 'limit' => 200, 'cursor' => $cursor ) );
+			if ( ! is_array( $q ) ) {
+				$complete = false;
+				break;
+			}
 			foreach ( (array) ( $q['items'] ?? array() ) as $e ) {
 				$rb = (array) ( $e['rollback'] ?? array() );
 				$bp = basename( wp_normalize_path( (string) ( $rb['backup_path'] ?? '' ) ) );
@@ -410,10 +434,17 @@ final class EMCP_Tools_FS_Backup_Store {
 					$out[] = array( 'id' => (string) $e['id'], 'summary' => (string) ( $e['summary'] ?? '' ), 'file' => $bp );
 				}
 			}
-			$cursor = $q['next_cursor'] ?? null;
-			if ( null === $cursor ) {
+			$next = $q['next_cursor'] ?? null;
+			if ( null === $next || '' === $next ) {
 				break;
 			}
+			$cursor_key = (string) $next;
+			if ( isset( $visited[ $cursor_key ] ) ) {
+				$complete = false;
+				break;
+			}
+			$visited[ $cursor_key ] = true;
+			$cursor                 = $next;
 		}
 		return $out;
 	}

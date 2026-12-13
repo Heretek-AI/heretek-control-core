@@ -116,7 +116,7 @@ class EMCP_Tools_Bricks_Template_Importer {
 			// 2. Create the target post/page.
 			$title = isset( $entry['title'] ) ? (string) $entry['title'] : __( 'Untitled Template', 'emcp-tools' );
 			$post_type = ( 'library' === $mode ) ? 'bricks_template' : 'page';
-			$created_post = function_exists( 'wp_insert_post' ) ? (int) wp_insert_post(
+			$inserted = function_exists( 'wp_insert_post' ) ? wp_insert_post(
 				array(
 					'post_title'  => $title,
 					'post_type'   => $post_type,
@@ -124,47 +124,44 @@ class EMCP_Tools_Bricks_Template_Importer {
 				),
 				true
 			) : 0;
-			if ( is_wp_error( $created_post ) || $created_post <= 0 ) {
-				throw new RuntimeException( is_wp_error( $created_post ) ? $created_post->get_error_message() : 'wp_insert_post failed' );
+			if ( is_wp_error( $inserted ) || (int) $inserted <= 0 ) {
+				throw new RuntimeException( is_wp_error( $inserted ) ? $inserted->get_error_message() : 'wp_insert_post failed' );
+			}
+			$created_post = (int) $inserted;
+
+			// 3. Remap classes, import images, write native Bricks content & settings.
+			$content        = EMCP_Tools_Bricks_Template_Merge::remap_content( $entry['data'], $class_merge['remap'] );
+			$used_by        = array();
+			$created_images = array();
+			$content        = EMCP_Tools_Bricks_Template_Assets::import_content_images( $content, $created_post, $used_by, $created_images );
+			$created_images = array_keys( $created_images );
+			$used_images    = array_keys( $used_by );
+
+			if ( function_exists( 'update_post_meta' ) ) {
+				$slashed_content = function_exists( 'wp_slash' ) ? wp_slash( $content ) : $content;
+				update_post_meta( $created_post, '_bricks_page_content_2', $slashed_content );
+				update_post_meta( $created_post, '_bricks_editor_mode', 'bricks' );
+				if ( ! empty( $entry['page_settings'] ) && is_array( $entry['page_settings'] ) ) {
+					$slashed_settings = function_exists( 'wp_slash' ) ? wp_slash( $entry['page_settings'] ) : $entry['page_settings'];
+					update_post_meta( $created_post, '_bricks_page_settings', $slashed_settings );
+				}
+				if ( '' !== $scripts_header ) {
+					update_post_meta( $created_post, '_bricks_custom_scripts_header', function_exists( 'wp_slash' ) ? wp_slash( $scripts_header ) : $scripts_header );
+				}
 			}
 
-			// 3. Remap classes, import images, write content.
-			$content = EMCP_Tools_Bricks_Template_Merge::remap_content( $entry['data'], $class_merge['remap'] );
-			$used_by = array();
-			$content = EMCP_Tools_Bricks_Template_Assets::import_content_images( $content, $created_post, $used_by );
-			$created_images = array_keys( $used_by );
-
+			// Capture the final persisted post state for undo conflict checks.
 			$post_before = null;
 			$post = function_exists( 'get_post' ) ? get_post( $created_post ) : null;
 			if ( $post ) {
 				$post_before = array(
-					'post_content' => (string) ( $post->post_content ?? '' ),
-					'post_status'  => (string) ( $post->post_status ?? '' ),
-					'post_title'   => (string) ( $post->post_title ?? '' ),
-					'post_name'    => (string) ( $post->post_name ?? '' ),
-					'post_parent'  => (int) ( $post->post_parent ?? 0 ),
+					'post_content'           => (string) ( $post->post_content ?? '' ),
+					'post_status'            => (string) ( $post->post_status ?? '' ),
+					'post_title'             => (string) ( $post->post_title ?? '' ),
+					'post_name'              => (string) ( $post->post_name ?? '' ),
+					'post_parent'            => (int) ( $post->post_parent ?? 0 ),
+					'_bricks_page_content_2' => function_exists( 'get_post_meta' ) ? wp_json_encode( get_post_meta( $created_post, '_bricks_page_content_2', true ) ) : '',
 				);
-			}
-
-			$update = function_exists( 'wp_update_post' ) ? wp_update_post(
-				array(
-					'ID'           => $created_post,
-					'post_content' => wp_json_encode( $content ),
-				),
-				true
-			) : new WP_Error( 'no_update', 'wp_update_post unavailable' );
-			if ( is_wp_error( $update ) ) {
-				throw new RuntimeException( $update->get_error_message() );
-			}
-
-			// Page settings (fonts/theme style are per-page here).
-			if ( ! empty( $entry['page_settings'] ) && is_array( $entry['page_settings'] ) && function_exists( 'update_post_meta' ) ) {
-				foreach ( $entry['page_settings'] as $key => $value ) {
-					update_post_meta( $created_post, (string) $key, $value );
-				}
-			}
-			if ( '' !== $scripts_header && function_exists( 'update_post_meta' ) ) {
-				update_post_meta( $created_post, '_bricks_custom_scripts_header', $scripts_header );
 			}
 
 			// 4. Persist globals (bumping the timestamp so an open builder syncs).
@@ -175,8 +172,8 @@ class EMCP_Tools_Bricks_Template_Importer {
 			$theme_style_id = '';
 			if ( ! empty( $entry['theme_style'] ) && is_array( $entry['theme_style'] ) ) {
 				$style = $entry['theme_style'];
-				$theme_style_id = isset( $style['id'] ) ? (string) $style['id'] : substr( md5( wp_generate_password( 16, false ) ), 0, 12 );
-				$style['id'] = $theme_style_id;
+				$candidate_style_id = isset( $style['id'] ) ? (string) $style['id'] : substr( md5( wp_generate_password( 16, false ) ), 0, 12 );
+				$style['id'] = $candidate_style_id;
 				$style['conditions'] = array(
 					array(
 						'source' => 'main',
@@ -187,7 +184,7 @@ class EMCP_Tools_Bricks_Template_Importer {
 				$styles = $before_styles;
 				$known  = false;
 				foreach ( $styles as $existing ) {
-					if ( is_array( $existing ) && (string) ( $existing['id'] ?? '' ) === $theme_style_id ) {
+					if ( is_array( $existing ) && (string) ( $existing['id'] ?? '' ) === $candidate_style_id ) {
 						$known = true;
 						break;
 					}
@@ -195,21 +192,30 @@ class EMCP_Tools_Bricks_Template_Importer {
 				if ( ! $known ) {
 					$styles[] = $style;
 					EMCP_Tools_Bricks_Template_History::save_bricks_theme_styles( $styles );
+					$theme_style_id = $candidate_style_id;
 				}
 			}
 
+			$before_registry = EMCP_Tools_Bricks_Template_History::registry();
 			EMCP_Tools_Bricks_Template_History::record_added(
-				(string) $class_merge['added'],
+				$class_merge['added'],
 				$var_merge['added'],
 				array_map(
 					static function ( $att ) use ( $created_post ) {
 						return $created_post;
 					},
-					array_combine( $created_images, $created_images ) ?: array()
+					array_combine( $used_images, $used_images ) ?: array()
 				)
 			);
 
 			// 6. History entry for exact undo.
+			$declared_classes = array_values( array_unique( array_map( 'strval', array_values( $class_merge['remap'] ) ) ) );
+			$declared_vars    = array();
+			foreach ( $template_variables as $tv ) {
+				if ( is_array( $tv ) && ! empty( $tv['name'] ) ) {
+					$declared_vars[] = (string) $tv['name'];
+				}
+			}
 			$history_id = '';
 			if ( class_exists( 'EMCP_Tools_Change_Log' ) ) {
 				$history_id = EMCP_Tools_Change_Log::record( array(
@@ -230,10 +236,18 @@ class EMCP_Tools_Bricks_Template_Importer {
 							'classes'   => $class_merge['added'],
 							'variables' => $var_merge['added'],
 						),
+						'declared'       => array(
+							'classes'   => $declared_classes,
+							'variables' => array_values( array_unique( $declared_vars ) ),
+						),
 						'theme_style_id' => $theme_style_id,
-						'images'         => $created_images,
+						'images'         => $used_images,
 					),
 				) );
+				if ( '' === $history_id && ! EMCP_Tools_Change_Log::$suppress ) {
+					EMCP_Tools_Bricks_Template_History::save_registry( $before_registry );
+					throw new RuntimeException( __( 'Could not record Bricks template apply in History.', 'emcp-tools' ) );
+				}
 			}
 
 			return array(
@@ -244,13 +258,13 @@ class EMCP_Tools_Bricks_Template_Importer {
 					'variables' => $var_merge['added'],
 				),
 				'theme_style_id' => $theme_style_id,
-				'images'         => $created_images,
+				'images'         => $used_images,
 				'history_id'     => $history_id,
 				'edit_url'       => function_exists( 'admin_url' ) ? admin_url( 'post.php?post=' . $created_post . '&action=bricks' ) : '',
 				'view_url'       => function_exists( 'get_permalink' ) ? (string) get_permalink( $created_post ) : '',
 			);
 		} catch ( Throwable $e ) {
-			// Restore options and delete what was created.
+			// Restore options and delete only what this attempt created.
 			EMCP_Tools_Bricks_Template_History::save_bricks_classes( $before_classes );
 			EMCP_Tools_Bricks_Template_History::save_bricks_variables( $before_variables );
 			EMCP_Tools_Bricks_Template_History::save_bricks_theme_styles( $before_styles );
@@ -260,6 +274,11 @@ class EMCP_Tools_Bricks_Template_Importer {
 			foreach ( $created_images as $att ) {
 				if ( $att > 0 && function_exists( 'wp_delete_attachment' ) ) {
 					wp_delete_attachment( (int) $att, true );
+				}
+			}
+			if ( isset( $used_images ) && $created_post > 0 && function_exists( 'delete_post_meta' ) ) {
+				foreach ( array_diff( $used_images, $created_images ) as $reused_att ) {
+					delete_post_meta( (int) $reused_att, '_emcp_template_used_by', $created_post );
 				}
 			}
 			return new WP_Error( 'template_apply_failed', $e->getMessage() );

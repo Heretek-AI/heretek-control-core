@@ -164,19 +164,28 @@ class EMCP_Tools_Pro_Templates {
 		$old = get_transient( self::STORE_KEY );
 		$old_items = is_array( $old ) && isset( $old['items'] ) && is_array( $old['items'] ) ? $old['items'] : array();
 
+		$old_keys = array();
+		foreach ( $old_items as $keys ) {
+			foreach ( (array) $keys as $k ) {
+				$old_keys[ (string) $k ] = true;
+			}
+		}
+
 		$index = array(
 			'fetched_at' => isset( $bundle['fetched_at'] ) ? (int) $bundle['fetched_at'] : time(),
 			'categories' => array(),
 		);
-		$items = array();
-		$written = array();
+		$items      = array();
+		$written    = array();
+		$by_cat_tpl = array();
 
 		foreach ( (array) ( $bundle['categories'] ?? array() ) as $category ) {
 			if ( ! is_array( $category ) ) {
 				continue;
 			}
-			$cat_out = array(
-				'slug'      => isset( $category['slug'] ) ? (string) $category['slug'] : '',
+			$cat_slug = isset( $category['slug'] ) ? (string) $category['slug'] : '';
+			$cat_out  = array(
+				'slug'      => $cat_slug,
 				'label'     => isset( $category['label'] ) ? (string) $category['label'] : '',
 				'templates' => array(),
 			);
@@ -194,9 +203,13 @@ class EMCP_Tools_Pro_Templates {
 				if ( ! is_string( $json ) || '' === $json ) {
 					continue;
 				}
-				$hash  = md5( $json );
-				$base  = self::ITEM_KEY . $hash . '_';
-				$keys  = array();
+				$hash     = md5( $json );
+				$tpl_slug = isset( $template['slug'] ) ? (string) $template['slug'] : '';
+				if ( '' !== $cat_slug && '' !== $tpl_slug ) {
+					$by_cat_tpl[ $cat_slug ][ $tpl_slug ] = $hash;
+				}
+				$base   = self::ITEM_KEY . $hash . '_';
+				$keys   = array();
 				$slices = str_split( $json, self::SLICE );
 				foreach ( $slices as $i => $slice ) {
 					$key = $base . $i;
@@ -205,7 +218,9 @@ class EMCP_Tools_Pro_Templates {
 					if ( ! $unchanged ) {
 						if ( ! set_transient( $key, $slice, self::CACHE_TTL ) ) {
 							foreach ( $written as $k ) {
-								delete_transient( $k );
+								if ( ! isset( $old_keys[ $k ] ) ) {
+									delete_transient( $k );
+								}
 							}
 							return false;
 						}
@@ -225,10 +240,13 @@ class EMCP_Tools_Pro_Templates {
 			'fetched_at' => $index['fetched_at'],
 			'index'      => $index,
 			'items'      => $items,
+			'lookup'     => $by_cat_tpl,
 		);
 		if ( ! set_transient( self::STORE_KEY, $manifest, self::CACHE_TTL ) ) {
 			foreach ( $written as $k ) {
-				delete_transient( $k );
+				if ( ! isset( $old_keys[ $k ] ) ) {
+					delete_transient( $k );
+				}
 			}
 			return false;
 		}
@@ -258,9 +276,10 @@ class EMCP_Tools_Pro_Templates {
 		if ( ! is_array( $manifest ) || ! isset( $manifest['items'] ) || ! is_array( $manifest['items'] ) ) {
 			return null;
 		}
-		foreach ( $manifest['items'] as $hash => $keys ) {
+		$direct_hash = $manifest['lookup'][ $category_slug ][ $template_slug ] ?? null;
+		if ( is_string( $direct_hash ) && isset( $manifest['items'][ $direct_hash ] ) ) {
 			$json = '';
-			foreach ( (array) $keys as $key ) {
+			foreach ( (array) $manifest['items'][ $direct_hash ] as $key ) {
 				$part = get_transient( (string) $key );
 				if ( ! is_string( $part ) ) {
 					return null;
@@ -268,9 +287,22 @@ class EMCP_Tools_Pro_Templates {
 				$json .= $part;
 			}
 			$template = json_decode( $json, true );
-			if ( is_array( $template )
-				&& ( $template['slug'] ?? '' ) === $template_slug
-				&& self::template_in_category( $manifest, $category_slug, $template_slug ) ) {
+			return is_array( $template ) ? $template : null;
+		}
+		if ( ! self::template_in_category( $manifest, $category_slug, $template_slug ) ) {
+			return null;
+		}
+		foreach ( $manifest['items'] as $hash => $keys ) {
+			$json = '';
+			foreach ( (array) $keys as $key ) {
+				$part = get_transient( (string) $key );
+				if ( ! is_string( $part ) ) {
+					continue 2;
+				}
+				$json .= $part;
+			}
+			$template = json_decode( $json, true );
+			if ( is_array( $template ) && ( $template['slug'] ?? '' ) === $template_slug ) {
 				return $template;
 			}
 		}
@@ -531,6 +563,9 @@ class EMCP_Tools_Pro_Templates {
 			$result = EMCP_Tools_Bricks_Template_Importer::apply( $template, 'page' );
 			if ( is_wp_error( $result ) ) {
 				return $result;
+			}
+			if ( class_exists( 'EMCP_Tools_Usage_Telemetry' ) ) {
+				EMCP_Tools_Usage_Telemetry::record( 'templates', $template_slug, $category_slug );
 			}
 			return array(
 				'post_id'  => $result['post_id'],

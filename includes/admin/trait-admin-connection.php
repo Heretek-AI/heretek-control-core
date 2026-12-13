@@ -309,13 +309,21 @@ trait EMCP_Tools_Admin_Connection_Trait {
 			return new WP_Error( 'emcp_oauth_off', __( 'Enable OAuth before testing discovery.', 'emcp-tools' ), array( 'status' => 400 ) );
 		}
 
-		$base   = class_exists( 'EMCP_Tools_Site_Context' ) ? EMCP_Tools_Site_Context::public_base_url() : rtrim( (string) home_url(), '/' );
+		$base        = class_exists( 'EMCP_Tools_Site_Context' ) ? EMCP_Tools_Site_Context::public_base_url() : rtrim( (string) home_url(), '/' );
+		$res_path    = rtrim( (string) wp_parse_url( EMCP_Tools_OAuth_Metadata::resource(), PHP_URL_PATH ), '/' );
+		$pr_probe    = $this->probe_oauth_document( $base . EMCP_Tools_OAuth_Metadata::PATH_PROTECTED_RESOURCE, 'resource', EMCP_Tools_OAuth_Metadata::resource() );
+		if ( ! $pr_probe['ok'] && '' !== $res_path ) {
+			$scoped_probe = $this->probe_oauth_document( $base . EMCP_Tools_OAuth_Metadata::PATH_PROTECTED_RESOURCE . $res_path, 'resource', EMCP_Tools_OAuth_Metadata::resource() );
+			if ( $scoped_probe['ok'] ) {
+				$pr_probe = $scoped_probe;
+			}
+		}
 		$checks = array(
-			'well_known_protected_resource' => $this->probe_oauth_document( $base . EMCP_Tools_OAuth_Metadata::PATH_PROTECTED_RESOURCE, 'resource', EMCP_Tools_OAuth_Metadata::resource() ),
+			'well_known_protected_resource'   => $pr_probe,
 			// The URL clients derive from the issuer, path-inserted since 3.21.4.
 			'well_known_authorization_server' => $this->probe_oauth_document( EMCP_Tools_OAuth_Metadata::issuer_metadata_url(), 'issuer', EMCP_Tools_OAuth_Metadata::issuer() ),
-			'rest_protected_resource'       => $this->probe_oauth_document( EMCP_Tools_OAuth_Metadata::protected_resource_url(), 'resource', EMCP_Tools_OAuth_Metadata::resource() ),
-			'rest_authorization_server'     => $this->probe_oauth_document( EMCP_Tools_OAuth_Metadata::authorization_server_url(), 'issuer', EMCP_Tools_OAuth_Metadata::issuer() ),
+			'rest_protected_resource'         => $this->probe_oauth_document( EMCP_Tools_OAuth_Metadata::protected_resource_url(), 'resource', EMCP_Tools_OAuth_Metadata::resource() ),
+			'rest_authorization_server'       => $this->probe_oauth_document( EMCP_Tools_OAuth_Metadata::authorization_server_url(), 'issuer', EMCP_Tools_OAuth_Metadata::issuer() ),
 		);
 
 		$root_ok = $checks['well_known_protected_resource']['ok'] && $checks['well_known_authorization_server']['ok'];

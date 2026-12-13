@@ -82,6 +82,15 @@ class AmeliaNotificationRulesTest extends \PHPUnit\Framework\TestCase {
 		$json    = '[{"lang":"fr","subject":"S","content":"C"}]';
 		$decoded = EMCP_Tools_Amelia_Notification_Rules::decode_translations( $json );
 		$this->assertSame( 'fr', $decoded[0]['lang'] );
+
+		// Native Amelia format: {"subject":{"fr":"Sujet"},"content":{"fr":"Corps"}}
+		$native         = '{"subject":{"fr":"Sujet"},"content":{"fr":"Corps"}}';
+		$decoded_native = EMCP_Tools_Amelia_Notification_Rules::decode_translations( $native );
+		$this->assertSame( array( array( 'lang' => 'fr', 'subject' => 'Sujet', 'content' => 'Corps' ) ), $decoded_native );
+
+		$reencoded = json_decode( EMCP_Tools_Amelia_Notification_Rules::encode_translations( $decoded_native ), true );
+		$this->assertSame( array( 'subject' => array( 'fr' => 'Sujet' ), 'content' => array( 'fr' => 'Corps' ) ), $reencoded );
+
 		$this->assertSame( array(), EMCP_Tools_Amelia_Notification_Rules::decode_translations( 'not json' ) );
 		$this->assertSame( array(), EMCP_Tools_Amelia_Notification_Rules::decode_translations( null ) );
 	}
@@ -100,16 +109,20 @@ class AmeliaNotificationRulesTest extends \PHPUnit\Framework\TestCase {
 
 	public function test_sms_length_segments(): void {
 		$this->assertSame( 0, EMCP_Tools_Amelia_Notification_Rules::sms_length( null, '' ) );
-		$this->assertSame( 1, EMCP_Tools_Amelia_Notification_Rules::sms_length( null, str_repeat( 'a', 153 ) ) );
-		$this->assertSame( 2, EMCP_Tools_Amelia_Notification_Rules::sms_length( null, str_repeat( 'a', 154 ) ) );
-		// Non-GSM characters switch to UCS-2 sizing (67 per segment).
-		$this->assertSame( 2, EMCP_Tools_Amelia_Notification_Rules::sms_length( null, str_repeat( '€', 68 ) ) );
+		$this->assertSame( 1, EMCP_Tools_Amelia_Notification_Rules::sms_length( null, str_repeat( 'a', 160 ) ) );
+		$this->assertSame( 2, EMCP_Tools_Amelia_Notification_Rules::sms_length( null, str_repeat( 'a', 161 ) ) );
+		// Non-GSM characters switch to UCS-2 sizing (70 single, 67 concatenated).
+		$this->assertSame( 1, EMCP_Tools_Amelia_Notification_Rules::sms_length( null, str_repeat( '€', 70 ) ) );
+		$this->assertSame( 2, EMCP_Tools_Amelia_Notification_Rules::sms_length( null, str_repeat( '€', 71 ) ) );
 	}
 
 	public function test_privileged_detection(): void {
 		$strip_all = static function ( $text ) { return strip_tags( $text ); };
 		$row       = array( 'subject' => '<b>Hi</b>', 'content' => 'plain', 'translations' => array() );
 		$this->assertTrue( EMCP_Tools_Amelia_Notification_Rules::is_privileged( $row, $strip_all ) );
+
+		$strip_onerror = static function ( $text ) { return str_replace( ' onerror="alert(1)"', '', $text ); };
+		$this->assertFalse( EMCP_Tools_Amelia_Notification_Rules::kses_keeps( '<img src="x" onerror="alert(1)">', $strip_onerror ) );
 
 		$row2 = array( 'subject' => 'Hi', 'content' => 'plain', 'translations' => array() );
 		$this->assertFalse( EMCP_Tools_Amelia_Notification_Rules::is_privileged( $row2, $strip_all ) );

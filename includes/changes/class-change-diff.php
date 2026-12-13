@@ -51,7 +51,14 @@ final class EMCP_Tools_Change_Diff {
 			case 'elementor-data':
 				return self::json( $rb['before'] ?? array(), self::elementor_now( (int) ( $rb['post_id'] ?? 0 ) ) );
 			case 'elementor-text':
-				return self::json( $rb['before']['elementor_data'] ?? array(), self::elementor_now( (int) ( $rb['post_id'] ?? 0 ) ) );
+				$before_tree = $rb['before']['elementor_data'] ?? array();
+				if ( isset( $rb['before_data'] ) && is_string( $rb['before_data'] ) && '' !== $rb['before_data'] ) {
+					$decoded = json_decode( $rb['before_data'], true );
+					if ( is_array( $decoded ) ) {
+						$before_tree = $decoded;
+					}
+				}
+				return self::json( $before_tree, self::elementor_now( (int) ( $rb['post_id'] ?? 0 ) ) );
 			case 'option':
 				return self::options( (array) ( $rb['values'] ?? array() ) );
 			case 'post-fields':

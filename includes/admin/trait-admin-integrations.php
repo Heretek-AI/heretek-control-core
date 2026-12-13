@@ -299,49 +299,49 @@ trait EMCP_Tools_Admin_Integrations_Trait {
 		return function_exists( '\Code_Snippets\code_snippets' ) && defined( 'CODE_SNIPPETS_VERSION' ) && class_exists( 'EMCP_Tools_Version_Gate' ) && EMCP_Tools_Version_Gate::accepts( (string) CODE_SNIPPETS_VERSION, '4.1.1' );
 	}
 
-	/** JetEngine 3.9.2 or a later 3.x release is active. */
+	/** JetEngine 3.9.2 or a later 3.x release is active (and integration class loaded). */
 	public static function jetengine_available(): bool {
-		return function_exists( 'jet_engine' ) && class_exists( 'Jet_Engine' ) && is_object( jet_engine() ) && method_exists( jet_engine(), 'get_version' ) && class_exists( 'EMCP_Tools_Version_Gate' ) && EMCP_Tools_Version_Gate::accepts( (string) jet_engine()->get_version(), '3.9.2' );
+		return class_exists( 'EMCP_Tools_JetEngine_Integration' ) && function_exists( 'jet_engine' ) && class_exists( 'Jet_Engine' ) && is_object( jet_engine() ) && method_exists( jet_engine(), 'get_version' ) && class_exists( 'EMCP_Tools_Version_Gate' ) && EMCP_Tools_Version_Gate::accepts( (string) jet_engine()->get_version(), '3.9.2' );
 	}
 
-	/** JetSmartFilters 3.8.8 or a later 3.x release is active. */
+	/** JetSmartFilters 3.8.8 or a later 3.x release is active (and integration class loaded). */
 	public static function smart_filters_available(): bool {
-		return function_exists( 'jet_smart_filters' ) && is_object( jet_smart_filters() ) && method_exists( jet_smart_filters(), 'get_version' ) && class_exists( 'EMCP_Tools_Version_Gate' ) && EMCP_Tools_Version_Gate::accepts( (string) jet_smart_filters()->get_version(), '3.8.8' );
+		return class_exists( 'EMCP_Tools_JetSmartFilters_Integration' ) && function_exists( 'jet_smart_filters' ) && is_object( jet_smart_filters() ) && method_exists( jet_smart_filters(), 'get_version' ) && class_exists( 'EMCP_Tools_Version_Gate' ) && EMCP_Tools_Version_Gate::accepts( (string) jet_smart_filters()->get_version(), '3.8.8' );
 	}
 
-	/** JetSearch 3.6.4 or a later 3.x release is active. */
+	/** JetSearch 3.6.4 or a later 3.x release is active (and integration class loaded). */
 	public static function search_available(): bool {
-		return function_exists( 'jet_search' ) && is_object( jet_search() ) && method_exists( jet_search(), 'get_version' ) && class_exists( 'EMCP_Tools_Version_Gate' ) && EMCP_Tools_Version_Gate::accepts( (string) jet_search()->get_version(), '3.6.4' );
+		return class_exists( 'EMCP_Tools_JetSearch_Integration' ) && function_exists( 'jet_search' ) && is_object( jet_search() ) && method_exists( jet_search(), 'get_version' ) && class_exists( 'EMCP_Tools_Version_Gate' ) && EMCP_Tools_Version_Gate::accepts( (string) jet_search()->get_version(), '3.6.4' );
 	}
 
-	/** JetThemeCore 2.3.4 or a later release in the same major is active. */
+	/** JetThemeCore 2.3.4 or a later release in the same major is active (and integration class loaded). */
 	public static function theme_core_available(): bool {
-		return function_exists( 'jet_theme_core' ) && is_object( jet_theme_core() ) && method_exists( jet_theme_core(), 'get_version' ) && class_exists( 'EMCP_Tools_Version_Gate' ) && EMCP_Tools_Version_Gate::accepts( (string) jet_theme_core()->get_version(), '2.3.4' );
+		return class_exists( 'EMCP_Tools_JetThemeCore_Integration' ) && function_exists( 'jet_theme_core' ) && is_object( jet_theme_core() ) && method_exists( jet_theme_core(), 'get_version' ) && class_exists( 'EMCP_Tools_Version_Gate' ) && EMCP_Tools_Version_Gate::accepts( (string) jet_theme_core()->get_version(), '2.3.4' );
 	}
 
-	/** JetPopup 2.2.3.4 or a later release in the same major is active. */
+	/** JetPopup 2.2.3.4 or a later release in the same major is active (and integration class loaded). */
 	public static function popup_available(): bool {
-		return function_exists( 'jet_popup' ) && is_object( jet_popup() ) && method_exists( jet_popup(), 'get_version' ) && class_exists( 'EMCP_Tools_Version_Gate' ) && EMCP_Tools_Version_Gate::accepts( (string) jet_popup()->get_version(), '2.2.3.4' );
+		return class_exists( 'EMCP_Tools_JetPopup_Integration' ) && function_exists( 'jet_popup' ) && is_object( jet_popup() ) && method_exists( jet_popup(), 'get_version' ) && class_exists( 'EMCP_Tools_Version_Gate' ) && EMCP_Tools_Version_Gate::accepts( (string) jet_popup()->get_version(), '2.2.3.4' );
 	}
 
-	/** JetMenu 3.0.7 or a later release in the same major is active. */
+	/** JetMenu 3.0.7 or a later release in the same major is active (and integration class loaded). */
 	public static function menu_available(): bool {
-		return function_exists( 'jet_menu' ) && is_object( jet_menu() ) && method_exists( jet_menu(), 'get_version' ) && class_exists( 'EMCP_Tools_Version_Gate' ) && EMCP_Tools_Version_Gate::accepts( (string) jet_menu()->get_version(), '3.0.7' );
+		return class_exists( 'EMCP_Tools_JetMenu_Integration' ) && function_exists( 'jet_menu' ) && is_object( jet_menu() ) && method_exists( jet_menu(), 'get_version' ) && class_exists( 'EMCP_Tools_Version_Gate' ) && EMCP_Tools_Version_Gate::accepts( (string) jet_menu()->get_version(), '3.0.7' );
 	}
 
-	/** JetWooBuilder 2.3.7 or a later release in the same major is active. */
+	/** JetWooBuilder 2.3.7 or a later release in the same major is active (and integration class loaded). */
 	public static function woo_builder_available(): bool {
-		return function_exists( 'jet_woo_builder' ) && is_object( jet_woo_builder() ) && method_exists( jet_woo_builder(), 'get_version' ) && class_exists( 'EMCP_Tools_Version_Gate' ) && EMCP_Tools_Version_Gate::accepts( (string) jet_woo_builder()->get_version(), '2.3.7' );
+		return class_exists( 'EMCP_Tools_JetWooBuilder_Integration' ) && function_exists( 'jet_woo_builder' ) && is_object( jet_woo_builder() ) && method_exists( jet_woo_builder(), 'get_version' ) && class_exists( 'EMCP_Tools_Version_Gate' ) && EMCP_Tools_Version_Gate::accepts( (string) jet_woo_builder()->get_version(), '2.3.7' );
 	}
 
-	/** JetBooking 4.1.4 and later 4.x. @since 3.24.0 */
+	/** JetBooking 4.1.4 and later 4.x (and integration class loaded). @since 3.24.0 */
 	public static function booking_available(): bool {
-		return function_exists( 'jet_abaf' ) && defined( 'JET_ABAF_VERSION' ) && class_exists( 'EMCP_Tools_Version_Gate' ) && EMCP_Tools_Version_Gate::accepts( (string) JET_ABAF_VERSION, '4.1.4' );
+		return class_exists( 'EMCP_Tools_JetBooking_Integration' ) && function_exists( 'jet_abaf' ) && defined( 'JET_ABAF_VERSION' ) && class_exists( 'EMCP_Tools_Version_Gate' ) && EMCP_Tools_Version_Gate::accepts( (string) JET_ABAF_VERSION, '4.1.4' );
 	}
 
-	/** JetAppointmentsBooking 2.5.3 and later 2.x, which also needs JetEngine. @since 3.24.0 */
+	/** JetAppointmentsBooking 2.5.3 and later 2.x (and integration class loaded). @since 3.24.0 */
 	public static function appointments_available(): bool {
-		return function_exists( 'jet_apb' ) && function_exists( 'jet_engine' ) && defined( 'JET_APB_VERSION' ) && class_exists( 'EMCP_Tools_Version_Gate' ) && EMCP_Tools_Version_Gate::accepts( (string) JET_APB_VERSION, '2.5.3' );
+		return class_exists( 'EMCP_Tools_JetAppointments_Integration' ) && function_exists( 'jet_apb' ) && function_exists( 'jet_engine' ) && defined( 'JET_APB_VERSION' ) && class_exists( 'EMCP_Tools_Version_Gate' ) && EMCP_Tools_Version_Gate::accepts( (string) JET_APB_VERSION, '2.5.3' );
 	}
 
 	/** JetReviews 3.1.3 and later 3.x. @since 3.24.0 */

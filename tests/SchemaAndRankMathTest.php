@@ -164,4 +164,23 @@ class SchemaAndRankMathTest extends \PHPUnit\Framework\TestCase {
 		$fresh = array( array( 'pattern' => '/brand-new', 'type' => 'exact' ) );
 		$this->assertNull( EMCP_Tools_RankMath_Integration::rm_find_conflict( $fresh, $existing ) );
 	}
+
+	public function test_rankmath_serialized_sources_and_comparison_mapping(): void {
+		$sources = array(
+			array( 'pattern' => '/blog/', 'type' => 'startswith' ),
+			array( 'pattern' => '.html', 'type' => 'endswith' ),
+		);
+		$encoded = EMCP_Tools_RankMath_Integration::rm_encode_sources( $sources );
+		$this->assertStringContainsString( 'comparison', $encoded );
+		$this->assertStringContainsString( 'start', $encoded );
+
+		$decoded = EMCP_Tools_RankMath_Integration::rm_decode_sources( $encoded );
+		$this->assertSame( 'startswith', $decoded[0]['type'] );
+		$this->assertSame( 'endswith', $decoded[1]['type'] );
+
+		// Raw serialized DB row triggers conflict detection.
+		$existing = array( array( 'id' => 77, 'sources' => $encoded ) );
+		$this->assertSame( 77, EMCP_Tools_RankMath_Integration::rm_find_conflict( array( array( 'pattern' => '/blog', 'type' => 'startswith' ) ), $existing ) );
+		$this->assertSame( 'trashed', EMCP_Tools_RankMath_Integration::RM_REDIRECT_TRASHED );
+	}
 }

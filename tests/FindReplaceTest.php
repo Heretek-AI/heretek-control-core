@@ -30,7 +30,19 @@ class FindReplaceTest extends \PHPUnit\Framework\TestCase {
 	public function test_would_add_shortcode(): void {
 		$this->assertTrue( EMCP_Tools_Find_Replace_Matcher::would_add_shortcode( 'plain text', 'plain [gallery] text' ) );
 		$this->assertFalse( EMCP_Tools_Find_Replace_Matcher::would_add_shortcode( 'has [gallery]', 'has [gallery] now' ) );
+		$this->assertTrue( EMCP_Tools_Find_Replace_Matcher::would_add_shortcode( '[gallery] old', '[gallery] [gallery]' ) );
 		$this->assertFalse( EMCP_Tools_Find_Replace_Matcher::would_add_shortcode( 'no codes', 'no codes here' ) );
+	}
+
+	public function test_would_add_markup_allows_empty_text_span_and_rejects_attribute_edits(): void {
+		$this->assertFalse( EMCP_Tools_Find_Replace_Matcher::would_add_markup( '<b>obsolete</b>', '<b></b>' ) );
+		$this->assertTrue( EMCP_Tools_Find_Replace_Matcher::would_add_markup( '<b class="x">PLACEHOLDER</b>', '<b class="x" title="new"></b>' ) );
+	}
+
+	public function test_multibyte_excerpt_uses_character_offsets(): void {
+		$prefix  = str_repeat( '中', 100 );
+		$excerpt = EMCP_Tools_Find_Replace_Matcher::excerpt( $prefix . 'TARGET' . $prefix, 'TARGET', 5 );
+		$this->assertStringContainsString( 'TARGET', $excerpt );
 	}
 
 	public function test_scope_defaults_and_includes(): void {
@@ -84,5 +96,18 @@ class FindReplaceTest extends \PHPUnit\Framework\TestCase {
 		$empty = EMCP_Tools_Find_Replace::dry_run( '', 'x' );
 		$this->assertInstanceOf( \WP_Error::class, $empty );
 		$this->assertSame( 'find_empty', $empty->get_error_code() );
+
+		// Leading/trailing whitespace change is NOT identical.
+		$ws = EMCP_Tools_Find_Replace::dry_run( 'same', ' same', 'elementor', array() );
+		$this->assertIsArray( $ws );
+		$this->assertArrayHasKey( 'plan_id', $ws );
+	}
+
+	public function test_capture_rejects_empty_observation(): void {
+		require_once dirname( __DIR__ ) . '/includes/find-replace/class-find-replace-capture.php';
+		$capture = new EMCP_Tools_Find_Replace_Capture();
+		$capture->start( 999 );
+		$capture->stop();
+		$this->assertFalse( $capture->is_ours( '[]', '' ) );
 	}
 }

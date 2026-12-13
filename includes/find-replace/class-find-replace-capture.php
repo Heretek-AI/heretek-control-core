@@ -125,20 +125,21 @@ class EMCP_Tools_Find_Replace_Capture {
 	public function is_ours( string $expect_data, string $expect_content ): bool {
 		$stored = $this->stored();
 
-		// Meta: _elementor_data must match what we wrote.
+		// Meta: _elementor_data must have been observed by this call and match what was written.
 		$seen_data = $stored['meta'][ EMCP_Tools_Find_Replace_Db::META_KEY ] ?? null;
-		if ( null !== $seen_data && (string) $seen_data !== $expect_data ) {
-			// The hook value may be the tree array; compare serialised form loosely.
-			if ( ! is_string( $seen_data ) || $seen_data !== $expect_data ) {
-				// Fall through to the SQL read-back, which is authoritative.
-			}
+		if ( null === $seen_data ) {
+			return false;
+		}
+		$seen_str = is_array( $seen_data ) ? (string) wp_json_encode( $seen_data ) : (string) $seen_data;
+		if ( $seen_str !== $expect_data ) {
+			return false;
 		}
 
 		$bytes = EMCP_Tools_Find_Replace_Db::read_bytes( (int) $this->post_id );
 		if ( $bytes['elementor_data'] !== $expect_data ) {
 			return false;
 		}
-		if ( null !== $stored['post_content'] && $bytes['post_content'] !== $expect_content ) {
+		if ( null !== $stored['post_content'] && (string) $stored['post_content'] !== $expect_content ) {
 			return false;
 		}
 		return $bytes['post_content'] === $expect_content;

@@ -151,11 +151,12 @@ class EMCP_Tools_Bricks_Template_History {
 			if ( ! $force && isset( $rb['before']['post'] ) && is_array( $rb['before']['post'] ) ) {
 				$before = $rb['before']['post'];
 				$now    = array(
-					'post_content' => (string) ( $post->post_content ?? '' ),
-					'post_status'  => (string) ( $post->post_status ?? '' ),
-					'post_title'   => (string) ( $post->post_title ?? '' ),
-					'post_name'    => (string) ( $post->post_name ?? '' ),
-					'post_parent'  => (int) ( $post->post_parent ?? 0 ),
+					'post_content'          => (string) ( $post->post_content ?? '' ),
+					'post_status'           => (string) ( $post->post_status ?? '' ),
+					'post_title'            => (string) ( $post->post_title ?? '' ),
+					'post_name'             => (string) ( $post->post_name ?? '' ),
+					'post_parent'           => (int) ( $post->post_parent ?? 0 ),
+					'_bricks_page_content_2' => function_exists( 'get_post_meta' ) ? wp_json_encode( get_post_meta( $post_id, '_bricks_page_content_2', true ) ) : '',
 				);
 				foreach ( $now as $key => $value ) {
 					if ( array_key_exists( $key, $before ) && (string) $before[ $key ] !== (string) $value ) {
@@ -191,7 +192,7 @@ class EMCP_Tools_Bricks_Template_History {
 			}
 		}
 
-		// Images: delete only those no other live apply uses.
+		// Images: delete only those no other live apply uses; otherwise remove this post's ownership row.
 		$images = isset( $rb['images'] ) && is_array( $rb['images'] ) ? $rb['images'] : array();
 		foreach ( $images as $att_id ) {
 			$att_id = (int) $att_id;
@@ -199,6 +200,9 @@ class EMCP_Tools_Bricks_Template_History {
 				continue;
 			}
 			if ( self::image_still_used( $att_id, $post_id ) ) {
+				if ( $post_id > 0 && function_exists( 'delete_post_meta' ) ) {
+					delete_post_meta( $att_id, '_emcp_template_used_by', $post_id );
+				}
 				continue;
 			}
 			if ( function_exists( 'wp_delete_attachment' ) ) {
@@ -260,13 +264,10 @@ class EMCP_Tools_Bricks_Template_History {
 	public static function classes_in_use_elsewhere( int $excluding_post_id ): array {
 		$used = array();
 		foreach ( self::all_posts_with_bricks( $excluding_post_id ) as $post ) {
-			$content = isset( $post->post_content ) ? (string) $post->post_content : '';
-			if ( '' === $content ) {
-				continue;
+			$nodes = self::post_bricks_nodes( $post );
+			if ( $nodes ) {
+				self::collect_classes( $nodes, $used );
 			}
-			$decoded = json_decode( $content, true );
-			$nodes   = is_array( $decoded ) ? $decoded : array();
-			self::collect_classes( $nodes, $used );
 		}
 		// Another live apply that declared (but may not reference) a class keeps it.
 		foreach ( self::live_applies() as $entry ) {
@@ -274,7 +275,11 @@ class EMCP_Tools_Bricks_Template_History {
 			if ( (int) ( $rb['post_id'] ?? 0 ) === $excluding_post_id ) {
 				continue;
 			}
-			foreach ( (array) ( $rb['added']['classes'] ?? array() ) as $cid ) {
+			$declared = array_merge(
+				(array) ( $rb['added']['classes'] ?? array() ),
+				(array) ( $rb['declared']['classes'] ?? array() )
+			);
+			foreach ( $declared as $cid ) {
 				$used[ (string) $cid ] = true;
 			}
 		}
@@ -313,9 +318,9 @@ class EMCP_Tools_Bricks_Template_History {
 			}
 		}
 		foreach ( self::all_posts_with_bricks( $excluding_post_id ) as $post ) {
-			$content = isset( $post->post_content ) ? (string) $post->post_content : '';
+			$haystack = self::post_bricks_haystack( $post );
 			foreach ( $names as $name ) {
-				if ( EMCP_Tools_Bricks_Template_Merge::references_variable( $content, $name ) ) {
+				if ( EMCP_Tools_Bricks_Template_Merge::references_variable( $haystack, $name ) ) {
 					$used[ $name ] = true;
 				}
 			}
@@ -325,7 +330,11 @@ class EMCP_Tools_Bricks_Template_History {
 			if ( (int) ( $rb['post_id'] ?? 0 ) === $excluding_post_id ) {
 				continue;
 			}
-			foreach ( (array) ( $rb['added']['variables'] ?? array() ) as $name ) {
+			$declared = array_merge(
+				(array) ( $rb['added']['variables'] ?? array() ),
+				(array) ( $rb['declared']['variables'] ?? array() )
+			);
+			foreach ( $declared as $name ) {
 				$used[ (string) $name ] = true;
 			}
 		}
@@ -339,8 +348,8 @@ class EMCP_Tools_Bricks_Template_History {
 			return;
 		}
 		foreach ( self::all_posts_with_bricks( $excluding_post_id ) as $post ) {
-			$content = isset( $post->post_content ) ? (string) $post->post_content : '';
-			if ( '' !== $style_id && false !== strpos( $content, $style_id ) ) {
+			$haystack = self::post_bricks_haystack( $post );
+			if ( '' !== $style_id && false !== strpos( $haystack, $style_id ) ) {
 				return; // Still referenced elsewhere.
 			}
 		}
@@ -382,7 +391,7 @@ class EMCP_Tools_Bricks_Template_History {
 			return;
 		}
 		foreach ( $node as $key => $value ) {
-			if ( ( 'classes' === $key || '_cssClasses' === $key ) && is_array( $value ) ) {
+			if ( ( 'classes' === $key || '_cssClasses' === $key || '_cssGlobalClasses' === $key ) && is_array( $value ) ) {
 				foreach ( $value as $cid ) {
 					$used[ (string) $cid ] = true;
 				}
@@ -408,23 +417,76 @@ class EMCP_Tools_Bricks_Template_History {
 		return $out;
 	}
 
-	/** All posts carrying Bricks content except one. */
+	/** Read Bricks element nodes from native meta, falling back to post_content. */
+	private static function post_bricks_nodes( $post ): array {
+		$id = isset( $post->ID ) ? (int) $post->ID : 0;
+		if ( $id > 0 && function_exists( 'get_post_meta' ) ) {
+			$native = get_post_meta( $id, '_bricks_page_content_2', true );
+			if ( is_array( $native ) && ! empty( $native ) ) {
+				return $native;
+			}
+			if ( is_string( $native ) && '' !== $native ) {
+				$decoded = json_decode( $native, true );
+				if ( is_array( $decoded ) ) {
+					return $decoded;
+				}
+			}
+		}
+		$content = isset( $post->post_content ) ? (string) $post->post_content : '';
+		if ( '' === $content ) {
+			return array();
+		}
+		$decoded = json_decode( $content, true );
+		return is_array( $decoded ) ? $decoded : array();
+	}
+
+	/** Combined searchable text from native Bricks content, settings, and post_content. */
+	private static function post_bricks_haystack( $post ): string {
+		$parts = array( isset( $post->post_content ) ? (string) $post->post_content : '' );
+		$id    = isset( $post->ID ) ? (int) $post->ID : 0;
+		if ( $id > 0 && function_exists( 'get_post_meta' ) ) {
+			$native = get_post_meta( $id, '_bricks_page_content_2', true );
+			if ( ! empty( $native ) ) {
+				$parts[] = is_string( $native ) ? $native : (string) wp_json_encode( $native );
+			}
+			$settings = get_post_meta( $id, '_bricks_page_settings', true );
+			if ( ! empty( $settings ) ) {
+				$parts[] = is_string( $settings ) ? $settings : (string) wp_json_encode( $settings );
+			}
+		}
+		return implode( "\n", $parts );
+	}
+
+	/** All posts carrying Bricks content except one (paginated to completion). */
 	public static function all_posts_with_bricks( int $excluding_post_id = 0 ): array {
 		if ( ! function_exists( 'get_posts' ) ) {
 			return array();
 		}
-		$posts = get_posts( array(
-			'post_type'      => 'any',
-			'post_status'    => 'any',
-			'posts_per_page' => 500,
-			'no_found_rows'  => true,
-		) );
-		$out = array();
-		foreach ( (array) $posts as $post ) {
-			$id = isset( $post->ID ) ? (int) $post->ID : 0;
-			if ( $id > 0 && $id !== $excluding_post_id ) {
-				$out[] = $post;
+		$out   = array();
+		$paged = 1;
+		while ( true ) {
+			$posts = get_posts( array(
+				'post_type'      => 'any',
+				'post_status'    => 'any',
+				'posts_per_page' => 200,
+				'paged'          => $paged,
+				'no_found_rows'  => true,
+				'orderby'        => 'ID',
+				'order'          => 'ASC',
+			) );
+			if ( ! is_array( $posts ) || empty( $posts ) ) {
+				break;
 			}
+			foreach ( $posts as $post ) {
+				$id = isset( $post->ID ) ? (int) $post->ID : 0;
+				if ( $id > 0 && $id !== $excluding_post_id ) {
+					$out[] = $post;
+				}
+			}
+			if ( count( $posts ) < 200 ) {
+				break;
+			}
+			++$paged;
 		}
 		return $out;
 	}

@@ -30,16 +30,22 @@ class EMCP_Tools_Find_Replace_Scope {
 		return in_array( $scope, $allowed, true ) ? $scope : self::DEFAULT_SCOPE;
 	}
 
-	/** Whether a post type is in scope. */
-	public static function includes_post_type( string $scope, string $post_type ): bool {
+	/** Whether a post type (and optional post ID for template type) is in scope. */
+	public static function includes_post_type( string $scope, string $post_type, ?int $post_id = null ): bool {
+		$is_global_widget = 'elementor_global_widget' === $post_type;
+		if ( ! $is_global_widget && 'elementor_library' === $post_type && null !== $post_id && function_exists( 'get_post_meta' ) ) {
+			$is_global_widget = 'widget' === (string) get_post_meta( $post_id, '_elementor_template_type', true );
+		}
+		$is_template = 'elementor_library' === $post_type && ! $is_global_widget;
+
 		if ( 'elementor' === $scope ) {
-			return ! in_array( $post_type, array( 'elementor_library', 'elementor_global_widget' ), true );
+			return ! $is_template && ! $is_global_widget;
 		}
 		if ( 'elementor+templates' === $scope ) {
-			return 'elementor_global_widget' !== $post_type;
+			return ! $is_global_widget;
 		}
 		if ( 'elementor+globals' === $scope ) {
-			return 'elementor_library' !== $post_type;
+			return ! $is_template;
 		}
 		return true; // all
 	}
@@ -93,7 +99,7 @@ class EMCP_Tools_Find_Replace_Scope {
 	/** Post ids an Elementor find may visit, per scope. */
 	public static function candidate_post_ids( string $scope ): array {
 		global $wpdb;
-		if ( ! isset( $wpdb ) ) {
+		if ( ! isset( $wpdb ) || ! is_object( $wpdb ) || ! method_exists( $wpdb, 'get_col' ) ) {
 			return array();
 		}
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
@@ -111,7 +117,7 @@ class EMCP_Tools_Find_Replace_Scope {
 			}
 			$post = function_exists( 'get_post' ) ? get_post( $id ) : null;
 			$type = $post && isset( $post->post_type ) ? (string) $post->post_type : '';
-			if ( '' === $type || self::includes_post_type( $scope, $type ) ) {
+			if ( '' === $type || self::includes_post_type( $scope, $type, $id ) ) {
 				$ids[] = $id;
 			}
 		}

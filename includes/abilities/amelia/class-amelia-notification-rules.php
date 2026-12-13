@@ -186,25 +186,74 @@ class EMCP_Tools_Amelia_Notification_Rules {
 	}
 
 	/**
-	 * Decode the stored translations value.
+	 * Decode the stored translations value into internal [{lang, subject, content}] list.
 	 *
-	 * Amelia stores translations as a JSON string; a list shape is
-	 * accepted as stored.
+	 * Amelia 2.4.11 stores translations as {"subject":{"fr":"..."},"content":{"fr":"..."}}.
+	 * An internal list shape is also accepted.
 	 *
 	 * @param mixed $raw Stored value.
 	 * @return array
 	 */
 	public static function decode_translations( $raw ): array {
+		$decoded = null;
 		if ( is_array( $raw ) ) {
-			return $raw;
-		}
-		if ( is_string( $raw ) && '' !== $raw ) {
-			$decoded = json_decode( $raw, true );
-			if ( is_array( $decoded ) ) {
-				return $decoded;
+			$decoded = $raw;
+		} elseif ( is_string( $raw ) && '' !== $raw ) {
+			$parsed = json_decode( $raw, true );
+			if ( is_array( $parsed ) ) {
+				$decoded = $parsed;
 			}
 		}
-		return array();
+		if ( ! is_array( $decoded ) ) {
+			return array();
+		}
+		if ( isset( $decoded['subject'] ) || isset( $decoded['content'] ) ) {
+			$subjects = isset( $decoded['subject'] ) && is_array( $decoded['subject'] ) ? $decoded['subject'] : array();
+			$contents = isset( $decoded['content'] ) && is_array( $decoded['content'] ) ? $decoded['content'] : array();
+			$langs    = array_values( array_unique( array_merge( array_keys( $subjects ), array_keys( $contents ) ) ) );
+			$out      = array();
+			foreach ( $langs as $lang ) {
+				$lang = (string) $lang;
+				if ( '' === $lang ) {
+					continue;
+				}
+				$out[] = array(
+					'lang'    => $lang,
+					'subject' => isset( $subjects[ $lang ] ) && '' !== (string) $subjects[ $lang ] ? (string) $subjects[ $lang ] : null,
+					'content' => isset( $contents[ $lang ] ) && '' !== (string) $contents[ $lang ] ? (string) $contents[ $lang ] : null,
+				);
+			}
+			return $out;
+		}
+		return $decoded;
+	}
+
+	/**
+	 * Encode internal [{lang, subject, content}] list to Amelia's native {"subject":{},"content":{}} JSON.
+	 *
+	 * @param array $list Internal translation list.
+	 * @return string
+	 */
+	public static function encode_translations( array $list ): string {
+		$subjects = array();
+		$contents = array();
+		foreach ( $list as $item ) {
+			if ( ! is_array( $item ) || empty( $item['lang'] ) ) {
+				continue;
+			}
+			$lang = (string) $item['lang'];
+			if ( isset( $item['subject'] ) && null !== $item['subject'] ) {
+				$subjects[ $lang ] = (string) $item['subject'];
+			}
+			if ( isset( $item['content'] ) && null !== $item['content'] ) {
+				$contents[ $lang ] = (string) $item['content'];
+			}
+		}
+		$native = array(
+			'subject' => $subjects ?: new stdClass(),
+			'content' => $contents ?: new stdClass(),
+		);
+		return (string) wp_json_encode( $native );
 	}
 
 	/**
@@ -282,7 +331,7 @@ class EMCP_Tools_Amelia_Notification_Rules {
 			$tag = substr( $text, $open, $close + 1 - $open );
 			if ( preg_match( '#^</?([a-zA-Z][a-zA-Z0-9-]*)#', $tag, $m ) ) {
 				$closing = ( '/' === substr( $tag, 1, 1 ) ) ? '/' : '';
-				$parts[] = 'g:' . $closing . strtolower( $m[1] );
+				$parts[] = 'g:' . $closing . strtolower( $m[1] ) . ':' . $tag;
 			} else {
 				$parts[] = 'r:' . $tag;
 			}
@@ -312,8 +361,14 @@ class EMCP_Tools_Amelia_Notification_Rules {
 		}
 
 		if ( self::is_gsm7( $text ) ) {
+			if ( $len <= 160 ) {
+				return 1;
+			}
 			$per = 153;
 		} else {
+			if ( $len <= 70 ) {
+				return 1;
+			}
 			$per = 67;
 		}
 

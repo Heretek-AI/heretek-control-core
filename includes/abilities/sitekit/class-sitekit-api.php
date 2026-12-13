@@ -63,7 +63,16 @@ class EMCP_Tools_Sitekit_Api {
 	 */
 	public static function local_status(): array {
 		$setup   = get_option( 'googlesitekit_setup' );
-		$modules = get_option( 'googlesitekit_modules' );
+		$active  = get_option( 'googlesitekit_active_modules' );
+		$slugs   = array();
+		if ( is_array( $active ) ) {
+			$slugs = array_values( array_map( 'strval', $active ) );
+		} else {
+			$legacy = get_option( 'googlesitekit_modules' );
+			if ( is_array( $legacy ) ) {
+				$slugs = array_keys( $legacy );
+			}
+		}
 
 		return array(
 			'active'         => self::active(),
@@ -71,7 +80,7 @@ class EMCP_Tools_Sitekit_Api {
 			'tested_version' => self::TESTED_VERSION,
 			'supported'      => self::supported(),
 			'setup'          => is_array( $setup ) ? $setup : array(),
-			'modules'        => is_array( $modules ) ? array_keys( $modules ) : array(),
+			'modules'        => $slugs,
 		);
 	}
 }

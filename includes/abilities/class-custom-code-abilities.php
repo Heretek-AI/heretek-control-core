@@ -550,12 +550,12 @@ class EMCP_Tools_Custom_Code_Abilities {
 			$status = 'publish';
 		}
 
-		// Create the elementor_snippet CPT post.
+		// Create the elementor_snippet CPT post as draft first; publish only after code is verified.
 		$post_id = wp_insert_post(
 			array(
 				'post_title'  => $title,
 				'post_type'   => 'elementor_snippet',
-				'post_status' => $status,
+				'post_status' => 'draft',
 			),
 			true
 		);
@@ -577,10 +577,16 @@ class EMCP_Tools_Custom_Code_Abilities {
 		}
 
 		if ( is_wp_error( $stored ) ) {
-			// Never leave a site-wide snippet live with code other than what was sent.
-			wp_update_post( array( 'ID' => $post_id, 'post_status' => 'draft' ) );
 			$stored->add_data( array( 'snippet_id' => $post_id ) );
 			return $stored;
+		}
+
+		if ( 'publish' === $status ) {
+			$pub = wp_update_post( array( 'ID' => $post_id, 'post_status' => 'publish' ), true );
+			if ( is_wp_error( $pub ) ) {
+				$pub->add_data( array( 'snippet_id' => $post_id ) );
+				return $pub;
+			}
 		}
 
 		$edit_url = admin_url( 'post.php?post=' . $post_id . '&action=edit' );
@@ -628,6 +634,9 @@ class EMCP_Tools_Custom_Code_Abilities {
 	 * @return true|\WP_Error
 	 */
 	public static function store_code( int $post_id, string $code ) {
+		if ( function_exists( 'wp_cache_delete' ) ) {
+			wp_cache_delete( $post_id, 'post_meta' );
+		}
 		update_post_meta( $post_id, '_elementor_code', wp_slash( $code ) );
 		if ( function_exists( 'wp_cache_delete' ) ) {
 			wp_cache_delete( $post_id, 'post_meta' );
@@ -799,7 +808,10 @@ class EMCP_Tools_Custom_Code_Abilities {
 	 * @return \WP_Post|\WP_Error
 	 */
 	private static function snippet_post( $id ) {
-		$post = get_post( absint( $id ) );
+		if ( ! is_numeric( $id ) || (int) $id <= 0 ) {
+			return new \WP_Error( 'not_found', __( 'Code snippet not found. Use list-code-snippets for ids.', 'emcp-tools' ) );
+		}
+		$post = get_post( (int) $id );
 		if ( ! $post || 'elementor_snippet' !== $post->post_type ) {
 			return new \WP_Error( 'not_found', __( 'Code snippet not found. Use list-code-snippets for ids.', 'emcp-tools' ) );
 		}
@@ -912,30 +924,56 @@ class EMCP_Tools_Custom_Code_Abilities {
 			return new \WP_Error( 'nothing_to_update', __( 'Send at least one of title, code, location, priority, status or ensure_jquery.', 'emcp-tools' ) );
 		}
 
-		$before = array( 'fields' => array(), 'meta' => array() );
+		$before       = array( 'fields' => array(), 'meta' => array() );
+		$restore_meta = array();
 		foreach ( $fields as $key => $unused ) {
 			$before['fields'][ $key ] = (string) $post->$key;
 		}
 		foreach ( $meta as $key => $unused ) {
-			$before['meta'][ $key ] = metadata_exists( 'post', $id, $key ) ? get_post_meta( $id, $key, true ) : '__DELETE__';
+			$exists                 = metadata_exists( 'post', $id, $key );
+			$val                    = $exists ? get_post_meta( $id, $key, true ) : null;
+			$before['meta'][ $key ] = $exists ? $val : '__DELETE__';
+			$restore_meta[ $key ]   = array( 'exists' => $exists, 'value' => $val );
 		}
+		$restore = array( 'fields' => $before['fields'], 'meta' => $restore_meta );
 
-		if ( ! empty( $fields ) ) {
-			$res = wp_update_post( wp_slash( array( 'ID' => $id ) + $fields ), true );
-			if ( is_wp_error( $res ) ) {
-				return $res;
-			}
-		}
+		// Write and verify metadata before publishing so a draft never goes live with stale code.
 		foreach ( $meta as $key => $value ) {
 			if ( '_elementor_code' === $key ) {
 				$stored = self::store_code( $id, $value );
 				if ( is_wp_error( $stored ) ) {
-					$this->put_back_snippet( $id, $before );
+					$restored = $this->put_back_snippet( $id, $restore );
+					if ( ! $restored ) {
+						return new \WP_Error( 'partial_write', __( 'Code write failed and previous snippet metadata could not be restored.', 'emcp-tools' ) );
+					}
 					return new \WP_Error( 'code_not_saved', __( 'The code was not stored exactly as sent, so the snippet was put back as it was.', 'emcp-tools' ) );
 				}
 				continue;
 			}
+			if ( function_exists( 'wp_cache_delete' ) ) {
+				wp_cache_delete( $id, 'post_meta' );
+			}
 			update_post_meta( $id, $key, wp_slash( $value ) );
+			if ( function_exists( 'wp_cache_delete' ) ) {
+				wp_cache_delete( $id, 'post_meta' );
+			}
+			if ( get_post_meta( $id, $key, true ) !== $value ) {
+				$restored = $this->put_back_snippet( $id, $restore );
+				if ( ! $restored ) {
+					return new \WP_Error( 'partial_write', __( 'Metadata update failed and previous snippet metadata could not be restored.', 'emcp-tools' ) );
+				}
+				return new \WP_Error( 'meta_not_saved', __( 'Snippet metadata did not persist as sent, so the snippet was put back as it was.', 'emcp-tools' ) );
+			}
+		}
+		if ( ! empty( $fields ) ) {
+			$res = wp_update_post( wp_slash( array( 'ID' => $id ) + $fields ), true );
+			if ( is_wp_error( $res ) ) {
+				$restored = $this->put_back_snippet( $id, $restore );
+				if ( ! $restored ) {
+					return new \WP_Error( 'partial_write', __( 'Post update failed and previous snippet metadata could not be restored.', 'emcp-tools' ) );
+				}
+				return $res;
+			}
 		}
 		self::refresh_snippet_conditions();
 
@@ -964,19 +1002,40 @@ class EMCP_Tools_Custom_Code_Abilities {
 	 * Put a snippet back to its before-image after a failed update.
 	 *
 	 * @param int   $id     Snippet id.
-	 * @param array $before Before-image.
+	 * @param array $before Before-image with {fields, meta:{key:{exists,value}}}.
+	 * @return bool True when all fields and metadata match the before-image.
 	 */
-	private function put_back_snippet( int $id, array $before ): void {
+	private function put_back_snippet( int $id, array $before ): bool {
+		$ok = true;
 		if ( ! empty( $before['fields'] ) ) {
-			wp_update_post( wp_slash( array( 'ID' => $id ) + $before['fields'] ) );
-		}
-		foreach ( $before['meta'] as $key => $value ) {
-			if ( '__DELETE__' === $value ) {
-				delete_post_meta( $id, $key );
-			} else {
-				update_post_meta( $id, $key, wp_slash( $value ) );
+			$res = wp_update_post( wp_slash( array( 'ID' => $id ) + $before['fields'] ), true );
+			if ( is_wp_error( $res ) ) {
+				$ok = false;
 			}
 		}
+		foreach ( $before['meta'] as $key => $entry ) {
+			if ( is_array( $entry ) && array_key_exists( 'exists', $entry ) ) {
+				if ( empty( $entry['exists'] ) ) {
+					delete_post_meta( $id, $key );
+					if ( metadata_exists( 'post', $id, $key ) ) {
+						$ok = false;
+					}
+				} else {
+					update_post_meta( $id, $key, wp_slash( $entry['value'] ) );
+					if ( function_exists( 'wp_cache_delete' ) ) {
+						wp_cache_delete( $id, 'post_meta' );
+					}
+					if ( get_post_meta( $id, $key, true ) !== $entry['value'] ) {
+						$ok = false;
+					}
+				}
+			} elseif ( '__DELETE__' === $entry ) {
+				delete_post_meta( $id, $key );
+			} else {
+				update_post_meta( $id, $key, wp_slash( $entry ) );
+			}
+		}
+		return $ok;
 	}
 
 	/**
@@ -1040,15 +1099,25 @@ class EMCP_Tools_Custom_Code_Abilities {
 				return new \WP_Error( 'confirm_required', __( 'Permanent delete needs confirm: true.', 'emcp-tools' ) );
 			}
 			$snapshot = $recorder ? EMCP_Tools_Change_Recorder::snapshot_post( $id ) : array();
+			if ( $recorder && empty( $snapshot ) ) {
+				return new \WP_Error( 'snapshot_failed', __( 'Could not capture a restorable snapshot before deleting the snippet.', 'emcp-tools' ) );
+			}
 			if ( ! wp_delete_post( $id, true ) ) {
 				return new \WP_Error( 'delete_failed', __( 'The snippet could not be deleted.', 'emcp-tools' ) );
 			}
 			self::refresh_snippet_conditions();
 			/* translators: %s: snippet title. */
 			$change_id = $recorder ? EMCP_Tools_Change_Recorder::record_post_delete( $id, $snapshot, true, sprintf( __( 'Deleted code snippet "%s"', 'emcp-tools' ), $title ), $title ) : '';
+			if ( $recorder && '' === (string) $change_id && class_exists( 'EMCP_Tools_Change_Log' ) && ! EMCP_Tools_Change_Log::$suppress ) {
+				EMCP_Tools_Change_Log::mark_unrecorded( array( 'target' => '#' . $id, 'action' => 'delete-code-snippet' ) );
+				return new \WP_Error( 'history_record_failed', __( 'The snippet was deleted, but History could not retain its undo snapshot.', 'emcp-tools' ), array( 'snippet_id' => $id ) );
+			}
 			return array( 'snippet_id' => $id, 'deleted' => true, 'trashed' => false, 'change_id' => (string) $change_id );
 		}
 
+		if ( defined( 'EMPTY_TRASH_DAYS' ) && 0 === (int) EMPTY_TRASH_DAYS ) {
+			return new \WP_Error( 'trash_disabled', __( 'WordPress trash is disabled (EMPTY_TRASH_DAYS=0). Pass permanent: true and confirm: true to permanently delete.', 'emcp-tools' ) );
+		}
 		if ( 'trash' === $post->post_status ) {
 			return new \WP_Error( 'already_trashed', __( 'This snippet is already in the trash.', 'emcp-tools' ) );
 		}

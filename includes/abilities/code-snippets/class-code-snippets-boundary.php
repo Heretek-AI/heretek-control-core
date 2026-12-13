@@ -45,10 +45,7 @@ class EMCP_Tools_Code_Snippets_Boundary {
 	 */
 	public static function filter_query( string $query ): string {
 		$trimmed = ltrim( $query );
-		$upper   = strtoupper( substr( $trimmed, 0, 10 ) );
-		$is_end  = ( 0 === strpos( $upper, 'COMMIT' ) )
-			|| ( 0 === strpos( $upper, 'ROLLBACK' ) )
-			|| ( 0 === strpos( $upper, 'START TRANS' ) );
+		$is_end  = 1 === preg_match( '/^(?:COMMIT|ROLLBACK|START\s+TRANSACTION|BEGIN)\b/i', $trimmed );
 
 		if ( $is_end && ! self::is_driver_statement( $query ) ) {
 			self::$foreign_end_seen = true;

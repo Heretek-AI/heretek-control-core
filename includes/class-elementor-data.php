@@ -304,6 +304,30 @@ class EMCP_Tools_Data {
 		return $ids;
 	}
 
+	/** @var array<int, bool> Posts whose elementor-post-{id} lease is held by an outer caller. */
+	private static array $held_post_leases = array();
+
+	/**
+	 * Run a callback while marking elementor-post-{id} lease as already held by the caller.
+	 *
+	 * @param int      $post_id The post ID.
+	 * @param callable $fn      Callback to invoke.
+	 * @return mixed
+	 */
+	public static function with_post_lease_held( int $post_id, callable $fn ) {
+		$prev                               = self::$held_post_leases[ $post_id ] ?? false;
+		self::$held_post_leases[ $post_id ] = true;
+		try {
+			return $fn();
+		} finally {
+			if ( $prev ) {
+				self::$held_post_leases[ $post_id ] = true;
+			} else {
+				unset( self::$held_post_leases[ $post_id ] );
+			}
+		}
+	}
+
 	/**
 	 * Saves page data using Elementor's native save mechanism.
 	 *
@@ -318,9 +342,36 @@ class EMCP_Tools_Data {
 	 * @return bool|\WP_Error True on success, WP_Error on failure.
 	 */
 	public function save_page_data( int $post_id, array $data ) {
-		return EMCP_Tools_Revision_Meta_Guard::run( $post_id, function () use ( $post_id, $data ) {
-			return $this->save_page_data_unguarded( $post_id, $data );
-		} );
+		$need_lease = empty( self::$held_post_leases[ $post_id ] )
+			&& class_exists( 'EMCP_Tools_Lease' )
+			&& isset( $GLOBALS['wpdb'] )
+			&& is_object( $GLOBALS['wpdb'] )
+			&& method_exists( $GLOBALS['wpdb'], 'query' )
+			&& method_exists( $GLOBALS['wpdb'], 'get_var' )
+			&& method_exists( $GLOBALS['wpdb'], 'prepare' );
+		$lease      = null;
+		$lease_name = 'elementor-post-' . $post_id;
+		$owner      = '';
+		if ( $need_lease ) {
+			$lease = new EMCP_Tools_Lease();
+			$owner = 'data-' . getmypid() . '-' . ( function_exists( 'wp_generate_password' ) ? wp_generate_password( 8, false ) : bin2hex( random_bytes( 4 ) ) );
+			if ( ! $lease->acquire( $lease_name, $owner, 120 ) ) {
+				return new \WP_Error(
+					'elementor_busy',
+					__( 'Another process is currently modifying this Elementor page. Try again in a moment.', 'emcp-tools' ),
+					array( 'status' => 409 )
+				);
+			}
+		}
+		try {
+			return EMCP_Tools_Revision_Meta_Guard::run( $post_id, function () use ( $post_id, $data ) {
+				return $this->save_page_data_unguarded( $post_id, $data );
+			} );
+		} finally {
+			if ( $lease && '' !== $owner ) {
+				$lease->release( $lease_name, $owner );
+			}
+		}
 	}
 
 	/**

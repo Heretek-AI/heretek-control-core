@@ -152,15 +152,15 @@ final class EMCP_Tools_OAuth_Static_Discovery {
 		}
 		$files    = array();
 		$replaced = array();
+		$to_unlink = array();
 		foreach ( $owned as $rel => $sha ) {
 			if ( ! self::safe_rel( $rel ) ) {
 				continue;
 			}
 			$abs = $root . '/' . $rel;
 			if ( is_file( $abs ) && ! is_link( $abs ) && hash_equals( $sha, (string) hash_file( 'sha256', $abs ) ) ) {
-				unlink( $abs ); // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink
-				self::prune_dirs( $root, dirname( $rel ) );
 				$replaced[ self::kind( $rel ) ] = true;
+				$to_unlink[ $rel ]              = $sha;
 			} elseif ( is_file( $abs ) ) {
 				$files[ $rel ] = $sha; // Edited by hand: tracked, never touched again.
 			}
@@ -168,14 +168,42 @@ final class EMCP_Tools_OAuth_Static_Discovery {
 		}
 		$n = 0;
 		foreach ( self::targets( $source ) as $rel => $doc ) {
-			if ( empty( $replaced[ self::kind( $rel ) ] ) || isset( $files[ $rel ] ) || '' !== self::refusal( $root, $rel, array() ) ) {
+			if ( empty( $replaced[ self::kind( $rel ) ] ) || isset( $files[ $rel ] ) ) {
+				continue;
+			}
+			$existing = isset( $to_unlink[ $rel ] ) ? array( $rel => $to_unlink[ $rel ] ) : array();
+			if ( '' !== self::refusal( $root, $rel, $existing ) ) {
+				// Keep existing file and ownership record so a later refresh can retry.
+				foreach ( $to_unlink as $old_rel => $old_sha ) {
+					if ( self::kind( $old_rel ) === self::kind( $rel ) && ! isset( $files[ $old_rel ] ) ) {
+						$files[ $old_rel ] = $old_sha;
+						unset( $to_unlink[ $old_rel ] );
+					}
+				}
 				continue;
 			}
 			$abs   = $root . '/' . $rel;
 			$bytes = (string) wp_json_encode( $doc, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT );
 			if ( wp_mkdir_p( dirname( $abs ) ) && false !== file_put_contents( $abs, $bytes, LOCK_EX ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
 				$files[ $rel ] = hash( 'sha256', $bytes );
+				unset( $to_unlink[ $rel ] );
 				++$n;
+			} else {
+				// Write failed: preserve the old owned file and tracking for retry.
+				foreach ( $to_unlink as $old_rel => $old_sha ) {
+					if ( self::kind( $old_rel ) === self::kind( $rel ) && ! isset( $files[ $old_rel ] ) ) {
+						$files[ $old_rel ] = $old_sha;
+						unset( $to_unlink[ $old_rel ] );
+					}
+				}
+			}
+		}
+		foreach ( $to_unlink as $old_rel => $old_sha ) {
+			$old_abs = $root . '/' . $old_rel;
+			if ( is_file( $old_abs ) && ! @unlink( $old_abs ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink, WordPress.PHP.NoSilencedErrors
+				$files[ $old_rel ] = $old_sha;
+			} else {
+				self::prune_dirs( $root, dirname( $old_rel ) );
 			}
 		}
 		self::save( (string) $source['issuer'], $files );
@@ -269,19 +297,28 @@ final class EMCP_Tools_OAuth_Static_Discovery {
 		if ( '' === $root || ! is_dir( $root ) ) {
 			return 0; // Unknown root: keep the record so a later run can still find the files.
 		}
-		$n = 0;
+		$n         = 0;
+		$remaining = array();
 		foreach ( $owned as $rel => $sha ) {
 			if ( ! self::safe_rel( $rel ) ) {
 				continue;
 			}
 			$abs = $root . '/' . $rel;
 			if ( is_file( $abs ) && ! is_link( $abs ) && hash_equals( $sha, (string) hash_file( 'sha256', $abs ) ) ) {
-				unlink( $abs ); // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink
-				self::prune_dirs( $root, dirname( $rel ) );
-				++$n;
+				if ( @unlink( $abs ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink, WordPress.PHP.NoSilencedErrors
+					self::prune_dirs( $root, dirname( $rel ) );
+					++$n;
+				} else {
+					$remaining[ $rel ] = $sha;
+				}
 			}
 		}
-		delete_option( self::OPTION );
+		if ( empty( $remaining ) ) {
+			delete_option( self::OPTION );
+		} else {
+			$state = get_option( self::OPTION, array() );
+			self::save( is_array( $state ) ? (string) ( $state['issuer'] ?? '' ) : '', $remaining );
+		}
 		return $n;
 	}
 

@@ -360,6 +360,7 @@ class EMCP_Tools_OAuth_Store {
 			'client_id'     => (string) $row['client_id'],
 			'client_name'   => (string) $row['client_name'],
 			'redirect_uris' => is_array( $uris ) ? $uris : array(),
+			'created_at'    => (int) ( $row['created_at'] ?? 0 ),
 		);
 	}
 
@@ -557,9 +558,8 @@ class EMCP_Tools_OAuth_Store {
 	}
 
 	/**
-	 * Remove a successor refresh token that was never used, with its access
-	 * tokens. Called when its retired predecessor is presented again, which
-	 * means the client never received this successor.
+	 * Remove a successor refresh token that was never used (leaving its access
+	 * tokens to expire on their own TTL so in-flight requests are not broken).
 	 *
 	 * @param int $successor_id Refresh token row id.
 	 */
@@ -567,7 +567,6 @@ class EMCP_Tools_OAuth_Store {
 		global $wpdb;
 		$table = self::tokens_table();
 		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE id = %d AND token_type = %s', $table, $successor_id, 'refresh' ) );
-		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE refresh_of = %d AND token_type = %s', $table, $successor_id, 'access' ) );
 	}
 
 	/**
@@ -575,10 +574,12 @@ class EMCP_Tools_OAuth_Store {
 	 * successor has been used. Their access tokens live out their own TTL.
 	 *
 	 * @param int $id The refresh token row being used.
+	 * @return bool Whether the delete ran.
 	 */
-	public static function drop_retired_predecessors( int $id ): void {
+	public static function drop_retired_predecessors( int $id ): bool {
 		global $wpdb;
-		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE refresh_of = %d AND token_type = %s', self::tokens_table(), $id, 'refresh' ) );
+		$res = $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE refresh_of = %d AND token_type = %s', self::tokens_table(), $id, 'refresh' ) );
+		return false !== $res;
 	}
 
 	/**
@@ -896,21 +897,16 @@ class EMCP_Tools_OAuth_Store {
 		// authorize page on a loop and could never reconnect. An authorized
 		// client is now kept forever; only the admin (Connected apps) or the
 		// gateway teardown removes it.
-		if ( class_exists( 'EMCP_Tools_OAuth_Events' ) ) {
-			$doomed = $wpdb->get_results(
-				$wpdb->prepare(
-					'SELECT c.client_id FROM %i c LEFT JOIN %i t ON t.client_id = c.client_id WHERE t.id IS NULL AND c.authorized_at = 0 AND c.created_at < %d LIMIT 200',
-					$clients,
-					$tokens,
-					$now - self::ORPHAN_CLIENT_GRACE
-				),
-				ARRAY_A
-			);
-			foreach ( (array) $doomed as $row ) {
-				EMCP_Tools_OAuth_Events::add( 'gc', 'deleted', (string) ( $row['client_id'] ?? '' ) );
-			}
-		}
-		$wpdb->query(
+		$doomed = $wpdb->get_results(
+			$wpdb->prepare(
+				'SELECT c.client_id FROM %i c LEFT JOIN %i t ON t.client_id = c.client_id WHERE t.id IS NULL AND c.authorized_at = 0 AND c.created_at < %d LIMIT 200',
+				$clients,
+				$tokens,
+				$now - self::ORPHAN_CLIENT_GRACE
+			),
+			ARRAY_A
+		);
+		$deleted = $wpdb->query(
 			$wpdb->prepare(
 				"DELETE c FROM %i c
 				 LEFT JOIN %i t ON t.client_id = c.client_id
@@ -920,6 +916,11 @@ class EMCP_Tools_OAuth_Store {
 				$now - self::ORPHAN_CLIENT_GRACE
 			) // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		);
+		if ( false !== $deleted && (int) $deleted > 0 && class_exists( 'EMCP_Tools_OAuth_Events' ) ) {
+			foreach ( (array) $doomed as $row ) {
+				EMCP_Tools_OAuth_Events::add( 'gc', 'deleted', (string) ( $row['client_id'] ?? '' ) );
+			}
+		}
 	}
 
 	/**

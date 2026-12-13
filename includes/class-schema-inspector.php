@@ -68,11 +68,6 @@ class EMCP_Tools_Schema_Inspector {
 					}
 				}
 			}
-			if ( isset( $value['@graph'] ) && is_array( $value['@graph'] ) ) {
-				foreach ( $value['@graph'] as $node ) {
-					$types = array_merge( $types, self::types_of( $node ) );
-				}
-			}
 			foreach ( $value as $child ) {
 				if ( is_array( $child ) ) {
 					$types = array_merge( $types, self::types_of( $child ) );
@@ -143,10 +138,44 @@ class EMCP_Tools_Schema_Inspector {
 			$sources[] = 'content';
 		}
 
+		if ( function_exists( 'get_post_meta' ) ) {
+			$raw_el = get_post_meta( $post_id, '_elementor_data', true );
+			$tree   = is_string( $raw_el ) && '' !== $raw_el ? json_decode( $raw_el, true ) : ( is_array( $raw_el ) ? $raw_el : null );
+			if ( is_array( $tree ) ) {
+				foreach ( self::extract_elementor_blocks( $tree ) as $block ) {
+					$blocks[]  = $block + array( 'source' => 'elementor-widget' );
+					$sources[] = 'elementor-widget';
+				}
+			}
+		}
+
 		return array(
 			'post_id' => $post_id,
 			'blocks'  => $blocks,
 			'sources' => array_values( array_unique( $sources ) ),
 		);
+	}
+
+	/** Extract JSON-LD blocks from Elementor HTML/text widgets (including managed schema widgets). */
+	private static function extract_elementor_blocks( array $nodes ): array {
+		$found = array();
+		foreach ( $nodes as $node ) {
+			if ( ! is_array( $node ) ) {
+				continue;
+			}
+			if ( isset( $node['settings'] ) && is_array( $node['settings'] ) ) {
+				foreach ( array( 'html', 'editor', 'text' ) as $k ) {
+					if ( isset( $node['settings'][ $k ] ) && is_string( $node['settings'][ $k ] ) ) {
+						foreach ( self::extract_blocks( $node['settings'][ $k ] ) as $block ) {
+							$found[] = $block;
+						}
+					}
+				}
+			}
+			if ( isset( $node['elements'] ) && is_array( $node['elements'] ) ) {
+				$found = array_merge( $found, self::extract_elementor_blocks( $node['elements'] ) );
+			}
+		}
+		return $found;
 	}
 }

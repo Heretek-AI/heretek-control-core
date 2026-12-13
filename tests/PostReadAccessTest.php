@@ -57,6 +57,15 @@ final class PostReadAccessTest extends TestCase {
 		$this->assertSame( 0, $ran );
 	}
 
+	public function test_negative_post_id_cannot_bypass_read_access(): void {
+		$this->readable[42] = false;
+		$ran                = 0;
+		$res                = self::tool( true, $ran )( array( 'post_id' => -42 ) );
+		$this->assertInstanceOf( \WP_Error::class, $res );
+		$this->assertSame( 'cannot_read_post', $res->get_error_code() );
+		$this->assertSame( 0, $ran );
+	}
+
 	public function test_a_readable_post_runs(): void {
 		$this->readable[42] = true;
 		$ran                = 0;

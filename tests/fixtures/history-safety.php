@@ -76,6 +76,7 @@ function add_post_meta( $id, $key, $value ) {
 function wp_get_object_terms( $id, $tax, $args = array() ) { return $GLOBALS['terms'][ $id ][ $tax ] ?? array(); }
 function wp_set_object_terms( $id, $ids, $tax, $append = false ) { $GLOBALS['terms'][ $id ][ $tax ] = $ids; return $ids; }
 function check( $condition, $message ) { if ( ! $condition ) { fwrite( STDERR, $message . "\n" ); exit( 1 ); } }
+require ABSPATH . 'includes/class-request-context.php';
 require ABSPATH . 'includes/class-lease.php';
 require ABSPATH . 'includes/class-change-log.php';
 require ABSPATH . 'tests/support/class-change-memory-storage.php';
@@ -304,7 +305,7 @@ if ( null !== $rb ) {
 		$r = $data->save_page_data( 42, array( array( 'id' => 'abc1234', 'elType' => 'container', 'settings' => array(), 'elements' => array() ) ) );
 		check( true === $r, 'A throwing History record failed a page write it had stored' );
 		check( false !== strpos( (string) ( $meta[42]['_elementor_data'][0] ?? '' ), 'abc1234' ), 'The page write was not stored' );
-		check( ! class_exists( 'EMCP_Tools_Request_Context' ) || 'not_recorded' === EMCP_Tools_Request_Context::take_ledger(), 'The unrecorded change was not flagged' );
+		check( 'not_recorded' === EMCP_Tools_Request_Context::take_ledger(), 'The unrecorded change was not flagged' );
 		echo "PASS
 ";
 		exit( 0 );

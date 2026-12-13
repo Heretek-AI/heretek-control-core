@@ -80,16 +80,21 @@ class EMCP_Tools_Usage_Telemetry {
 	 * @return bool Whether an event was sent.
 	 */
 	public static function record( string $type, string $slug, string $category ): bool {
-		if ( ! EMCP_Tools_Telemetry_Module::is_enabled() ) {
+		if ( '' === $type || '' === $slug ) {
 			return false;
 		}
-		if ( '' === $type || '' === $slug ) {
+
+		// On-site counter keeps working regardless of whether outbound telemetry is enabled.
+		self::bump_local( $type, $slug, $category );
+
+		if ( ! EMCP_Tools_Telemetry_Module::is_enabled() ) {
 			return false;
 		}
 
 		$args = array(
 			'timeout'     => 3,
 			'blocking'    => false,
+			'user-agent'  => 'EMCP-Tools-Telemetry/1.0',
 			'headers'     => array( 'Content-Type' => 'application/json' ),
 			'body'        => wp_json_encode(
 				array(
@@ -104,9 +109,6 @@ class EMCP_Tools_Usage_Telemetry {
 		if ( function_exists( 'wp_remote_post' ) ) {
 			wp_remote_post( $endpoint, $args ); // phpcs:ignore WordPressVIPMinimum.Functions.RestrictedFunctions.wp_remote_post_wp_remote_post
 		}
-
-		// On-site counter keeps working regardless of the module.
-		self::bump_local( $type, $slug, $category );
 
 		return true;
 	}

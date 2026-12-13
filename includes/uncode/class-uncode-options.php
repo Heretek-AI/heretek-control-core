@@ -146,11 +146,27 @@ class EMCP_Tools_Uncode_Options {
 			foreach ( $validated as $key => $value ) {
 				$after[ $key ] = $value;
 			}
-			update_option( self::option_name(), $after );
+			if ( $after !== $before ) {
+				update_option( self::option_name(), $after );
+				if ( function_exists( 'wp_cache_delete' ) ) {
+					wp_cache_delete( self::option_name(), 'options' );
+				}
+				$persisted = self::stored();
+				foreach ( $validated as $key => $value ) {
+					if ( ! array_key_exists( $key, $persisted ) || $persisted[ $key ] !== $value ) {
+						return new WP_Error( 'uncode_persist_failed', __( 'Could not persist Uncode options.', 'emcp-tools' ) );
+					}
+				}
+			}
 
 			// Rebuild Uncode CSS through its own helper when present.
 			if ( function_exists( 'uncode_create_dynamic_css' ) ) {
 				uncode_create_dynamic_css();
+			}
+
+			$after_subset = array();
+			foreach ( array_keys( $validated ) as $key ) {
+				$after_subset[ $key ] = array( 'exists' => array_key_exists( $key, $after ), 'value' => $after[ $key ] ?? null );
 			}
 
 			$history_id = '';
@@ -167,6 +183,7 @@ class EMCP_Tools_Uncode_Options {
 					'rollback' => array(
 						'type'   => self::TYPE,
 						'before' => $before,
+						'after'  => $after_subset,
 						'keys'   => array_keys( $validated ),
 					),
 				) );
@@ -188,20 +205,66 @@ class EMCP_Tools_Uncode_Options {
 			return new WP_Error( 'uncode_unsupported', __( 'Uncode must be the active theme to undo.', 'emcp-tools' ) );
 		}
 		$before = isset( $rb['before'] ) && is_array( $rb['before'] ) ? $rb['before'] : array();
+		$after  = isset( $rb['after'] ) && is_array( $rb['after'] ) ? $rb['after'] : null;
 		$keys   = isset( $rb['keys'] ) && is_array( $rb['keys'] ) ? $rb['keys'] : array();
-		$option = self::stored();
-		foreach ( $keys as $key ) {
-			$key = (string) $key;
-			if ( array_key_exists( $key, $before ) ) {
-				$option[ $key ] = $before[ $key ];
-			} else {
-				unset( $option[ $key ] );
+
+		$lease = class_exists( 'EMCP_Tools_Lease' ) && isset( $GLOBALS['wpdb'] ) && is_object( $GLOBALS['wpdb'] ) ? new EMCP_Tools_Lease() : null;
+		$owner = 'emcp-undo-' . getmypid() . '-' . ( function_exists( 'wp_generate_password' ) ? wp_generate_password( 8, false ) : 'lock' );
+		$name  = 'uncode-options';
+		if ( $lease && ! $lease->acquire( $name, $owner, 120 ) ) {
+			return new WP_Error( 'uncode_busy', __( 'Another process is changing Uncode options. Try again in a moment.', 'emcp-tools' ), array( 'status' => 409 ) );
+		}
+
+		try {
+			$option = self::stored();
+			if ( ! $force && null !== $after ) {
+				foreach ( $keys as $key ) {
+					$key      = (string) $key;
+					$expected = $after[ $key ] ?? null;
+					if ( is_array( $expected ) ) {
+						$now_exists = array_key_exists( $key, $option );
+						$now_val    = $now_exists ? $option[ $key ] : null;
+						if ( $now_exists !== ! empty( $expected['exists'] ) || ( $now_exists && $now_val !== ( $expected['value'] ?? null ) ) ) {
+							return new WP_Error( 'conflict', __( 'Uncode options changed since the edit. Pass force to overwrite anyway.', 'emcp-tools' ) );
+						}
+					}
+				}
+			}
+
+			$target = $option;
+			foreach ( $keys as $key ) {
+				$key = (string) $key;
+				if ( array_key_exists( $key, $before ) ) {
+					$target[ $key ] = $before[ $key ];
+				} else {
+					unset( $target[ $key ] );
+				}
+			}
+			if ( $target !== $option ) {
+				update_option( self::option_name(), $target );
+				if ( function_exists( 'wp_cache_delete' ) ) {
+					wp_cache_delete( self::option_name(), 'options' );
+				}
+				$persisted = self::stored();
+				foreach ( $keys as $key ) {
+					$key = (string) $key;
+					if ( array_key_exists( $key, $before ) ) {
+						if ( ! array_key_exists( $key, $persisted ) || $persisted[ $key ] !== $before[ $key ] ) {
+							return new WP_Error( 'rollback_failed', __( 'Could not restore Uncode options.', 'emcp-tools' ) );
+						}
+					} elseif ( array_key_exists( $key, $persisted ) ) {
+						return new WP_Error( 'rollback_failed', __( 'Could not restore Uncode options.', 'emcp-tools' ) );
+					}
+				}
+			}
+			if ( function_exists( 'uncode_create_dynamic_css' ) ) {
+				uncode_create_dynamic_css();
+			}
+			return true;
+		} finally {
+			if ( $lease ) {
+				$lease->release( $name, $owner );
 			}
 		}
-		update_option( self::option_name(), $option );
-		if ( function_exists( 'uncode_create_dynamic_css' ) ) {
-			uncode_create_dynamic_css();
-		}
-		return true;
 	}
 }

@@ -68,9 +68,13 @@ class EMCP_Tools_Cache_Abilities {
 	 * @param array $input Tool input.
 	 * @return array
 	 */
-	public function execute( $input ): array {
-		$only = array_values( array_filter( array_map( 'sanitize_key', (array) ( $input['layers'] ?? array() ) ) ) );
-		$out  = EMCP_Tools_Cache_Clearer::clear( $only, ! empty( $input['object_cache'] ) );
+	public function execute( $input ) {
+		$raw  = isset( $input['layers'] ) ? (array) $input['layers'] : array();
+		$only = array_values( array_filter( array_map( 'sanitize_key', $raw ) ) );
+		if ( ! empty( $raw ) && empty( $only ) ) {
+			return new \WP_Error( 'invalid_layers', __( 'Pass valid cache layer ids or omit layers to clear all detected caches.', 'emcp-tools' ) );
+		}
+		$out = EMCP_Tools_Cache_Clearer::clear( $only, ! empty( $input['object_cache'] ) );
 		if ( empty( $out['detected'] ) && empty( $out['results'] ) ) {
 			$out['note'] = __( 'No cache layer this tool knows is active on this site.', 'emcp-tools' );
 		}

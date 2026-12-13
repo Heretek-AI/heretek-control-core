@@ -36,18 +36,17 @@ $get     = static function ( string $url, string $method = 'GET', array $extra =
 };
 $json    = static fn( $r ) => json_decode( wp_remote_retrieve_body( $r ), true );
 
-if ( $made_mu ) {
-	wp_mkdir_p( $mu_dir );
-}
-$match = 'prefix' === $mode ? "0 === strpos( \$path, '/.well-known/oauth-authorization-server' )" : "'/.well-known/oauth-authorization-server' === \$path";
-file_put_contents(
-	$mu_file,
-	"<?php\n// Temporary test impostor: another OAuth plugin owning the shared well-known path.\nadd_action( 'muplugins_loaded', static function () {\n\t\$path = rtrim( (string) parse_url( \$_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH ), '/' );\n\tif ( {$match} ) {\n\t\theader( 'Content-Type: application/json' );\n\t\techo json_encode( array( 'issuer' => 'https://impostor.invalid', 'authorization_endpoint' => 'https://impostor.invalid/authorize', 'token_endpoint' => 'https://impostor.invalid/token' ) );\n\t\texit;\n\t}\n} );\n"
-);
-
 $mcp    = new EMCP_Local_Mcp_Test( array() );
 $client = '';
+$match  = 'prefix' === $mode ? "0 === strpos( \$path, '/.well-known/oauth-authorization-server' )" : "'/.well-known/oauth-authorization-server' === \$path";
 try {
+	if ( $made_mu ) {
+		wp_mkdir_p( $mu_dir );
+	}
+	file_put_contents(
+		$mu_file,
+		"<?php\n// Temporary test impostor: another OAuth plugin owning the shared well-known path.\nadd_action( 'muplugins_loaded', static function () {\n\t\$path = rtrim( (string) parse_url( \$_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH ), '/' );\n\tif ( {$match} ) {\n\t\theader( 'Content-Type: application/json' );\n\t\techo json_encode( array( 'issuer' => 'https://impostor.invalid', 'authorization_endpoint' => 'https://impostor.invalid/authorize', 'token_endpoint' => 'https://impostor.invalid/token' ) );\n\t\texit;\n\t}\n} );\n"
+	);
 	$root = $json( $get( home_url( '/.well-known/oauth-authorization-server' ) ) );
 	$check( 'https://impostor.invalid' === ( $root['issuer'] ?? '' ), 'the impostor owns the site-root authorization-server path' );
 

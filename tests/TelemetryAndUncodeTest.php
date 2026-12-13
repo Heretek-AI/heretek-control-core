@@ -58,7 +58,13 @@ class TelemetryAndUncodeTest extends \PHPUnit\Framework\TestCase {
 		// Module off in the harness (no active-modules option): nothing is sent.
 		$GLOBALS['emcp_test']['options']['emcp_tools_active_modules'] = array();
 		$this->assertFalse( EMCP_Tools_Telemetry_Module::is_enabled() );
-		$this->assertFalse( EMCP_Tools_Usage_Telemetry::record( 'templates', 'x', 'y' ) );
+		$this->assertFalse( EMCP_Tools_Usage_Telemetry::record( 'templates', 'optout-slug', 'y' ) );
+		// Local counter still records even when outbound telemetry is disabled.
+		$this->assertSame( 1, EMCP_Tools_Usage_Telemetry::local_count( 'templates', 'optout-slug', 'y' ) );
+
+		require_once dirname( __DIR__ ) . '/includes/admin/class-pro-usage.php';
+		$summary = EMCP_Tools_Pro_Usage::local_summary();
+		$this->assertGreaterThanOrEqual( 1, $summary['templates'] );
 
 		$GLOBALS['emcp_test']['options']['emcp_tools_active_modules'] = array( 'usage-telemetry' );
 		$this->assertTrue( EMCP_Tools_Telemetry_Module::is_enabled() );

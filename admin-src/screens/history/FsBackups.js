@@ -47,6 +47,7 @@ export function formatBytes( n ) {
  */
 export function FsBackups() {
 	const [ data, setData ] = useState( null );
+	const [ loadError, setLoadError ] = useState( '' );
 	const [ selected, setSelected ] = useState( [] );
 	const [ days, setDays ] = useState( '' );
 	const [ maxMb, setMaxMb ] = useState( '' );
@@ -55,6 +56,7 @@ export function FsBackups() {
 	const confirm = useConfirm();
 
 	const load = ( d ) => {
+		setLoadError( '' );
 		setData( d );
 		setDays( String( d.retention.days ) );
 		setMaxMb( String( d.retention.max_mb ) );
@@ -63,14 +65,33 @@ export function FsBackups() {
 		);
 	};
 
-	useEffect( () => {
+	const fetchBackups = () => {
+		setLoadError( '' );
 		request( API )
 			.then( load )
-			.catch( ( e ) => toast.error( errorMessage( e ) ) );
+			.catch( ( e ) => {
+				const msg = errorMessage( e );
+				setLoadError( msg );
+				toast.error( msg );
+			} );
+	};
+
+	useEffect( () => {
+		fetchBackups();
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- load once.
 	}, [] );
 
 	if ( ! data ) {
+		if ( loadError ) {
+			return (
+				<Notice tone="error">
+					<p>{ loadError }</p>
+					<Button variant="secondary" onClick={ fetchBackups }>
+						{ __( 'Retry', 'emcp-tools' ) }
+					</Button>
+				</Notice>
+			);
+		}
 		return (
 			<Skeleton
 				lines={ 6 }
@@ -128,15 +149,41 @@ export function FsBackups() {
 				method: 'POST',
 				data: { names: selected, confirm: true },
 			} );
+			const removed = Array.isArray( r.removed ) ? r.removed : [];
+			const requestedCount = selected.length;
 			load( r.fsBackups );
-			setSelected( [] );
-			toast.success(
-				sprintf(
-					/* translators: %s: size freed. */
-					__( 'Deleted. %s freed.', 'emcp-tools' ),
-					formatBytes( r.bytesFreed )
-				)
+			setSelected( ( cur ) =>
+				cur.filter( ( n ) => ! removed.includes( n ) )
 			);
+			if ( removed.length === 0 ) {
+				toast.error(
+					__(
+						'Could not delete the selected backups.',
+						'emcp-tools'
+					)
+				);
+			} else if ( removed.length < requestedCount ) {
+				toast.error(
+					sprintf(
+						/* translators: 1: removed count, 2: requested count, 3: size freed */
+						__(
+							'Deleted %1$d of %2$d backups (%3$s freed). Failed selections remain checked.',
+							'emcp-tools'
+						),
+						removed.length,
+						requestedCount,
+						formatBytes( r.bytesFreed )
+					)
+				);
+			} else {
+				toast.success(
+					sprintf(
+						/* translators: %s: size freed. */
+						__( 'Deleted. %s freed.', 'emcp-tools' ),
+						formatBytes( r.bytesFreed )
+					)
+				);
+			}
 		} catch ( e ) {
 			toast.error( errorMessage( e ) );
 		} finally {
@@ -145,14 +192,30 @@ export function FsBackups() {
 	};
 
 	const saveRetention = async () => {
+		const daysTrimmed = String( days ).trim();
+		const maxMbTrimmed = String( maxMb ).trim();
+		if (
+			'' === daysTrimmed ||
+			'' === maxMbTrimmed ||
+			! /^\d+$/.test( daysTrimmed ) ||
+			! /^\d+$/.test( maxMbTrimmed )
+		) {
+			toast.error(
+				__(
+					'Enter whole numbers for retention days and size cap (use 0 for unlimited).',
+					'emcp-tools'
+				)
+			);
+			return;
+		}
 		setBusy( 'retention' );
 		try {
 			load(
 				await request( `${ API }/retention`, {
 					method: 'POST',
 					data: {
-						days: Number( days ) || 0,
-						max_mb: Number( maxMb ) || 0,
+						days: Number( daysTrimmed ),
+						max_mb: Number( maxMbTrimmed ),
 					},
 				} )
 			);

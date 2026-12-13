@@ -428,6 +428,18 @@ class EMCP_Tools_Seo_Abilities {
 			if ( ! current_user_can( 'edit_post', $post_id ) ) {
 				return new \WP_Error( 'forbidden', __( 'You do not have permission to edit this page.', 'emcp-tools' ) );
 			}
+			if ( ! empty( $result['missing_fields'] ) ) {
+				return new \WP_Error(
+					'schema_missing_required_fields',
+					sprintf(
+						/* translators: %s: comma-separated missing fields */
+						__( 'Cannot apply %1$s schema because required fields are missing: %2$s', 'emcp-tools' ),
+						(string) ( $result['detected_type'] ?? 'Schema' ),
+						implode( ', ', (array) $result['missing_fields'] )
+					),
+					array( 'missing_fields' => $result['missing_fields'] )
+				);
+			}
 			if ( '' === $result['jsonld'] ) {
 				$result['notes'][] = __( 'No JSON-LD was generated, so nothing was injected.', 'emcp-tools' );
 				return $result;
@@ -1090,12 +1102,16 @@ class EMCP_Tools_Seo_Abilities {
 			? wp_json_encode( $schema, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT )
 			: json_encode( $schema, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT );
 
-		return array(
+		$out = array(
 			'detected_type' => $type,
 			'jsonld'        => is_string( $jsonld ) ? $jsonld : '',
 			'insert_hint'   => __( 'Insert inside a <script type="application/ld+json"> tag in the page head or via your SEO plugin.', 'emcp-tools' ),
 			'notes'         => $notes,
 		);
+		if ( ! empty( $missing ) ) {
+			$out['missing_fields'] = $missing;
+		}
+		return $out;
 	}
 
 	// -------------------------------------------------------------------------

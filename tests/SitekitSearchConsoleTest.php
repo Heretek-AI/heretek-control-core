@@ -159,4 +159,23 @@ class SitekitSearchConsoleTest extends \PHPUnit\Framework\TestCase {
 		$perm = new \WP_Error( 'x', 'User does not have sufficient permission', array( 'status' => 403 ) );
 		$this->assertFalse( EMCP_Tools_Sitekit_Search_Console_Api::is_quota_error( $perm ) );
 	}
+
+	public function test_unsupported_query_filter_is_refused(): void {
+		$res = EMCP_Tools_Sitekit_Search_Console_Api::validate_report(
+			array(
+				'start_date' => '2026-12-01',
+				'end_date'   => '2026-12-02',
+				'filters'    => array( array( 'dimension' => 'query', 'operator' => 'equals', 'expression' => 'shoes' ) ),
+			)
+		);
+		$this->assertInstanceOf( \WP_Error::class, $res );
+		$this->assertSame( 'search_console_filter_unsupported', $res->get_error_code() );
+	}
+
+	public function test_scrub_error_preserves_already_scrubbed_errors(): void {
+		$err = new \WP_Error( 'search_console_backoff', 'Rate limited', array( 'retry_after' => 120 ) );
+		$out = EMCP_Tools_Sitekit_Search_Console_Api::scrub_error( $err );
+		$this->assertSame( 'search_console_backoff', $out->get_error_code() );
+		$this->assertSame( array( 'retry_after' => 120 ), $out->get_error_data() );
+	}
 }

@@ -60,8 +60,15 @@ class EMCP_Tools_Find_Replace {
 				continue;
 			}
 			$type = isset( $post->post_type ) ? (string) $post->post_type : '';
-			if ( ! EMCP_Tools_Find_Replace_Scope::includes_post_type( $scope, $type ) ) {
+			if ( ! EMCP_Tools_Find_Replace_Scope::includes_post_type( $scope, $type, $post_id ) ) {
 				$skipped[] = array( 'post_id' => $post_id, 'reason' => 'out_of_scope' );
+				continue;
+			}
+			$can_read = class_exists( 'EMCP_Tools_Post_Read_Access' )
+				? EMCP_Tools_Post_Read_Access::can_read( $post_id )
+				: ( function_exists( 'current_user_can' ) ? current_user_can( 'read_post', $post_id ) : true );
+			if ( false === $can_read ) {
+				$skipped[] = array( 'post_id' => $post_id, 'reason' => 'forbidden' );
 				continue;
 			}
 
@@ -72,23 +79,24 @@ class EMCP_Tools_Find_Replace {
 			}
 
 			foreach ( self::walk_widgets( $tree ) as $widget ) {
-				$settings = isset( $widget['settings'] ) && is_array( $widget['settings'] ) ? $widget['settings'] : array();
+				$settings  = isset( $widget['settings'] ) && is_array( $widget['settings'] ) ? $widget['settings'] : array();
+				$is_atomic = self::is_atomic( $widget );
 				foreach ( $settings as $key => $value ) {
-					if ( ! is_string( $value ) || '' === $value ) {
+					$text = self::extract_searchable_text( $value );
+					if ( null === $text || '' === $text ) {
 						continue;
 					}
-					$count = EMCP_Tools_Find_Replace_Matcher::count( $value, $find );
+					$count = EMCP_Tools_Find_Replace_Matcher::count( $text, $find );
 					if ( $count <= 0 ) {
 						continue;
 					}
-					$is_atomic = self::is_atomic( $widget );
 					$matches[] = array(
 						'post_id'     => $post_id,
 						'element_id'  => (string) ( $widget['id'] ?? '' ),
 						'widget_type' => (string) ( $widget['widgetType'] ?? '' ),
 						'setting'     => (string) $key,
 						'occurrences' => $count,
-						'excerpt'     => EMCP_Tools_Find_Replace_Matcher::excerpt( $value, $find ),
+						'excerpt'     => EMCP_Tools_Find_Replace_Matcher::excerpt( $text, $find ),
 						'atomic'      => $is_atomic,
 						'replaceable' => ! $is_atomic,
 					);
@@ -120,7 +128,7 @@ class EMCP_Tools_Find_Replace {
 		if ( '' === trim( $find ) ) {
 			return new WP_Error( 'find_empty', __( 'Pass the text to find.', 'emcp-tools' ) );
 		}
-		if ( trim( $replace ) === $find ) {
+		if ( $replace === $find ) {
 			return new WP_Error( 'replace_same', __( 'Replacement is identical to the search text.', 'emcp-tools' ) );
 		}
 
@@ -209,15 +217,27 @@ class EMCP_Tools_Find_Replace {
 				$result  = self::write_page( $post_id, (string) $plan['find'], (string) $plan['replace'], (string) $plan['scope'] );
 				$results[] = $result;
 
-				// Mark done in the record (written or definitively skipped).
-				foreach ( $plan['pages'] as &$p ) {
-					if ( (int) $p['post_id'] === $post_id ) {
-						$p['done']   = true;
-						$p['result'] = $result['status'];
+				// Mark done in the record only for completed or definitively skipped pages (keep busy pages pending).
+				if ( 'busy' !== ( $result['status'] ?? '' ) ) {
+					foreach ( $plan['pages'] as &$p ) {
+						if ( (int) $p['post_id'] === $post_id ) {
+							$p['done']   = true;
+							$p['result'] = $result['status'];
+						}
 					}
+					unset( $p );
 				}
-				unset( $p );
-				EMCP_Tools_Find_Replace_Plan::save( $plan_id, $plan );
+				if ( ! EMCP_Tools_Find_Replace_Plan::save( $plan_id, $plan ) ) {
+					return new WP_Error(
+						'plan_save_failed',
+						__( 'Could not persist replacement progress. Check results before retrying.', 'emcp-tools' ),
+						array(
+							'plan_id' => $plan_id,
+							'post_id' => $post_id,
+							'results' => $results,
+						)
+					);
+				}
 			}
 
 			$remaining = EMCP_Tools_Find_Replace_Plan::remaining_pages( $plan );
@@ -286,13 +306,25 @@ class EMCP_Tools_Find_Replace {
 
 			$capture = new EMCP_Tools_Find_Replace_Capture();
 			$capture->start( $post_id );
+			$was_suppressed = class_exists( 'EMCP_Tools_Change_Log' ) ? EMCP_Tools_Change_Log::$suppress : false;
 			try {
-				$save = $data->save_page_data( $post_id, $new_tree );
+				if ( class_exists( 'EMCP_Tools_Change_Log' ) ) {
+					EMCP_Tools_Change_Log::$suppress = true;
+				}
+				$save = EMCP_Tools_Data::with_post_lease_held(
+					$post_id,
+					static function () use ( $data, $post_id, $new_tree ) {
+						return $data->save_page_data( $post_id, $new_tree );
+					}
+				);
 			} catch ( Throwable $e ) {
-				$capture->stop();
 				return array( 'post_id' => $post_id, 'status' => 'failed', 'reason' => 'save_threw: ' . $e->getMessage() );
+			} finally {
+				if ( class_exists( 'EMCP_Tools_Change_Log' ) ) {
+					EMCP_Tools_Change_Log::$suppress = $was_suppressed;
+				}
+				$capture->stop();
 			}
-			$capture->stop();
 
 			if ( is_wp_error( $save ) ) {
 				return array( 'post_id' => $post_id, 'status' => 'failed', 'reason' => $save->get_error_code() );
@@ -300,9 +332,10 @@ class EMCP_Tools_Find_Replace {
 
 			$after_bytes = EMCP_Tools_Find_Replace_Db::read_bytes( $post_id );
 
-			// Verify: stored bytes must be exactly the recomputed tree.
-			$after_tree = self::decode_tree( $after_bytes['elementor_data'] );
-			if ( null === $after_tree || ! self::trees_equal( $new_tree, $after_tree ) ) {
+			// Verify: stored bytes must match the data-layer-normalized tree.
+			$expected_tree = self::normalize_expected_tree( $new_tree );
+			$after_tree    = self::decode_tree( $after_bytes['elementor_data'] );
+			if ( null === $after_tree || ! self::trees_equal( $expected_tree, $after_tree ) ) {
 				// Not ours to put back unless capture proves it.
 				if ( ! $capture->is_ours( $after_bytes['elementor_data'], $after_bytes['post_content'] ) ) {
 					return array( 'post_id' => $post_id, 'status' => 'failed', 'reason' => 'verify_failed' );
@@ -344,6 +377,22 @@ class EMCP_Tools_Find_Replace {
 						'find'           => $find,
 					),
 				) );
+				if ( '' === $history_id && ! $was_suppressed ) {
+					$put = $capture->is_ours( $after_bytes['elementor_data'], $after_bytes['post_content'] )
+						? EMCP_Tools_Find_Replace_Db::swap(
+							$post_id,
+							$after_bytes['elementor_data'],
+							$before_bytes['elementor_data'],
+							$after_bytes['post_content'],
+							$before_bytes['post_content']
+						)
+						: new WP_Error( 'not_ours', 'Capture did not confirm ownership.' );
+					return array(
+						'post_id' => $post_id,
+						'status'  => 'failed',
+						'reason'  => is_wp_error( $put ) ? 'history_record_failed_putback_refused' : 'history_record_failed',
+					);
+				}
 			}
 
 			return array(
@@ -431,6 +480,37 @@ class EMCP_Tools_Find_Replace {
 		}
 		$decoded = json_decode( $bytes, true );
 		return is_array( $decoded ) ? $decoded : null;
+	}
+
+	/** Extract searchable text from either a plain string or an atomic string/html prop. */
+	private static function extract_searchable_text( $value ): ?string {
+		if ( is_string( $value ) ) {
+			return $value;
+		}
+		if ( is_array( $value ) && isset( $value['$$type'] ) ) {
+			$inner = $value['value'] ?? null;
+			if ( is_string( $inner ) ) {
+				return $inner;
+			}
+			if ( is_array( $inner ) && isset( $inner['content'] ) && is_string( $inner['content'] ) ) {
+				return $inner['content'];
+			}
+		}
+		return null;
+	}
+
+	/** Apply the same tree normalizations as EMCP_Tools_Data::save_page_data(). */
+	private static function normalize_expected_tree( array $tree ): array {
+		if ( class_exists( 'EMCP_Tools_Atomic_Props' ) ) {
+			$tree = EMCP_Tools_Atomic_Props::coerce_tree( $tree );
+		}
+		if ( class_exists( 'EMCP_Tools_Element_Factory' ) && method_exists( 'EMCP_Tools_Element_Factory', 'normalize_dimension_tree' ) ) {
+			$tree = EMCP_Tools_Element_Factory::normalize_dimension_tree( $tree );
+		}
+		if ( class_exists( 'EMCP_Tools_Elementor_Kses' ) ) {
+			$tree = EMCP_Tools_Elementor_Kses::filter( $tree );
+		}
+		return $tree;
 	}
 
 	/** Structural tree equality (order-sensitive). */

@@ -168,10 +168,21 @@ final class EMCP_Tools_Admin_REST_Connection extends EMCP_Tools_Admin_REST_Contr
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function discovery_files( $request ) {
-		if ( ! class_exists( 'EMCP_Tools_OAuth_Static_Discovery' ) || ! class_exists( 'EMCP_Tools_OAuth_Server' ) || ! EMCP_Tools_OAuth_Server::is_enabled() ) {
+		if ( ! class_exists( 'EMCP_Tools_OAuth_Static_Discovery' ) ) {
+			return new WP_Error( 'emcp_oauth_unavailable', __( 'Static discovery is unavailable.', 'emcp-tools' ), array( 'status' => 400 ) );
+		}
+		if ( 'remove' === $request->get_param( 'action' ) ) {
+			$removed = EMCP_Tools_OAuth_Static_Discovery::remove();
+			if ( ! class_exists( 'EMCP_Tools_OAuth_Server' ) || ! EMCP_Tools_OAuth_Server::is_enabled() ) {
+				return new WP_REST_Response( array( 'removed' => $removed, 'discovery_files' => array( 'written' => EMCP_Tools_OAuth_Static_Discovery::written() ) ) );
+			}
+			$report = $this->admin()->oauth_discovery_report();
+			return is_wp_error( $report ) ? $report : new WP_REST_Response( $report );
+		}
+		if ( ! class_exists( 'EMCP_Tools_OAuth_Server' ) || ! EMCP_Tools_OAuth_Server::is_enabled() ) {
 			return new WP_Error( 'emcp_oauth_off', __( 'Enable OAuth before writing discovery files.', 'emcp-tools' ), array( 'status' => 400 ) );
 		}
-		$result = 'remove' === $request->get_param( 'action' ) ? EMCP_Tools_OAuth_Static_Discovery::remove() : EMCP_Tools_OAuth_Static_Discovery::write();
+		$result = EMCP_Tools_OAuth_Static_Discovery::write();
 		if ( is_wp_error( $result ) ) {
 			return $result;
 		}

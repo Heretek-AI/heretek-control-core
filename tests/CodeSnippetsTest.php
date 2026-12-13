@@ -55,4 +55,25 @@ class CodeSnippetsTest extends \PHPUnit\Framework\TestCase {
 		EMCP_Tools_Code_Snippets_Boundary::filter_query( 'SELECT * FROM wp_options' );
 		$this->assertFalse( EMCP_Tools_Code_Snippets_Boundary::$foreign_end_seen );
 	}
+
+	public function test_boundary_flags_start_transaction(): void {
+		EMCP_Tools_Code_Snippets_Boundary::reset();
+		EMCP_Tools_Code_Snippets_Boundary::filter_query( 'START TRANSACTION' );
+		$this->assertTrue( EMCP_Tools_Code_Snippets_Boundary::$foreign_end_seen );
+	}
+
+	public function test_short_opener_and_literal_question_mark(): void {
+		$this->assertTrue( EMCP_Tools_Code_Snippets_Api::code_would_change( '<? echo 1;' ) );
+		$this->assertFalse( EMCP_Tools_Code_Snippets_Api::code_would_change( '?echo 1;' ) );
+	}
+
+	public function test_present_distinguishes_active_and_trashed(): void {
+		$trashed = EMCP_Tools_Code_Snippets_Api::present( array( 'id' => 1, 'active' => -1 ) );
+		$this->assertFalse( $trashed['active'] );
+		$this->assertTrue( $trashed['trashed'] );
+
+		$active = EMCP_Tools_Code_Snippets_Api::present( array( 'id' => 2, 'active' => 1 ) );
+		$this->assertTrue( $active['active'] );
+		$this->assertFalse( $active['trashed'] );
+	}
 }

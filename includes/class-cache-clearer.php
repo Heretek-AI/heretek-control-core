@@ -60,8 +60,14 @@ final class EMCP_Tools_Cache_Clearer {
 			'litespeed'        => array(
 				'label'  => 'LiteSpeed Cache',
 				'detect' => static fn() => defined( 'LSCWP_V' ) || has_action( 'litespeed_purge_all' ),
-				'purge'  => static function () {
-					do_action( 'litespeed_purge_all', 'EMCP Tools' );
+				'purge'  => static function ( bool $object_cache = false ) {
+					if ( $object_cache ) {
+						do_action( 'litespeed_purge_all', 'EMCP Tools' );
+					} elseif ( has_action( 'litespeed_purge_all_lscache' ) ) {
+						do_action( 'litespeed_purge_all_lscache', 'EMCP Tools' );
+					} else {
+						do_action( 'litespeed_purge_all', 'EMCP Tools' );
+					}
 					return array( 'status' => self::QUEUED, 'detail' => 'LiteSpeed purges through a header on this response; pages update on their next request.' );
 				},
 			),
@@ -77,7 +83,11 @@ final class EMCP_Tools_Cache_Clearer {
 				'label'  => 'WP Super Cache',
 				'detect' => static fn() => function_exists( 'wp_cache_clear_cache' ),
 				'purge'  => static function () {
-					wp_cache_clear_cache();
+					if ( function_exists( 'is_multisite' ) && is_multisite() && function_exists( 'get_current_blog_id' ) ) {
+						wp_cache_clear_cache( get_current_blog_id() );
+					} else {
+						wp_cache_clear_cache();
+					}
 					return self::PURGED;
 				},
 			),
@@ -85,8 +95,11 @@ final class EMCP_Tools_Cache_Clearer {
 				'label'  => 'WP Fastest Cache',
 				'detect' => static fn() => function_exists( 'wpfc_clear_all_cache' ),
 				'purge'  => static function () {
-					wpfc_clear_all_cache( true );
-					return self::PURGED;
+					$res = wpfc_clear_all_cache( true );
+					if ( is_array( $res ) && isset( $res['success'] ) && false === $res['success'] ) {
+						return array( 'status' => self::FAILED, 'detail' => (string) ( $res['message'] ?? 'WP Fastest Cache refused the purge.' ) );
+					}
+					return false === $res ? self::FAILED : self::PURGED;
 				},
 			),
 			'autoptimize'      => array(
@@ -148,12 +161,24 @@ final class EMCP_Tools_Cache_Clearer {
 	 *
 	 * @return array{status: string, detail: string}
 	 */
-	public static function purge_kinsta(): array {
+	public static function purge_kinsta( bool $object_cache = false ): array {
 		$kmp = $GLOBALS['kinsta_cache'] ?? null;
 		foreach ( array( 'kinsta_cache_purge', 'cache_purge' ) as $prop ) {
-			if ( is_object( $kmp ) && isset( $kmp->$prop ) && is_callable( array( $kmp->$prop, 'purge_complete_caches' ) ) ) {
-				$kmp->$prop->purge_complete_caches( true );
-				return array( 'status' => self::PURGED, 'detail' => 'Kinsta MU plugin purge (not verified on a live Kinsta site).' );
+			if ( is_object( $kmp ) && isset( $kmp->$prop ) ) {
+				if ( ! $object_cache && is_callable( array( $kmp->$prop, 'purge_complete_full_page_cache' ) ) ) {
+					$res = $kmp->$prop->purge_complete_full_page_cache();
+					if ( false === $res || is_wp_error( $res ) ) {
+						return array( 'status' => self::FAILED, 'detail' => is_wp_error( $res ) ? $res->get_error_message() : 'Kinsta page cache purge failed.' );
+					}
+					return array( 'status' => self::PURGED, 'detail' => 'Kinsta MU plugin page cache purge.' );
+				}
+				if ( $object_cache && is_callable( array( $kmp->$prop, 'purge_complete_caches' ) ) ) {
+					$res = $kmp->$prop->purge_complete_caches( true );
+					if ( false === $res || is_wp_error( $res ) ) {
+						return array( 'status' => self::FAILED, 'detail' => is_wp_error( $res ) ? $res->get_error_message() : 'Kinsta complete cache purge failed.' );
+					}
+					return array( 'status' => self::PURGED, 'detail' => 'Kinsta MU plugin purge (not verified on a live Kinsta site).' );
+				}
 			}
 		}
 		// The MU plugin's purge requests this endpoint on the server itself.
@@ -189,7 +214,7 @@ final class EMCP_Tools_Cache_Clearer {
 				}
 				continue;
 			}
-			$results[] = $row + self::run( $layer['purge'] ?? null );
+			$results[] = $row + self::run( $layer['purge'] ?? null, $object_cache );
 		}
 		if ( $object_cache ) {
 			$row       = array( 'layer' => 'object-cache', 'label' => 'Object cache' );
@@ -208,12 +233,12 @@ final class EMCP_Tools_Cache_Clearer {
 	 * @param mixed $purge Callable.
 	 * @return array{status: string, detail: string}
 	 */
-	private static function run( $purge ): array {
+	private static function run( $purge, bool $object_cache = false ): array {
 		if ( ! is_callable( $purge ) ) {
 			return array( 'status' => self::FAILED, 'detail' => 'No purge method.' );
 		}
 		try {
-			$out = call_user_func( $purge );
+			$out = call_user_func( $purge, $object_cache );
 		} catch ( \Throwable $e ) {
 			return array( 'status' => self::FAILED, 'detail' => substr( $e->getMessage(), 0, 300 ) );
 		}

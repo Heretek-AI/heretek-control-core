@@ -147,7 +147,7 @@ class EMCP_Tools_Bricks_Template_Merge {
 		}
 
 		foreach ( $node as $key => $value ) {
-			if ( ( 'classes' === $key || '_cssClasses' === $key ) && is_array( $value ) ) {
+			if ( ( 'classes' === $key || '_cssClasses' === $key || '_cssGlobalClasses' === $key ) && is_array( $value ) ) {
 				$out = array();
 				foreach ( $value as $cid ) {
 					$cid = is_string( $cid ) ? $cid : (string) $cid;
@@ -169,7 +169,7 @@ class EMCP_Tools_Bricks_Template_Merge {
 			return false;
 		}
 		foreach ( $node as $key => $value ) {
-			if ( ( 'classes' === $key || '_cssClasses' === $key ) && is_array( $value ) ) {
+			if ( ( 'classes' === $key || '_cssClasses' === $key || '_cssGlobalClasses' === $key ) && is_array( $value ) ) {
 				foreach ( $value as $cid ) {
 					if ( (string) $cid === $class_id ) {
 						return true;

@@ -718,16 +718,31 @@ class EMCP_Tools_Filesystem_Abilities {
 				)
 			)
 		);
-		$history = EMCP_Tools_FS_Backup_Store::history_using( $targets );
+		$complete = true;
+		$history  = EMCP_Tools_FS_Backup_Store::history_using( $targets, $complete );
 		if ( $dry ) {
 			return array(
 				'dry_run'             => true,
 				'would_remove'        => $targets,
 				'bytes'               => (int) array_sum( array_intersect_key( $known, array_flip( $targets ) ) ),
 				'history_losing_undo' => $history,
+				'lookup_incomplete'   => ! $complete,
 			);
 		}
-		$res = EMCP_Tools_FS_Backup_Store::delete( $targets );
+		$res          = EMCP_Tools_FS_Backup_Store::delete( $targets );
+		$removed_keys = array();
+		foreach ( $res['removed'] as $rem ) {
+			$removed_keys[ $rem ] = true;
+			if ( str_ends_with( $rem, EMCP_Tools_FS_Backup_Store::SUFFIX ) ) {
+				$removed_keys[ substr( $rem, 0, -strlen( EMCP_Tools_FS_Backup_Store::SUFFIX ) ) ] = true;
+			}
+		}
+		$lost_history = array_values(
+			array_filter(
+				$history,
+				static fn( $entry ) => isset( $removed_keys[ (string) ( $entry['file'] ?? '' ) ] )
+			)
+		);
 		if ( ! empty( $res['removed'] ) && class_exists( 'EMCP_Tools_Change_Log' ) ) {
 			EMCP_Tools_Change_Log::record(
 				array(
@@ -746,7 +761,7 @@ class EMCP_Tools_Filesystem_Abilities {
 		return array(
 			'removed'             => $res['removed'],
 			'bytes_freed'         => $res['bytes_freed'],
-			'history_losing_undo' => $history,
+			'history_losing_undo' => $lost_history,
 		);
 	}
 

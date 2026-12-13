@@ -79,7 +79,7 @@ final class EMCP_Tools_Post_Read_Access {
 		if ( ! is_array( $input ) || ! isset( $input['post_id'] ) || ! is_numeric( $input['post_id'] ) ) {
 			return null;
 		}
-		$post_id = (int) $input['post_id'];
+		$post_id = abs( (int) $input['post_id'] );
 		if ( $post_id <= 0 || false !== self::can_read( $post_id ) ) {
 			return null;
 		}
@@ -174,8 +174,12 @@ final class EMCP_Tools_Post_Read_Access {
 				$who[] = $wpdb->prepare( "{$wpdb->posts}.post_author = %d", $user_id );
 			}
 			if ( $plan['others'] ) {
-				$in    = implode( ',', array_fill( 0, count( $plan['others'] ), '%s' ) );
-				$who[] = $wpdb->prepare( "{$wpdb->posts}.post_status IN ($in)", $plan['others'] ); // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $in holds only %s placeholders.
+				$in         = implode( ',', array_fill( 0, count( $plan['others'] ), '%s' ) );
+				$others_sql = $wpdb->prepare( "{$wpdb->posts}.post_status IN ($in)", $plan['others'] ); // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $in holds only %s placeholders.
+				if ( ! current_user_can( $cap->edit_others_posts ) ) {
+					$others_sql = "({$others_sql} AND {$wpdb->posts}.post_password = '')";
+				}
+				$who[] = $others_sql;
 			}
 			if ( $who ) {
 				$parts[] = $wpdb->prepare( "({$wpdb->posts}.post_type = %s AND (", $type ) . implode( ' OR ', $who ) . '))';

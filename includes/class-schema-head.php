@@ -37,10 +37,14 @@ class EMCP_Tools_Schema_Head {
 
 	/** Print the stored JSON-LD for the queried post, when any. */
 	public static function print_for_post(): void {
-		if ( ! function_exists( 'get_queried_object_id' ) || ! function_exists( 'get_post_meta' ) ) {
+		if ( ! function_exists( 'get_queried_object' ) || ! function_exists( 'get_post_meta' ) ) {
 			return;
 		}
-		$post_id = (int) get_queried_object_id();
+		$obj = get_queried_object();
+		if ( ! ( $obj instanceof WP_Post ) ) {
+			return;
+		}
+		$post_id = (int) $obj->ID;
 		if ( $post_id <= 0 ) {
 			return;
 		}
@@ -48,7 +52,15 @@ class EMCP_Tools_Schema_Head {
 		if ( '' === $jsonld ) {
 			return;
 		}
-		echo '<script type="application/ld+json">' . "\n" . $jsonld . "\n" . '</script>' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- stored JSON-LD, validated before saving.
+		$decoded = json_decode( $jsonld, true );
+		if ( ! is_array( $decoded ) ) {
+			return;
+		}
+		$safe = wp_json_encode( $decoded, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
+		if ( ! is_string( $safe ) || '' === $safe ) {
+			return;
+		}
+		echo '<script type="application/ld+json">' . "\n" . $safe . "\n" . '</script>' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- re-encoded JSON-LD with JSON_HEX_TAG.
 	}
 
 	/** Stored JSON-LD for a post, or ''. */
@@ -83,7 +95,13 @@ class EMCP_Tools_Schema_Head {
 		if ( '' === $after ) {
 			delete_post_meta( $post_id, self::META_KEY );
 		} else {
-			update_post_meta( $post_id, self::META_KEY, $after );
+			update_post_meta( $post_id, self::META_KEY, function_exists( 'wp_slash' ) ? wp_slash( $after ) : $after );
+		}
+		if ( function_exists( 'wp_cache_delete' ) ) {
+			wp_cache_delete( $post_id, 'post_meta' );
+		}
+		if ( self::get( $post_id ) !== $after ) {
+			return new WP_Error( 'schema_head_persist_failed', __( 'Could not persist page head schema metadata.', 'emcp-tools' ) );
 		}
 
 		if ( class_exists( 'EMCP_Tools_Change_Log' ) ) {
@@ -130,7 +148,13 @@ class EMCP_Tools_Schema_Head {
 		if ( '' === $before ) {
 			delete_post_meta( $post_id, self::META_KEY );
 		} else {
-			update_post_meta( $post_id, self::META_KEY, $before );
+			update_post_meta( $post_id, self::META_KEY, function_exists( 'wp_slash' ) ? wp_slash( $before ) : $before );
+		}
+		if ( function_exists( 'wp_cache_delete' ) ) {
+			wp_cache_delete( $post_id, 'post_meta' );
+		}
+		if ( self::get( $post_id ) !== $before ) {
+			return new WP_Error( 'rollback_failed', __( 'Could not restore page head schema metadata.', 'emcp-tools' ) );
 		}
 		return true;
 	}

@@ -181,5 +181,12 @@ class EMCP_Tools_Find_Replace_Db {
 			wp_cache_delete( $post_id, 'post_meta' );
 			wp_cache_delete( $post_id, 'posts' );
 		}
+		if ( function_exists( 'delete_post_meta' ) ) {
+			delete_post_meta( $post_id, '_elementor_element_cache' );
+			delete_post_meta( $post_id, '_elementor_css' );
+		}
+		if ( class_exists( 'EMCP_Tools_Elementor_Cache' ) ) {
+			EMCP_Tools_Elementor_Cache::clear_post( $post_id );
+		}
 	}
 }

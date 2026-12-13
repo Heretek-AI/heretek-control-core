@@ -251,7 +251,14 @@ final class EMCP_Tools_Admin_REST_History extends EMCP_Tools_Admin_REST_Controll
 			return new WP_Error( 'missing_params', __( 'Choose at least one backup.', 'emcp-tools' ), array( 'status' => 400 ) );
 		}
 		if ( true === rest_sanitize_boolean( $request->get_param( 'dry_run' ) ) ) {
-			return new WP_REST_Response( array( 'historyLosingUndo' => EMCP_Tools_FS_Backup_Store::history_using( $names ) ) );
+			$complete = true;
+			$using    = EMCP_Tools_FS_Backup_Store::history_using( $names, $complete );
+			return new WP_REST_Response(
+				array(
+					'historyLosingUndo' => $using,
+					'lookupIncomplete'  => ! $complete,
+				)
+			);
 		}
 		if ( true !== rest_sanitize_boolean( $request->get_param( 'confirm' ) ) ) {
 			return new WP_Error( 'confirm_required', __( 'Confirm this action to continue.', 'emcp-tools' ), array( 'status' => 400 ) );

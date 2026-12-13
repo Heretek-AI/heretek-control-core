@@ -205,20 +205,26 @@ class EMCP_Tools_Sitekit_Search_Console_Api {
 			'rowLimit'  => $row_limit,
 		);
 		if ( $filters ) {
-			$report['dimensionFilterGroups'] = array(
-				array(
-					'filters' => array_map(
-						static function ( $f ) {
-							return array(
-								'dimension'  => $f['dimension'],
-								'operator'   => $f['operator'],
-								'expression' => $f['expression'],
-							);
-						},
-						$filters
-					),
-				),
-			);
+			foreach ( $filters as $f ) {
+				if ( 'page' !== $f['dimension'] || ! in_array( $f['operator'], array( 'equals', 'contains' ), true ) ) {
+					return new WP_Error(
+						'search_console_filter_unsupported',
+						sprintf(
+							/* translators: 1: dimension, 2: operator */
+							__( 'Site Kit Search Console only supports page URL filtering here; filter %1$s (%2$s) is not supported.', 'emcp-tools' ),
+							$f['dimension'],
+							$f['operator']
+						)
+					);
+				}
+			}
+			if ( count( $filters ) > 1 ) {
+				return new WP_Error(
+					'search_console_filter_unsupported',
+					__( 'Site Kit Search Console supports at most one page URL filter per report.', 'emcp-tools' )
+				);
+			}
+			$report['url'] = $filters[0]['expression'];
 		}
 
 		return $report;
@@ -280,6 +286,16 @@ class EMCP_Tools_Sitekit_Search_Console_Api {
 			);
 		}
 
+		$backoff_key = self::backoff_key( $user_id, $property );
+		$until       = get_transient( $backoff_key );
+		if ( is_numeric( $until ) && (int) $until > time() ) {
+			return new WP_Error(
+				'search_console_backoff',
+				__( 'Google rate-limited Search Console for this property. Wait a few minutes and retry.', 'emcp-tools' ),
+				array( 'retry_after' => (int) $until - time() )
+			);
+		}
+
 		$keyed = array();
 		$i     = 0;
 		foreach ( $reports as $report ) {
@@ -296,7 +312,17 @@ class EMCP_Tools_Sitekit_Search_Console_Api {
 			}
 		);
 
-		if ( is_wp_error( $result ) ) {
+		$has_item_error = false;
+		if ( is_array( $result ) ) {
+			foreach ( $result as $item ) {
+				if ( is_wp_error( $item ) ) {
+					$has_item_error = true;
+					break;
+				}
+			}
+		}
+
+		if ( is_wp_error( $result ) || $has_item_error ) {
 			// One single-report retry: quota and permission look alike in a batch.
 			$first = reset( $keyed );
 			$retry = self::guarded(
@@ -305,7 +331,7 @@ class EMCP_Tools_Sitekit_Search_Console_Api {
 				}
 			);
 			if ( is_wp_error( $retry ) && self::is_quota_error( $retry ) ) {
-				set_transient( self::backoff_key( $user_id, $property ), time() + self::BACKOFF_TTL, self::BACKOFF_TTL );
+				set_transient( $backoff_key, time() + self::BACKOFF_TTL, self::BACKOFF_TTL );
 				return new WP_Error(
 					'search_console_backoff',
 					__( 'Google rate-limited Search Console for this property. Wait a few minutes and retry.', 'emcp-tools' ),
@@ -333,7 +359,7 @@ class EMCP_Tools_Sitekit_Search_Console_Api {
 	public static function guarded( callable $fn ) {
 		$deny = static function ( $caps, $cap, $user_id, $args ) {
 			if ( 'googlesitekit_read_shared_module_data' === $cap && isset( $args[0] ) && 'search-console' === $args[0] ) {
-				$caps['googlesitekit_read_shared_module_data'] = false;
+				return array( 'do_not_allow' );
 			}
 			return $caps;
 		};
@@ -406,6 +432,12 @@ class EMCP_Tools_Sitekit_Search_Console_Api {
 
 	/** Whether the caller holds a refresh token (a connection with none is never cached). */
 	public static function has_refresh_token( int $user_id ): bool {
+		if ( function_exists( 'get_user_option' ) ) {
+			$token = get_user_option( 'googlesitekit_refresh_token', $user_id );
+			if ( is_string( $token ) && '' !== $token ) {
+				return true;
+			}
+		}
 		$token = function_exists( 'get_user_meta' ) ? get_user_meta( $user_id, 'googlesitekit_refresh_token', true ) : '';
 		return is_string( $token ) && '' !== $token;
 	}
@@ -421,6 +453,10 @@ class EMCP_Tools_Sitekit_Search_Console_Api {
 	 * @return WP_Error
 	 */
 	public static function scrub_error( WP_Error $error ): WP_Error {
+		$code = $error->get_error_code();
+		if ( in_array( $code, array( 'search_console_bad_request', 'search_console_quota', 'search_console_backoff', 'search_console_unavailable' ), true ) ) {
+			return $error;
+		}
 		$data   = $error->get_error_data();
 		$status = is_array( $data ) && isset( $data['status'] ) ? (int) $data['status'] : 0;
 
@@ -471,7 +507,7 @@ class EMCP_Tools_Sitekit_SC_Native_Driver implements EMCP_Tools_Sitekit_SC_Drive
 			return $module;
 		}
 		try {
-			$result = $module->set_data( 'searchanalytics-batch', $reports );
+			$result = $module->set_data( 'searchanalytics-batch', array( 'requests' => $reports ) );
 		} catch ( Throwable $e ) {
 			return new WP_Error( 'search_console_exception', $e->getMessage() );
 		}
@@ -487,7 +523,19 @@ class EMCP_Tools_Sitekit_SC_Native_Driver implements EMCP_Tools_Sitekit_SC_Drive
 			);
 		}
 		$class = 'Google\Site_Kit\Modules\Search_Console';
-		return new $class();
+		try {
+			if ( class_exists( 'Google\Site_Kit\Plugin' ) && method_exists( 'Google\Site_Kit\Plugin', 'instance' ) ) {
+				$context = \Google\Site_Kit\Plugin::instance()->context();
+				return new $class( $context );
+			}
+			if ( class_exists( 'Google\Site_Kit\Context' ) && defined( 'GOOGLESITEKIT_PLUGIN_MAIN_FILE' ) ) {
+				$context = new \Google\Site_Kit\Context( GOOGLESITEKIT_PLUGIN_MAIN_FILE );
+				return new $class( $context );
+			}
+			return new $class();
+		} catch ( Throwable $e ) {
+			return new WP_Error( 'search_console_unavailable', $e->getMessage() );
+		}
 	}
 
 	/** Normalise a driver result to rows or a scrubbed error. */

@@ -22,8 +22,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 trait EMCP_Tools_RankMath_Redirects_Trait {
 
-	/** Redirect statuses: -1 trashed (Rank Math convention), 1 active, 0 paused. */
-	const RM_REDIRECT_TRASHED = -1;
+	/** Redirect statuses: 'trashed', 'active', 'inactive' (Rank Math 1.0.277.1 convention). */
+	const RM_REDIRECT_TRASHED = 'trashed';
 
 	/** Redirect table name. */
 	protected function rm_redirects_table(): string {
@@ -129,6 +129,69 @@ trait EMCP_Tools_RankMath_Redirects_Trait {
 	 * @param int   $exclude_id Redirect id being updated (skip self).
 	 * @return int|null Conflicting redirect id, or null.
 	 */
+	/** Decode Rank Math sources from serialized PHP, JSON, or already-decoded array. */
+	public static function rm_decode_sources( $raw ): array {
+		if ( is_string( $raw ) ) {
+			$trimmed = trim( $raw );
+			if ( '' === $trimmed ) {
+				return array();
+			}
+			if ( function_exists( 'is_serialized' ) && is_serialized( $trimmed ) ) {
+				$decoded = @unserialize( $trimmed, array( 'allowed_classes' => false ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions, WordPress.PHP.NoSilencedErrors
+			} else {
+				$decoded = json_decode( $trimmed, true );
+			}
+		} elseif ( is_array( $raw ) ) {
+			$decoded = $raw;
+		} else {
+			return array();
+		}
+		if ( ! is_array( $decoded ) ) {
+			return array();
+		}
+		$out = array();
+		foreach ( $decoded as $s ) {
+			if ( ! is_array( $s ) ) {
+				continue;
+			}
+			$type = isset( $s['type'] ) ? (string) $s['type'] : ( isset( $s['comparison'] ) ? (string) $s['comparison'] : 'exact' );
+			if ( 'start' === $type ) {
+				$type = 'startswith';
+			} elseif ( 'end' === $type ) {
+				$type = 'endswith';
+			}
+			$out[] = array(
+				'pattern' => isset( $s['pattern'] ) ? (string) $s['pattern'] : '',
+				'type'    => $type,
+			);
+		}
+		return $out;
+	}
+
+	/** Encode tool sources into Rank Math's native serialized {pattern, comparison} format. */
+	public static function rm_encode_sources( array $sources ): string {
+		$native = array();
+		foreach ( $sources as $s ) {
+			if ( ! is_array( $s ) ) {
+				continue;
+			}
+			$type = isset( $s['type'] ) ? (string) $s['type'] : 'exact';
+			if ( 'startswith' === $type ) {
+				$comparison = 'start';
+			} elseif ( 'endswith' === $type ) {
+				$comparison = 'end';
+			} else {
+				$comparison = $type;
+			}
+			$native[] = array(
+				'pattern'    => (string) ( $s['pattern'] ?? '' ),
+				'comparison' => $comparison,
+				'ignore'     => '',
+			);
+		}
+		return function_exists( 'maybe_serialize' ) ? maybe_serialize( $native ) : serialize( $native ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions
+	}
+
 	public static function rm_find_conflict( array $sources, array $existing, int $exclude_id = 0 ) {
 		$new_exact = array();
 		foreach ( $sources as $s ) {
@@ -141,10 +204,7 @@ trait EMCP_Tools_RankMath_Redirects_Trait {
 			if ( $id === $exclude_id || $id <= 0 ) {
 				continue;
 			}
-			foreach ( (array) ( $row['sources'] ?? array() ) as $s ) {
-				if ( ! is_array( $s ) ) {
-					continue;
-				}
+			foreach ( self::rm_decode_sources( $row['sources'] ?? array() ) as $s ) {
 				$type    = isset( $s['type'] ) ? (string) $s['type'] : 'exact';
 				$pattern = self::rm_normalise_path( (string) ( $s['pattern'] ?? '' ) );
 				if ( in_array( $type . '|' . $pattern, $new_exact, true ) ) {
@@ -157,14 +217,13 @@ trait EMCP_Tools_RankMath_Redirects_Trait {
 
 	/** Decode one redirect row into the read shape. */
 	protected function rm_present_redirect( array $row ): array {
-		$sources = isset( $row['sources'] ) ? (string) $row['sources'] : '';
-		$decoded = json_decode( $sources, true );
-		if ( ! is_array( $decoded ) ) {
-			$decoded = array();
-		}
-		$destination = isset( $row['url'] ) ? (string) $row['url'] : '';
-		if ( '' === trim( $destination ) && isset( $row['destination'] ) ) {
-			$destination = (string) $row['destination'];
+		$decoded     = self::rm_decode_sources( $row['sources'] ?? '' );
+		$destination = '';
+		foreach ( array( 'url_to', 'url', 'destination' ) as $col ) {
+			if ( isset( $row[ $col ] ) && '' !== trim( (string) $row[ $col ] ) ) {
+				$destination = (string) $row[ $col ];
+				break;
+			}
 		}
 		return array(
 			'id'          => (int) ( $row['id'] ?? 0 ),
@@ -245,18 +304,28 @@ trait EMCP_Tools_RankMath_Redirects_Trait {
 			);
 		}
 
-		$data = array(
-			'sources'     => wp_json_encode( $sources ),
-			'url'         => $destination,
+		$table = $this->rm_redirects_table();
+		$data  = array(
+			'sources'     => self::rm_encode_sources( $sources ),
+			'url_to'      => $destination,
 			'header_code' => $code,
 			'status'      => 'active',
 		);
 
 		$result = EMCP_Tools_DB_Change::write( array(
-			'table' => $this->rm_redirects_table(),
+			'table' => $table,
 			'op'    => 'insert',
 			'where' => array(),
 			'data'  => $data,
+			'run'   => static function () use ( $table, $data ) {
+				global $wpdb;
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				$ok = $wpdb->insert( $table, $data );
+				if ( false === $ok || ! empty( $wpdb->last_error ) ) {
+					return new WP_Error( 'db_write_failed', ! empty( $wpdb->last_error ) ? $wpdb->last_error : __( 'Could not insert redirect.', 'emcp-tools' ) );
+				}
+				return array( 'insert_id' => (int) $wpdb->insert_id );
+			},
 			'entry' => array(
 				'domain'  => 'seo',
 				'action'  => 'create-redirect',
@@ -308,15 +377,28 @@ trait EMCP_Tools_RankMath_Redirects_Trait {
 			);
 		}
 
+		$table = $this->rm_redirects_table();
+		$data  = array(
+			'sources'     => self::rm_encode_sources( $sources ),
+			'url_to'      => $destination,
+			'header_code' => $code,
+		);
+		$where = array( 'id' => $id );
+
 		$result = EMCP_Tools_DB_Change::write( array(
-			'table' => $this->rm_redirects_table(),
+			'table' => $table,
 			'op'    => 'update',
-			'where' => array( 'id' => $id ),
-			'data'  => array(
-				'sources'     => wp_json_encode( $sources ),
-				'url'         => $destination,
-				'header_code' => $code,
-			),
+			'where' => $where,
+			'data'  => $data,
+			'run'   => static function () use ( $table, $data, $where ) {
+				global $wpdb;
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				$ok = $wpdb->update( $table, $data, $where );
+				if ( false === $ok || ! empty( $wpdb->last_error ) ) {
+					return new WP_Error( 'db_write_failed', ! empty( $wpdb->last_error ) ? $wpdb->last_error : __( 'Could not update redirect.', 'emcp-tools' ) );
+				}
+				return true;
+			},
 			'entry' => array(
 				'domain'  => 'seo',
 				'action'  => 'update-redirect',
@@ -358,12 +440,24 @@ trait EMCP_Tools_RankMath_Redirects_Trait {
 			return new WP_Error( 'redirect_not_found', __( 'No such redirect.', 'emcp-tools' ) );
 		}
 
+		$table = $this->rm_redirects_table();
+		$where = array( 'id' => $id );
+
 		if ( $permanent ) {
 			$result = EMCP_Tools_DB_Change::write( array(
-				'table' => $this->rm_redirects_table(),
+				'table' => $table,
 				'op'    => 'delete',
-				'where' => array( 'id' => $id ),
+				'where' => $where,
 				'data'  => array(),
+				'run'   => static function () use ( $table, $where ) {
+					global $wpdb;
+					// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					$ok = $wpdb->delete( $table, $where );
+					if ( false === $ok || ! empty( $wpdb->last_error ) ) {
+						return new WP_Error( 'db_write_failed', ! empty( $wpdb->last_error ) ? $wpdb->last_error : __( 'Could not delete redirect.', 'emcp-tools' ) );
+					}
+					return true;
+				},
 				'entry' => array(
 					'domain'  => 'seo',
 					'action'  => 'delete-redirect',
@@ -381,11 +475,21 @@ trait EMCP_Tools_RankMath_Redirects_Trait {
 			return array( 'id' => $id, 'deleted' => true, 'permanent' => true );
 		}
 
+		$trash_data = array( 'status' => (string) self::RM_REDIRECT_TRASHED );
 		$result = EMCP_Tools_DB_Change::write( array(
-			'table' => $this->rm_redirects_table(),
+			'table' => $table,
 			'op'    => 'update',
-			'where' => array( 'id' => $id ),
-			'data'  => array( 'status' => (string) self::RM_REDIRECT_TRASHED ),
+			'where' => $where,
+			'data'  => $trash_data,
+			'run'   => static function () use ( $table, $trash_data, $where ) {
+				global $wpdb;
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				$ok = $wpdb->update( $table, $trash_data, $where );
+				if ( false === $ok || ! empty( $wpdb->last_error ) ) {
+					return new WP_Error( 'db_write_failed', ! empty( $wpdb->last_error ) ? $wpdb->last_error : __( 'Could not trash redirect.', 'emcp-tools' ) );
+				}
+				return true;
+			},
 			'entry' => array(
 				'domain'  => 'seo',
 				'action'  => 'trash-redirect',
@@ -427,44 +531,91 @@ trait EMCP_Tools_RankMath_Redirects_Trait {
 			return new WP_Error( 'post_type_unknown', __( 'No such post type.', 'emcp-tools' ) );
 		}
 		if ( ! isset( $args['robots'] ) || ! is_array( $args['robots'] ) ) {
-			return new WP_Error( 'robots_required', __( 'Pass robots as an array of index flags.', 'emcp-tools' ) );
+			return new WP_Error( 'robots_required', __( 'Pass robots as an array of directive strings.', 'emcp-tools' ) );
+		}
+		$allowed    = array( 'index', 'noindex', 'nofollow', 'noarchive', 'noimageindex', 'nosnippet' );
+		$directives = array();
+		foreach ( $args['robots'] as $dir ) {
+			if ( ! is_string( $dir ) ) {
+				return new WP_Error( 'robots_invalid', __( 'Robots directives must be strings.', 'emcp-tools' ) );
+			}
+			$clean = strtolower( trim( $dir ) );
+			if ( ! in_array( $clean, $allowed, true ) ) {
+				return new WP_Error(
+					'robots_invalid',
+					sprintf(
+						/* translators: %s: directive */
+						__( 'Unknown robots directive "%s". Allowed: index, noindex, nofollow, noarchive, noimageindex, nosnippet.', 'emcp-tools' ),
+						$dir
+					)
+				);
+			}
+			$directives[] = $clean;
+		}
+		$directives = array_values( array_unique( $directives ) );
+
+		$lease = class_exists( 'EMCP_Tools_Lease' ) && isset( $GLOBALS['wpdb'] ) && is_object( $GLOBALS['wpdb'] ) ? new EMCP_Tools_Lease() : null;
+		$owner = 'rm-' . getmypid() . '-' . ( function_exists( 'wp_generate_password' ) ? wp_generate_password( 8, false ) : 'lock' );
+		$lname = 'rankmath-options-titles';
+		if ( $lease && ! $lease->acquire( $lname, $owner, 60 ) ) {
+			return new WP_Error( 'rankmath_busy', __( 'Another process is updating Rank Math title options. Try again.', 'emcp-tools' ), array( 'status' => 409 ) );
 		}
 
-		$before = get_option( 'rank-math-options-titles', array() );
-		if ( ! is_array( $before ) ) {
-			$before = array();
-		}
-		$key    = 'pt_' . $post_type . '_robots';
-		$after  = $before;
-		$after[ $key ] = array_map( 'boolval', $args['robots'] );
+		try {
+			$before = get_option( 'rank-math-options-titles', array() );
+			if ( ! is_array( $before ) ) {
+				$before = array();
+			}
+			$key        = 'pt_' . $post_type . '_robots';
+			$custom_key = 'pt_' . $post_type . '_custom_robots';
+			$after      = $before;
+			$after[ $key ]        = $directives;
+			$after[ $custom_key ] = 'on';
 
-		update_option( 'rank-math-options-titles', $after );
+			if ( $after !== $before ) {
+				update_option( 'rank-math-options-titles', $after );
+				if ( function_exists( 'wp_cache_delete' ) ) {
+					wp_cache_delete( 'rank-math-options-titles', 'options' );
+				}
+				$stored = get_option( 'rank-math-options-titles', array() );
+				if ( ! is_array( $stored )
+					|| ( $stored[ $key ] ?? null ) !== $directives
+					|| ( $stored[ $custom_key ] ?? null ) !== 'on' ) {
+					return new WP_Error( 'robots_persist_failed', __( 'Could not persist Rank Math robots defaults.', 'emcp-tools' ) );
+				}
+			}
 
-		if ( class_exists( 'EMCP_Tools_Change_Log' ) ) {
-			$rb = array(
-				'type'       => 'option',
-				'option'     => 'rank-math-options-titles',
-				'before'     => $before,
-				'had_before' => true,
-				'after_hash' => md5( wp_json_encode( $after ) ),
+			if ( class_exists( 'EMCP_Tools_Change_Log' ) ) {
+				$rb = array(
+					'type'       => 'option',
+					'option'     => 'rank-math-options-titles',
+					'before'     => $before,
+					'had_before' => true,
+					'after_hash' => md5( wp_json_encode( $after ) ),
+				);
+				EMCP_Tools_Change_Log::record( array(
+					'domain'   => 'seo',
+					'action'   => 'set-post-type-robots',
+					'target'   => 'rankmath:robots:' . $post_type,
+					'summary'  => sprintf(
+						/* translators: %s: post type */
+						__( 'Set Rank Math robots defaults for %s', 'emcp-tools' ),
+						$post_type
+					),
+					'rollback' => $rb,
+				) );
+			}
+
+			return array(
+				'post_type'     => $post_type,
+				'robots'        => $directives,
+				'custom_robots' => 'on',
 			);
-			EMCP_Tools_Change_Log::record( array(
-				'domain'   => 'seo',
-				'action'   => 'set-post-type-robots',
-				'target'   => 'rankmath:robots:' . $post_type,
-				'summary'  => sprintf(
-					/* translators: %s: post type */
-					__( 'Set Rank Math robots defaults for %s', 'emcp-tools' ),
-					$post_type
-				),
-				'rollback' => $rb,
-			) );
+		} finally {
+			if ( $lease ) {
+				$lease->release( $lname, $owner );
+			}
 		}
-
-		return array(
-			'post_type' => $post_type,
-			'robots'    => $after[ $key ],
-		);
 	}
 
 	/** All stored per-post-type robots defaults. */

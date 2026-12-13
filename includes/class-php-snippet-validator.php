@@ -448,9 +448,14 @@ class EMCP_Tools_PHP_Snippet_Validator {
 		$out   = array();
 		$count = count( $sig );
 		for ( $j = $open; $j < $count; $j++ ) {
+			$id   = $sig[ $j ]['id'];
 			$text = $sig[ $j ]['text'];
-			$bare = null === $sig[ $j ]['id'];
-			if ( $bare && in_array( $text, array( '(', '[', '{' ), true ) ) {
+			$bare = null === $id;
+			$open_interp = defined( 'T_CURLY_OPEN' ) && T_CURLY_OPEN === $id;
+			if ( ! $open_interp && defined( 'T_DOLLAR_OPEN_CURLY_BRACES' ) && T_DOLLAR_OPEN_CURLY_BRACES === $id ) {
+				$open_interp = true;
+			}
+			if ( ( $bare && in_array( $text, array( '(', '[', '{' ), true ) ) || $open_interp ) {
 				++$depth;
 				if ( 1 === $depth ) {
 					continue;

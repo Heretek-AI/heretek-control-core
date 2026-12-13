@@ -175,13 +175,18 @@ class EMCP_Tools_OAuth_Token {
 				if ( $successor > 0 ) {
 					EMCP_Tools_OAuth_Store::drop_unused_successor( $successor );
 				} else {
-					EMCP_Tools_OAuth_Store::drop_retired_predecessors( $row_id );
+					if ( false === EMCP_Tools_OAuth_Store::drop_retired_predecessors( $row_id ) ) {
+						return self::error( 'server_error', 'The authorization server could not retire previous refresh tokens. Please try again.', 500 );
+					}
 				}
 				$pair = self::issue_pair( $client_id, (int) $row['user_id'], (string) $row['scopes'], $bound_resource );
 				if ( '' === $pair['access'] || '' === $pair['refresh'] ) {
 					return self::error( 'server_error', 'The authorization server could not persist the rotated token. Please try again; if it persists, check the database and the site error log.', 500 );
 				}
-				EMCP_Tools_OAuth_Store::retire_refresh_until_successor_used( $row_id, $pair['refresh_id'], EMCP_Tools_Gateway_Credential::RETIRED_REFRESH_TTL );
+				if ( ! EMCP_Tools_OAuth_Store::retire_refresh_until_successor_used( $row_id, $pair['refresh_id'], EMCP_Tools_Gateway_Credential::RETIRED_REFRESH_TTL ) ) {
+					EMCP_Tools_OAuth_Store::drop_unused_successor( (int) $pair['refresh_id'] );
+					return self::error( 'server_error', 'The authorization server could not complete token rotation. Please try again.', 500 );
+				}
 			} else {
 				// Rotate: retire the old refresh token, but (a) leave its bound access
 				// token to expire on its own TTL so in-flight requests aren't 401'd

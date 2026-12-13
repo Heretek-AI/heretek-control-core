@@ -19,6 +19,14 @@ require_once dirname( __DIR__ ) . '/uncode/class-uncode-options.php';
 
 class EMCP_Tools_Uncode_Integration {
 
+	public function id(): string {
+		return 'uncode';
+	}
+
+	public function is_available(): bool {
+		return EMCP_Tools_Uncode_Options::supported();
+	}
+
 	public function get_ability_names(): array {
 		return array( 'emcp-tools/uncode-read', 'emcp-tools/uncode-write' );
 	}

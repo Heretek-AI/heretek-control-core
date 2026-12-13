@@ -68,6 +68,7 @@ class EMCP_Tools_OAuth_Store {
 				unset( self::$tokens[ $key ] );
 			}
 		}
+		return true;
 	}
 	public static function extend_refresh_tokens( $client_id, $scope, $expires_at, $floor ) {
 		foreach ( self::$tokens as $key => $row ) {

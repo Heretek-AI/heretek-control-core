@@ -33,7 +33,7 @@ class EMCP_Tools_RankMath_Integration extends EMCP_Tools_SEO_Integration {
 			'get-post-type-robots'  => array( 'mode' => 'read', 'run' => array( $this, 'rm_op_get_post_type_robots' ), 'perm' => $manage, 'desc' => 'Robots defaults for one post type.' ),
 			'create-redirect'       => array( 'mode' => 'write', 'run' => array( $this, 'rm_op_create_redirect' ), 'perm' => $manage, 'desc' => 'Create a redirect (301, 302, 307, 410 or 451). Undoable.' ),
 			'update-redirect'       => array( 'mode' => 'write', 'run' => array( $this, 'rm_op_update_redirect' ), 'perm' => $manage, 'desc' => 'Update a redirect. Undoable.' ),
-			'delete-redirect'       => array( 'mode' => 'write', 'run' => array( $this, 'rm_op_delete_redirect' ), 'perm' => $manage, 'desc' => 'Trash a redirect; permanent:true plus confirm:true deletes it. Undoable.', 'confirm' => true ),
+			'delete-redirect'       => array( 'mode' => 'write', 'run' => array( $this, 'rm_op_delete_redirect' ), 'perm' => $manage, 'desc' => 'Trash a redirect; permanent:true plus confirm:true deletes it. Undoable.' ),
 			'set-post-type-robots'  => array( 'mode' => 'write', 'run' => array( $this, 'rm_op_set_post_type_robots' ), 'perm' => $manage, 'desc' => 'Set robots defaults for a post type. Undoable.' ),
 		);
 	}
@@ -82,10 +82,25 @@ class EMCP_Tools_RankMath_Integration extends EMCP_Tools_SEO_Integration {
 	public function op_get_schema( array $args ) {
 		$id = (int) ( $args['post_id'] ?? 0 );
 		if ( ! $id ) { return new WP_Error( 'missing_id', 'post_id required' ); }
-		$schema = get_post_meta( $id, 'rank_math_schema', true );
+		$all     = get_post_meta( $id );
+		$schemas = array();
+		if ( is_array( $all ) ) {
+			foreach ( $all as $key => $vals ) {
+				if ( 0 === strpos( (string) $key, 'rank_math_schema_' ) && ! empty( $vals ) ) {
+					$raw = is_array( $vals ) ? $vals[0] : $vals;
+					$schemas[ (string) $key ] = function_exists( 'maybe_unserialize' ) ? maybe_unserialize( $raw ) : $raw;
+				}
+			}
+		}
+		if ( empty( $schemas ) ) {
+			$legacy = get_post_meta( $id, 'rank_math_schema', true );
+			if ( '' !== $legacy && array() !== $legacy ) {
+				$schemas['rank_math_schema'] = $legacy;
+			}
+		}
 		return array(
 			'post_id' => $id,
-			'schema'  => '' === $schema ? null : $schema,
+			'schema'  => empty( $schemas ) ? null : $schemas,
 		);
 	}
 

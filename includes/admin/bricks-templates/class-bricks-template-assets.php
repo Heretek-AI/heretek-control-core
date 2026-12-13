@@ -72,8 +72,9 @@ class EMCP_Tools_Bricks_Template_Assets {
 	 * @param string $source_url Demo URL.
 	 * @return int Attachment id, or 0 on failure.
 	 */
-	public static function import_image( string $source_url ): int {
-		$reuse = self::find_reuse( $source_url );
+	public static function import_image( string $source_url, ?bool &$created = null ): int {
+		$created = false;
+		$reuse   = self::find_reuse( $source_url );
 		if ( $reuse > 0 ) {
 			return $reuse;
 		}
@@ -118,11 +119,16 @@ class EMCP_Tools_Bricks_Template_Assets {
 			$filename = 'template-image.' . $ext;
 		}
 
-		$upload = function_exists( 'wp_upload_bits' ) ? wp_upload_bits( $tmp, null, null ) : null;
+		$bits = @file_get_contents( $tmp ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
 		@unlink( $tmp );
+		if ( false === $bits ) {
+			return 0;
+		}
+		$upload = function_exists( 'wp_upload_bits' ) ? wp_upload_bits( $filename, null, $bits ) : null;
 		if ( ! $upload || ! empty( $upload['error'] ) ) {
 			return 0;
 		}
+		$created = true;
 
 		$meta = array();
 		if ( function_exists( 'wp_read_image_metadata' ) ) {
@@ -266,21 +272,31 @@ class EMCP_Tools_Bricks_Template_Assets {
 	 * @param array $used_by Attachment id => post ids using it (filled).
 	 * @return mixed Content with local URLs.
 	 */
-	public static function import_content_images( $content, int $post_id, array &$used_by ) {
-		$walker = static function ( $node ) use ( &$walker, $post_id, &$used_by ) {
+	public static function import_content_images( $content, int $post_id, array &$used_by, ?array &$created_ids = null ) {
+		if ( null === $created_ids ) {
+			$created_ids = array();
+		}
+		$walker = static function ( $node ) use ( &$walker, $post_id, &$used_by, &$created_ids ) {
 			if ( ! is_array( $node ) ) {
 				return $node;
 			}
 			foreach ( $node as $key => $value ) {
 				if ( is_string( $value ) && self::is_demo_image_url( $value ) ) {
-					$local = self::import_image( $value );
+					$was_created = false;
+					$local       = self::import_image( $value, $was_created );
 					if ( $local > 0 ) {
 						$url = function_exists( 'wp_get_attachment_url' ) ? wp_get_attachment_url( $local ) : '';
 						if ( is_string( $url ) && '' !== $url ) {
-							$node[ $key ] = $url;
+							$node[ $key ]      = $url;
 							$used_by[ $local ] = $post_id;
-							if ( function_exists( 'update_post_meta' ) ) {
-								update_post_meta( $local, '_emcp_template_used_by', $post_id );
+							if ( $was_created ) {
+								$created_ids[ $local ] = true;
+							}
+							if ( function_exists( 'get_post_meta' ) && function_exists( 'add_post_meta' ) ) {
+								$existing = array_map( 'intval', (array) get_post_meta( $local, '_emcp_template_used_by', false ) );
+								if ( ! in_array( $post_id, $existing, true ) ) {
+									add_post_meta( $local, '_emcp_template_used_by', $post_id, false );
+								}
 							}
 							continue;
 						}
