@@ -30,13 +30,16 @@ final class MemorySkillsBackupAdminTest extends TestCase {
 
 	public function test_custom_skills_crud_and_catalog_filter_merge(): void {
 		$saved = EMCP_Tools_Custom_Skills::save(
-			'brand-voice',
-			'Brand Voice',
-			'Keep copy concise.',
-			'# Brand Voice'
+			array(
+				'slug'        => 'brand-voice',
+				'name'        => 'Brand Voice',
+				'description' => 'Keep copy concise.',
+				'content'     => '# Brand Voice',
+			)
 		);
 
-		$this->assertSame( 'custom/brand-voice', $saved['slug'] );
+		$this->assertIsArray( $saved );
+		$this->assertSame( 'brand-voice', $saved['slug'] );
 		$this->assertSame( 'Brand Voice', $saved['name'] );
 
 		$fetched = EMCP_Tools_Custom_Skills::get( 'brand-voice' );
@@ -44,7 +47,7 @@ final class MemorySkillsBackupAdminTest extends TestCase {
 		$this->assertSame( '# Brand Voice', $fetched['content'] );
 
 		$all = EMCP_Tools_Custom_Skills::all();
-		$this->assertArrayHasKey( 'custom/brand-voice', $all );
+		$this->assertArrayHasKey( 'brand-voice', $all );
 
 		$merged = EMCP_Tools_Custom_Skills::filter_skill_sources(
 			array(
