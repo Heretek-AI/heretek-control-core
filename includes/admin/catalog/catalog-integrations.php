@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-function emcp_tools_catalog_integrations( callable $avail, string $spectra_notice = '' ): array {
+function emcp_tools_catalog_integrations( callable $avail, ?array $spectra_notice = null ): array {
 	return array(
 		'wp_sitekit' => array(
 			'platform' => 'plugins', 'group' => 'other', 'pro' => true,
@@ -1474,7 +1474,7 @@ function emcp_tools_catalog_integrations( callable $avail, string $spectra_notic
 			'platform' => 'themes',
 			'label'    => __( 'Astra + Spectra', 'emcp-tools' ),
 			'note'     => __( 'The Astra theme and its Spectra blocks companion, grouped as one pack. Astra tools manage the theme\'s settings (enabled only when Astra is the active theme); Spectra tools give the block catalog + insertion (enabled only when the Spectra plugin is active). Toggles for an inactive component are disabled until you install and activate it.', 'emcp-tools' ),
-			'notice'   => $spectra_notice ?? '',
+			'notice'   => $spectra_notice,
 			'tools'    => array(
 				'emcp-tools/astra-read'    => array(
 					'label'            => __( 'Astra Read', 'emcp-tools' ),

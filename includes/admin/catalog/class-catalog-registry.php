@@ -25,17 +25,17 @@ final class EMCP_Tools_Catalog_Registry {
 	/**
 	 * Load and merge all domain catalogs plus conditional runtime sections.
 	 *
-	 * @param string|null   $spectra_notice Optional notice for Spectra discovery.
+	 * @param array|null    $spectra_notice Optional notice for Spectra discovery.
 	 * @param callable|null $avail          Optional availability callback for integration checks.
 	 * @return array<string, array>
 	 */
-	public static function get_all( ?string $spectra_notice = null, ?callable $avail = null ): array {
+	public static function get_all( ?array $spectra_notice = null, ?callable $avail = null ): array {
 		$avail = $avail ?? static fn( string $method ): bool => false;
 		$tools = array_merge(
 			emcp_tools_catalog_elementor(),
 			emcp_tools_catalog_wordpress(),
 			emcp_tools_catalog_site_ops(),
-			emcp_tools_catalog_integrations( $avail, $spectra_notice ?? '' )
+			emcp_tools_catalog_integrations( $avail, $spectra_notice )
 		);
 
 	// Atomic elements (Elementor 4.0+). The underlying abilities are only
@@ -183,7 +183,8 @@ final class EMCP_Tools_Catalog_Registry {
 	// is a headline Pro feature, on by default for licensed users).
 	if (
 		class_exists( 'EMCP_Tools_Pro_Brand_Kits' )
-		&& EMCP_Tools_Pro_Brand_Kits::user_has_access()
+		&& function_exists( 'emcp_tools_fs' )
+		&& emcp_tools_fs()->can_use_premium_code()
 	) {
 		$tools['brand_kits'] = array(
 		'platform' => 'elementor',
@@ -700,7 +701,7 @@ final class EMCP_Tools_Catalog_Registry {
 		$tools = array_merge( $tools, EMCP_Tools_Block_Pack_Integration::admin_categories() );
 	}
 	if ( isset( $tools['spectra_discovery'] ) ) {
-		$tools['spectra_discovery']['notice'] = $spectra_notice ?? '';
+		$tools['spectra_discovery']['notice'] = $spectra_notice;
 	}
 	return $tools;
 	}

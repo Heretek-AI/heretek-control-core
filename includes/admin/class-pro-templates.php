@@ -81,6 +81,34 @@ class EMCP_Tools_Pro_Templates {
 	}
 
 	/**
+	 * Load the bundled templates JSON and merge any site-custom templates.
+	 *
+	 * @return array|null
+	 */
+	private static function load_local_bundle(): ?array {
+		$local_bundle = EMCP_TOOLS_DIR . 'assets/templates/templates-bundle.json';
+		if ( ! file_exists( $local_bundle ) || ! is_readable( $local_bundle ) ) {
+			return null;
+		}
+		$data = json_decode( (string) file_get_contents( $local_bundle ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+		if ( ! is_array( $data ) || empty( $data[self::STR_CATEGORIES] ) ) {
+			return null;
+		}
+		$custom = get_option( self::CUSTOM_KEY, array() );
+		if ( is_array( $custom ) && ! empty( $custom ) ) {
+			array_unshift(
+				$data[self::STR_CATEGORIES],
+				array(
+					'slug'      => 'custom',
+					'label'     => __( 'Custom Templates', 'emcp-tools' ),
+					'templates' => array_values( $custom ),
+				)
+			);
+		}
+		return $data;
+	}
+
+	/**
 	 * Returns the cached or bundled templates without remote fetching.
 	 *
 	 * @since 3.21.3
@@ -88,12 +116,9 @@ class EMCP_Tools_Pro_Templates {
 	 * @return array|null
 	 */
 	public static function cached_bundle() {
-		$local_bundle = EMCP_TOOLS_DIR . 'assets/templates/templates-bundle.json';
-		if ( file_exists( $local_bundle ) && is_readable( $local_bundle ) ) {
-			$data = json_decode( (string) file_get_contents( $local_bundle ), true );
-			if ( is_array( $data ) && ! empty( $data[self::STR_CATEGORIES] ) ) {
-				return $data;
-			}
+		$local = self::load_local_bundle();
+		if ( null !== $local ) {
+			return $local;
 		}
 
 		$index = self::index_bundle();
@@ -355,12 +380,9 @@ class EMCP_Tools_Pro_Templates {
 	 * @return array|WP_Error
 	 */
 	public static function get_bundle( bool $force_refresh = false ) {
-		$local_bundle = EMCP_TOOLS_DIR . 'assets/templates/templates-bundle.json';
-		if ( file_exists( $local_bundle ) && is_readable( $local_bundle ) ) {
-			$data = json_decode( (string) file_get_contents( $local_bundle ), true );
-			if ( is_array( $data ) && ! empty( $data[self::STR_CATEGORIES] ) ) {
-				return $data;
-			}
+		$local = self::load_local_bundle();
+		if ( null !== $local ) {
+			return $local;
 		}
 
 		if ( ! $force_refresh ) {
@@ -419,23 +441,9 @@ class EMCP_Tools_Pro_Templates {
 	 * @return array|WP_Error
 	 */
 	private static function fetch_remote_bundle() {
-		$local_bundle = EMCP_TOOLS_DIR . 'assets/templates/templates-bundle.json';
-		if ( file_exists( $local_bundle ) && is_readable( $local_bundle ) ) {
-			$bundle = json_decode( (string) file_get_contents( $local_bundle ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
-			if ( is_array( $bundle ) && ! empty( $bundle[self::STR_CATEGORIES] ) ) {
-				$custom = get_option( self::CUSTOM_KEY, array() );
-				if ( is_array( $custom ) && ! empty( $custom ) ) {
-					array_unshift(
-						$bundle[self::STR_CATEGORIES],
-						array(
-							'slug'      => 'custom',
-							'label'     => __( 'Custom Templates', 'emcp-tools' ),
-							'templates' => array_values( $custom ),
-						)
-					);
-				}
-				return $bundle;
-			}
+		$local = self::load_local_bundle();
+		if ( null !== $local ) {
+			return $local;
 		}
 
 		return new WP_Error( 'missing_bundle', __( 'Local Templates library file is missing.', 'emcp-tools' ) );

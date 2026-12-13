@@ -77,6 +77,34 @@ class EMCP_Tools_Pro_Prompts {
 	}
 
 	/**
+	 * Load the bundled prompts JSON and merge any site-custom prompts.
+	 *
+	 * @return array|null
+	 */
+	private static function load_local_bundle(): ?array {
+		$local_bundle = EMCP_TOOLS_DIR . 'assets/prompts/prompts-bundle.json';
+		if ( ! file_exists( $local_bundle ) || ! is_readable( $local_bundle ) ) {
+			return null;
+		}
+		$data = json_decode( (string) file_get_contents( $local_bundle ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+		if ( ! is_array( $data ) || empty( $data[self::STR_CATEGORIES] ) ) {
+			return null;
+		}
+		$custom = get_option( self::CUSTOM_KEY, array() );
+		if ( is_array( $custom ) && ! empty( $custom ) ) {
+			array_unshift(
+				$data[self::STR_CATEGORIES],
+				array(
+					'slug'    => 'custom',
+					'label'   => __( 'Custom Prompts', 'emcp-tools' ),
+					'prompts' => array_values( $custom ),
+				)
+			);
+		}
+		return $data;
+	}
+
+	/**
 	 * Returns the cached or bundled prompts without remote fetching.
 	 *
 	 * @since 3.21.3
@@ -84,12 +112,9 @@ class EMCP_Tools_Pro_Prompts {
 	 * @return array|null
 	 */
 	public static function cached_bundle() {
-		$local_bundle = EMCP_TOOLS_DIR . 'assets/prompts/prompts-bundle.json';
-		if ( file_exists( $local_bundle ) && is_readable( $local_bundle ) ) {
-			$data = json_decode( (string) file_get_contents( $local_bundle ), true );
-			if ( is_array( $data ) && ! empty( $data[self::STR_CATEGORIES] ) ) {
-				return $data;
-			}
+		$local = self::load_local_bundle();
+		if ( null !== $local ) {
+			return $local;
 		}
 
 		$cached = get_transient( self::CACHE_KEY );
@@ -139,23 +164,9 @@ class EMCP_Tools_Pro_Prompts {
 			self::flush_cache();
 		}
 
-		$local_bundle = EMCP_TOOLS_DIR . 'assets/prompts/prompts-bundle.json';
-		if ( file_exists( $local_bundle ) && is_readable( $local_bundle ) ) {
-			$data = json_decode( (string) file_get_contents( $local_bundle ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
-			if ( is_array( $data ) && ! empty( $data[self::STR_CATEGORIES] ) ) {
-				$custom = get_option( self::CUSTOM_KEY, array() );
-				if ( is_array( $custom ) && ! empty( $custom ) ) {
-					array_unshift(
-						$data[self::STR_CATEGORIES],
-						array(
-							'slug'    => 'custom',
-							'label'   => __( 'Custom Prompts', 'emcp-tools' ),
-							'prompts' => array_values( $custom ),
-						)
-					);
-				}
-				return $data;
-			}
+		$local = self::load_local_bundle();
+		if ( null !== $local ) {
+			return $local;
 		}
 
 		$cached = get_transient( self::CACHE_KEY );

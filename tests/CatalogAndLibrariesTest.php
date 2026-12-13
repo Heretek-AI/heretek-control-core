@@ -18,7 +18,23 @@ require_once EMCP_TOOLS_DIR . 'includes/admin/class-pro-templates.php';
 final class CatalogAndLibrariesTest extends TestCase {
 
 	public function test_catalog_registry_loads_all_domains_without_duplicate_slugs(): void {
-		$catalog = EMCP_Tools_Catalog_Registry::get_all( 'Spectra notice' );
+		$avail   = static fn( string $method ): bool => false;
+		$domains = array(
+			'elementor'    => array_keys( emcp_tools_catalog_elementor() ),
+			'wordpress'    => array_keys( emcp_tools_catalog_wordpress() ),
+			'site-ops'     => array_keys( emcp_tools_catalog_site_ops() ),
+			'integrations' => array_keys( emcp_tools_catalog_integrations( $avail, null ) ),
+		);
+		$seen_cats = array();
+		foreach ( $domains as $domain => $cats ) {
+			foreach ( $cats as $cat_id ) {
+				$this->assertArrayNotHasKey( $cat_id, $seen_cats, "Duplicate category ID '{$cat_id}' in {$domain}" );
+				$seen_cats[ $cat_id ] = $domain;
+			}
+		}
+
+		$notice  = array( 'type' => 'warning', 'message' => 'Spectra notice' );
+		$catalog = EMCP_Tools_Catalog_Registry::get_all( $notice );
 
 		$this->assertArrayHasKey( 'query', $catalog );
 		$this->assertArrayHasKey( 'gutenberg_blocks', $catalog );
