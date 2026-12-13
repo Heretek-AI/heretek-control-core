@@ -24,7 +24,7 @@ const sources = [
 	...cssFiles( path.join( root, 'pro/admin-src' ) ),
 ].map( ( f ) => [
 	path.relative( root, f ),
-	fs.readFileSync( f, 'utf8' ).replace( /\/\*[\s\S]*?\*\//g, '' ),
+	fs.readFileSync( f, 'utf8' ).replaceAll( /\/\*[\s\S]*?\*\//g, '' ),
 ] );
 const read = ( rel ) => fs.readFileSync( path.join( root, rel ), 'utf8' );
 

@@ -52,7 +52,7 @@
 				url: window.emcpAiChat ? window.emcpAiChat.endpoint : '/wp-json/emcp/v1/chat',
 				method: 'POST',
 				beforeSend: function(xhr) {
-					if (window.emcpAiChat && window.emcpAiChat.nonce) {
+					if (window.emcpAiChat?.nonce) {
 						xhr.setRequestHeader('X-WP-Nonce', window.emcpAiChat.nonce);
 					}
 				},
@@ -73,7 +73,7 @@
 				error: function(xhr) {
 					$('.emcp-loading').remove();
 					var errText = 'Error connecting to AI service. Please check API key and endpoint in settings.';
-					if (xhr.responseJSON && xhr.responseJSON.message) {
+					if (xhr.responseJSON?.message) {
 						errText = xhr.responseJSON.message;
 					}
 					messagesContainer.append('<div class="emcp-msg emcp-msg-assistant" style="color:#d63638;">' + $('<div>').text(errText).html() + '</div>');

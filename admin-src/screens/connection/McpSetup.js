@@ -254,7 +254,7 @@ export function McpSetup( { data } ) {
 			// A pasted password counts only in WordPress's application password
 			// format, so a browser-filled login password never reaches a config.
 			const appLike = APP_PASSWORD.test(
-				String( creds.password ).replace( /\s+/g, '' )
+				String( creds.password ).replaceAll( /\s+/g, '' )
 			);
 			const hasCreds =
 				creds.username &&

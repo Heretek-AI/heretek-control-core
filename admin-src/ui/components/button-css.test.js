@@ -10,7 +10,7 @@ const path = require( 'path' );
 
 const css = fs.readFileSync( path.join( __dirname, 'Button.css' ), 'utf8' );
 
-const escape = ( s ) => s.replace( /[.*+?^${}()|[\]\\-]/g, '\\$&' );
+const escape = ( s ) => s.replaceAll( /[.*+?^${}()|[\]\\-]/g, String.raw`\$&` );
 
 describe( 'link buttons keep their colours in every state', () => {
 	it.each( [
@@ -24,9 +24,9 @@ describe( 'link buttons keep their colours in every state', () => {
 		'%s keeps its text colour on hover, focus, active and visited',
 		( variant, color ) => {
 			const rule = new RegExp(
-				`\\.eui-btn\\.eui-btn--${ escape(
+				String.raw`\.eui-btn\.eui-btn--${ escape(
 					variant
-				) }:is\\(:hover, :focus, :active, :visited\\)\\s*\\{[^}]*color:\\s*${ escape(
+				) }:is\(:hover, :focus, :active, :visited\)\s*\{[^}]*color:\s*${ escape(
 					color
 				) }`
 			);

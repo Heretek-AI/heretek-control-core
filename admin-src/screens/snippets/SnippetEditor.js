@@ -155,7 +155,7 @@ export function SnippetEditor( { open, item, codeEditor, onClose, onSave } ) {
 		}
 		editor.current = wp.codeEditor.initialize( area.current, codeEditor );
 		return () => {
-			if ( editor.current && editor.current.codemirror ) {
+			if ( editor.current?.codemirror ) {
 				editor.current.codemirror.toTextArea();
 			}
 			editor.current = null;

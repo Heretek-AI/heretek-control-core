@@ -10,7 +10,7 @@ export const HANDOFF_PREFIX = 'emcp.aiChat.handoff.';
 export function newHandoffId() {
 	return (
 		Math.random().toString( 36 ).slice( 2, 10 ) + Date.now().toString( 36 )
-	).replace( /[^a-z0-9]/g, '' );
+	).replaceAll( /[^a-z0-9]/g, '' );
 }
 
 /**

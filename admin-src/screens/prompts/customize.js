@@ -33,7 +33,7 @@ const TYPE_LINE = /^\*\*Typography:\*\*.*$/m;
 const FONT = /(\w+)\s*=\s*\*\*([^*]+)\*\*/g;
 const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
 
-const escape = ( s ) => s.replace( /[.*+?^${}()|[\]\\]/g, '\\$&' );
+const escape = ( s ) => s.replaceAll( /[.*+?^${}()|[\]\\]/g, String.raw`\$&` );
 
 /**
  * The "## Content facts" section: its bounds and "**Label:** value" lines.
@@ -125,7 +125,9 @@ export function applyCustomization( text, parsed, values ) {
 			}
 			body = body.replace(
 				new RegExp(
-					'^(\\*\\*' + escape( f.label ) + ':\\*\\*[ \\t]*).*$',
+					String.raw`^(\*\*` +
+						escape( f.label ) +
+						String.raw`:\*\*[ \t]*).*$`,
 					'm'
 				),
 				( m, lead ) => lead + next
@@ -136,7 +138,7 @@ export function applyCustomization( text, parsed, values ) {
 
 	const fonts = values.fonts || {};
 	out = out.replace( TYPE_LINE, ( line ) =>
-		line.replace( FONT, ( m, role, font ) => {
+		line.replaceAll( FONT, ( m, role, font ) => {
 			const next = ( fonts[ role ] ?? '' ).trim();
 			return next && next !== font.trim()
 				? `${ role } = **${ next }**`

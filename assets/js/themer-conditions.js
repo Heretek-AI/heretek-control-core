@@ -39,7 +39,7 @@
 				if ( sub.selector === object ) {
 					return { group: group.value, sub: sub.value, objectValue: '', objectLabel: '' };
 				}
-				if ( sub.object && sub.object.specificSelector ) {
+				if ( sub.object?.specificSelector ) {
 					var prefix = sub.object.specificSelector.split( '%d' )[ 0 ];
 					if ( prefix && object.indexOf( prefix ) === 0 ) {
 						return { group: group.value, sub: sub.value, objectValue: object, objectLabel: object };
@@ -95,7 +95,7 @@
 		var sc = schema();
 		if ( ! sc ) { state.rows = []; return; }
 		var groups = sc.groups.map( function ( g ) { return g.value; } );
-		state.rows = state.rows.filter( function ( r ) { return groups.indexOf( r.group ) !== -1; } );
+		state.rows = state.rows.filter( function ( r ) { return groups.includes(r.group); } );
 		if ( ! state.rows.length ) { state.rows.push( blankRow() ); }
 	}
 
@@ -141,7 +141,7 @@
 
 		// Object (Pro): only when the chosen node carries an "object" descriptor.
 		var node = subNode( row.group, row.sub );
-		if ( node && node.object ) {
+		if ( node?.object ) {
 			$row.append( $( '<span class="emcp-cond-cell emcp-cond-cell--obj"></span>' ).append( buildObjectControl( node, row ) ) );
 		}
 

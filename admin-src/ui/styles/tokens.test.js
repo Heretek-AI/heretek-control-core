@@ -4,7 +4,7 @@ import { COLORS, CONTRAST_PAIRS } from './tokens';
 
 function luminance( hex ) {
 	const rgb = [ 1, 3, 5 ].map(
-		( i ) => parseInt( hex.slice( i, i + 2 ), 16 ) / 255
+		( i ) => Number.parseInt( hex.slice( i, i + 2 ), 16 ) / 255
 	);
 	const lin = rgb.map( ( c ) =>
 		c <= 0.03928 ? c / 12.92 : Math.pow( ( c + 0.055 ) / 1.055, 2.4 )

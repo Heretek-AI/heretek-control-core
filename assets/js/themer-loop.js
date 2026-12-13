@@ -74,7 +74,7 @@
 			return;
 		}
 		warned[ key ] = true;
-		if ( win.console && win.console.warn ) {
+		if ( win.console?.warn ) {
 			win.console.warn( msg );
 		}
 	}
@@ -185,7 +185,7 @@
 			return 1;
 		}
 		var pattern = normalize( String( tpl ).split( '%#%' ).join( PAGE_TOKEN ) );
-		var escaped = pattern.replace( /[.*+?^${}()|[\]\\]/g, '\\$&' ).split( PAGE_TOKEN ).join( '(\\d+)' );
+		var escaped = pattern.replaceAll( /[.*+?^${}()|[\]\\]/g, String.raw`\$&` ).split( PAGE_TOKEN ).join( String.raw`(\d+)` );
 		var m = new RegExp( '^' + escaped + '$' ).exec( target );
 		if ( ! m ) {
 			return null;
@@ -245,7 +245,7 @@
 	 */
 	function sanitizeSwiperOptions( raw ) {
 		raw = raw && 'object' === typeof raw ? raw : {};
-		var effect = [ 'slide', 'fade', 'coverflow' ].indexOf( raw.effect ) !== -1 ? raw.effect : 'slide';
+		var effect = [ 'slide', 'fade', 'coverflow' ].includes(raw.effect) ? raw.effect : 'slide';
 		var o = {
 			slidesPerView: slidesValue( raw.slidesPerView, 3 ),
 			slidesPerGroup: clampInt( raw.slidesPerGroup, 1, 10, 1 ),
@@ -283,7 +283,7 @@
 			o.mousewheel = { forceToAxis: true };
 		}
 		if ( raw.pagination && 'object' === typeof raw.pagination ) {
-			var type = [ 'bullets', 'fraction', 'progressbar' ].indexOf( raw.pagination.type ) !== -1 ? raw.pagination.type : 'bullets';
+			var type = [ 'bullets', 'fraction', 'progressbar' ].includes(raw.pagination.type) ? raw.pagination.type : 'bullets';
 			o.pagination = { type: type, clickable: true };
 		}
 		if ( raw.navigation ) {
@@ -313,8 +313,8 @@
 	}
 
 	function printedContains( ids, chunk ) {
-		for ( var i = 0; i < ids.length; i++ ) {
-			var n = doc.getElementById( ids[ i ] );
+		for ( const id of ids ) {
+			var n = doc.getElementById( id );
 			if ( n && -1 !== n.textContent.indexOf( chunk ) ) {
 				return true;
 			}
@@ -530,7 +530,7 @@
 		if ( ! tpl ) {
 			return null;
 		}
-		return safeUrl( urlForPage( tpl, first || tpl.split( '%#%' ).join( '1' ), page ) );
+		return safeUrl( urlForPage( tpl, first || tpl.replaceAll('%#%', '1'), page ) );
 	}
 
 	/* ---- state and teardown --------------------------------------------- */
@@ -579,7 +579,7 @@
 		if ( st.retryTimer ) {
 			win.clearTimeout( st.retryTimer );
 		}
-		if ( st.swiper && st.swiper.destroy ) {
+		if ( st.swiper?.destroy ) {
 			try {
 				st.swiper.destroy( true, true );
 			} catch ( e ) {}
@@ -616,7 +616,7 @@
 		}
 		ownAll( el, '.emcp-loop__items > .emcp-loop__item' ).forEach( function ( item ) {
 			// The item's own bottom margin is the row gap the stylesheet gives it.
-			var gap = parseFloat( win.getComputedStyle( item ).marginBottom ) || 0;
+			var gap = Number.parseFloat( win.getComputedStyle( item ).marginBottom ) || 0;
 			// offsetHeight is the layout height: a zoom-in entrance transform
 			// (scale) would shrink getBoundingClientRect() and overlap rows.
 			item.style.gridRowEnd = 'span ' + Math.max( 1, Math.ceil( item.offsetHeight + gap ) );
@@ -753,7 +753,7 @@
 		}
 		nodes.forEach( function ( n ) {
 			var list = toArray( n.querySelectorAll( '.elementor-element' ) );
-			if ( n.classList && n.classList.contains( 'elementor-element' ) ) {
+			if ( n.classList?.contains('elementor-element') ) {
 				list.unshift( n );
 			}
 			list.forEach( function ( e ) {
@@ -770,14 +770,14 @@
 		if ( 'replace' === mode ) {
 			var st = el._emcpLoop;
 			toArray( box.children ).forEach( function ( c ) {
-				if ( st && st.ro ) {
+				if ( st?.ro ) {
 					st.ro.unobserve( c );
 				}
-				if ( st && st.animIo ) {
+				if ( st?.animIo ) {
 					st.animIo.unobserve( c );
 				}
 				teardownTree( c );
-				box.removeChild( c );
+				c.remove();
 			} );
 		}
 		nodes.forEach( function ( n ) {
@@ -828,7 +828,7 @@
 		masonry( el );
 		watchMasonry( st, nodes );
 		animate( st, nodes );
-		if ( st.swiper && st.swiper.update ) {
+		if ( st.swiper?.update ) {
 			st.swiper.update();
 		}
 		el.dispatchEvent( new win.CustomEvent( 'replace' === mode ? 'emcp:loop:replaced' : 'emcp:loop:appended', { detail: { nodes: nodes, page: data.page } } ) );
@@ -841,18 +841,18 @@
 	function removeAppendControls( st ) {
 		var more = own( st.el, '.emcp-loop__more' );
 		if ( more ) {
-			more.parentNode.removeChild( more );
+			more.remove();
 		}
 		var sentinel = own( st.el, '.emcp-loop__sentinel' );
 		if ( sentinel ) {
 			if ( st.infIo ) {
 				st.infIo.disconnect();
 			}
-			sentinel.parentNode.removeChild( sentinel );
+			sentinel.remove();
 		}
 		var retry = own( st.el, '.emcp-loop__retry' );
 		if ( retry ) {
-			retry.parentNode.removeChild( retry );
+			retry.remove();
 		}
 	}
 
@@ -865,7 +865,7 @@
 			st.infIo.disconnect();
 		}
 		if ( sentinel ) {
-			sentinel.parentNode.removeChild( sentinel );
+			sentinel.remove();
 		}
 	}
 
@@ -892,7 +892,7 @@
 		stopInfinite( st );
 		var box = own( el, '.emcp-loop__retry' );
 		if ( box ) {
-			box.parentNode.removeChild( box );
+			box.remove();
 		}
 		box = doc.createElement( 'div' );
 		box.className = 'emcp-loop__retry';
@@ -923,7 +923,7 @@
 					return;
 				}
 				if ( box.parentNode ) {
-					box.parentNode.removeChild( box );
+					box.remove();
 				}
 				if ( ! endReached( st, data ) ) {
 					restartInfinite( st );
@@ -994,7 +994,7 @@
 						removeAppendControls( st );
 					}
 				} catch ( err ) {
-					if ( win.console && win.console.error ) {
+					if ( win.console?.error ) {
 						win.console.error( 'EMCP Loop Grid: after-insert step failed.', err );
 					}
 				}
@@ -1045,7 +1045,7 @@
 		var first = el.getAttribute( 'data-emcp-url-first' ) || '';
 		var items = navItems( current, total, nav.getAttribute( 'data-kind' ) || 'numbers', nav.getAttribute( 'data-end' ), nav.getAttribute( 'data-mid' ) );
 		while ( nav.firstChild ) {
-			nav.removeChild( nav.firstChild );
+			nav.firstChild.remove();
 		}
 		items.forEach( function ( it ) {
 			var node;
@@ -1273,7 +1273,7 @@
 		pruneDetached();
 		root = root || doc;
 		var list = toArray( root.querySelectorAll( '.emcp-loop' ) );
-		if ( root.classList && root.classList.contains( 'emcp-loop' ) ) {
+		if ( root.classList?.contains('emcp-loop') ) {
 			list.unshift( root );
 		}
 		list.forEach( function ( el ) {
@@ -1284,7 +1284,7 @@
 	/** The loops a widget scope owns itself, not ones nested in its cards. */
 	function topLevelLoops( scope ) {
 		var list = toArray( scope.querySelectorAll( '.emcp-loop' ) );
-		if ( scope.classList && scope.classList.contains( 'emcp-loop' ) ) {
+		if ( scope.classList?.contains('emcp-loop') ) {
 			list.unshift( scope );
 		}
 		return list.filter( function ( el ) {

@@ -4,7 +4,7 @@ import path from 'path';
 const read = ( file ) =>
 	fs
 		.readFileSync( path.join( __dirname, file ), 'utf8' )
-		.replace( /\/\*[\s\S]*?\*\//g, '' );
+		.replaceAll( /\/\*[\s\S]*?\*\//g, '' );
 
 describe.each( [ 'shell.css', 'palette.css' ] )(
 	'frame CSS rules (%s)',

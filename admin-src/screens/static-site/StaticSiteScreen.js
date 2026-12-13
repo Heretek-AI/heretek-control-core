@@ -292,7 +292,7 @@ export function StaticSiteScreen( { data } ) {
 						__( 'Static site generated.', 'emcp-tools' )
 					);
 					const next = await refresh( true );
-					if ( next && next.current ) {
+					if ( next?.current ) {
 						log(
 							sprintf(
 								/* translators: 1: pages, 2: files, 3: size in MB, 4: errors. */

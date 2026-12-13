@@ -86,16 +86,15 @@
 			return true;
 		}
 		var list = Array.isArray( w ) ? w : [ w ];
-		for ( var i = 0; i < list.length; i++ ) {
-			var c = list[ i ];
+		for ( var c of list ) {
 			if ( ! c || ! c.attr ) {
 				continue;
 			}
 			var v = attributes[ c.attr ];
-			if ( Array.isArray( c.in ) && c.in.indexOf( v ) === -1 ) {
+			if ( Array.isArray( c.in ) && !c.in.includes(v) ) {
 				return false;
 			}
-			if ( Array.isArray( c.notIn ) && c.notIn.indexOf( v ) !== -1 ) {
+			if ( Array.isArray( c.notIn ) && c.notIn.includes(v) ) {
 				return false;
 			}
 		}
@@ -279,7 +278,7 @@
 			edit: function ( props ) {
 				var blockProps = useBlockProps ? useBlockProps() : {};
 				var panel = null;
-				if ( cfg.controls && cfg.controls.length ) {
+				if ( cfg.controls?.length ) {
 					panel = el(
 						InspectorControls,
 						{},

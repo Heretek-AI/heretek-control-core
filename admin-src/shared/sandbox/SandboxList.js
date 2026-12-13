@@ -105,7 +105,7 @@ export function SandboxList( { data: initial, config } ) {
 			);
 			setCode( found || { id: review, title: '' } );
 		}
-		if ( initial.cloud && initial.cloud.connected ) {
+		if ( initial.cloud?.connected ) {
 			request( `${ API }/cloud/library?kind=${ kind }` )
 				.then( ( res ) => setLibCount( res.count ) )
 				.catch( () => {} );
@@ -126,14 +126,14 @@ export function SandboxList( { data: initial, config } ) {
 				...options,
 				data: { ...( options.data || {} ), ...query() },
 			} );
-			if ( res && res.items ) {
+			if ( res?.items ) {
 				if ( ticket === latest.current ) {
 					apply( res );
 				} else {
 					load().catch( () => {} );
 				}
 			}
-			if ( res && res.message ) {
+			if ( res?.message ) {
 				toast.success( res.message );
 			}
 			return res;
